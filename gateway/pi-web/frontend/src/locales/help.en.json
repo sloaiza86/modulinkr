@@ -1,0 +1,17 @@
+{
+  "manual": "User manual",
+  "setup": "Setup help",
+  "search": "Search help",
+  "index": "Contents",
+  "results": "Search results",
+  "empty": "No results found. Try another word.",
+  "back": "Back to contents",
+  "newTab": "Opens in a new tab",
+  "loading": "Loading help…",
+  "unavailable": "Could not load help.",
+  "retry": "Try again",
+  "close": "Close",
+  "enlarge": "Enlarge image",
+  "zoomIn": "Zoom in",
+  "fitWidth": "Fit to width"
+}

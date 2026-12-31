@@ -1,0 +1,29 @@
+[Unit]
+Description=ModuLinkr read-only PostgreSQL tunnels
+After=postgresql.service network.target
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=modulinkr-query
+Group=modulinkr-query
+WorkingDirectory=/opt/modulinkr
+EnvironmentFile=/etc/modulinkr/api.env
+ExecStart=/opt/modulinkr/api/.venv/bin/python -B -m api.query_access
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/modulinkr-query
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LimitNOFILE=1024
+
+[Install]
+WantedBy=multi-user.target

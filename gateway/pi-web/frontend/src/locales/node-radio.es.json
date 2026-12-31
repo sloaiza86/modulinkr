@@ -1,0 +1,12 @@
+{
+  "label": "Base LoRa del nodo",
+  "choose": "Elige la referencia de la base",
+  "as923": "Base compatible con AS923",
+  "antenna": "He comprobado que la antena es compatible con {region}.",
+  "errors": {
+    "radio_variant_unconfirmed": "Comprueba la referencia de la base y selecciónala antes de enviar la configuración.",
+    "radio_variant_incompatible": "La base seleccionada no es compatible con la región del Gateway. Comprueba la referencia de la base.",
+    "radio_antenna_unconfirmed": "Confirma que la antena es compatible con la región del Gateway."
+  },
+  "logFailed": "No se pudo registrar el intento."
+}

@@ -1,0 +1,6 @@
+services:
+  communications:
+    devices:
+      - "${MODULINKR_RADIO_DEVICE:?radio_device_required}:/dev/modulinkr-radio"
+    group_add:
+      - "${MODULINKR_RADIO_GROUP:?radio_group_required}"

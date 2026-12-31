@@ -1,0 +1,68 @@
+name: modulinkr-gateway
+
+x-gateway-runtime: &gateway-runtime
+  image: ${MODULINKR_GATEWAY_IMAGE:-modulinkr/gateway:local}
+  init: true
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  environment:
+    MODULINKR_COHOSTED_SERVER_HOST: "${MODULINKR_COHOSTED_SERVER_HOST:-}"
+    MODULINKR_MANAGEMENT_IPV4: "${MODULINKR_MANAGEMENT_IPV4:-}"
+    MODULINKR_SETUP_ORIGIN: ${MODULINKR_SETUP_ORIGIN:?gateway_https_origin_required}
+  volumes:
+    - gateway-data:/var/lib/modulinkr-data
+    - gateway-web:/var/lib/modulinkr-web
+    - gateway-connections:/etc/modulinkr
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,noexec,mode=1777
+
+services:
+  gateway:
+    <<: *gateway-runtime
+    build:
+      context: ../..
+      dockerfile: deploy/gateway/Dockerfile
+      secrets:
+        - node_release_public_key
+      args:
+        VITE_MODULINKR_SOURCE_REVISION: "${MODULINKR_SOURCE_REVISION:-}"
+        MODULINKR_GATEWAY_VERSION: "${MODULINKR_GATEWAY_VERSION:-}"
+    command: [web]
+    networks: [default, identity]
+    ports:
+      - "${MODULINKR_WEB_BIND:-0.0.0.0}:${MODULINKR_WEB_PORT:-443}:8443"
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('127.0.0.1', 8443), 2).close()"]
+      interval: 10s
+      timeout: 4s
+      retries: 4
+  communications:
+    <<: *gateway-runtime
+    command: [communications]
+  bacnet:
+    <<: *gateway-runtime
+    command: [bacnet]
+    network_mode: host
+    volumes:
+      - gateway-data:/var/lib/modulinkr-data
+    healthcheck:
+      test: [CMD, python, /opt/modulinkr/pi-service/bacnet_service.py, --health]
+      interval: 10s
+      timeout: 4s
+      retries: 4
+
+networks:
+  identity:
+    name: modulinkr-gateway-identity
+    internal: true
+
+volumes:
+  gateway-data:
+  gateway-web:
+  gateway-connections:
+
+secrets:
+  node_release_public_key:
+    file: ${MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY:-/etc/modulinkr-firmware-release.pem}

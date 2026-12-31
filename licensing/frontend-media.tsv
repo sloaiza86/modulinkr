@@ -1,0 +1,19 @@
+asset	usage	origin	notice	sha256
+network/lora-connected.png	connection_status	Indicador de conexión adaptado del logotipo de LoRa. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	2632aa082cf7275827862906fea218d06f0d4915b4336be5da8085a61606f71d
+network/lora-offline.png	connection_status	Indicador de conexión adaptado del logotipo de LoRa. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	f1dad6ddd0579092be7d1cdc9621c93cba2b038103d34dba73e2e11e77ff1a36
+network/lora-warning.png	connection_status	Indicador de conexión adaptado del logotipo de LoRa. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	34a2aac5e6e46d661373b00722fe17643b4bcabd246c63a5b6fddec91acbdc2e
+network/modbus-connected.png	connection_status	Indicador de conexión adaptado del logotipo de Modbus. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	626a986509e20020ebc51f3c896ba6554a385ea605ed425dd671e0ca7a654185
+network/modbus-offline.png	connection_status	Indicador de conexión adaptado del logotipo de Modbus. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	142b85bb434e622cbd9d9ac7bcbfc33b0df620b5175f5f8022ae009e18dfe597
+network/modbus-warning.png	connection_status	Indicador de conexión adaptado del logotipo de Modbus. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	4c2a0f9aa53af16ff5bfd577f23f53222d6511f50e1efa8e3aca8b9883e3aa55
+network/mqtt-connected.png	connection_status	Indicador de conexión adaptado del logotipo de MQTT. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	56938ef82770a704097d51484f852a05904539729ed67afd286a3b9ff20aac70
+network/mqtt-offline.png	connection_status	Indicador de conexión adaptado del logotipo de MQTT. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	a589f6d9698d27d31ea28d3ea4b83e7cffa2a74b3c548915bb5c64e240eded2a
+network/mqtt-warning.png	connection_status	Indicador de conexión adaptado del logotipo de MQTT. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	e8549ccd7413cb1ae4cb7cbe3cd58c12f250299a2ccfabfddb497b00bf7c9d4b
+network/nbiot-connected.png	connection_status	Indicador de conexión adaptado del logotipo de NB-IoT. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	43c0b0b7970f0cece224df2ba1c5b1a15051d6b01828742d7d7fc034a96928b4
+network/nbiot-offline.png	connection_status	Indicador de conexión adaptado del logotipo de NB-IoT. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	e2dba017104fd01b19675a0ece8ffc95931d2ef4d4fdabfe1125f492a88a7e64
+network/nbiot-warning.png	connection_status	Indicador de conexión adaptado del logotipo de NB-IoT. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	8a02853d109e12ba27694a8bafdb282cf42e9f962b7ad3f0f006ceec35724d6d
+notify.wav	notifications	Efecto Notify de beUI.	public/assets/notification-notices.txt	98b00740aaac724f36bd0184cfd651963f9ae46c054a66a588fa477684bedabb
+plant.png	setup	Imagen generada para la bienvenida del instalador.		2fa78f945ddb81c596ece8a3772aa0dc7b41744c4b151a1f52df6e1a396e073e
+seville.jpg	sign_in	Imagen generada para ModuLinkr. Se reutiliza la fotografía del parque del manual de identidad.		9cc5f9465a961b763754dda014479974a67b02e690883a66982819dfdefda14e
+us-posgrado.png	about	Composición con las marcas de la Universidad de Sevilla y la Escuela Internacional de Posgrado.		646754cb3af61877680ea17464b20f1fe4c19ab6aecb12aeb4d0417a1fb6b997
+welcome/sevilla-v4-landscape.mp4	setup	Sevilla V4 con el audio de Sevilla V3.	public/assets/welcome-notices.txt	d306a6bc7feed28fffee4ceafdbd9de4b3af9617df0be9291be829d5bd4e67dc
+welcome/sevilla-v4-portrait.mp4	setup	Sevilla V4 con el audio de Sevilla V3.	public/assets/welcome-notices.txt	4cd197d50ad04fb9f106155601f17e04a31f0b512430a535ead6e1b55da5ffd8

@@ -1,0 +1,23 @@
+[Unit]
+Description=ModuLinkr local certificate issuer
+After=network.target
+
+[Service]
+Type=simple
+User=modulinkr-pki
+Group=modulinkr-pki
+WorkingDirectory=/var/lib/modulinkr-pki
+Environment=STEPPATH=/var/lib/modulinkr-pki
+ExecStart=/usr/bin/step-ca /var/lib/modulinkr-pki/config/ca.json --password-file /var/lib/modulinkr-pki/intermediate-password
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/modulinkr-pki
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,1 @@
+bacpypes3==0.1.0 --hash=sha256:b7418df5587a1f6484f1c9b7551c53292bfcc37b1920fed16ad4cba86d65f155

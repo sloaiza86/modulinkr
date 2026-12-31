@@ -1,0 +1,189 @@
+{
+  "phases": {
+    "preparation": "Preparación",
+    "reception": "Recepción",
+    "verification": "Verificación",
+    "installation": "Instalación",
+    "boot": "Arranque",
+    "scheduling": "Programación",
+    "unknown": "Sin confirmar"
+  },
+  "fields": {
+    "history": "Incidencias de la actualización",
+    "phase": "Fase",
+    "firstSeen": "Detectada",
+    "lastSeen": "Última detección",
+    "resolvedAt": "Recuperada",
+    "closedAt": "Cerrada",
+    "retry": "Reintento",
+    "node": "Nodo",
+    "gateway": "Gateway",
+    "openUpdate": "Ver actualización",
+    "active": "Pendiente",
+    "recovered": "Recuperada",
+    "closed": "Actualización finalizada",
+    "retryAutomatic": "Se reintentará automáticamente dentro del horario previsto cuando sea posible.",
+    "retryReview": "Revisa la incidencia antes de volver a intentarlo.",
+    "retryClosed": "Inicia otra actualización para volver a intentarlo.",
+    "retryRecovered": "La incidencia ya se resolvió.",
+    "notificationTitle": "Actualización: {reason}",
+    "notificationDetail": "{node} · {phase}. {detail}",
+    "recoveryTitle": "La actualización se recuperó",
+    "closureTitle": "La actualización terminó con esta incidencia",
+    "historySummary": "Incidencia anterior: {reason}",
+    "storageUnavailable": "No se puede consultar el estado de las actualizaciones",
+    "storageDetail": "No se pudo acceder al registro local. No se puede consultar ni guardar el progreso de la actualización.",
+    "storageRecovered": "Ya se puede consultar el estado de las actualizaciones",
+    "retryCompleted": "La actualización terminó. No es necesario volver a intentarlo."
+  },
+  "reasons": {
+    "node_no_response": {
+      "title": "El nodo no responde",
+      "detail": "No se recibió respuesta a las órdenes de actualización. La causa no está confirmada."
+    },
+    "image_missing": {
+      "title": "El nodo no encuentra la imagen",
+      "detail": "El nodo informó de que no dispone de la imagen solicitada."
+    },
+    "hash_mismatch": {
+      "title": "La imagen no supera la verificación",
+      "detail": "El hash que calculó el nodo no coincide con el de la imagen solicitada."
+    },
+    "boot_selection_failed": {
+      "title": "No se pudo seleccionar el nuevo firmware",
+      "detail": "El nodo no pudo preparar la partición de arranque."
+    },
+    "rolled_back": {
+      "title": "El nodo volvió al firmware anterior",
+      "detail": "El nuevo firmware no quedó confirmado y el nodo recuperó la imagen anterior."
+    },
+    "receive_idle": {
+      "title": "La recepción se interrumpió",
+      "detail": "El nodo dejó de recibir fragmentos. Se conservan los que ya recibió."
+    },
+    "flash_write_failed": {
+      "title": "Falló la escritura del firmware",
+      "detail": "El nodo informó de un error al escribir en su memoria flash."
+    },
+    "flash_erase_failed": {
+      "title": "Falló la preparación de la memoria",
+      "detail": "El nodo no pudo borrar el espacio destinado al firmware."
+    },
+    "memory_exhausted": {
+      "title": "El nodo no tiene memoria disponible",
+      "detail": "El nodo no tiene suficiente memoria para actualizarse."
+    },
+    "node_storage_failed": {
+      "title": "Falló el almacenamiento del nodo",
+      "detail": "El nodo informó de un error de almacenamiento."
+    },
+    "offer_rejected": {
+      "title": "El nodo rechazó la imagen ofrecida",
+      "detail": "El nodo no aceptó los datos de la imagen solicitada."
+    },
+    "boot_confirmation_failed": {
+      "title": "No se pudo confirmar el arranque",
+      "detail": "El nodo no pudo guardar la confirmación del nuevo firmware."
+    },
+    "flash_read_failed": {
+      "title": "Falló la lectura del firmware",
+      "detail": "El nodo informó de un error al leer la memoria flash."
+    },
+    "hash_engine_failed": {
+      "title": "No se pudo verificar el firmware",
+      "detail": "El nodo no pudo calcular el hash de la imagen."
+    },
+    "previous_image": {
+      "title": "El nodo arrancó con la imagen anterior",
+      "detail": "No se confirmó el arranque de la imagen solicitada."
+    },
+    "trial_timeout": {
+      "title": "El nuevo firmware no confirmó su arranque",
+      "detail": "Terminó el plazo de prueba del nuevo firmware."
+    },
+    "radio_preparation_failed": {
+      "title": "El nodo no pudo preparar su radio",
+      "detail": "El nodo informó de un fallo al preparar la radio para la actualización."
+    },
+    "release_signature_invalid": {
+      "title": "El nodo rechazó la firma del firmware",
+      "detail": "Comprueba que la imagen esté firmada con la clave de publicación del nodo."
+    },
+    "transfer_stalled": {
+      "title": "La recepción no avanza",
+      "detail": "El nodo responde, pero no confirma nuevos fragmentos."
+    },
+    "route_unavailable": {
+      "title": "No hay una ruta disponible hasta el nodo",
+      "detail": "El Gateway no dispone de una ruta utilizable para esta actualización."
+    },
+    "node_busy": {
+      "title": "El nodo está ocupado",
+      "detail": "El nodo pidió esperar antes de atender la orden de actualización."
+    },
+    "authorization_expired": {
+      "title": "Caducó la autorización de envío",
+      "detail": "El nodo informó de que la autorización de la orden ya no es válida."
+    },
+    "airtime_limited": {
+      "title": "Envío aplazado por el límite de tiempo de transmisión",
+      "detail": "Se agotó el tiempo de transmisión disponible para esta conexión."
+    },
+    "radio_unavailable": {
+      "title": "La radio del Gateway no está disponible",
+      "detail": "La orden necesita la radio del Gateway y su conexión no está disponible."
+    },
+    "broker_unavailable": {
+      "title": "La conexión MQTT no está disponible",
+      "detail": "No se puede enviar la orden por la conexión celular mientras MQTT siga desconectado."
+    },
+    "coordinator_unavailable": {
+      "title": "El coordinador de actualización no está disponible",
+      "detail": "El Gateway no ha recibido señales recientes del proceso de actualización."
+    },
+    "clock_unsynchronized": {
+      "title": "El reloj del Gateway no está sincronizado",
+      "detail": "No se pueden autorizar envíos hasta disponer de una hora válida."
+    },
+    "gateway_busy": {
+      "title": "El Gateway está atendiendo otra operación",
+      "detail": "La actualización se ha aplazado mientras se configura la red o se realizan tareas de mantenimiento."
+    },
+    "reservation_lost": {
+      "title": "Se perdió la reserva de radio",
+      "detail": "No se puede confirmar la reserva de todos los equipos de la red."
+    },
+    "identity_blocked": {
+      "title": "La identidad del nodo está bloqueada",
+      "detail": "La identidad física no coincide o tiene un conflicto pendiente de resolver."
+    },
+    "image_unavailable": {
+      "title": "La imagen no está disponible en el Gateway",
+      "detail": "No se puede leer el archivo de firmware guardado para esta actualización."
+    },
+    "image_integrity_failed": {
+      "title": "La imagen guardada en el Gateway está dañada",
+      "detail": "El tamaño o el hash del archivo guardado no coincide con el firmware solicitado."
+    },
+    "node_rejected": {
+      "title": "El nodo rechazó la orden",
+      "detail": "El nodo informó de una orden de actualización no válida."
+    },
+    "node_capacity_exhausted": {
+      "title": "El nodo no puede reservar los recursos",
+      "detail": "El nodo informó de capacidad insuficiente para la operación solicitada."
+    },
+    "deadline_reached": {
+      "title": "Terminó el plazo sin completar la actualización",
+      "detail": "Quedaron nodos sin arranque confirmado al terminar el plazo programado."
+    },
+    "execution_failed": {
+      "title": "Falló la actualización en el Gateway",
+      "detail": "Se produjo un error durante la actualización. Revisa el diagnóstico del Gateway."
+    },
+    "unknown_failure": {
+      "title": "La actualización falló sin una causa confirmada",
+      "detail": "Se detectó un fallo, pero no se recibió un diagnóstico que permita identificar su causa."
+    }
+  }
+}

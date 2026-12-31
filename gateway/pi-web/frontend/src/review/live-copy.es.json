@@ -1,0 +1,22 @@
+{
+  "topologyMap": "Mapa de conexiones de la red.",
+  "usbSelected": "Puerto USB seleccionado. El equipo aún no responde a ModuLinkr.",
+  "usbPreparation": "Al continuar se instalará ModuLinkr, se comprobará la radio RAK y se actualizará si es necesario. Después se guardará la configuración. Mantén conectado el USB.",
+  "usbRadioCheck": "Se comprobará la radio RAK y se actualizará si es necesario antes de guardar. Mantén conectado el USB.",
+  "networkMismatch": "La configuración usa otros ajustes de red",
+  "networkAdopt": "Usar ajustes del Gateway",
+  "networkUnknown": "No se han podido comprobar los ajustes de red. Actualiza la página antes de configurar el nodo.",
+  "confirmImpact": "",
+  "draftOnly": "",
+  "configurationSaved": "Configuración guardada.",
+  "testResult": "Conexión comprobada.",
+  "operationResult": "Operación solicitada.",
+  "node": {
+    "imported": "Configuración cargada desde el nodo.",
+    "copied": "JSON copiado.",
+    "jsonLimit": "El archivo supera el límite de 1 MB.",
+    "identified": "Nodo identificado."
+  },
+  "diagnostic": {"running": "Seguimiento activo"},
+  "quarantine": {"readOnly": "La eliminación requiere permiso de escritura."}
+}

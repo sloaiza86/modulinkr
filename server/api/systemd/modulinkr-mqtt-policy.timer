@@ -1,0 +1,11 @@
+[Unit]
+Description=ModuLinkr MQTT permission synchronization
+
+[Timer]
+OnBootSec=15s
+OnUnitInactiveSec=10s
+AccuracySec=1s
+Unit=modulinkr-mqtt-policy.service
+
+[Install]
+WantedBy=timers.target

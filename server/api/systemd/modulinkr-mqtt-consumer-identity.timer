@@ -1,0 +1,12 @@
+[Unit]
+Description=ModuLinkr MQTT consumer certificate schedule
+
+[Timer]
+OnBootSec=5min
+OnCalendar=hourly
+RandomizedDelaySec=5min
+Persistent=true
+Unit=modulinkr-mqtt-consumer-identity.service
+
+[Install]
+WantedBy=timers.target

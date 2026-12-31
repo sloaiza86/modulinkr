@@ -1,0 +1,10 @@
+{
+  "availableTitle": "Actualización disponible para {component}",
+  "availableDetail": "Versión {version}.",
+  "components": {
+    "gateway": "el Gateway",
+    "server": "el Servidor",
+    "nodes": "los nodos",
+    "radio": "la radio LoRa"
+  }
+}

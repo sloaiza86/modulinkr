@@ -1,0 +1,515 @@
+# Manual de usuario de ModuLinkr
+
+Este manual parte dun Gateway e un Servidor activados. As accións dependen da conta e dos seus permisos.
+
+## 1. Comezar a usar ModuLinkr
+
+Abre o enderezo HTTPS do Gateway e inicia sesión coa conta e o segundo factor cando se solicite. Se non recoñeces o certificado, comproba o enderezo e a autoridade antes de introducir credenciais. Se esqueces o contrasinal, usa a ligazón de recuperación se está dispoñible ou pide axuda ao administrador. Se perdes o segundo factor, usa os códigos persoais dun só uso gardados.
+
+Os exemplos describen unha instalación de rega ficticia chamada Vega Clara. O nodo 3, Sector A, ten un dispositivo Modbus co enderezo 1. As lecturas de exemplo son 21,5 °C de temperatura, un 32 % de humidade do solo e 2,4 bar de presión. A temperatura procede do valor bruto 215 cunha escala de 0,1.
+
+O nodo 8, Estación meteorolóxica, mide un vento de 6,4 m/s. O histórico de exemplo abrangue do 14 ao 20 de decembro de 2026 e remata o día 20 ás 10:30 CET. A alarma por riba de 6 m/s ilustra o procedemento e non é unha recomendación de limiar.
+
+Para obter a primeira lectura, prepara o nodo con todas as fontes desconectadas, incluído o USB. Monta o equipo do [capítulo 6](#chapter-6), o módem do [capítulo 7](#chapter-7) se usas un supernodo e cablea o bus e a alimentación do [capítulo 8](#chapter-8) sen dar tensión. Despois conecta o Atom por USB, configura o nodo e o catálogo, garda os cambios e confirma o envío segundo o [capítulo 6](#chapter-6). Comproba a lectura no detalle do nodo segundo o [capítulo 9](#chapter-9).
+
+<!-- screen:manual-login | Pantalla de inicio de sesión do Gateway -->
+
+<!-- screen:manual-overview | Resumo da rede con equipos, comunicacións e última lectura -->
+
+Abre **Lirki** para consultar o manual ou os datos aos que tes acceso. Se tes permisos para configurar a IA, abre [**Asistente de IA**](/?screen=settings&section=ai), escolle **Fornecedor**, indica o **Modelo de IA** e introduce a **Chave API**. Se escolles **Outro (compatíbel con OpenAI)**, indica tamén o **URL do provedor**. Preme **Comprobar e gardar**.
+
+Sen ese permiso, a pantalla é só de lectura. Usa os campos correspondentes para as chaves e os contrasinais. Nunca os escribas no chat.
+
+ModuLinkr envía a túa consulta e o contexto pertinente ao provedor configurado. Este contexto pode incluír o nome da pantalla e do campo, nomes do catálogo e fragmentos do manual. O uso da API pode xerar custos.
+
+Se preguntas como facer un cambio, Lirki explícache os pasos. Se lle pides que o faga, completa os datos que falten e revisa o destino e o efecto do cambio antes de confirmalo no chat. Revisa cada suxestión e decide se queres aceptala. Para cambiar o enderezo IP ou a rede Wi‑Fi, abre [**Configuración**](/?screen=settings&section=home). Estes cambios poden interromper a conexión co Gateway.
+
+<!-- screen:manual-lirki | Lirki con consultas suxeridas e aviso do provedor -->
+
+## 2. Supervisar a rede
+
+En [**Resumo da rede**](/?screen=overview) consulta o estado do Gateway, dos nodos e das comunicacións. Para revisar un equipo preme **Ver detalles** na súa tarxeta. A do [**Gateway**](/?screen=settings&section=system&equipment=gateway) ou do [**Servidor**](/?screen=settings&section=system&equipment=server) abre **Estado do sistema**. A do nodo abre o detalle con **Resumo**, **Actividade** e **Diagnóstico**. Os contadores son informativos.
+
+Unha comunicación recente non demostra que todas as lecturas sexan válidas. Revisa o seu estado no detalle do nodo segundo o [capítulo 9](#chapter-9) e a data de captura en [**Datos históricos**](/?screen=visualization), [capítulo 10](#chapter-10). Para engadir o primeiro nodo, segue os pasos do [capítulo 6](#chapter-6).
+
+Para localizar Sector A, escribe o seu nome en **Buscar nodo**. Comproba o intervalo de nodos mostrado e usa a paxinación se hai máis. Para comparar a evolución, escolle o período do gráfico da tarxeta. Se faltan nodos, borra a busca e selecciona **Tipo de escritura** para quitar o filtro de escritura. Para abrir o detalle de Sector A, preme a frecha da súa tarxeta.
+
+## 3. Consultar a topoloxía e o mapa
+
+Abre [**Topoloxía**](/?screen=topology) para ver os equipos e as rutas de entrega observadas. Seleccionar un equipo centra o gráfico nel. A actividade consúltase no detalle do nodo, segundo o [capítulo 9](#chapter-9).
+
+Abre [**Mapa de nodos**](/?screen=locations) e usa **Buscar nodo** para localizar un nodo polo nome ou ID. Só se poden localizar os nodos con posición dispoñible. Unha localización fixa ou última coñecida non equivale necesariamente a unha posición GPS recente. Cando se mostre a data de captura, compróbaa antes de interpretar a posición.
+
+## 4. Configurar o Gateway
+
+Antes de cambiar un enderezo, anota o actual, revisa o certificado e a orixe de acceso rexistrados e prepara outra vía de recuperación. Se usas Docker Compose, o anfitrión administra a interface de rede.
+
+Con permisos de configuración, abre [**Configuración**](/?screen=settings&section=home). En [**Wi-Fi**](/?screen=settings&section=wifi) selecciona unha rede e preme **Conectar**. Para a IP ou o DNS de Wi-Fi ou [**Ethernet**](/?screen=settings&section=ethernet) abre **Configuración da rede**, axusta os datos e preme **Aplicar a configuración**. Se Ethernet está desconectada, preme **Gardar a configuración**. O perfil consérvase.
+
+Cando se solicite, abre de novo o Gateway no enderezo indicado e preme **Conservar a conexión** antes de 120 segundos. Se non se confirma a tempo, agarda pola reversión automática e proba o enderezo anterior. Comproba o inicio de sesión, a radio e a conexión co Servidor.
+
+O [**Proxy**](/?screen=settings&section=proxy) configúrase por separado. Escolle **Modo de conexión**, usa **Probar a conexión** e despois **Gardar**.
+
+## 5. Administrar o Servidor
+
+En [**Resumo da rede**](/?screen=overview), preme **Ver detalles** na tarxeta do [**Gateway**](/?screen=settings&section=system&equipment=gateway) ou do [**Servidor**](/?screen=settings&section=system&equipment=server) para abrir **Estado do sistema**. En [**Configuración**](/?screen=settings&section=home), [**Servidor**](/?screen=settings&section=server), [**MQTT interno**](/?screen=settings&section=mqtt) e [**API do historial**](/?screen=settings&section=database) son apartados propios nos que podes comprobar as conexións. Unha lectura visible localmente non demostra que xa estea conservada no histórico.
+
+O reconto distingue fallos, servizos principais desactivados e servizos sen datos. Omite os servizos opcionais desactivados. BACnet/IP móstrase no Gateway. MQTT externo, PostgreSQL de só lectura e MCP móstranse no Servidor cando os seus estados están dispoñibles. Se faltan datos actuais, revisa a data, a rede e o certificado.
+
+## 6. Engadir e configurar nodos
+
+O nodo usa Atom Lite e unha base Atom DTU LoRaWAN. Escolle a referencia rexional e unha antena para a banda do lugar de uso. A radio do Gateway, a base e as súas antenas deben admitir a mesma frecuencia segundo a normativa local. M5Stack ofrece referencias rexionais como A152-EU868, A152-US915 e A152-CN470. O supernodo engade NB-IoT 2 Unit, SIM, antena móbil e cable Grove. Comproba modelos e revisión física antes da montaxe.
+
+Antes de seleccionar, dar de alta ou recuperar un equipo, le a referencia impresa na Heltec V3 e na base LoRa do nodo. Comproba na etiqueta ou na ficha do fabricante que cada radio e a súa antena admiten a banda escollida.
+
+EU868 require unha Heltec HF e CN470 unha Heltec LF. Para AS923, comproba a variante rexional e a referencia da base. Se a referencia é ilexible ou a banda non coincide, detén o proceso ata identificar o equipo e a antena.
+
+A confirmación só indica que a radio aceptou os parámetros: non identifica a antena nin demostra que a variante física sexa correcta. Unha perda de ligazón en servizo non demostra por si soa unha incompatibilidade.
+
+O [M5Stack Atom Lite](https://docs.m5stack.com/en/core/Atom-Lite) incorpora ESP32-PICO-D4. A [Atom DTU LoRaWAN-EU868](https://docs.m5stack.com/en/atom/Atom_DTU_LoRaWAN-EU868) é a base A152-EU868, con RS-485 e banda de 863 a 870 MHz. ModuLinkr require unha revisión con radio RAK3172-E baseada en STM32WLE5. Confirma a referencia antes de adquirila. A base anterior LoRaWAN868 con ASR6501 non é equivalente. Usa unha antena adecuada para a banda. A [NB-IoT 2 Unit](https://docs.m5stack.com/en/unit/Unit_NBIoT2) do supernodo incorpora o módem SIM7028. O Atom e o RAK teñen firmware independente. Durante a alta compróbase a radio e pódese preparar a versión admitida.
+
+As ilustracións e os pasos de montaxe, cableado e preparación da radio dos capítulos 6 a 8 usan a A152-EU868 como exemplo. Noutra variante, comproba o esquema, os bornes, a alimentación, a polaridade e a compatibilidade co firmware antes de usala ou actualizar a radio. Escoller unha rexión non acredita esa compatibilidade.
+
+<!-- figure:08 | Atom Lite, base e antena do nodo; módem, SIM e antena móbil adicionais do supernodo -->
+
+Co conxunto sen alimentación, aliña os conectores do Atom Lite cos da base DTU e acóplaos segundo a forma dos conectores, sen forzalos. Conecta a antena LoRa adecuada á base antes de alimentala.
+
+<!-- figure:09 | Acoplamento do Atom Lite á base DTU cos conectores orientados correctamente -->
+<!-- figure:10 | Antena LoRa fixada á base do nodo -->
+
+Se é un supernodo, prepara agora o módem do [capítulo 7](#chapter-7). Despois cablea o bus e a alimentación segundo a parte física do [capítulo 8](#chapter-8), con todas as fontes desconectadas. Volve a esta sección para dar de alta o nodo por USB. Aínda non alimentes o conxunto.
+
+### Dar de alta por USB
+
+1. Abre o Gateway con Chrome ou Edge no ordenador. Se o nodo ten unha fonte conectada, desconéctaa antes de conectar ou volver conectar o cable USB de datos. Conecta o Atom ao ordenador con ese cable. Durante a alta da A152-EU868, o Atom recibe alimentación por USB e a fonte da base permanece desconectada. A radio LoRa segue conectada ao Gateway.
+
+<!-- figure:14 | USB de datos do Atom conectado ao ordenador que executa o navegador -->
+
+2. En [**Configuración**](/?screen=settings&section=home) abre [**Nodos**](/?screen=settings&section=nodes), selecciona **Engadir un nodo** e preme **Escoller o nodo por USB**.
+3. Selecciona e autoriza o porto do Atom no navegador. Se xa ten configuración, o asistente ofrece **Editar a configuración** ou **Configurar como novo**. Conserva a existente se queres editala. Un Atom novo sen identidade pódese seleccionar para a primeira preparación.
+
+<!-- screen:manual-node-usb | Pantalla de alta de nodo coa opción de selección por USB -->
+
+4. Revisa **Identidade**, asigna un número dispoñible e configura **Comunicacións**. En **Modbus** engade o dispositivo e a lectura segundo o [capítulo 8](#chapter-8). Garda o dispositivo no borrador.
+5. En **Revisar e gardar** escolle **Gardar a configuración**. Na confirmación, revisa o destino e o aviso sobre a preparación do Atom ou a actualización do RAK. Confirma con **Gardar a configuración**. Mantén o USB de datos conectado ata que se confirme o gardado. Se se perde a conexión ou o resultado é incerto, comproba a configuración do Atom antes de repetir. Non inicies outro envío ata coñecer o resultado.
+
+Unha vez confirmado o gardado, desconecta o cable USB de datos do ordenador. Alimenta o nodo só pola vía escollida no [capítulo 8](#chapter-8). Na A152-EU868, se usas o porto USB-C do Atom Lite, conecta unha fonte de 5 V e non conectes outra fonte á entrada de alimentación da base. Se usas a entrada da base, deixa desconectado o USB do Atom. Alimenta por separado o dispositivo Modbus coa tensión e polaridade indicadas polo fabricante. Abre o detalle do nodo e comproba a lectura segundo o [capítulo 9](#chapter-9).
+
+Para editar un nodo existente, abre [**Configuración**](/?screen=settings&section=home), [**Nodos**](/?screen=settings&section=nodes) e [**Editar o nodo**](/?screen=settings&section=nodes&tab=edit), selecciona **Por USB** e preme **Ler a configuración** antes de modificalo.
+
+Unha configuración gardada no borrador aínda non está aplicada ao nodo. Comproba o resultado e a sincronización co Servidor. Revisa o destino antes de substituír a identidade.
+
+### Interpretar o LED do Atom Lite
+
+Observa o LED do Atom Lite no nodo ou no supernodo. En verde, amarelo ou ciano, a luz fixa indica que se recibiu unha confirmación recente. Se alterna un segundo acesa e outro apagada, falta esa confirmación.
+
+<!-- figure:24 | Localización do LED de estado do Atom Lite no nodo e no supernodo -->
+
+- **Branco.** O equipo está a arrancar.
+- **Azul intermitente.** A hora aínda non se sincronizou ou non se atopou unha vía de envío. Se continúa, comproba a ligazón LoRa e, nun supernodo, o rexistro NB-IoT.
+- **Verde.** A vía é LoRa. A luz fixa indica que o Gateway confirmou a recepción.
+- **Amarelo.** A vía pasa por un supernodo. A luz fixa indica que este se fai cargo da mostra para reenviala. Isto non confirma que chegase ao Servidor.
+- **Ciano.** Nun supernodo, a luz fixa indica que o broker MQTT confirmou a publicación por NB-IoT.
+- **Vermello fixo.** Falta a configuración, non é válida ou hai un fallo que impide iniciar a comunicación. Comproba a configuración e a radio.
+- **Vermello con intermitencia lenta.** Non hai unha vía de envío despois de esgotar os intentos. Comproba a cobertura e a ligazón LoRa ou o rexistro NB-IoT, segundo o equipo.
+- **Dous escintileos vermellos rápidos cada 6 segundos.** Aparecen sobre a indicación normal e sinalan polo menos tres ciclos Modbus consecutivos con fallos. Revisa o bus e o dispositivo.
+- **Violeta intermitente rápido.** O equipo está a recibir firmware. Mantén a alimentación.
+- **Violeta fixo.** O equipo pode estar a preparar a radio RAK ou a instalar firmware antes de reiniciarse. Mantén a alimentación.
+
+Se a incidencia persiste, consulta o diagnóstico por USB do [capítulo 18](#chapter-18).
+
+## 7. Configurar LoRa e NB-IoT
+
+O nome comercial da base inclúe LoRaWAN. ModuLinkr usa LoRa P2P e non precisa infraestrutura LoRaWAN. **Actuar como repetidor** retransmite por LoRa e non precisa módem. **Ofrecer unha conexión móbil a nodos veciños** usa a conexión NB-IoT dun supernodo para os nodos veciños. Os parámetros compartidos xestiónanse en [**Rede LoRa**](/?screen=settings&section=mesh). Estes axustes escóllense en **Comunicacións** durante a alta do nodo, despois de montar o equipo.
+
+En **Rede LoRa**, escolle **Rexión** e axusta **Frecuencia (Hz)** segundo o lugar de uso e a normativa local. A frecuencia debe ser a mesma no Gateway e nos nodos e estar dentro da banda das súas radios e antenas. O selector ofrece EU868, US915, CN470 e AS923. Escoller unha opción non verifica a compatibilidade física.
+
+Precísase unha nano-SIM da operadora con NB-IoT activo que estea lista ao acender o equipo, sen solicitar o PIN. O firmware non o introduce, polo que a conexión NB-IoT non chega a configurar o APN nin a rexistrarse se a tarxeta o solicita. Consulta coa operadora como preparar a tarxeta antes da montaxe.
+
+A [NB-IoT 2 Unit](https://docs.m5stack.com/en/unit/Unit_NBIoT2) U111-B incorpora o SIM7028. Antes de abrila, desconecta a alimentación e o cable Grove.
+
+1. Na cara traseira identificada pola etiqueta, retira os tres parafusos coa chave Allen subministrada e levanta a tapa con coidado.
+2. Ao abrir vese o reverso da placa. Sácaa con coidado e dálle a volta para acceder ao lector interior. Mantén conectado o cable fino da antena, sen tirar del nin tensalo.
+3. Desliza a presilla metálica na dirección marcada OPEN e levántaa.
+4. Apoia a nano-SIM cos seus contactos cara aos do lector facendo coincidir a esquina recortada coa forma do aloxamento.
+5. Baixa a presilla e deslízaa cara a LOCK. Se a túa revisión é diferente, comproba as súas marcas.
+6. Volve xirar a placa e colócaa na posición orixinal sen beliscar o cable. Coloca a tapa e fixa os tres parafusos.
+
+<!-- figure:11 | Tapa traseira da U111-B con tres parafusos, xiro da placa, lector interior, presilla OPEN/LOCK e nano-SIM -->
+
+7. Unha vez pechado o módem, conecta a antena móbil exterior ao conector SMA da U111-B.
+
+<!-- figure:12 | Antena móbil exterior conectada ao conector SMA da U111-B pechada -->
+
+8. Conecta o cable Grove entre o módem e o porto Grove do Atom Lite. O porto Grove da base DTU ten outros sinais e non é intercambiable. Se hai dúbidas, contrasta as marcas e a revisión física.
+
+Nos modelos indicados, o porto Grove do Atom Lite expón GPIO 26 e 32. O da base DTU expón GPIO 25 e 21. O Atom recibe datos do módem por GPIO 32 e envíallos por GPIO 26. Comproba os sinais e a revisión antes de conectar.
+
+<!-- figure:13 | Cable Grove entre NB-IoT 2 Unit e o porto do Atom Lite, distinto do porto da base -->
+
+Co módem pechado e todas as fontes desconectadas, segue o cableado do [capítulo 8](#chapter-8) sen alimentar o conxunto.
+
+Durante a alta por USB do [capítulo 6](#chapter-6), en **Identidade** escolle **Tipo** e despois **Nodo** ou **Supernodo (con NB-IoT)**. Configura as canles en **Comunicacións**.
+
+En **Comunicacións**, dentro de **NB-IoT do supernodo**, introduce en **APN** o valor proporcionado pola operadora, cun máximo de 32 bytes. Se a operadora require autenticación, comproba con ela que xa está configurada na SIM ou no módem. **Usuario APN** e **Contrasinal APN** non desbloquean a SIM nin substitúen no módem a autenticación configurada pola operadora. Despois de gardar no [capítulo 6](#chapter-6), comproba o rexistro móbil e a conexión MQTT e confirma que unha mostra nova chegou ao Servidor. A cobertura soa non acredita a entrega. Non compartas credenciais.
+
+## 8. Engadir dispositivos Modbus
+
+Identifica o modelo e a revisión da base e do dispositivo de campo. Desconecta todas as fontes, incluído o USB, e verifica a ausencia de tensión. Consulta as marcas e a documentación de cada equipo. Na A152-EU868, as marcas son `485B`, `485A`, `9-24V` e `GND`. Non deduzas a función dos bornes pola súa posición nas figuras nin pola cor dos cables.
+
+As figuras e o cableado deste capítulo corresponden á A152-EU868. Para outra revisión, consulta o seu esquema e as especificacións antes de conectar ou alimentar.
+
+Co Atom Lite arriba e as entradas dos cables cara a ti, os parafusos quedan debaixo. Mantén esa orientación da regreta de conexión solta ao comparala coas marcas da base. Se xiras a peza para ter os parafusos arriba ao mirar as entradas, a orde aparente invértese.
+
+Comproba por separado a tensión e a polaridade admitidas por cada equipo. Nunca apliques tensión de campo a A, B, USB nin Grove.
+
+<!-- figure:15 | Entradas da regreta laranxa de catro polos segundo as marcas da base -->
+
+### Conectar o bus
+
+1. Comproba nos esquemas dos dous equipos que bornes corresponden ao par de datos. As denominacións A e B poden variar segundo o fabricante. Ademais do par, o bus Modbus de dous fíos precisa un terceiro condutor para o común de sinal. Na A152-EU868 corresponde a `GND`.
+2. Coa regreta solta e sen tensión, introduce cada condutor do par de datos no seu borne e aperta os parafusos sen deixar fíos de cobre soltos.
+
+<!-- figure:16 | Preparación do par A/B e aperta vista desde abaixo, sen xirar a regreta -->
+
+Identifica o común no esquema da sonda antes de conectala. Se a ficha só indica A e B e non aclara a referencia, detente e consulta o fabricante.
+
+- Se hai un condutor `COM` independente, úsao como común do bus. Se o porto RS-485 está illado, mantén o illamento entre ese común e a alimentación.
+- Nunha sonda de catro fíos, usa o retorno de alimentación como común só se o especifica o fabricante. Se xa hai un percorrido común previsto entre os equipos, compróbao e non o dupliques.
+
+Conecta o par e o común á sonda segundo o seu esquema. As figuras amosan o bus xa conectado. Polo de agora, deixa libre o extremo do común que vai ao nodo.
+
+<!-- figure:20 | Exemplo de sonda de temperatura con alimentación propia e común de sinal separado -->
+<!-- figure:20B | Sonda de temperatura de catro fíos. Esta conexión só se aplica se o fabricante indica que o negativo de alimentación da sonda tamén serve como común do bus. -->
+
+3. Con todo sen tensión, escolle só unha das seguintes opcións e prepara as conexións sen conectar aínda ningunha fonte.
+
+   - Se vas alimentar o Atom Lite con 5 V por USB-C, conecta o común do bus ao borne `GND` da base e deixa libre `9-24V`. Non conectes unha fonte á entrada da base.
+   - Se vas alimentar o nodo pola base, deixa desconectado o USB do Atom e conecta o condutor positivo da fonte do nodo, sen tensión, ao borne `9-24V`. O común do bus e o retorno da fonte do nodo comparten `GND`. Usa un conector de derivación externo con tres entradas unidas electricamente, axeitado para os condutores e a corrente. Conecta por separado ás súas entradas un condutor curto desde `GND`, o negativo da fonte do nodo e o común do bus. Usa un condutor por borne e por entrada.
+
+   Prepara por separado a alimentación do dispositivo Modbus coa tensión e a polaridade que indique o fabricante. Nos exemplos con `COM` independente, o negativo da fonte da sonda queda fóra da derivación do nodo. Mantén todas as fontes desconectadas.
+
+<!-- figure:18 | Conexión do común a GND segundo a alimentación do nodo, sen mostrar A/B -->
+
+A guía Modbus serie esixe conectar o común directamente á terra de protección (`PE`), preferiblemente nun único punto do bus. Require cable apantallado e conectar a pantalla a `PE` nun extremo de cada cable. A pantalla non substitúe o común. Comproba estas conexións no esquema da instalación. Non improvises pontes no nodo.
+
+4. Para varios dispositivos, conecta o bus en cadea e asigna un enderezo Modbus distinto a cada un. Evita derivacións longas.
+5. Comproba se hai terminación integrada ou activada nos dous extremos. Se fai falta, coloca entre A e B unha resistencia adecuada para o cable e os equipos no extremo correspondente. Non dupliques terminacións nin as coloques en equipos intermedios.
+
+<!-- figure:17 | Terminación entre A e B só onde se precisa -->
+<!-- figure:21 | Cadea Modbus con común de sinal e terminacións nos extremos -->
+
+6. Insire a regreta na base sen tensión, cos parafusos cara abaixo. Comproba a suxeición e a alimentación prevista para cada equipo. Non conectes aínda as fontes.
+
+<!-- figure:19 | Inserción da regreta sen tensión, con A/B e o común conectados (opción USB-C) -->
+<!-- figure:22 | Nodo con radio LoRa, alimentación por USB-C e sonda de temperatura -->
+<!-- figure:22B | Nodo alimentado pola base. A ampliación mostra o negativo da fonte do nodo unido ao común do bus. O negativo da fonte da sonda queda separado. -->
+<!-- figure:23 | Supernodo con módem, alimentación por USB-C e sonda de temperatura -->
+
+Co cableado rematado e o conxunto aínda sen alimentación, volve ao apartado de alta por USB do [capítulo 6](#chapter-6). O catálogo seguinte configúrase durante esa alta.
+
+### Definir e comprobar o catálogo
+
+Durante a alta do [capítulo 6](#chapter-6) abre **Modbus**. Axusta velocidade, paridade e os demais parámetros do porto segundo o dispositivo. Selecciona **Engadir un dispositivo** e introduce o seu enderezo Modbus.
+
+Abre **Lecturas**, preme **Engadir unha lectura** e define a lectura cos datos do fabricante. Neste exemplo, para o sensor de enderezo Modbus 1 do nodo 3, selecciona **Rexistros de retención** para a función 0x03. Usa o rexistro 0 en base cero, tipo `int16`, escala 0,1 e unidade °C. O valor bruto 215 representa 21,5 °C. Comproba antes o manual e os parámetros do dispositivo. Preme **Gardar os cambios**. A lectura queda no borrador.
+
+Se o fabricante admite unha escritura concreta, abre **Escrituras** e preme **Engadir unha escritura**. Define a operación, o enderezo e os valores admitidos. Configura a confirmación e a lectura asociada cando corresponda. Preme **Gardar os cambios**. A escritura queda no borrador.
+
+Preme **Gardar o dispositivo**. O dispositivo queda no borrador. Despois segue o gardado e a confirmación do [capítulo 6](#chapter-6) para aplicar a configuración ao nodo.
+
+En [**Consola Modbus**](/?screen=modbus) escolle o modo **Guiado** ou [**RAW manual**](/?screen=modbus&tab=manual) e despois o nodo e o dispositivo. Comproba que o enderezo do rexistro está en base cero. Revisa o destino e a orde antes de premer **Enviar a orde** e consulta a resposta. Unha operación que modifica o equipo require confirmación adicional. Non executes unha escritura como proba. Se o resultado non se confirma, comproba o estado físico antes de repetir.
+
+<!-- screen:manual-modbus | Consola Modbus coa selección do destino e unha consulta preparada -->
+
+### Configurar con Lirki
+
+Antes de usar **Configurar con Lirki**, comproba que o provedor, o modelo e a chave API estean configurados en [**Asistente de IA**](/?screen=settings&section=ai).
+
+1. Co dispositivo Modbus aberto, preme **Configurar con Lirki** antes de **Gardar o dispositivo**. Se xa o gardaches, volve abrilo con **Editar**.
+   - Introduce o **Modelo do dispositivo** ou achega o **Manual en PDF**.
+   - Ao premer **Analizar**, ModuLinkr envía ao provedor configurado o modelo do dispositivo, se o indicas, e o ficheiro, se anexas un PDF. A análise pode xerar custos.
+   - Preme **Analizar**. As propostas solicítanse no idioma actual do visor.
+
+2. En **Lecturas** e **Escrituras**, marca **Incluír** nas propostas que queiras. Se aparece **Pendentes**, revisa ese apartado. Contrasta as referencias, funcións, enderezos e formatos co manual do fabricante. Revisa a escala e o desprazamento, tamén nas lecturas dixitais cando estean documentados.
+
+3. Se se propoñen o modo de lectura agrupada ou individual e a pausa entre transaccións do dispositivo, comproba que consten na documentación e escolle os que queiras incorporar. A pausa entre transaccións non é o período de mostraxe.
+
+4. Para revisar, por exemplo, a pausa entre transaccións, preme **Pedir a revisión**, escribe a túa indicación, preme **Enviar a Lirki** e comproba a proposta antes de engadila ao borrador.
+
+5. Abre **Axustar o control**. Para escribir nun rexistro, escolle **Entrada numérica**, **Lista de opcións** ou **Botón de acción**. Para as bobinas, usa **Interruptor**. Revisa os valores admitidos polo rexistro, a localización, a confirmación e a lectura asociada opcional. A vista previa non envía ordes. Preme **Gardar os cambios** para volver á táboa.
+
+6. Despois de marcar a escritura, se aparece **Engadir lecturas de comprobación**, úsao para incluír as que falten. Para unha escritura existente, selecciona **Actualizar só a presentación** se a queres modificar. Consérvanse o seu identificador e o rexistro.
+
+7. Preme **Revisar as modificacións** e comproba o destino e os cambios. Se hai actualizacións ou cambios no modo ou na pausa, preme **Aplicar ao borrador**. Se só hai operacións novas, preme **Engadir ao borrador**. Isto non executa escrituras nin envía a configuración ao nodo.
+
+Preme **Gardar o dispositivo**. O dispositivo queda no borrador. Despois segue o gardado e a confirmación do [capítulo 6](#chapter-6) para aplicar a configuración ao nodo.
+
+## 9. Consultar lecturas e facer escrituras
+
+En [**Resumo da rede**](/?screen=overview), preme a frecha da tarxeta do nodo Sector A. No exemplo, o seu dispositivo Modbus ten o enderezo 1. Busca en **Lecturas** da lapela **Resumo** o nome configurado para a súa temperatura. Coa escala 0,1, o valor bruto 215 equivale a 21,5 °C. Compara **Última lectura** con **Última actividade**. O nodo pode transmitir despois de capturar a mostra.
+
+Para comprobar o estado das lecturas, consulta o indicador Modbus ao pé do detalle. Sitúa o punteiro encima ou tócao nunha pantalla táctil. Se falla a seguinte consulta, 21,5 °C segue sendo o último valor válido, non unha medición nova. A fila pode indicar **Sen datos**. Para comprobar cando se rexistrou a temperatura, consulta [**Datos históricos**](/?screen=visualization), [capítulo 10](#chapter-10).
+
+Se o nodo dispón de controis, a sección **Escrituras** aparece debaixo de **Lecturas** na lapela **Resumo**. Como exemplo independente, revisa unha consigna configurada noutro dispositivo e observa o destino e os límites sen tocar o control nin cambiar valores.
+
+Antes dunha orde real comproba o nodo, o dispositivo, o valor e o posible efecto físico. Un interruptor pode enviar a orde ao cambiar de estado. Para valores ou opcións usa **Aplicar** e para accións **Executar**. Só aparece unha confirmación adicional se está configurada para esa escritura. Consulta o resultado e a lectura asociada se existe. A aceptación non demostra por si soa o cambio físico. Se queda sen confirmar, inspecciona o equipo antes de repetir.
+
+En **Actividade** revisa a data e o resultado da orde, incluído o valor verificado cando exista. En **Diagnóstico** comproba a ruta dos datos, o sinal LoRa e o último fallo rexistrado se está dispoñible.
+
+## 10. Consultar datos históricos
+
+Abre [**Datos históricos**](/?screen=visualization). Selecciona as medidas ou escrituras que queiras consultar. No móbil, abre **Datos**; o número indica as seleccións actuais. Escolle os datos e preme **Listo**. Podes usar **Buscar por nome** e agrupar **Por nodo**.
+
+Para o exemplo de Vega Clara, selecciona o vento da Estación meteorolóxica. En **Escoller datas e horas**, indica do 14 de decembro de 2026 ás 00:00 ao 20 de decembro ás 10:30 CET e preme **Mostrar o período**. Comproba o intervalo mostrado e a unidade m/s. A última mostra do exemplo é 6,4 m/s.
+
+As medidas aparecen no gráfico e as escrituras nunha táboa. Só con medidas, usa **Descargar CSV**. Se seleccionas medidas e escrituras aparecen **CSV de medidas** e **CSV de escrituras**. A descarga de escrituras require rexistros na táboa.
+
+Para conservar a selección e o período neste navegador, abre **Vistas gardadas**, preme **Gardar a vista actual**, escribe o nome e confirma con **Gardar a vista**. Podes volver escoller a vista desde ese menú.
+
+Se o gráfico indica **Non hai mostras neste período**, conserva a selección e proba outro período. Comproba a data de captura e a conexión co Servidor. Un intervalo sen mostras non é un valor cero.
+
+Podes pedirlle a **Lirki** os intentos de lectura dun punto, a tendencia ou un ficheiro CSV. Para programar un informe privado, escolle o punto, a frecuencia diaria ou semanal e a hora local. Comproba o fuso horario. O Gateway conserva os cinco últimos informes de cada programación. Pídelle a Lirki que che amose os teus informes.
+
+<!-- screen:manual-history | Histórico do vento da Estación meteorolóxica do 14 ao 20 de decembro de 2026 -->
+
+## 11. Configurar alarmas e notificacións
+
+Para rexistrar alarmas non fai falta configurar o correo, pero cada regra require polo menos un destinatario con enderezo verificado. Para recibir avisos por correo, introduce os datos do servidor en [**Configuración SMTP**](/?screen=settings&section=smtp), preme **Gardar a configuración**, indica o destinatario de proba e usa **Enviar correo de proba**. Comproba que a mensaxe chega á caixa de entrada. Se necesitas verificar un enderezo, gárdao en [**A miña conta**](/?screen=settings&section=account). Se está pendente de verificar e o envío de correo está dispoñible, preme **Enviar a ligazón de verificación** e usa a ligazón da mensaxe antes de escollelo como destinatario.
+
+En [**Xestión de alarmas**](/?screen=settings&section=alarms) abre **Regras**, preme **Crear unha regra** e escolle a orixe, condición, limiar cando corresponda e polo menos un destinatario con enderezo verificado. Para que a alarma se active cando o vento supere os 6 m/s, escolle a lectura da velocidade do vento, selecciona **Lectura por riba do limiar** e introduce 6 se a unidade é m/s. Marca **Activar a regra** e preme **Gardar a regra**.
+
+Cunha condición de proba segura, comproba a apertura en **Activas** e a recuperación en **Historial**. Se configuraches o correo, revisa o resultado do envío. A aceptación polo servidor de correo non garante por si soa a entrega á caixa de entrada. Consulta [**Notificacións**](/?screen=overview&panel=notifications) e a súa data.
+
+A notificación de recuperación é opcional. Se está activada e configuraches o correo, comproba tamén o envío cando a condición volva á normalidade.
+
+Ao eliminar unha regra pecharanse as súas alarmas abertas e cancelaranse os avisos pendentes. Conservarase o historial.
+
+Para eliminar unha regra, preme **Editar** e despois **Eliminar regra**.
+
+Para crear unha regra no chat, pídelle a **Lirki** que te avise cando a velocidade do vento supere os 6 m/s. Comproba o sensor, a unidade e os destinatarios. Unha lectura de 6 m/s exactos non activa esta regra. Se falta configurar o SMTP, podes facelo e retomar a regra ou continuar sen correo. Confirma cada cambio por separado e comproba a regra en [**Xestión de alarmas**](/?screen=settings&section=alarms).
+
+No exemplo de Vega Clara, 6,4 m/s supera o limiar de 6 m/s. Esa comparación non confirma por si soa o envío dun aviso.
+
+<!-- screen:manual-alarm | Alarma de vento activa en Vega Clara -->
+
+## 12. Conectar outras ferramentas
+
+Estas integracións requiren permisos de administración. Unha escritura pode modificar fisicamente un dispositivo. Cada acceso MQTT externo ou MCP pode incluír ata 256 lecturas e 256 escrituras. É necesario polo menos un punto en total. Os cambios de identidade ou catálogo poden requirir autorizar os puntos de novo. Ao revogar un acceso MQTT, PostgreSQL ou MCP, o cliente perderá o permiso para usalo. Para revogar un acceso MQTT, PostgreSQL ou MCP, abre o seu detalle, preme **Revogar acceso** e confirma.
+
+### BACnet/IP
+
+En [**Configuración**](/?screen=settings&section=home), abre [**BACnet/IP**](/?screen=settings&section=bacnet) e a lapela [**Servizo**](/?screen=settings&section=bacnet). Marca **Activar BACnet/IP**, selecciona as interfaces LAN con IPv4 e introduce **Nome do dispositivo**, unha **Instancia do dispositivo** única e o **Porto UDP**.
+
+Co servizo habilitado, se seleccionas algunha escritura e marcas **Permitir escrituras só desde os enderezos IP autorizados**, indica polo menos un enderezo IPv4 dun cliente autorizado en **Enderezos IPv4 autorizados para escribir**. A lista admite ata 16 enderezos IPv4 válidos, separados por comas. Para só lectura non se require esta lista. Sen a restrición, calquera equipo con acceso a BACnet/IP pode escribir nos puntos habilitados.
+
+Se tes cambios sen gardar, selecciona **Puntos** na mesma pantalla para conservalos. Na lapela **Puntos**, para cada punto escollido, marca **Publicar** nas lecturas ou **Permitir** nas escrituras. Preme **Gardar os cambios**. Comproba o estado do servizo e descobre os obxectos desde o cliente BACnet.
+
+Para retirar permisos, desmarca os puntos de lectura ou escritura que xa non se deban publicar e garda. Tamén podes deshabilitar o servizo. Comproba desde o cliente que o acceso retirado xa non funciona.
+
+### MQTT externo
+
+Se usas un Servidor existente, confirma co administrador do Servidor que MQTT externo está preparado e que TCP 8885 está permitido.
+
+1. En [**Configuración**](/?screen=settings&section=home), dentro do grupo **Integracións**, abre [**MQTT externo**](/?screen=settings&section=external-mqtt). Se está preparado e aínda non está activo, preme **Activar MQTT externo**. Despois preme **Crear un acceso**.
+2. Introduce **Nome do acceso** e escolle por nodo e dispositivo as **Lecturas** e **Escrituras** necesarias. **Seleccionar todas** afecta á súa lista. Cun filtro, marcar ou desmarcar **Seleccionar resultados** cambia as coincidencias e conserva a selección fóra do filtro.
+3. Preme **Crear un acceso**. Garda o contrasinal que só se mostra unha vez e despois preme **Gardei o contrasinal**. Se o perdes, revoga o acceso e crea outro.
+
+No detalle do acceso consulta o identificador de cliente e os temas de cada punto. Neses temas, `{client_id}` identifica o acceso e `{point_key}` identifica o punto concreto. As claves de lectura e escritura son distintas.
+
+Configura o cliente con MQTT 5 sobre TLS, o enderezo e a CA indicados. Introduce o identificador do cliente como usuario e ID de sesión. Introduce tamén o contrasinal que gardaches ao crear o acceso. Para probar unha lectura autorizada, subscríbete a `modulinkr/v1/{client_id}/measurements/{point_key}` coa clave dese punto de lectura e comproba unha mostra nova. Unha lectura con calidade distinta de `good` non devolve un número.
+
+Por exemplo, concede só a lectura de temperatura de Sector A e comproba que chega unha mostra nova. Se non chega, revisa o enderezo, a CA, os permisos do acceso e a clave do punto antes de volver probalo.
+
+Para escribir usa a clave do punto de escritura autorizado, distinta da de lectura. Subscríbete primeiro a `modulinkr/v1/{client_id}/results/{point_key}` e publica despois en `modulinkr/v1/{client_id}/commands/{point_key}` con esa clave.
+
+Usa QoS 1 sen retención e JSON UTF-8 con `request_id`, `expires_at` en segundos Unix UTC e `value`. O vencemento debe ser futuro e como máximo 300 s despois de recibir a solicitude.
+
+O acuse do broker só confirma a recepción, non a execución. Consulta a mensaxe de resultado para saber se o dispositivo confirmou ou verificou a acción. Reutiliza `request_id` só para a mesma solicitude. Se o resultado é incerto, comproba o estado físico antes de repetir. Proba só os permisos concedidos.
+
+Desactivar o servizo conserva os permisos. Revogar o acceso impide novas solicitudes con esas credenciais. Unha orde xa entregada ao Gateway pode terminar.
+
+### PostgreSQL de só lectura
+
+En [**Configuración**](/?screen=settings&section=home), dentro do grupo **Integracións**, abre [**Acceso externo á base de datos**](/?screen=settings&section=external-database). Preme **Crear un acceso**, introduce **Nome do acceso** e pega en **Chave pública SSH** unha chave Ed25519 ou RSA de 3072 a 8192 bits en formato OpenSSH. Preme **Crear un acceso** para confirmar. Garda o contrasinal SQL que só se mostra unha vez e preme **Gardei o contrasinal**. Se o perdes, revoga o acceso e crea outro. Conserva a chave privada no cliente.
+
+Configura o túnel ao Servidor co porto SSH 2222, usuario `modulinkr-query` e destino remoto `127.0.0.1:5432`. Antes de aceptar, compara a pegada que presenta o cliente SSH coa pegada do Servidor obtida por unha canle independente.
+
+Conecta a ferramenta SQL ao porto local do túnel coa base, usuario e contrasinal indicados. SSH cifra o traxecto e PostgreSQL usa SCRAM dentro do túnel. Non esixas unha segunda negociación TLS na ligazón local. O esquema expón as catro vistas `measurements`, `catalog`, `events` e `alarms`. Non se escollen por acceso. Consulta unha vista e executa `SELECT has_table_privilege(current_user, 'measurements', 'INSERT');` para comprobar que devolve `false` sen escribir datos. A consulta `has_table_privilege` só comproba o permiso `INSERT` sobre a vista `measurements`. Non publiques o porto 5432 en Internet.
+
+### MCP para asistentes externos
+
+O administrador do Servidor debe preparar o servizo MCP, o acceso a PostgreSQL e o enderezo HTTPS do servizo que remata en `/mcp`, con `/.well-known/oauth-protected-resource/mcp` dirixido ao servizo. Debe rexistrar a aplicación mediante o procedemento `mcp-client` de `install_keycloak.sh` para o recurso e despregamento correctos. Rexistrala só en Keycloak non a incorpora ao directorio de ModuLinkr. Comproba que o documento de descubrimento identifica o recurso e o emisor.
+
+1. En [**Configuración**](/?screen=settings&section=home), dentro do grupo **Integracións**, abre [**MCP**](/?screen=settings&section=external-mcp). Se está preparado e aínda non está activo, preme **Activar MCP**. Despois preme **Crear un acceso**.
+2. Introduce **Nome do acceso**. Escolle primeiro **Conta de usuario** ou **Axente autónomo** e despois **Aplicación rexistrada**. Se escolles unha conta de usuario, selecciona o usuario ao que se lle concede o acceso. O axente usa a conta de servizo da súa aplicación.
+3. Selecciona **Lecturas** e **Escrituras** por separado. **Seleccionar todas** afecta a cada lista. Cun filtro activo, **Seleccionar resultados** marca ou desmarca as coincidencias desa lista e conserva a selección fóra do filtro. Unha aplicación de só lectura non ofrece puntos de escritura. Se a aplicación necesita consultar o histórico, selecciona polo menos unha lectura e marca **Permitir consultas do histórico e das estatísticas**. Ao quitar a última lectura, a caixa desmárcase e queda deshabilitada.
+4. Preme **Crear un acceso** para confirmar. Copia **URL do servidor MCP** na configuración do cliente.
+
+Configura OAuth no cliente. Cunha conta de usuario, inicia sesión mediante un enderezo de retorno rexistrado e PKCE. Un axente usa a conta de servizo con `client_credentials`. O cliente obtén e presenta o token. A interface non xera un contrasinal MCP. Solicita o alcance básico `modulinkr.mcp.read`. Para escribir tamén fai falta unha aplicación con escritura habilitada, solicitar `modulinkr.mcp.write` e autorizar cada punto de escritura.
+
+Para comprobar sen actuar sobre un dispositivo, se hai lectura usa `list_points` e `get_latest_reading`. Se o acceso é só de escritura, usa `list_write_points`. Desactivar MCP conserva as concesións e bloquea solicitudes pendentes. Unha orde xa recollida polo Gateway pode terminar.
+
+Cada lectura autorizada permite consultar o estado do nodo con `get_network_status` e a última recepción directa por LoRa con `get_lora_signal`. Nos totais só se inclúen os nodos con lecturas autorizadas. Comproba a antigüidade do sinal. Se falta o RSSI ou a SNR, o valor figura como descoñecido.
+
+Por exemplo, concede ao cliente a lectura de temperatura de Sector A e comproba que pode consultala. Se non aparece, revisa que o servizo estea preparado, a aplicación rexistrada e o punto autorizado.
+
+## 13. Administrar usuarios e permisos
+
+Cunha conta autorizada, abre [**Usuarios e acceso**](/?screen=settings&section=users) en [**Configuración**](/?screen=settings&section=home) e selecciona **Crear un usuario**. Introduce os datos requiridos, o perfil e as excepcións de **Permisos**. Escolle **Ligazón por correo** se está dispoñible ou **Contrasinal temporal**. Revisa os datos e preme **Crear un usuario**.
+
+Se escolliches **Ligazón por correo**, o novo usuario recibe a ligazón, verifica o enderezo e crea o seu contrasinal. Se falla o envío, a conta xa existe. Comproba o enderezo e a configuración SMTP, abre a ficha da conta e preme **Tentar de novo o envío**. Se escolliches **Contrasinal temporal**, entrégao por unha canle segura despois de crear a conta. O usuario terá que cambialo ao iniciar sesión.
+
+Para recuperar o acceso pódese solicitar unha ligazón desde o inicio de sesión ou pedir á administración que restableza o contrasinal.
+
+Para modificar unha conta, selecciónaa, edita os datos ou permisos e preme **Gardar os cambios**.
+
+Para desactivala, garda ou descarta os cambios pendentes e preme **Desactivar a conta**. A conta perderá o acceso e pecharanse as súas sesións. Revisa o aviso antes de confirmar. Para recuperar o acceso, usa **Activar a conta**. Conserva unha vía de recuperación administrativa. Se a xestión non está dispoñible ou é só de consulta, comproba permisos e dispoñibilidade do servizo de identidade. Unha lista antiga non confirma o estado actual.
+
+A eliminación é irreversible e afecta todos os Gateways deste Servidor. Péchanse as sesións e elimínanse os datos persoais e as conversas de Lirki. Consérvanse as medidas e o rexistro de actividade.
+
+Para eliminar unha conta necesitas permisos de administración. Selecciónaa, garda ou descarta os cambios pendentes e preme **Eliminar o usuario**. Revisa as consecuencias, escribe o nome de usuario exacto e confirma con **Eliminar o usuario**. Non se poden eliminar a conta propia, a do administrador inicial nin a do último administrador activo. Se un Gateway está desconectado, a eliminación dos seus datos persoais queda pendente ata que se volva conectar. Preme **Actualizar o estado** para comprobalo.
+
+<!-- screen:manual-users | Lista de usuarios e acceso da instalación -->
+
+## 14. Configurar a seguridade e os certificados
+
+En [**Certificados**](/?screen=settings&section=certificates), identifica o certificado do Gateway, Servidor ou equipo e revisa o emisor, a vixencia e os enderezos cubertos. Un certificado compartido pode afectar á API, ao MQTT externo e ao inicio de sesión. Antes de cambialo comproba a chave e a confianza dos clientes.
+
+Para un certificado existente usa **Renovar agora**. Se o visor aínda non ten certificado e se ofrece a opción, usa **Preparar o certificado**. Para a autoridade de certificación usa **Preparar o cambio**. Cando se habiliten, usa **Validar o certificado** e despois **Instalar o certificado**. Comproba as conexións afectadas. Non aceptes unha pegada inesperada sen verificar a súa orixe. O percorrido dun supernodo pode ser diferente.
+
+## 15. Personalizar ModuLinkr
+
+Con permiso de configuración, abre [**Configuración**](/?screen=settings&section=home), [**Aparencia**](/?screen=settings&section=appearance) e **Idioma**. Ao escoller o idioma gárdase para o Gateway e a súa pantalla e recárgase o visor. En [**Aparencia**](/?screen=settings&section=appearance) tamén podes cambiar o modo de cor. En [**A miña conta**](/?screen=settings&section=account) consulta os datos persoais e a seguridade.
+
+En [**Fuso horario**](/?screen=settings&section=timezone) revisa o fuso e usa **Gardar o fuso horario** se o cambias. Afecta ás novas actualizacións programadas de nodos. En [**Sobre ModuLinkr**](/?screen=settings&section=about) consulta a versión, a licenza e os avisos de terceiros.
+
+## 16. Actualizar o sistema e os dispositivos
+
+En [**Actualizacións**](/?screen=settings&section=updates), preme **Buscar actualizacións**. Revisa versión, compoñente, requisitos e notas. Antes de instalar, conserva unha copia adecuada e planifica a interrupción. Preme **Descargar** e agarda a verificación do paquete. Para Gateway ou Servidor selecciona **Instalar** e segue o progreso. O Gateway pode reiniciar visor e comunicacións. O Servidor pode deter temporalmente os servizos.
+
+Antes de conectar o Atom por USB, desconecta a fonte de alimentación da base.
+
+Para nodos, descarga primeiro o firmware e abre [**Actualizar nodos**](/?screen=settings&section=firmware). En [**Por USB**](/?screen=settings&section=firmware&tab=usb) conecta o Atom ao ordenador co navegador, preme **Escoller o nodo** e autoriza o porto. Se a base é incompatible, como ASR6501, detente e comproba a súa referencia. Nunha radio RAK compatible, usa **Actualizar RAK** só se precisa actualizarse e a opción está habilitada. Agarda a que a radio sexa admitida. **Iniciar a actualización** habilítase cando a radio está aprobada e hai unha versión de nodo distinta dispoñible. Mantén o USB conectado durante a actualización e comproba o resultado.
+
+Antes de programar unha actualización por rede, revisa os seus efectos. A reserva afecta a toda a rede LoRa, incluídos os nodos que non se actualizan. Durante a reserva pausaranse as lecturas. O historial quedará sen datos dese período. Conservaranse as mostras pendentes.
+
+En [**Por rede**](/?screen=settings&section=firmware&tab=mesh) preme **Nova actualización**, selecciona nodos, horario e opcións, revisa e preme **Programar**. O Gateway indica se pode enviar o firmware por LoRa directo, por repetidor ou por NB-IoT. Os nodos sen ruta dispoñible quedan pendentes. Revisa recepción, verificación e arrincada.
+
+A radio USB do Gateway é distinta da radio RAK do nodo. A rede LoRa interromperase durante a súa actualización. Coa radio conectada ao USB do Gateway, abre [**Radio LoRa do Gateway**](/?screen=settings&section=radio) e preme **Actualizar a radio**. Comproba a versión e a comunicación despois. Se o resultado é incerto, identifica o equipo e a versión antes de repetir.
+
+<!-- screen:manual-updates | Estado de actualización dos compoñentes -->
+
+## 17. Crear e restaurar copias de seguranza
+
+### Crear e programar copias
+
+En [**Configuración**](/?screen=settings&section=home), abre [**Copias e recuperación**](/?screen=settings&section=backups) e a lapela [**Copias**](/?screen=settings&section=backups). Escolle o Gateway ou o Servidor. Se se solicita autorización SSH para o Servidor, comproba o acceso. Para incluír os cambios de nodos pendentes de sincronización, marca **Cifrar a copia de seguranza** na copia do Gateway antes de creala. Se cifras a copia, introduce e confirma o contrasinal e gárdao á parte. Preme **Crear unha copia de seguranza**.
+
+Ao crear unha copia manual do Servidor, a pantalla mostra **Pegada de recuperación da copia**. Copia nese momento os 64 caracteres hexadecimais e consérvaos á parte xunto coa identificación do Servidor e a data. A lista de copias gardadas non mostra a pegada. É a pegada SHA-256 da chave pública de sinatura do Servidor, non o hash do ficheiro nin unha pegada SSH ou TLS.
+
+Antes de programar copias do Servidor, recoméndase crear unha manual e gardar así a pegada. Serve para as copias automáticas cando se usa a mesma chave de sinatura. Se cambia a chave, verifica o cambio coa persoa responsable por un medio independente, crea unha nova copia manual para rexistrar a nova pegada e conserva tamén a anterior para identificar as copias antigas.
+
+En **Copias gardadas**, comproba o equipo e a data e preme **Descargar**.
+
+Para copias automáticas, configura [**Almacenamento de rede**](/?screen=settings&section=backups&tab=schedule) para cada equipo e garda os datos. En [**Programación**](/?screen=settings&section=backups&tab=schedule), selecciona o equipo e marca **Activar as copias automáticas**. Escolle frecuencia, hora, zona horaria e número de copias que se conservarán. Para incluír os cambios pendentes de nodos na copia automática do Gateway, marca **Cifrar as copias de seguranza** na programación, introduce e confirma o contrasinal se se solicita e gárdao á parte. Preme **Gardar os cambios**. Comproba **Última copia creada** e **Última copia enviada ao destino**, e verifica que podes acceder ás copias.
+
+<!-- screen:manual-backup | Páxina de copias e recuperación na configuración -->
+
+### Comprobar a copia dun nodo
+
+Antes de conectar o Atom por USB, desconecta a fonte de alimentación da base.
+
+Conecta o Atom por USB ao ordenador onde usas o navegador. En [**Configuración**](/?screen=settings&section=home), [**Nodos**](/?screen=settings&section=nodes) e [**Editar o nodo**](/?screen=settings&section=nodes&tab=edit), selecciona **Por USB** e preme **Ler a configuración**. A lectura por rede omite credenciais. Se hai diferenzas ou falta a copia, comproba a identidade do nodo e que versión queres conservar. Cando aparezan as opcións, **Gardar a configuración do nodo** envía a configuración actual do nodo ao Servidor e pode quedar pendente de sincronización. **Aplicar a copia do servidor** sobrescribe por USB a configuración do nodo coa copia completa do Servidor. Mantén o USB conectado ata comprobar o resultado e a sincronización.
+
+### Restaurar o Servidor desde unha sesión
+
+Antes de restaurar ou recuperar a conexión dos equipos, identifica a Heltec e a base de cada nodo. Comproba que as súas radios e antenas admiten a banda da copia. Se non podes identificalas ou a banda non coincide, detén a recuperación.
+
+En [**Copias e recuperación**](/?screen=settings&section=backups), abre [**Restaurar o servidor**](/?screen=settings&section=backups&tab=restore). Esta operación substitúe os datos do Servidor, non os do Gateway. Ao restaurar desactívase MCP e elimínanse os seus accesos. Revisa as integracións e volve autorizar só as necesarias despois da recuperación.
+
+1. Escolle **Ficheiro** ou **Almacenamento de rede** como orixe. Se escolles **Ficheiro**, preme **Escoller un ficheiro** e selecciona a copia. Para unha copia de rede, escolle unha da lista se o destino está gardado. Se non o está, introduce os seus datos, preme **Buscar copias** e escolle a copia.
+2. Preme **Comprobar a copia**. Se está cifrada, introduce o contrasinal e volve premer **Comprobar a copia**. No resumo comproba o equipo e a data e que a versión mostrada coincida coa do Servidor. Se fai falta, usa un instalador desa mesma versión.
+3. Comproba que a pegada gardada corresponde á chave de sinatura que se usou para esa copia. Se non tes unha referencia fiable, non confirmes a restauración. Introduce os seus 64 caracteres hexadecimais en **Pegada de recuperación da copia**.
+4. Escolle o tipo de instalación orixinal en **Tipo de instalación do servidor**. Indica o destino en **Nome do host ou enderezo IP para SSH** e verifica o acceso SSH segundo o capítulo 7 de posta en marcha.
+5. En **Nome do servidor ou enderezo IP**, usa o enderezo que tiña o Servidor ao crear a copia.
+6. Preme **Revisar a restauración**. Revisa o destino e o alcance e só entón confirma **Restaurar o servidor**.
+7. Se aparece a recuperación de equipos, segue as indicacións e agarda o resultado final. As conexións poden quedar suspendidas ata completar esa fase.
+
+Despois de restaurar o Servidor, revisa servizos, equipos e integracións. As autorizacións de MQTT externo e PostgreSQL exclúense da copia exportada do Servidor e hai que crealas de novo. Para MQTT comproba o certificado e a CA do broker. Para PostgreSQL compara a pegada SSH do anfitrión do túnel. Para restaurar o Gateway segue o capítulo 2 de posta en marcha.
+
+### Recuperar o Servidor desde a pantalla de inicio de sesión
+
+Antes de necesitar a recuperación, inicia sesión cunha conta administradora e abre **Copias e recuperación** e **Restaurar o servidor**. Preme **Xerar código** e gárdao fóra do Gateway: só se amosa unha vez. Se xa hai un código, **Substituír código** pide confirmación, invalida o anterior e pecha calquera sesión de recuperación aberta. Se non se confirma a xeración, comproba o estado antes de tentalo de novo.
+
+Se o provedor de identidade non responde e na pantalla de inicio de sesión se ofrece [**Recuperar o servidor**](/recover-server), abre esa opción. Se non aparece a opción ou non tes o código de recuperación, consulta a persoa responsable da instalación para recuperar o acceso. Este percorrido non se pode desbloquear co código inicial, códigos persoais de segundo factor nin a pegada da copia. Se dispós do código, introdúceo en **Código de recuperación do Gateway**, preme **Continuar** e segue desde o paso 1 do apartado anterior.
+
+<!-- screen:manual-recovery | Campo do código de recuperación do Gateway para restaurar o Servidor -->
+
+## 18. Consultar o diagnóstico e as operacións
+
+Se [**Resumo da rede**](/?screen=overview) sinala unha incidencia, preme **Ver detalles** na tarxeta do [**Gateway**](/?screen=settings&section=system&equipment=gateway) ou do [**Servidor**](/?screen=settings&section=system&equipment=server). En **Estado do sistema** localiza o servizo afectado. Para un nodo consulta o [capítulo 9](#chapter-9). A conta distingue fallos e estados descoñecidos, omite os servizos opcionais desactivados e conta os principais desactivados.
+
+En [**Configuración**](/?screen=settings&section=home), abre [**Rexistros**](/?screen=settings&section=logs). En [**Eventos da rede**](/?screen=settings&section=logs), busca pola hora na cronoloxía e cotexa o equipo, a operación e o resultado. Se a data queda fóra do visible, preme **Mostrar os anteriores**.
+
+En [**Diagnóstico do Gateway**](/?screen=settings&section=logs&tab=diagnostic), escribe o nome do servizo ou parte da mensaxe en **Buscar no diagnóstico**. Compara a data, a orixe e a mensaxe. **Descargar os rexistros visibles** garda só as liñas visibles.
+
+Antes de conectar o Atom por USB, desconecta a fonte de alimentación da base.
+
+Para seguir un nodo en tempo real, conecta o Atom por USB ao ordenador onde usas o navegador. En [**Configuración**](/?screen=settings&section=home), abre [**Diagnóstico**](/?screen=settings&section=diagnostic), selecciona [**Nodo USB**](/?screen=settings&section=diagnostic&tab=usb), preme **Engadir un nodo por USB** e autoriza o porto. Se outra aplicación ocupa o porto, péchaa. Ao rematar usa **Deter o seguimento**.
+
+En [**Configuración**](/?screen=settings&section=home), abre [**Corentena**](/?screen=settings&section=quarantine) e consulta as mostras retidas, a data de captura e o motivo. Unha mostra retida non é unha mostra incorporada ao histórico. Comproba o seu estado antes de dala por conservada.
+
+## 19. Resolver problemas
+
+### Non abre o Gateway
+
+Comproba alimentación, rede, enderezo HTTPS e certificado. Abre de novo o enderezo verificado.
+
+### Falta o histórico
+
+Revisa a conexión co Servidor e a [**API do historial**](/?screen=settings&section=database). Volve consultar o intervalo.
+
+### Non aparece un nodo
+
+Comproba alimentación, radio, identidade e última comunicación. Volve consultar o resumo.
+
+### Falla unha lectura Modbus
+
+Verifica a alimentación do dispositivo, o par A/B, o común de sinal, as terminacións, o enderezo e os parámetros serie. Contrasta función e rexistro co manual antes de consultar de novo.
+
+### O navegador non detecta o Atom por USB
+
+Usa Chrome ou Edge nun ordenador, comproba o cable de datos e libera o porto antes de seleccionalo de novo.
+
+### Escritura sen confirmar
+
+Inspecciona o dispositivo e comproba o estado físico antes de repetir a orde.
+
+### Non chega unha alerta
+
+Revisa SMTP, o destinatario verificado e o estado de envío. Envía unha mensaxe de proba se procede.
+
+## 20. Consultar a referencia e o glosario
+
+- **Servidor.** Equipo ou despregamento que garda o histórico, xestiona a identidade e aloxa os servizos centrais e as integracións habilitadas.
+- **Gateway.** Equipo que conecta a rede LoRa co visor e o Servidor.
+- **Nodo.** Equipo de campo que le dispositivos Modbus e comunica os datos.
+- **Supernodo.** Nodo con NB-IoT que tamén pode reenviar datos recibidos.
+- **Dispositivo Modbus.** Equipo de campo que responde a lecturas ou escrituras no bus.
+- **Bus RS-485.** Ligazón compartida dos dispositivos. O par A/B transmite os datos e o común proporciona a referencia de sinal.
+- **Terminación.** Adaptación nos extremos do bus para reducir as reflexións do sinal.
+- **Enderezo Modbus.** Número do dispositivo no bus. Pertence a un ámbito distinto do número de nodo, aínda que poden ter o mesmo valor.
+- **Rexistro.** Dato enderezable definido polo fabricante.
+- **Catálogo.** Definición vixente de dispositivos, lecturas e escrituras.
+- **Lectura.** Consulta dun dato.
+- **Escritura.** Orde que pode modificar o equipo.
+- **Captura.** Instante en que o nodo toma a mostra. O Servidor tamén rexistra cando a recibe.
+- **Calidade.** Estado asociado á mostra que indica se a lectura é válida, ten un erro ou non se puido determinar o seu estado.
+- **Último valor válido.** Lectura válida máis recente, que pode ser anterior ao último intento.
+- **Histórico.** Mostras conservadas no Servidor.
+- **Certificado.** Identifica un servizo ou equipo.
+- **Autoridade de certificación.** Asina certificados. O cliente comproba a sinatura e se confía na autoridade.
+- **Pegada.** Valor calculado a partir dunha chave, un certificado ou un ficheiro. Compárase cunha referencia obtida por unha canle independente. Para restaurar o Servidor úsase a pegada SHA-256 da súa chave pública de sinatura. O hash do ficheiro non serve para este paso.
+
+A consola admite enderezos Modbus de 1 a 247 e tramas RAW de ata 256 bytes co CRC incluído. MQTT externo e MCP permiten ata 256 puntos por lista e acceso. Os límites concretos aparecen ao configurar a operación. As unidades e escalas dependen do dispositivo e do catálogo.

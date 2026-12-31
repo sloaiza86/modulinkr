@@ -1,0 +1,85 @@
+ModuLinkr. Sevilla V4. La Fama
+
+La escultura de Cayetano de Acosta corona la portada principal de la Real Fábrica de Tabacos de Sevilla. Para la reconstrucción digital se han utilizado dos fotografías de Wikimedia Commons.
+
+CarlosVdeHabsburgo. Fama (Rectorado de la US). CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Fama_(Rectorado_de_la_US).jpg
+
+PEPE GADEIRAS. Estatua de la Fama, Real Fábrica de Tabacos de Sevilla. CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Estatua_de_la_Fama,_Real_F%C3%A1brica_de_Tabacos_de_Sevilla.jpg
+
+Las dos fotografías y su adaptación en la malla de La Fama se identifican con la licencia Atribución-CompartirIgual 4.0 Internacional.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Se registran puntos comunes entre las dos vistas y se estima la profundidad relativa con Depth Anything V2 Small. Se triangula la superficie, se aproxima el dorso y se sustituye el color de la piedra y el metal por tonos de la paleta del manual visual 03. La malla se ilumina por vértice y se integra en la portada simplificada. La reconstrucción está preparada para una vista frontal y un giro corto. Las caras ocultas y las dimensiones no se han medido sobre el monumento.
+
+Referencia del modelo de profundidad
+https://huggingface.co/onnx-community/depth-anything-v2-small
+
+ModuLinkr. Orquesta completa de Sevilla V3
+
+Fuentes e intervención
+
+Se adapta la quinta de clarín de Tattoo, U.S. Army Bands, publicada como obra de dominio público en Wikimedia Commons. Se toma el tramo de 2,55 a 3,407 s, se ajusta la afinación y se acorta la parte estable de la primera nota por correlación de fase. El paso a la segunda nota procede de una sola ejecución. El la agudo se completa con la trompeta de Iowa.
+https://commons.wikimedia.org/wiki/File:Tattoo.ogg
+
+Se extraen resonancias, notas y acordes de Musopen Symphony, Johannes Brahms, Sinfonía n.º 2 en re mayor, op. 73, IV. Allegro con spirito, 2012. Musopen dedica la grabación al dominio público. Se ajusta la afinación, se aíslan las alturas de la armonía de Sevilla y se conserva la entrada conjunta del último acorde en re. El índice de recortes y los ajustes de afinación de la apertura y el vuelo se guardan en concert/session/excerpts.json. El índice del cierre se conserva en performance/session/excerpts.json.
+https://commons.wikimedia.org/wiki/File%3ABrahms_-_Symphony_No._2_in_D_major%2C_Op._73_-_IV._Allegro_con_spirito_%28Musopen_Symphony%29.flac
+
+Se mantienen tomas de VSCO 2 Community Edition de Versilian Studios, con dedicación CC0. Se añaden los arcos de violín solista y los golpes y redobles de caja.
+https://versilian-studios.com/vsco-community/
+https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e
+
+Se incluyen tomas de Musical Instrument Samples, de Lawrence Fritts y los Electronic Music Studios de la Universidad de Iowa. La ficha de trompeta en si bemol acredita a Aren Van Houzen y la de trompa a Jessica Wiskus.
+https://theremin.music.uiowa.edu/MIS.html
+https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISBbTrumpet2012.html
+https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISHorn2012.html
+
+Se utiliza la respuesta binaural de la sala sinfónica de la Usina del Arte, Buenos Aires, de Leandro Rodiño, Alejandro Bidondo y Nahuel Cacavelos, Universidad Nacional de Tres de Febrero, UNTREF (www.untref.edu.ar), vía OpenAIR, University of York. Se recorta el retardo inicial, se atenúa el sonido directo, se ecualiza la respuesta y se aplica por convolución. Se acredita la fuente según CC BY 4.0.
+https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/Read%20Me.txt
+https://webfiles.york.ac.uk/OPENAIR/IRs/usina-del-arte-symphony-hall/stereo/usina_main_s1_p5.wav
+https://creativecommons.org/licenses/by/4.0/
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

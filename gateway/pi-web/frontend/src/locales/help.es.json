@@ -1,0 +1,17 @@
+{
+  "manual": "Manual de usuario",
+  "setup": "Ayuda de puesta en marcha",
+  "search": "Buscar en la ayuda",
+  "index": "Índice",
+  "results": "Resultados de búsqueda",
+  "empty": "No se han encontrado resultados. Prueba con otra palabra.",
+  "back": "Volver al índice",
+  "newTab": "Se abre en otra pestaña",
+  "loading": "Cargando la ayuda…",
+  "unavailable": "No se ha podido cargar la ayuda.",
+  "retry": "Reintentar",
+  "close": "Cerrar",
+  "enlarge": "Ampliar imagen",
+  "zoomIn": "Acercar",
+  "fitWidth": "Ajustar al ancho"
+}

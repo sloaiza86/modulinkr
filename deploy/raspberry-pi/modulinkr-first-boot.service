@@ -1,0 +1,12 @@
+[Unit]
+Description=Prepare ModuLinkr after Raspberry Pi Imager configuration
+After=multi-user.target cloud-final.service network-online.target
+Wants=cloud-final.service network-online.target
+ConditionPathExists=!/var/lib/modulinkr-image/initialized
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/modulinkr-image/first-boot.sh
+ExecStopPost=/usr/local/lib/modulinkr-image/first-boot.sh --report-failure
+TimeoutStartSec=30min
+UMask=0077

@@ -1,0 +1,34 @@
+.book47{container:help-panel / inline-size;overflow:hidden}
+.reader47{position:relative;left:var(--manual-offset);width:var(--manual-width,100%);-webkit-font-smoothing:auto;display:flex;min-height:0;height:100%;color:var(--foreground);background:var(--background);font:500 14px/1.5 var(--pref-font, 'Geist Variable',system-ui,sans-serif);letter-spacing:normal;
+ --gold47:#ffd042;--spacing:4px;--text-xs:12px;--text-sm:14px;--text-base:16px;
+ --foreground:var(--pref-foreground,#26272b);--background:var(--pref-surface,#fff);
+ --muted:var(--pref-background,#f4f4f5);--muted-foreground:var(--pref-muted-foreground,#62636a);
+ --border:var(--pref-border,#dedee2);--input:#a2a3aa;--ring:#4d5970;
+}
+.dark .reader47{--background:var(--pref-surface,#212226);--foreground:var(--pref-foreground,#f3f3f6);--muted:var(--pref-background,#2e2f34);--muted-foreground:var(--pref-muted-foreground,#bcbec6);--border:var(--pref-border,#3c3e45);--input:#71737c;--ring:#a4aeca}
+.reader47 > .section-loading{flex:1;min-width:0;min-height:0}
+.reader47 [data-slot=input-group] input{min-width:0;height:100%}
+.reader47 .bg-background{background-color:var(--background)}
+.reader47 :is(h1,h2,h3){font-family:'Manrope Variable',sans-serif;font-weight:740;letter-spacing:-.037em;line-height:1.22;text-wrap:balance}
+.reader47 [data-slot=button]{border-radius:10px;font-weight:600;box-shadow:none}
+html body .reader47 [data-slot=input-group]{height:42px;border-radius:10px;font-size:14px;box-shadow:none}
+.reader47 aside{width:clamp(260px,calc(var(--manual-width) * .28),364px);max-width:100%;padding-top:24px;gap:18px}
+.reader47 aside h1{font-size:21px;margin-bottom:18px}
+.reader47 nav{padding-inline:10px}
+.reader47 nav>p{font-size:12px;letter-spacing:.015em}
+html body .book47 .reader47 nav button{min-height:44px;gap:11px;font-size:13px;text-align:left;font-weight:500;line-height:1.4;padding:9px 10px;justify-content:flex-start;align-items:center}
+.reader47 nav button[aria-current=page]{background:var(--muted)}
+.chapter47{font-size:12px;font-variant-numeric:tabular-nums;display:grid;place-items:center;flex:none;border-radius:8px;width:29px;height:29px;color:var(--muted-foreground);background:var(--muted)}
+[aria-current=page] .chapter47{background:var(--gold47);color:#232328;font-weight:700}
+.reader47 article{margin:auto;max-width:1030px;font-size:15px;line-height:1.7;font-weight:425}
+.reader47 article h2{font-size:clamp(23px,calc(var(--manual-width) * .028),32px);max-width:38ch;line-height:1.22}
+.reader47 article h3{font-size:21px;padding-top:22px}
+.reader47 article img{border-radius:10px}
+.reader47 article img.object-contain.p-3{max-height:576px}
+.reader47 article a{font-weight:580}
+@container help-panel (min-width:768px){.reader47>div>div[tabindex]{padding:clamp(24px,calc(var(--manual-width) * .04),76px)}}
+@container help-panel (max-width:767px){.reader47 aside{width:100%;padding-top:18px}
+ .reader47>div>div[tabindex]{padding:16px}
+ .book47 .reader47>div>div[tabindex]>button>svg{stroke-width:2}
+ .reader47>div>div[tabindex]>button{min-height:44px;font-size:14px;font-weight:600;line-height:20px}}
+@media(prefers-reduced-motion:no-preference){.reader47 article{animation:manual-entry .2s ease-out both}@keyframes manual-entry{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}

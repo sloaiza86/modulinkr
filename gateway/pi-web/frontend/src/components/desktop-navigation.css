@@ -1,0 +1,180 @@
+/* V52, escritorio D+. La barra de la maqueta de pruebas queda fuera del área de trabajo. */
+html body .workspace[data-navigation=workspace] {
+  --nav: max(212px, calc(212px * var(--style-text-scale, 1)));
+  --railbase: var(--navigation);
+  --railfg: var(--foreground);
+  --tempo: cubic-bezier(.19,1,.25,1);
+  display: grid;
+  grid-template-columns: var(--nav) minmax(0,1fr);
+  min-height: 100svh;
+  background: var(--railbase);
+  transition: grid-template-columns .48s var(--tempo);
+
+  &:is(.compact) { --nav: 78px; }
+  & > [data-slot=sidebar-inset] {
+    min-width: 0;
+    background: var(--background);
+    border-radius: 29px 0 0 29px;
+  }
+
+  .rail {
+    --gold: #fbbd01;
+    --face: var(--style-font, "Manrope Variable", sans-serif);
+    --sky: var(--background);
+    --tile: var(--card);
+    --fg: var(--foreground);
+    --aqua: var(--ring);
+    color: var(--railfg);
+    font: 500 14px/1.36 var(--face);
+    letter-spacing: -.01em;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow: auto;
+    scrollbar-width: none;
+    isolation: isolate;
+    min-width: 0;
+  }
+  .rail .word {
+    height: 78px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    margin-left: 24px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .brand30 { position: relative; display: block; width: 158px; flex: none; height: 27.497px; overflow: hidden; }
+  .brand30 > img { display: block; position: absolute; inset: 0; width: 158px; max-width: none; height: 27.497px; object-fit: contain; pointer-events: none; }
+  .brand30 .fixed30 { clip-path: inset(0 82.595% 0 0); }
+  .brand30 .name30 {
+    clip-path: polygon(17.405% 0,100% 0,117.405% 100%,17.405% 100%);
+    mask-image: linear-gradient(to right,transparent 17.405%,black 17.405%);
+  }
+  .brand30[data-fold=closed] .name30 { clip-path: polygon(17.405% 0,3.21% 0,20.615% 100%,17.405% 100%); }
+  .rail nav { display: flex; flex-direction: column; gap: 7px; flex: 1; padding: 13px 0 30px 14px; }
+  .rail .navline {
+    height: calc(47px + var(--style-spacing-adjustment, 0px));
+    flex: none;
+    background: none;
+    display: flex;
+    justify-content: start;
+    padding: 0 12px 0 13px;
+    position: relative;
+    gap: 13px;
+    isolation: isolate;
+    color: var(--railfg);
+    font: 570 calc(13.5px * var(--style-text-scale, 1))/1 var(--face);
+    letter-spacing: inherit;
+    border-radius: 16px 0 0 16px;
+    box-shadow: none;
+    border: 0;
+    overflow: visible;
+    cursor: pointer;
+  }
+  .rail .navline:focus-visible { outline: 3px solid var(--aqua); outline-offset: -3px; }
+  .rail .navline:active:not(:disabled) { scale: .97; opacity: 1; }
+  .rail .navline.slot5 { margin-top: auto; }
+  .rail .slot4 { margin-bottom: 43px; }
+  .rail .navline[aria-current] { background: var(--sky); color: var(--fg); font-weight: 770; }
+  .navtext { transition: opacity .24s; white-space: nowrap; overflow: hidden; }
+  &.compact .navtext { opacity: 0; }
+  .rail .navline .navsymbol { width: 22px; height: 22px; transition: transform .35s var(--tempo); }
+  .rail button > .arrival-bell { width: 22px; height: 22px; }
+  .rail .arrival-bell .bellCount47[data-slot=badge] { font-variant-numeric: tabular-nums; }
+  .navsymbol > * { transition: transform .38s var(--tempo),stroke .3s,fill .3s; transform-box: fill-box; transform-origin: center; }
+  .slot0 svg rect:first-child,.slot0 svg rect:last-child { fill: var(--gold); stroke: var(--fg); stroke-width: 1.75; }
+  .rail .navline:not([aria-current]).slot0 svg rect { fill: none; stroke: currentColor; }
+  .rail .hoverPad {
+    position: absolute; background: color-mix(in srgb,var(--tile) 46%,transparent);
+    inset: 0 10px 0 0; z-index: -1; border-radius: 14px; pointer-events: none;
+  }
+  @media (max-width: 1030px) {
+    .rail nav { gap: 5px; }
+    &:not(.compact) .rail .navline { height: calc(45px + var(--style-spacing-adjustment, 0px)); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .brand30 .name30 { transition: clip-path .36s cubic-bezier(.36,.14,.56,.93); }
+    &:not(.compact) .name30 { transition-delay: .08s; }
+    &.compact { transition: grid-template-columns .4s cubic-bezier(.61,0,.68,.96) .06s; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &, .navline, .navtext, .navSign, .navSign > *, .swap { animation: none !important; transition: none !important; }
+  }
+}
+html:is([data-style-accent=default],:not([data-style-accent])) body .workspace[data-navigation] {
+  --railbase: #e9e9ea;
+  --railfg: #414246;
+  .rail { --fg: #26272a; --sky: #f5f5f5; --tile: #fff; --aqua: #4c5d76; }
+}
+html.dark:is([data-style-accent=default],:not([data-style-accent])) body .workspace[data-navigation] {
+  --railbase: #141517;
+  --railfg: #c8c9cd;
+  .rail { --fg: #f6f6f7; --sky: #111214; --tile: #1c1d20; --aqua: #a6bad7; }
+}
+
+html body .workspace[data-navigation] button.tool.shrink {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none;
+  height: 42px; width: 42px; padding: 0; border-radius: 14px; border: 0;
+  margin-left: -7px; background: transparent; box-shadow: none; color: var(--muted-foreground);
+  font: 660 13px var(--style-font, "Manrope Variable", sans-serif);
+  transition: background .25s,scale .25s,color .2s;
+}
+html body .workspace[data-navigation] button.tool.shrink:hover { background: var(--muted); }
+html body .workspace[data-navigation] button.tool.shrink svg { width: 22px; height: 22px; stroke-width: 1.75; }
+.workspace[data-navigation] .tool.shrink .swap { display: inline-flex; animation: swap .32s var(--tempo); }
+
+/* Animaciones de los nueve destinos de la entrega D+. */
+.workspace[data-navigation] {
+  .navSign{overflow:visible;transform-origin:50% 50%;stroke-width:1.75;--sun:var(--gold)}
+  .rail .navline .navSign{width:22px;height:22px}
+  .navSign>*{transform-box:view-box;transform-origin:center}
+  .navSign.symbol0 rect{transform-box:fill-box}
+  .navSign.symbol0 rect:nth-child(-n+2){transform-origin:50% 0}
+  .navSign.symbol0 rect:nth-child(n+3){transform-origin:50% 100%}
+  .navSign.symbol5{transform-origin:50% 17%}
+  .navSign.symbol6 path{transform-box:fill-box}
+  .navSign.symbol6 circle{transform-box:fill-box;fill:var(--railbase)}
+  .rail .navline.slot6[aria-current] svg>circle{fill:var(--gold)}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol1 rect{animation:routeNode .55s ease both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol1 path{animation:routeEdge .50s .11s ease both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol1 rect:nth-child(-n+2){animation-delay:.29s}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol2 :is(path:first-child,circle){animation:mapPin .71s ease both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol3 path:nth-child(4){stroke-dasharray:29;animation:chartTrace .72s ease both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol4 path:nth-child(2){animation:promptBlink .98s ease both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol5{animation:bellRing .75s ease both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol6 circle:nth-of-type(1){animation:slider1 .9s var(--tempo) both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol6 circle:nth-of-type(2){animation:slider2 .9s var(--tempo) both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol6 path:first-child{animation:line1 .9s var(--tempo) both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol6 path:nth-child(2){animation:line2 .9s var(--tempo) both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol7 path{animation:questionPulse .62s ease both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol8 path:nth-child(-n+2){animation:exitStep .66s var(--tempo) both}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol0 rect{animation:leftTall6 .8s ease-in-out both;stroke-width:1.75}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol0 rect:nth-child(2){animation-name:rightSmall6}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol0 rect:nth-child(3){animation-name:rightTall6}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol0 rect:nth-child(4){animation-name:leftSmall6}
+  .navSign.symbol5 .bellClapper{transform-origin:12px 10px;transform-box:view-box}
+  :is(button:hover,button:focus-visible,button[data-run]) .symbol5 .bellClapper{animation:clapper6 .86s ease-in-out both}
+}
+
+@keyframes routeNode{0%,100%{fill:transparent}44%,65%{fill:var(--sun)}}
+@keyframes routeEdge{0%,100%{stroke:currentColor}35%,68%{stroke:var(--sun);stroke-width:2.4}}
+@keyframes mapPin{0%,100%{transform:none}42%{transform:translateY(-3.2px)}67%{transform:translateY(.4px)}34%,78%{stroke:var(--sun);stroke-width:2.55}}
+@keyframes chartTrace{0%{stroke-dashoffset:-29}67%{stroke-dashoffset:0;stroke:var(--sun);stroke-width:2.55}100%{stroke-dashoffset:0}}
+@keyframes promptBlink{0%,43%,79%{opacity:1}26%,62%{opacity:.13}14%,85%{stroke:var(--sun);stroke-width:3}}
+@keyframes bellRing{0%,100%{transform:rotate(0)}16%{transform:rotate(-16deg)}36%{transform:rotate(11deg)}55%{transform:rotate(-7deg)}73%{transform:rotate(3deg)}88%{transform:rotate(-1deg)}}
+@keyframes slider1{0%,100%{transform:none}38%,62%{transform:translateX(-10px);fill:var(--sun)}}
+@keyframes slider2{0%,100%{transform:none}38%,62%{transform:translateX(10px);fill:var(--sun)}}
+@keyframes line1{0%,100%{transform:none}38%,62%{transform:translateX(5px)}}
+@keyframes line2{0%,100%{transform:none}38%,62%{transform:translateX(-5px)}}
+@keyframes questionPulse{0%,100%{transform:none}42%,58%{stroke:var(--sun);stroke-width:2.5;transform:scale(1.16)}}
+@keyframes exitStep{0%,100%{transform:none}42%,53%{transform:translateX(3.1px);stroke:var(--sun);stroke-width:2.4}}
+@keyframes leftTall6{0%,100%{height:9px}42%,58%{height:5px}}
+@keyframes rightSmall6{0%,100%{height:5px}42%,58%{height:9px;fill:var(--gold)}}
+@keyframes rightTall6{0%,100%{height:9px;y:12px}42%,58%{height:5px;y:16px}}
+@keyframes leftSmall6{0%,100%{height:5px;y:16px}42%,58%{height:9px;y:12px;fill:var(--gold)}}
+@keyframes clapper6{0%,100%{transform:rotate(0);stroke:currentColor}13%{transform:rotate(15deg)}28%{transform:rotate(-17deg)}44%{transform:rotate(13deg)}61%{transform:rotate(-8deg)}80%{transform:rotate(3deg)}12%,83%{stroke:var(--gold);stroke-width:2.7}}
+@keyframes swap{from{transform:scale(.5) rotate(-35deg);opacity:.2;filter:blur(2px)}to{transform:none;opacity:1;filter:blur(0)}}

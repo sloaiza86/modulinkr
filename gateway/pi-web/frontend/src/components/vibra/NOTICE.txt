@@ -1,0 +1,22 @@
+Number Input adapted from Vibra UI by @ekibuilds.
+Source: https://vibraui.com/docs/components/number-input
+Registry: https://vibraui.com/r/number-input.json
+Terms: https://vibraui.com/legal/terms (last updated September 30, 2026).
+
+Vibra UI permits use and modification in personal and commercial projects,
+including client work, without a fee, account or license key. The kit may not
+be republished or resold as a component library, template pack or registry.
+The kit is provided without warranty and its author disclaims liability.
+
+This project incorporates adapted Number Input, Task Progress and Stage Progress
+components. It does not incorporate the Vibra UI theme.
+Task Progress: https://vibraui.com/docs/components/task-progress
+Stage Progress: https://vibraui.com/docs/components/stage-progress
+Registry: https://vibraui.com/r/task-progress.json
+Registry: https://vibraui.com/r/stage-progress.json
+
+La gestión de usuarios incorpora Phone Input y la composición de columnas de
+Team Directory, adaptados a los controles Base UI y a los estados de ModuLinkr.
+Phone Input: https://vibraui.com/docs/components/phone-input
+Registry: https://vibraui.com/r/phone-input.json
+Registry: https://vibraui.com/r/people-directory.json

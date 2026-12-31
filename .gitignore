@@ -1,0 +1,86 @@
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+.vscode/.browse.c_cpp.db*
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+.vscode/ipch/
+
+# Build artefacts
+*.o
+*.obj
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+
+# Binarios y registros del firmware generados durante la preparación del paquete.
+/gateway/lora-radio/distribution.json
+/gateway/pi-service/nodo*.bin.version
+/gateway/pi-service/nodo-app.bin.sha256
+
+# Dependencias instaladas localmente
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Assets de terceros que baja get_vendor.sh. No se versionan: se descargan
+# durante la instalación con Internet y quedan disponibles para uso local.
+gateway/pi-web/static/vendor/
+
+# Secretos y credenciales (nunca commitear)
+secrets.h
+secrets.ini
+credentials.json
+*.env
+*.pem
+*.p8
+*.key
+*.pfx
+*.p12
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+*.db-wal
+*.db-shm
+*.db-journal
+.env
+.env.*
+!.env.example
+# Config del instalador del servidor con valores rellenados (guarda secretos)
+server/modulinkr-server.conf
+server/config/modulinkr-server.conf
+# Config MQTT del gateway con la clave del broker (se crea en el Pi, 600)
+gateway/pi-service/mqtt.env
+# Certificado y clave TLS del visor (autofirmados, se generan en el Pi)
+gateway/pi-web/.tls/
+# Config del instalador del gateway con valores rellenados (puede tener ajustes propios)
+gateway/pi-service/installer/modulinkr-gateway.conf
+gateway/pi-service/installer/config/modulinkr-gateway.conf
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editores
+*.swp
+*.swo
+*~
+.idea/
+
+# Logs y dumps
+*.log
+*.dump
+serial-capture-*.txt

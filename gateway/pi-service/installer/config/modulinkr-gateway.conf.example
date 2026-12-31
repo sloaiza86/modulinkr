@@ -1,0 +1,30 @@
+# modulinkr-gateway.conf.example
+# Config OPCIONAL del instalador del gateway, solo para saltarse preguntas o
+# para casos raros. En una instalación normal NO hace falta: el instalador
+# pregunta lo justo y deriva el resto. Copiar a modulinkr-gateway.conf y pasar
+# con:  sudo ./install.sh --config modulinkr-gateway.conf
+#
+# Las contraseñas NO se ponen aquí. La clave de radio se solicita sin eco.
+# La identidad MQTT se aprovisiona mediante la API. Un modulinkr-gateway.conf
+# rellenado está en .gitignore.
+
+# --- Broker MQTT (lo único que el instalador pregunta sí o sí) ---
+MODULINKR_MQTT_HOST=broker.example.org
+MODULINKR_MQTT_PORT=8883
+
+# --- Red LoRa ---
+MODULINKR_NETWORK_ID=1
+# En el primer arranque se confirma la variante de radio y la antena en el visor.
+# Para una instalación preconfigurada se indica la banda física de la Heltec y su potencia.
+# MODULINKR_LORA_BAND=HF
+# MODULINKR_TX_POWER_DBM=10
+# MODULINKR_LORA_REGION=EU868
+# MODULINKR_LORA_FREQ_HZ=869525000
+# MODULINKR_SF=7
+# MODULINKR_BW_KHZ=125
+# MODULINKR_MAX_TTL=4
+# MODULINKR_PORT=/dev/ttyUSB0     # normalmente se autodetecta; fijar solo si hay varios
+
+# --- Avanzado (rara vez se toca) ---
+# MQTT exige TLS y obtiene su confianza mediante la API autenticada.
+# Las rutas de código y datos las prepara el instalador.

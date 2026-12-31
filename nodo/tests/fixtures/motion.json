@@ -1,0 +1,89 @@
+{
+  "schema_version": "3.8",
+  "node": {
+    "id": 2,
+    "type": "super_node",
+    "name": "Motion",
+    "description": "Equipo simulado para una prueba local"
+  },
+  "transport": {
+    "lora": {
+      "region": "EU868",
+      "frequency_hz": 868100000,
+      "sf": 7,
+      "bw_khz": 125,
+      "tx_power_dbm": 12,
+      "network_id": 42,
+      "send_interval_ms": 30000,
+      "ack_enabled": true,
+      "ack_timeout_ms": 2500,
+      "max_retries": 2,
+      "security": {
+        "enabled": true,
+        "key": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5"
+      },
+      "max_ttl": 4
+    },
+    "mesh": {
+      "relay_enabled": true,
+      "beacon_timeout_ms": 90000,
+      "parent_min_rssi": -110,
+      "parent_hysteresis_db": 6,
+      "parent_missed_frames": 3,
+      "sn_offer_wait_ms": 4000
+    },
+    "nbiot": {
+      "apn": "test.example",
+      "debug": false,
+      "relay_enabled": true,
+      "relay_queue_max": 16
+    },
+    "mqtt": {
+      "host": "broker.example.org",
+      "port": 8883,
+      "tls": true,
+      "authentication": "client_certificate"
+    }
+  },
+  "modbus": {
+    "baudrate": 9600,
+    "parity": "N",
+    "stopbits": 1,
+    "devices": [
+      {
+        "slave_id": 1,
+        "name": "WT901",
+        "description": "Simulador Modbus",
+        "reads": [
+          {
+            "id": "ax",
+            "name": "accel_x",
+            "function": "read_holding_registers",
+            "address": 52,
+            "type": "int16",
+            "scale": 0.000488,
+            "unit": "g"
+          },
+          {
+            "id": "ay",
+            "name": "accel_y",
+            "function": "read_holding_registers",
+            "address": 53,
+            "type": "int16",
+            "scale": 0.000488,
+            "unit": "g"
+          },
+          {
+            "id": "az",
+            "name": "accel_z",
+            "function": "read_holding_registers",
+            "address": 54,
+            "type": "int16",
+            "scale": 0.000488,
+            "unit": "g"
+          }
+        ]
+      }
+    ]
+  }
+}

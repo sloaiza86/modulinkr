@@ -1,0 +1,19 @@
+[Unit]
+Description=ModuLinkr signed server update worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=modulinkr-api
+RuntimeDirectory=modulinkr-server-operations
+RuntimeDirectoryMode=0750
+UMask=0007
+ExecStart=/opt/modulinkr/api/.venv/bin/python -E -s -B /usr/local/libexec/modulinkr-updates/server_update_worker.py
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

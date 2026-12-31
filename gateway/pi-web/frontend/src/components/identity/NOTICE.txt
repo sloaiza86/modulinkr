@@ -1,0 +1,65 @@
+Componentes de identidad de ModuLinkr
+
+Phone Input procede del registro de Vibra UI; se conservan la normalización, el
+formato nacional y el selector de país. Se utilizan los controles Base UI locales.
+La validación admite números posibles, incluidos los rangos ficticios del banco;
+no equivale a verificar que el número pertenezca a la persona.
+https://vibraui.com/docs/components/phone-input
+https://vibraui.com/legal/terms
+
+User Photo combina el encabezado de Profile de Dashboardblocks y la selección
+animada de EasyUI. Se lee la imagen en el dispositivo y se guarda en el perfil
+al confirmar los cambios. Si falla la lectura, se conserva la imagen anterior.
+https://www.dashboardblocks.com/docs/blocks/settings#profile
+https://easyui.site/components/animated-file-upload
+
+Los formularios de contacto, cambio de contraseña y recuperación adaptan los
+campos, validación y estados de los ejemplos públicos de Cnippet. Se omiten los
+retardos artificiales y se utiliza una respuesta de recuperación sin enumeración.
+https://ui.cnippet.dev/ui/forms/form#profile-settings
+https://ui.cnippet.dev/ui/forms/form#change-password
+https://ui.cnippet.dev/ui/forms/form#forgot-password
+https://github.com/cnippet-dev/ui-cnippet/blob/main/LICENSE
+
+El directorio adapta las columnas de Team Directory de Vibra al ReviewTable local.
+La matriz de perfiles, las filas de 2FA y el asistente adaptan Dashboardblocks
+team-05, security-05 y forms-03. Intent UI Settings 06 es referencia de composición;
+no se incorpora código ni dependencias React Aria de Intent UI.
+https://vibraui.com/r/people-directory.json
+https://www.dashboardblocks.com/docs/blocks/team#roles-and-permissions
+https://www.dashboardblocks.com/docs/blocks/security#two-factor-authentication
+https://www.dashboardblocks.com/docs/blocks/forms
+https://design.intentui.com/blocks/applications/settings/06
+
+Licencias: cnippet-LICENSE.txt, ../dashboardblocks/LICENSE.txt,
+../easyui/LICENSE.txt y ../vibra/NOTICE.txt. No se incorporan sus temas globales.
+
+El indicador de fortaleza se basa en el ejemplo público de Spectrum UI y utiliza
+Meter de Base UI y los campos locales de ModuLinkr. La estimación local utiliza
+@zxcvbn-ts/core, @zxcvbn-ts/dictionary-compression y @zxcvbn-ts/language-common.
+Los avisos de los diccionarios y de fastest-levenshtein se distribuyen en
+zxcvbn-NOTICE.txt.
+https://ui.spectrumhq.in/docs/password-strength
+https://github.com/zxcvbn-ts/zxcvbn/blob/master/LICENSE.txt
+
+Copyright (c) 2012-2016 Dan Wheeler and Dropbox, Inc.
+Copyright (c) 2021 @zxcvbn-ts
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -1,0 +1,196 @@
+/* Se conservan las reglas de NotificationsPlus e Inbox37 de la V52.
+   Las variables se resuelven también fuera de la raíz del visor, en el portal de Sheet. */
+.notifications36 {
+  --tile: var(--card);
+  --fg: var(--foreground);
+  --grid: var(--border);
+  --face: var(--style-font, "Manrope Variable", sans-serif);
+  --num: "Geist Variable", sans-serif;
+  --mut: var(--muted-foreground);
+  --aqua: var(--ring);
+}
+html:is([data-style-accent=default],:not([data-style-accent])) .notifications36 {
+  --mut: #606165;
+  --aqua: #4c5d76;
+}
+html.dark:is([data-style-accent=default],:not([data-style-accent])) .notifications36 {
+  --mut: #b8b9bd;
+  --aqua: #a6bad7;
+}
+.notifications36{container:inbox36 / inline-size;color:var(--fg);font:500 14px/1.45 var(--face);width:100%;min-width:0;--ntPadding:clamp(14px,1.45vw,22px);--ntFocus:color-mix(in srgb,var(--grid) 46%,var(--tile));--ntSlide:cubic-bezier(.2,.8,.25,1)}
+.notifications36 .ntCard36{display:block;min-width:0;gap:0;padding:0;border:1px solid var(--grid);border-radius:19px;box-shadow:none;background:var(--tile);color:var(--fg)}
+.notifications36 :is(.ntTabs36,.ntGroup36,.ntContent36){margin:0;padding:0;gap:0;min-width:0}
+.notifications36 .ntTool36{display:flex;align-items:center;gap:12px;padding:var(--ntPadding);border-bottom:1px solid var(--grid)}
+.notifications36 .ntTool36 :is(button,[data-slot=input-group]),.notifications36 :is(.ntDetailActions36,.ntMore36,.ntEmpty36) button{font:650 13px/1.3 var(--face);min-height:37px;height:auto;gap:7px;letter-spacing:-.012em;border-radius:11px}
+.notifications36 .ntTool36 button,.notifications36 :is(.ntDetailActions36,.ntMore36,.ntEmpty36) button{padding:7px 12px}
+.notifications36 .ntTool36 .ntFilter36{display:flex;gap:1px;padding:0;height:auto;flex-shrink:0}
+.notifications36 .ntFilter36 [role=tab]{background:transparent;color:var(--mut);min-height:32px;box-shadow:none;padding:6px 12px;border:0;border-radius:9px;transition:background .16s ease,color .16s ease}
+.notifications36 .ntFilter36 [role=tab] span{font:570 12px/1 var(--num);opacity:.88}
+.notifications36 .ntFilter36 [role=tab][aria-selected=true]{color:var(--fg);box-shadow:none}
+
+.notifications36 .ntSearch36{min-width:0;flex:1;max-width:330px}
+.notifications36 .ntTool36 .ntSearch36 [data-slot=input-group]{min-height:38px;gap:0}
+.notifications36 .ntSearch36 input{min-width:0;font:470 13px/1.4 var(--num);background:transparent}
+.notifications36 .ntBulk36{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+.notifications36 .ntBody36{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+.notifications36 .ntBody36[data-detail=true]{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.notifications36 .ntList36{min-width:0;padding:8px}
+.notifications36 .ntGroup36>[role=listitem]+[role=listitem]{position:relative}
+.notifications36 .ntGroup36>[role=listitem]+[role=listitem]::before{content:"";position:absolute;inset:0 var(--ntPadding) auto;height:1px;background:var(--grid);pointer-events:none}
+.notifications36 .ntGroup36>:is([role=listitem]:has([data-chosen=true]),[role=listitem]:has([data-chosen=true])+[role=listitem])::before{opacity:0}
+.notifications36 .ntGroup36 .ntRow36{align-items:start;justify-content:stretch;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:13px;width:100%;height:auto;min-width:0;max-width:100%;border-radius:13px;white-space:normal;overflow-wrap:anywhere;letter-spacing:normal;background:transparent;text-align:start;padding:16px calc(var(--ntPadding) - 6px);color:var(--fg);border:0;box-shadow:none;font:500 13px/1.45 var(--face);transition:background .16s var(--ntSlide);cursor:pointer}
+.notifications36 .ntRow36:active{transform:none}
+.notifications36 .ntRow36[data-chosen=true]{background:var(--ntFocus)}
+.notifications36[data-wide=true] .ntRow36[data-chosen=true]{cursor:default}
+.notifications36 .ntRow36 .ntChevron36{align-self:center;color:var(--mut);transition:transform .18s var(--ntSlide)}
+.notifications36[data-wide=false] .ntRow36[data-chosen=true] .ntChevron36{transform:rotate(180deg)}
+.notifications36 .ntIcon36{display:inline-grid;place-items:center;align-self:start;flex-shrink:0;width:36px;height:36px;border-radius:12px;color:var(--mut);background:color-mix(in srgb,currentColor 10%,var(--tile))}
+.notifications36 .ntIcon36[data-tone=destructive]{color:var(--destructive)}
+.notifications36 .ntIcon36[data-tone=warning]{color:var(--status-warning)}
+.notifications36 .ntIcon36[data-tone=success]{color:var(--status-success)}
+.notifications36 .ntIcon36 svg{width:19px;height:19px;color:inherit;stroke:currentColor}
+.notifications36 .ntText36{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:0}
+.notifications36 .ntMeta36,.notifications36 .ntLine36{display:flex;gap:5px 9px;align-items:center;flex-wrap:wrap;font:560 12px/1.35 var(--face);color:var(--mut)}
+.notifications36 .ntMeta36{justify-content:space-between}
+.notifications36 .ntMeta36 time{white-space:nowrap;font:450 12px/1.35 var(--num)}
+.notifications36 .ntHeading36{font:740 14px/1.38 var(--face);letter-spacing:-.012em;text-wrap:pretty}
+.notifications36 .ntRow36[data-read=true] .ntHeading36{font-weight:550}
+.notifications36 .ntLine36{margin-top:3px}
+.notifications36 .ntRead36{display:inline-flex;gap:6px;align-items:center;font:550 12px/1.35 var(--face);color:var(--mut)}
+.notifications36 [data-read=false] .ntRead36{color:var(--fg);font-weight:660}
+.notifications36 [data-read=false] .ntRead36::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--fg)}
+.notifications36 :is(.ntLine36,.ntHeader36) [data-slot=badge]{border:0;padding:3px 8px;line-height:1.26;font-size:11.5px;font-weight:650;border-radius:20px;max-width:100%;text-align:left}
+.notifications36 .ntPreview36{border-left:1px solid var(--grid);min-width:0}
+.notifications36 .ntPreview36 .ntDetail36{position:sticky;top:15px;padding:clamp(22px,2.4cqw,38px);animation:ntReveal36 .19s var(--ntSlide) both}
+.notifications36 .ntDetail36{min-width:0;overflow-wrap:anywhere;text-wrap:pretty;color:var(--fg);font:500 14px/1.55 var(--face);padding:14px 12px 19px}
+.notifications36 .ntHeader36{display:flex;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.notifications36 .ntHeader36 .ntIcon36{width:42px;height:42px}
+.notifications36 .ntHeader36 .ntIcon36 svg{width:22px;height:22px}
+.notifications36 .ntHeader36>div{flex:1 1 124px;min-width:0}
+.notifications36 .ntHeader36 strong{display:block;font:730 14px/1.4 var(--face)}
+.notifications36 .ntHeader36 time{color:var(--mut);font:460 12px/1.3 var(--num)}
+.notifications36 .ntDetail36 h2{font:740 clamp(19px,1.76cqw,24px)/1.3 var(--face);letter-spacing:-.035em;margin:0 0 11px;text-wrap:pretty}
+.notifications36 .ntDetail36 p{margin:0;color:var(--mut)}
+.notifications36 .ntDetail36 ol{display:grid;gap:0;list-style:none;padding:0;margin:23px 0}
+.notifications36 .ntDetail36 li{display:flex;align-items:baseline;gap:5px 12px;flex-wrap:wrap;position:relative;padding-left:19px;font:550 13px/1.45 var(--face)}
+.notifications36 .ntDetail36 li>span{flex:1 1 155px}
+.notifications36 .ntDetail36 li time{min-width:51px;font:480 12.5px/1.4 var(--num);font-variant-numeric:tabular-nums;color:var(--mut)}
+.notifications36 .ntDetail36 li:not(:last-child){padding-bottom:15px}
+.notifications36 .ntDetail36 li:not(:last-child)::after{content:"";position:absolute;left:4px;top:10px;height:100%;width:1px;background:var(--grid)}
+.notifications36 .ntDetail36 li::before{content:"";position:absolute;width:9px;height:9px;left:0;top:5px;z-index:1;background:var(--tile);border:2px solid var(--mut);border-radius:50%}
+.notifications36 .ntDetail36 li:last-child::before{background:var(--fg);border-color:var(--fg)}
+.notifications36 .ntDetailActions36{border-top:1px solid var(--grid);padding-top:18px;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.notifications36 .ntDetailActions36 button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.notifications36 .ntMore36,.notifications36 .ntEmpty36{display:flex;align-items:center;justify-content:center;padding:8px 0 3px;color:var(--mut)}
+.notifications36 .ntEmpty36{padding:52px 18px;gap:8px;flex-direction:column;text-align:center}
+.notifications36 .ntEmpty36 strong{color:var(--fg);font-size:17px}
+.notifications36 .ntHint36{display:flex;align-items:flex-start;gap:7px;margin:12px 2px 0;color:var(--mut);font:520 12px/1.5 var(--face)}
+.notifications36 .ntHint36 svg{flex:none;margin-top:2px}
+.notifications36 :is(.ntTool36,.ntDetailActions36,.ntMore36,.ntList36) button:focus-visible{outline:2px solid var(--aqua,var(--fg));outline-offset:1px;z-index:2;position:relative}
+@keyframes ntReveal36{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(hover:hover){.notifications36 .ntRow36[data-chosen=false]:hover{background:color-mix(in srgb,var(--ntFocus) 62%,var(--tile))}}
+@container inbox36 (max-width:875px){
+  .notifications36 .ntTool36{display:grid;grid-template-columns:auto 1fr;gap:12px}
+  .notifications36 .ntSearch36{max-width:none}
+  .notifications36 .ntBulk36{grid-column:1/-1;margin-left:0}
+}
+@container inbox36 (max-width:540px){
+  .notifications36 .ntTool36{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:12px}
+  .notifications36 .ntFilter36 [role=tab]{flex:1;min-height:38px}
+  .notifications36 .ntSearch36 input{font-size:16px}
+  .notifications36 .ntTool36 .ntSearch36 [data-slot=input-group],.notifications36 .ntBulk36 button,.notifications36 :is(.ntDetailActions36,.ntMore36,.ntEmpty36) button{min-height:44px}
+  .notifications36 .ntBulk36{gap:6px;display:grid;grid-template-columns:1.5fr 1fr;width:100%}
+  .notifications36 .ntBulk36 button{white-space:normal;display:flex;gap:6px;padding:6px 7px;font-size:12px}
+  .notifications36 .ntDetailActions36 button{width:100%}
+  .notifications36 .ntGroup36 .ntRow36{gap:10px;padding:15px 9px}
+  .notifications36 .ntIcon36{width:30px;height:30px;border-radius:10px}
+  .notifications36 .ntIcon36 svg{width:17px;height:17px}
+  .notifications36 .ntDetail36{font-size:13px}
+  .notifications36 .ntDetail36 ol{margin:18px 0}
+}
+@container inbox36 (max-width:370px){
+  .notifications36 .ntGroup36 .ntRow36{gap:7px;padding:13px 7px}
+  .notifications36 .ntMeta36{gap:5px}
+  .notifications36 .ntHeading36{font-size:13.5px}
+}
+@media(prefers-reduced-motion:reduce){.notifications36 *{transition:none!important;animation:none!important}}
+.inboxSheet37[data-slot=sheet-content][data-side=right]{width:min(600px,calc(100% - 32px));border-radius:21px 0 0 21px}
+.inboxSheet37 .notifications36,.inboxSheet37 .notifications36 .ntCard36,.inboxSheet37 .ntTabs36{display:flex;flex-direction:column;min-height:0;flex:1;border:0;box-shadow:none;border-radius:0;overflow:hidden}
+.inboxSheet37 .notifications36 .ntTool36{flex:none;padding:0 18px 13px}
+.inboxSheet37 .notifications36 .ntContent36{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.inboxSheet37 .notifications36 .ntHint36{padding:10px 18px 13px;border-top:1px solid var(--grid);margin:0;flex:none}
+.inboxSheet37 .notifications36 .ntBody36{display:block}
+.inboxSheet37 .notifications36 .ntList36{padding:6px 11px 12px}
+.inboxSheet37 .notifications36 .ntFilter36{min-height:44px;height:44px;align-items:stretch}
+.inboxSheet37 .notifications36 .ntFilter36 [role=tab]{height:44px;min-height:44px}
+.inboxSheet37 .notifications36 .ntBulk36 button{min-height:42px}
+.inboxSheet37 .notifications36 .ntTool36 :is([data-slot=input-group],button){box-shadow:none}
+.inboxSheet37 .notifications36 .ntTool36 [data-slot=input-group]{border-color:var(--grid)}
+@container inbox36 (max-width:540px){
+ .inboxSheet37 .notifications36 .ntFilter36{width:100%}
+ .inboxSheet37 .notifications36 .ntFilter36 [role=tab]{width:50%}
+ .inboxSheet37 .notifications36 .ntTool36{padding:0 13px 10px}
+ .inboxSheet37 .notifications36 .ntList36{padding-inline:6px}
+}
+@media(max-height:570px){
+ .inboxSheet37 .notifications36{overflow-y:auto;overscroll-behavior:contain}
+ .inboxSheet37 .notifications36 :is(.ntTabs36,.ntCard36,.ntContent36){overflow:visible;flex:none}
+}
+.notifications36 .ntHeading36{display:grid;grid-template-columns:minmax(0,1fr)}
+.notifications36 .ntHeading36>span{grid-area:1/1}
+.notifications36 .ntHeading36>.reserve37{font-weight:740;visibility:hidden;user-select:none;pointer-events:none}
+.notifications36 .ntLine36>.ntRead36{min-width:60px}
+.notifications36 .ntDetailActions36>.ntRead36{min-height:37px;min-width:168px;justify-content:center}
+@container inbox36 (max-width:540px){
+ .notifications36 .ntDetailActions36>.ntRead36{width:100%;min-height:44px}
+}
+.inboxSheet37 [data-slot=sheet-title][tabindex="-1"]:focus{outline:none}
+
+/* El panel hereda los tamaños de la V52 incluso al abrirse sobre la configuración. */
+html body .inboxSheet37 .notifications36 {
+  --spacing: 3.5px;
+  --radius: 11px;
+  --radius-md: calc(var(--radius) * .8);
+  --input: var(--grid);
+  --muted-foreground: var(--mut);
+  --action-size: calc(37px + var(--style-spacing-adjustment, 0px));
+}
+html body .inboxSheet37 .ntTabs36,
+html body .inboxSheet37 .ntContent36 {
+  font: 500 12.25px/17.5px var(--face);
+}
+.notifications36 .ntDetail36 p + .ntDetailActions36 { margin-top: 18px; }
+html body .inboxSheet37 .ntFilter36[data-slot=tabs-list] {
+  min-height: 44px;
+  gap: 1px;
+}
+html body .inboxSheet37 .ntFilter36[data-slot=tabs-list] [role=tab][data-slot] {
+  min-height: 44px;
+  font-weight: 650;
+  padding: 6px 12px 5px;
+}
+html body .inboxSheet37 .notifications36 .ntTool36 .ntBulk36 button[data-slot] {
+  min-height: calc(42px + var(--style-spacing-adjustment, 0px));
+  padding: 7px 12px;
+}
+html body .inboxSheet37 .notifications36 .ntTool36 .ntSearch36 input[data-slot] {
+  border-color: var(--grid);
+  height: 28px;
+  min-height: 0;
+  padding: 3.5px 8.75px 3.5px 5.25px;
+}
+html body .inboxSheet37 .ntSearch36 [data-slot=input-group-addon] svg {
+  width: 14px;
+  height: 14px;
+  font: 500 12.25px/17.5px var(--face);
+  stroke-width: 1.75;
+}
+@container inbox36 (max-width: 540px) {
+  html body .inboxSheet37 .ntFilter36[data-slot=tabs-list] [role=tab][data-slot] {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  html body .inboxSheet37 .notifications36 .ntTool36 .ntBulk36 button[data-slot] {
+    padding: 6px 7px;
+  }
+}

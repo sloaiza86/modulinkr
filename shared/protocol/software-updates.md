@@ -1,0 +1,58 @@
+# Actualizaciones de ModuLinkr
+
+El [índice de versiones](https://github.com/sloaiza86/modulinkr/releases) reúne las entregas publicadas. Una revisión de código o una compilación de prueba puede existir antes de que haya paquetes disponibles. El Servidor identifica las actualizaciones mediante el catálogo firmado `modulinkr-updates.json`. El Gateway presenta los componentes disponibles y comprueba sus requisitos antes de preparar la instalación.
+
+## Preparación
+
+El flujo de [integración continua](../../.github/workflows/ci.yml) selecciona los componentes afectados por cada cambio. La [compilación](../../.github/workflows/build.yml) y el [montaje de instaladores](../../.github/workflows/installers.yml) utilizan claves de prueba para los ensayos. El material descargable de esos ensayos no se utiliza para actualizar equipos.
+
+El [constructor de la radio](../../tools/radio_package.py) contrasta la imagen de la Heltec con el modelo, la versión y las fuentes de la revisión. Al partir de un árbol limpio genera la imagen USB y el archivo de correspondencia `distribution.json` después de compilar. Si se aporta una distribución existente se verifican sus dos archivos antes de usarlos. La imagen para USB y la aplicación para la actualización por radio del nodo se obtienen de la misma compilación firmada del Atom.
+
+## Publicación
+
+El [flujo de publicación](../../.github/workflows/release.yml) se inicia manualmente en la rama principal. Verifica que la etiqueta anotada existe, que corresponde a la revisión aprobada y que su número coincide con [VERSION](../../VERSION). También exige la constancia de las pruebas de recuperación de SQLite de la revisión seleccionada. Se aplica el [criterio de versiones](../../docs/development/versioning.md). Para la primera entrega estable se prevé `v1.0.0`.
+
+La entrada `packages` indica qué componentes cambian, sus requisitos mínimos y sus notas. Para generar instaladores se requieren los cuatro componentes. El siguiente ejemplo muestra la estructura. Los requisitos efectivos se determinan a partir de las combinaciones verificadas para cada entrega.
+
+```json
+{
+  "server": {"requires": {}, "notes": []},
+  "gateway": {"requires": {"server": "1.0.0"}, "notes": []},
+  "nodes": {"requires": {"gateway": "1.0.0"}, "notes": []},
+  "radio": {"requires": {"gateway": "1.0.0"}, "notes": []}
+}
+```
+
+El [empaquetador](../../tools/release_packages.py) obtiene la versión de cada firmware de los archivos verificados. El Gateway y el Servidor toman la versión de la etiqueta, salvo que se indique su versión de componente. Cada paquete nuevo debe superar la versión anterior de ese componente. Si solo se renueva un catálogo firmado existente, se indica `{}` y se desactiva la generación de instaladores. Las referencias a los componentes conservados mantienen la etiqueta y la revisión que produjeron cada paquete.
+
+La variable `MODULINKR_APPROVED_RELEASE` identifica la etiqueta autorizada. La compilación de publicación recibe la clave pública P-256 del nodo en `MODULINKR_NODE_PUBLIC_PEM`. El entorno protegido `release-signing` custodia las claves de firma del nodo y del catálogo. La comprobación de la firma del catálogo utiliza la [clave pública Ed25519](../../gateway/pi-service/update-catalog.pub). El permiso para publicar corresponde al entorno `release-publication`. Las claves privadas se mantienen fuera del repositorio y de los archivos distribuidos.
+
+Cada entrada del catálogo identifica la versión, la revisión, el destino, el archivo, el tamaño, la huella SHA-256, los requisitos y las notas. El catálogo incluye una secuencia creciente, las fechas de publicación y de vencimiento y el repositorio de procedencia. Su vigencia máxima es de 180 días. El cliente rechaza una secuencia anterior y un contenido diferente con la misma secuencia.
+
+En el [índice de versiones](https://github.com/sloaiza86/modulinkr/releases) se ofrece también `licenses.tar.gz`. El archivo reúne la licencia de ModuLinkr, las condiciones de uso y los avisos de terceros de la revisión publicada. Se incluye en la lista de huellas firmada. Al distribuir un componente por separado, se adjuntan las licencias y los avisos aplicables. Por ejemplo, la radio del Gateway utiliza una fuente derivada de Arimo y su distribución incluye el aviso de autoría y la licencia de la fuente.
+
+Para una instalación inicial se verifican también la firma de `SHA256SUMS` y la entrada del archivo descargado. La [guía de instalación](../../docs/help/installation/es.md) describe la comprobación y la elección del paquete. La verificación del catálogo de actualizaciones y la de la lista de huellas son operaciones distintas.
+
+## Consulta pública y conexión con el Gateway
+
+El [servicio de distribución del Servidor](../../server/api/update_distribution.py) consulta las publicaciones públicas de `sloaiza86/modulinkr` sin credenciales de GitHub. Se descartan borradores y versiones preliminares. La comprobación ordinaria se espacia al menos cinco minutos por proceso. El cliente limita las peticiones a la API y respeta la espera indicada por GitHub. Si aún no hay un catálogo utilizable y nunca se había recibido uno, la consulta no ofrece paquetes. Si falla una actualización del catálogo se conserva la última copia verificada y se comprueba su vigencia antes de utilizarla.
+
+La API del Servidor autentica al Gateway mediante su certificado. El Servidor verifica la firma, el origen y la secuencia antes de sustituir el catálogo. Cuando se solicita un paquete comprueba también el tamaño y la huella. El Gateway repite las comprobaciones con su copia de la clave pública. El acceso público a los archivos de distribución no da acceso a los datos del despliegue.
+
+En Linux nativo se utiliza el [instalador del servicio de distribución](../../server/install_update_distribution.sh) y el [actualizador de paquetes](../../tools/install_package_updates.sh). En Docker Compose se instala el [servicio del anfitrión](../../deploy/install_compose_updates.py). El instalador conserva la clave de verificación previamente aprovisionada cuando corresponde. La identidad de las instalaciones permanece separada de las claves de publicación.
+
+## Operación y recuperación
+
+La búsqueda automática del Gateway consulta el catálogo cada 24 horas cuando está activada. La instalación requiere confirmación. Antes de iniciar una actualización se comprueba la compatibilidad con los demás componentes y se instalan primero los requisitos. Una transferencia de firmware en curso conserva la imagen con la que empezó.
+
+La actualización nativa del Gateway prepara los archivos antes de detener el visor y las comunicaciones. Tras el arranque se comprueban los procesos y la actividad del servicio. Si falla la activación se recuperan los archivos anteriores. El procedimiento conserva el búfer SQLite, las identidades y la configuración. Las unidades de recuperación atienden una interrupción antes de volver a iniciar los servicios.
+
+En el Servidor se programa una ventana de mantenimiento. El instalador nativo comprueba el catálogo y el paquete y guarda una copia de PostgreSQL antes de aplicar migraciones. Si la migración ya ha comenzado y falla la activación, la recuperación del software puede requerir una revisión de la base de datos. Los servicios permanecen detenidos cuando existe la marca `/var/lib/modulinkr-package-update/postgres-review`. Se deben comprobar el esquema, la copia y las escrituras posteriores antes de decidir el retorno.
+
+En la terminal de un Servidor nativo con el actualizador instalado se puede consultar la versión y la huella disponibles.
+
+```bash
+sudo /opt/modulinkr/api/.venv/bin/python -B /usr/local/libexec/modulinkr-updates/update_install.py server --describe
+```
+
+La radio confirma la versión por el puerto USB del Gateway. El nodo verifica la aplicación y confirma la versión en ejecución después de arrancar. Se comprueba la continuidad de las lecturas antes de ampliar la actualización. El [manual de operación](../../docs/help/manual/es.md#16-actualizar-el-sistema-y-los-dispositivos) describe los recorridos y los criterios para detenerse.

@@ -1,0 +1,180 @@
+# ModuLinkr abian jartzea
+
+Gida hau Gatewaya piztuta eta laguntzailea irekita daudenean hasten da. Baliteke Zerbitzaria oraindik konfiguratu gabe egotea. Izan eskuragarri Gatewayaren pantaila edo kontsola eta Zerbitzariaren helburuko ekipoaren kontsola.
+
+## 1. Instalazio berria hasi
+
+Hautatu hizkuntza eta aukeratu **Hasi instalazio berria** edo **Leheneratu babeskopia batetik**. Irakurri **ModuLinkr-en lizentzia** ataleko informazioa eta sakatu **Jarraitu**. Jarraitu 3. eta 4. kapituluetako urratsei konexioa egiaztatu eta Gatewaya desblokeatzeko. Leheneratuz gero, jarraitu ondoren 2. kapituluan.
+
+<!-- screen:setup-entry | Hizkuntza aukeratzea eta instalazio bat hasteko edo leheneratzeko aukerak -->
+
+## 2. Babeskopia batetik leheneratu
+
+Leheneratzeak Gatewayaren datuak ordezten ditu ekipo hori soilik aukeratzen baduzu, edo Gatewayaren eta Zerbitzariaren datuak biak aukeratzen badituzu. Berretsi aurretik egiaztatu jatorria, data, bertsioa eta helburua. Kopia zifratuta badago, prestatu pasahitza. Zerbitzaria leheneratzeko, bereizita gordetako berreskuratze-hatz-marka ere behar da. Hori Gatewayaren TLS hatz-markaren eta Zerbitzariaren SSH gakoaren hatz-markaren desberdina da. Biltegiratzeko SFTP erabiltzen baduzu, haren SSH hatz-markak biltegiratze-helburua identifikatzen du eta bereiz egiaztatu behar da.
+
+Leheneratu edo ekipoen konexioa berreskuratu aurretik, identifikatu Heltec eta nodo bakoitzaren oinarria. Egiaztatu haien irratiek eta antenek kopiaren banda onartzen dutela. Ezin badituzu identifikatu edo banda bat ez badator, gelditu berreskuratzea.
+
+Zerbitzariaren berreskuratze-hatz-markak haren sinadura-gako publikoa identifikatzen du. 64 karaktere hamaseitar ditu (SHA-256). Edozein kopiarako, automatikoa barne, erabili hura sortzean indarrean zegoen hatz-marka. Erreferentzia fidagarririk ez baduzu, ez berretsi leheneratzea.
+
+1. Konexioa egiaztatu eta Gatewaya 3. eta 4. kapituluen arabera desblokeatu ondoren, aukeratu **Gatewaya soilik** edo **Gatewaya eta zerbitzaria**.
+2. Prestatu Gatewayaren kopia eta, bi ekipoak leheneratzen badituzu, Zerbitzariarena ere bai. Kopia bakoitzerako hautatu **Fitxategia** edo **Sareko biltegiratzea**.
+   - Sareko biltegiratzean, helburua gordeta badago, aukeratu kopia bat zerrendatik. Gordeta ez badago, sartu haren datuak, sakatu **Bilatu babeskopiak** eta aukeratu kopia.
+   - Sakatu **Egiaztatu babeskopia**. Pasahitza eskatzen badu, sartu eta sakatu berriro **Egiaztatu babeskopia**.
+   - Egiaztatu agertzen den data eta erabili kopiatik gordetako datuak ekipoa eta bertsioa identifikatzeko.
+3. Kopiak egiaztatuta daudenean, sakatu **Jarraitu**. **Zerbitzariaren instalazio mota** eremuan aukeratu jatorrizko instalazio mota eta **SSHrako ostalari-izena edo IP helbidea** eremuan sartu SSH helmuga. Konfiguratu sarbidea 7. kapituluaren arabera, Gatewaya bakarrik nahiz biak leheneratu.
+4. **Zerbitzariaren ostalari-izena edo IP helbidea** eremuan sartu Zerbitzariaren helbidea.
+   - Zerbitzaria leheneratzeko, erabili kopia sortzean zuen helbidea eta sartu **Zerbitzariaren babeskopiaren hatz-marka** eremuan bereizita gordetako 64 karaktereak.
+   - Gatewaya ordeztean, mantendu aurreko HTTPS helbidea laguntzaileak hala eskatzen badu.
+   - Zerbitzaria leheneratzeko, egiaztatu haren bertsioa kopiaren bertsioarekin bat datorrela. Erabili bertsio bereko instalatzaile bat.
+5. Sakatu **Leheneratu**, berrikusi esparrua eta eragina, eta berretsi elkarrizketan **Leheneratu** sakatuta zuzenak badira bakarrik. Biak leheneratzean, lehenik Zerbitzaria eta gero Gatewaya leheneratzen dira. Gatewaya bakarrik leheneratzean, dagoen Zerbitzariarekin lotzen da haren datuak ordeztu gabe.
+
+Ekipoak berreskuratzeko pantaila agertzen bada, sakatu **Egiaztatu erregistroa**. Ezin bada egiaztatu, laguntzaileak **Eman berriro alta gailuei** aukera eskaintzen du. Aukera horrek kredentzial berriak sortzen ditu eta fitxak eta historia gordetzen ditu. Berrikusi eragina berretsi aurretik. Konexioak etenda daude fasea amaitu arte. Konexioa galtzen bada, egiaztatu egoera errepikatu aurretik. Berrikusi integrazioak erabiltzailearen eskuliburuko 17. kapituluaren arabera.
+
+<!-- screen:setup-recovery | Babeskopiaren irismena eta jatorria hautatzea berreskuratzeko laguntzailean -->
+
+## 3. Gatewayaren konexioa egiaztatu
+
+Laguntzaileak plataforma, helbidea eta sarearen egoera erakusten ditu. Docker Compose erabiltzen baduzu, egiaztatu sarea eta USB sarbidea ostalarian.
+
+Raspberry Pian, berreskuratzeko sarbide-puntua agertzen bada, konektatu ordenagailua OLED pantailan identifikatutako Wi-Fi sarera, bertan agertzen den gakoarekin. Ireki bertan adierazitako helbidea. **Berreskuratu Wi-Fi konexioa** atalean sartu helburuko sarearen datuak **Wi-Fi sarearen izena** eta **Sarearen pasahitza** eremuetan eta sakatu **Konektatu sarera**. Sarbide-puntuko konexioa eten daiteke. Konektatu berriro ordenagailua helburuko sarera, ireki Gatewayak adierazitako helbidea eta egiaztatu egoera.
+
+<!-- screen:setup-gateway | Gatewayaren helbidea eta sarearen egoera laguntzailean -->
+
+## 4. Konfigurazio-kodea eskuratu
+
+Konfigurazio-kodeak zortzi digitu ditu, 15 minutu irauten du eta erabiltzean edo sei saiakera okerren ondoren baliogabetzen da. Ez da bi urratseko egiaztapen-kodea edo pasahitza.
+
+Pian kontsultatu kodea HDMI kontsolan edo OLED pantailan, agertzen bada. OLEDak ez du TLS hatz-marka erakusten.
+
+Docker Compose erabiltzen baduzu, kontsultatu kodea eta `TLS SHA-256` ostalariaren komandoaren irteeran.
+
+Linux natiboan, kontsultatu kodea eta `TLS SHA-256` instalatzailea exekutatu duzun terminalean.
+
+Kredentzialak sartu aurretik, alderatu Gatewayaren ziurtagiriaren edo haren konfiantzazko ziurtagiri-agintaritzaren SHA-256 hatz-marka, dagokionaren arabera, Gateway beraren erreferentzia fidagarri batekin, Piaren HDMI kontsolatik, edukiontziko komandoaren irteeratik edo beste kanal independente eta fidagarri batetik lortutakoa.
+
+`TLS SHA-256` balioa ziurtagiri-agintaritza batena izan daiteke. Kasu horretan, egiaztatu ere Gatewayaren ziurtagiriak agintaritza horretarainoko kate baliozkoa duela eta sarbide-helbidea estaltzen duela.
+
+Aurrekoa egiaztatu ezin baduzu, erreferentzia fidagarririk ez baduzu edo hatz-markak bat ez badatoz, gelditu prozesua eta ez sartu kodea edo beste kredentzialik.
+
+Konfigurazio-saio aktiborik ez badago, hurrengo prozedurek indarreko kodea lortzeko edo beste bat sortzeko aukera ematen dute, iraungi edo baliogabetu bada.
+
+Linux natiboan, ireki terminal pribatu bat PCko instalazio-paketearen direktorioan eta exekutatu `sudo bash ./install.sh --setup-code` irteera birbideratu gabe.
+
+Gatewaya paketetik instalatu baduzu, exekutatu komando hau ostalarian Composeko lau fitxategiekin. Laugarrenak eguneratze-zerbitzuarekiko konexioari eusten dio.
+
+```bash
+cd /opt/modulinkr-compose/deploy/gateway &&
+sudo docker compose -f compose.yml -f compose.usb.yml \
+  -f compose.installation.yml \
+  -f compose.updates.yml exec -T gateway /usr/local/bin/modulinkr-gateway code
+```
+
+Raspberry Pian Piara administrazio-sarbidea behar duzu. Erabili terminal bat `sudo` baimenarekin, dagoeneko erabilgarri dagoen urruneko saio baten edo HDMI pantaila baten eta ataka egoki batera konektatutako tokiko teklatu baten bidez. Zero 2 W modeloan, erabili irratiak ere erabiltzen duen OTG kontzentratzailea. Exekutatu komando hau. Zerbitzuaren emaitza HDMI kontsolan agertzen da, ez urruneko saioan. Irratia konektatuta badago, OLED pantailak kodea berriro erakuts dezake. Administrazio-sarbiderik gabe, prozedura honek ezin du kodea berritu. Instalazio bat martxan badago, egiaztatu egoera esku hartu aurretik.
+
+```bash
+sudo systemctl restart modulinkr-setup-console.service
+```
+
+Sartu kodea **Konfigurazio-kodea** eremuan eta sakatu **Desblokeatu Gatewaya**.
+
+Ekipo bat hautatu, alta eman edo berreskuratu aurretik, irakurri Heltec V3an eta nodoaren LoRa oinarrian inprimatutako erreferentzia. Egiaztatu etiketan edo fabrikatzailearen fitxan irrati bakoitzak eta haren antenak aukeratutako banda onartzen dutela.
+
+EU868rako Heltec HF behar da eta CN470erako Heltec LF. AS923rako, egiaztatu eskualdeko aldaera eta oinarriaren erreferentzia. Erreferentzia irakurgaitza bada edo banda bat ez badator, gelditu prozesua ekipoa eta antena identifikatu arte.
+
+Berrespenak irratiak parametroak onartu dituela soilik adierazten du: ez du antena identifikatzen eta ez du frogatzen aldaera fisikoa zuzena denik. Zerbitzuko lotura-galera batek ez du berez bateraezintasuna frogatzen.
+
+Ondoren, **LoRa sarea** agertzen da. Instalazio berri batean, hautatu **Eskualdea** eta **Instalatutako Heltec V3 aldaera**, irratiaren, antenaren eta erabilera-lekuaren arabera. Berrikusi maiztasuna, banda-zabalera, hedapen-faktorea eta potentzia, ekipoen eta tokiko araudiaren arabera. Markatu **Antenak banda hori onartzen duela egiaztatu dut.** eta sakatu **Jarraitu zerbitzarira**. Laguntzaileak profila aplikatzen du eta irratiaren berrespena itxaroten du. Huts eginez gero, egiaztatu USB konexioa, banda eta parametroak berriro saiatu aurretik.
+
+Leheneratzean, hautatu helburuko irratiaren aldaera, markatu **Antena instalatutako irratiarekin bateragarria dela egiaztatu dut.** eta sakatu **Jarraitu**. Babeskopiaren sare-ezarpenak erabiliko dira, eta irratiaren bandak bateragarria izan behar du.
+
+<!-- screen:setup-radio | Gatewayaren LoRa irratiaren eskualdea eta aldaera konfiguratzea -->
+
+<!-- figure:07 | IP helbidea eta zortzi digituko kodea irratiaren OLED pantailan -->
+
+## 5. Zerbitzaria nola instalatu aukeratu
+
+Dagoeneko instalatutako Zerbitzari baterako aukeratu **Lotu lehendik dagoen zerbitzaria** eta jarraitu 6. kapitulua. Berri baterako aukeratu **Instalatu zerbitzari berria** eta hautatu **Instalatu makina birtualean** edo **Instalatu edukiontzietan**.
+
+Instalazio natiboak zerbitzuak makina birtualean exekutatzen ditu. Dockerrek edukiontzietan exekutatzen ditu eta Docker Composek haien ezarpenak bildu eta abiarazten ditu. Helburuak Linux bateragarria, sarea, Python 3, `sudo` sarbidea duen SSH kontua eta datuentzako lekua behar ditu. Instalatzaileak `apt` eta `systemd` dituzten Ubuntu edo Debian sistemetara bideratuta daude. Edukiontzietarako Docker eta Docker Compose ere erabilgarri egon behar dute. Gatewayak eta Zerbitzariak Docker erabiltzen badute, ostalaria parteka dezakete proiektu bereizietan. Zerbitzari berri bat instalatzeko, kontsultatu 7. kapituluko SSH sarbidea.
+
+### Instalatu Zerbitzaria modu natiboan
+
+Aukeratu aukera hau zerbitzuak Linux makina birtual batean zuzenean exekutatzeko. Adibidez, Vega Clara fikziozko instalazioak Gatewaytik bereizitako makina birtual bat erabil dezake. Prestatu makina bateragarri bat, sarea, biltegiratzea eta sudo sarbidea duen SSH kontu bat. Zerbitzariaren instalazio natiboak ez ditu Dockerren irudiak erabiltzen.
+
+1. Hautatu **Instalatu zerbitzari berria** eta **Instalatu makina birtualean**.
+2. Adierazi helburua, baimendu gakoa eta egiaztatu identitatea eta SSH sarbidea 7. kapituluan azaltzen den moduan.
+3. Konfiguratu ziurtagiriak eta kontua 8. eta 9. kapituluen arabera. Sakatu **Sortu kontua eta instalatu**.
+
+Amaitzean, egiaztatu Zerbitzariaren egoera laburpenean. SSH baztertzen bada, berrikusi erabiltzailea, baimendutako gakoa eta hatz-marka berriro saiatu aurretik.
+
+<!-- screen:setup-server | Zerbitzaria makina birtual batean instalatzeko hautapena -->
+
+### Instalatu Zerbitzaria edukiontzietan
+
+Aukeratu aukera hau zerbitzuak Docker Compose bidez exekutatzeko. Linux ostalari bateragarria behar da, Docker, Compose, sudo duen SSH sarbidea, sarea eta biltegiratzea dituena. Vega Clararen adibidean ostalaria bereizia izan daiteke. Biek Docker erabiltzen badute, Gatewayak eta Zerbitzariak ostalaria parteka dezakete proiektu bereizietan.
+
+Ostalaria Gatewayarekin partekatuz gero, erabili `!override` onartzen duen Compose 2.24.4 edo berriagoa. Zerbitzariaren irudia beste ostalari batean erabiltzeko, laguntzailea ireki aurretik errepikatu bertan instalazio-gidako 4. kapituluko 2. urratsa irudiak kargatu arte. Egiaztatu ekipo horren arkitekturari dagokion paketea. Ez abiarazi beste Gateway bat.
+
+Laguntzaileak `/opt/modulinkr-compose/server-image` eta kargatutako irudia egiaztatzen ditu. Fitxategia falta bada, sinatutako paketetik eraikitzen du Zerbitzariaren irudia eta sarerako konexioa behar du. Fitxategia badago baina bertsioa, arkitektura edo irudiaren identifikatzailea bat ez badator, instalazioa gelditu egiten da irudia erabili edo berreraiki gabe. Berrikusi paketea eta kargatutako irudia. Ez ezabatu fitxategia konpilazioa behartzeko.
+
+1. Hautatu **Instalatu zerbitzari berria** eta **Instalatu edukiontzietan**.
+2. Adierazi helburua eta egiaztatu identitatea eta SSH sarbidea 7. kapituluaren arabera. Egiaztatu Docker eta Compose ere ostalarian.
+3. Konfiguratu ziurtagiriak eta kontua 8. eta 9. kapituluen arabera. Sakatu **Sortu kontua eta instalatu**.
+
+Egiaztatu Zerbitzariaren emaitza laburpenean. Konexioa galtzen bada, begiratu instalazioaren egoera beste saiakera bat hasi aurretik. Zerbitzaria edukiontzietan instalatzean, laguntzaileak Zerbitzariaren eguneratze-zerbitzua ere instalatzen du ostalarian (`modulinkr-compose-updates-server.service`).
+
+<!-- screen:setup-container | Zerbitzaria edukiontzietan instalatzeko konfigurazioa -->
+
+## 6. Lehendik dagoen Zerbitzaria lotu
+
+Administratzaileak instalazio eta URL horretarako profil babestua prestatu behar izan du Gatewayan. Laguntzailean ez da fitxategirik kargatzen. Idatzi URLa **Zerbitzariaren HTTPS helbidea** eremuan eta sakatu **Egiaztatu konexioa**. Egiaztapenak profil lokala baliozkotzen du, ez administratzailearen kredentzialak. Jarraitu Gatewayaren ziurtagiriarekin 8. kapituluan. Zerbitzariaren ziurtagiria gordetzen da.
+
+Vega Claran, konexioa egiaztatu ondoren **Lotura-profila egiaztatuta** agertu behar da. Profila falta bada edo bat ez badator, egiaztatu helbidea eta eskatu instalazioaren arduradunari Gatewayan profil zuzena prestatzeko.
+
+<!-- screen:setup-link | Lehendik dagoen Zerbitzari bat lotzea -->
+
+## 7. SSH sarbidea egiaztatu
+
+1. Instalazio berrirako erabili **Ostalari-izena edo IP helbidea**. Leheneratzeko, aukeratu **Zerbitzariaren instalazio mota** eta erabili **SSHrako ostalari-izena edo IP helbidea** helburuko ekiporako. Baimendu laguntzaileak erakusten duen **SSH gako publikoa** helmugako SSH kontuan. Eskuratu aparte ostalariaren SSH gakoaren SHA-256 hatz-marka haren kontsolan edo hornitzailearen panelean.
+2. Sakatu **Egiaztatu ostalariaren identitatea**. Elkarrizketa agertzen bada, alderatu erakutsitako hatz-marka kanal independente batetik lortutakoarekin. **Egiaztatu hatz-marka** agertzen bada, sakatu. Eremua agertzen denean sartu modu independentean lortutako hatz-marka **Espero den SSH hatz-marka** eremuan, eta sakatu **Jarraitu** bat badatoz soilik. Ostalaria konfiantzazkoa bada, baliteke elkarrizketa ez agertzea. Hatz-marka aldatu bada edo bat ez badator, gelditu eragiketa identitatea egiaztatu arte.
+3. Sartu **SSH erabiltzaile-izena** eta sakatu **Egiaztatu SSH sarbidea**. **sudo pasahitza** eskatzen bada, sartu Zerbitzaria instalatzeko erabiltzen den Linux kontuaren pasahitza. Ez nahastu kopiaren edo sareko biltegiratzearen pasahitzarekin. Zerbitzari berri bat instalatzen baduzu, jarraitu 8. kapituluko ziurtagiriekin. Leheneratzen ari bazara, itzuli 2. kapitulura.
+
+Instalazioa edo leheneratzea amaitu eta berriro saiatzea beharrezkoa ez denean, kendu helmugako SSH kontutik instalazioko aldi baterako gako publikoa bakarrik. Mantendu baimendutako gainerako gakoak.
+
+<!-- screen:setup-ssh | Ekipoaren SSH gakoaren hatz-marka egiaztapen-elkarrizketan -->
+
+## 8. Ziurtagiriak konfiguratu
+
+Gatewayaren HTTPSerako laguntzaileak **Sortu tokiko ziurtagiria** edo **Inportatu ziurtagiri bat** eskaintzen ditu. Egiaztatu sarbide-helbidea, IPv4 helbide bat edo baliozko DNS izen bat izan baitaiteke. Ziurtagiria inportatuz gero, eman PEM katea, gako pribatua eta CA ziurtagiria dagokionean. Instalazio berrian konfiguratu Zerbitzariaren ziurtagiria ere. Zerbitzariak bakarrik eskaintzen du **Jaulki Let’s Encrypt bidez**, domeinu publikoa eta DNS balidazioa prestatuta behar dituena. Lehendik dagoen Zerbitzaria lotzean haren ziurtagiria mantentzen da eta Gatewayarena bakarrik konfiguratzen da.
+
+Egiaztatu ziurtagiri bakoitzak erabilitako helbidea estaltzen duela eta dagokion gakoarekin bat datorrela. Sakatu **Jarraitu kontura**. Gatewayaren CA ziurtagiria deskargatzeko eskaintzen bada, amaieran eskuratzen da, 11. kapituluan azaltzen den moduan.
+
+## 9. Administratzaile-kontua sortu
+
+Instalazio berrian, idatzi 1 eta 64 karaktere arteko izena **Erabiltzaile-izena** eremuan. Hasi letra xehe batez (`a-z`). Ondoren `a-z`, `0-9`, puntua, marratxoa eta azpimarra bakarrik onartzen dira. Sartu eta berretsi kontrol-karaktererik gabeko 12 eta 256 karaktere arteko pasahitza. Sakatu **Sortu kontua eta instalatu** eta jarraitu aurrerapena laburpenean zerbitzuen emaitza agertu arte.
+
+Lehendik dagoen Zerbitzarian erabili administratzailearen kontua eta sakatu **Lotu zerbitzaria**. Itxaron loturaren emaitza. Huts egiten badu edo zalantza badago, egiaztatu egoera berriro saiatu aurretik.
+
+## 10. Bi urratseko egiaztapena konfiguratu
+
+Instalazio berrian, zerbitzuak prest daudenean, sakatu **Konfiguratu bi urratseko egiaztapena**. Gehitu kontua autentifikazio-aplikazioan QRarekin edo eskuzko gakoarekin. Sartu uneko kodea **Egiaztapen-kodea** eremuan eta sakatu **Egiaztatu kodea**. Berreskuratzeko pantaila agertzen bada, gorde erabilera bakarreko kodeak, markatu **Berreskuratze-kodeak gorde ditut** eta sakatu **Jarraitu**.
+
+Lehendik dagoen Zerbitzaria lotzean sakatu **Egiaztatu sarbidea**. Sartu kontua eta pasahitza eskatuz gero, eta bete pantailak erakusten duen bigarren faktorea edo berreskuratzea. Kodea baztertzen bada, egiaztatu kontua eta gailuaren ordua. Gorde Gateway berreskuratzeko kodea kode pertsonaletatik bereizita. Markatu **Kodea gorde dut** eta sakatu **Amaitu konfigurazioa**.
+
+<!-- screen:setup-two-factor | Bi urratseko egiaztapen-kodea sartzeko eremua -->
+
+## 11. Aktibazioa osatu
+
+**ModuLinkr prest dago** agertzen denean, aztertu emaitza. **Deskargatu ziurtapen-agintaritzaren ziurtagiria** agertzen bada, sakatu botoia eta instalatu CA ziurtagiria Gatewaya irekiko duen ordenagailu edo gailuaren konfiantza-biltegian. Egiaztatu aurkeztutako HTTPS ziurtagiria Gatewayaren helbideari dagokiola.
+
+Sakatu **Joan Gatewayra**. Lehenik ongietorria agertzen da eta **Saltatu** erabiliz itxi daiteke. Ondoren hasi saioa kontuarekin eta bigarren faktorearekin. Zerbitzuren bat zain badago edo huts egiten badu, aztertu haren egoera sarea martxan dagoela jo aurretik.
+
+<!-- screen:setup-ready | Aktibazioaren laburpena eta Gatewayrako sarbidea -->
+
+## 12. Abiarazteko arazoak konpondu
+
+Nabigatzaileak konexioa galtzen badu, instalazioak martxan jarrai dezake. Berreskuratu Gatewayrako sarbidea eta sakatu **Egiaztatu egoera** edo **Egiaztatu berriro** beste saiakera bat hasi aurretik. Zerbitzaria erabilgarri badago, erabili **Berrekin instalazioari** agertzen denean. Sakatu **Ikusi xehetasunak** errorearen etapa ikusteko eta, eskuragarri badago, **Deskargatu diagnostikoa**.
+
+Errorearen arabera, egiaztatu irratiaren USB datu-konexioa, pakete sinatua osorik dagoela eta SSH gakoa eta `sudo` sarbidea baimenduta daudela.
+
+Konfigurazio-saioa iraungi dela adierazten bada, lortu kode bat 4. kapituluan bezala eta desblokeatu berriro. Egiaztatu egoera eragiketa errepikatu aurretik. SSH gako berri bat agertzen bada, baimendu eta egiaztatu sarbidea 7. kapituluaren arabera.

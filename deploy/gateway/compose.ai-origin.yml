@@ -1,0 +1,9 @@
+services:
+  gateway:
+    volumes:
+      - type: bind
+        source: ${MODULINKR_AI_DATA_ORIGIN:?ai_data_origin_file_required}
+        target: /etc/modulinkr-ai/ai-data-origin.json
+        read_only: true
+        bind:
+          create_host_path: false

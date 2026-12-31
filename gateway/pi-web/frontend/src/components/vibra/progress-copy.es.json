@@ -1,0 +1,12 @@
+{
+  "pending": "Pendiente",
+  "running": "En curso",
+  "done": "Confirmado",
+  "error": "Error",
+  "active": "En curso",
+  "blocked": "Bloqueado",
+  "completed": "{done} de {total} confirmados",
+  "node": "Nodo",
+  "cancel": "Cancelar",
+  "of": "de"
+}

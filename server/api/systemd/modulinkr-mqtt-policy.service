@@ -1,0 +1,13 @@
+[Unit]
+Description=ModuLinkr MQTT permissions and revocation
+After=modulinkr-pki.service mosquitto.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/modulinkr
+EnvironmentFile=/etc/modulinkr/api.env
+ExecStart=/opt/modulinkr/api/.venv/bin/python -m api.mqtt_policy
+TimeoutStartSec=90
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true

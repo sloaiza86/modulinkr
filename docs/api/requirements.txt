@@ -1,0 +1,5 @@
+-r ../../server/api/requirements.txt
+fastapi==0.170.8
+pydantic==2.14.4
+pyserial==3.5
+Sphinx==8.2.3

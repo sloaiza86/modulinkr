@@ -1,0 +1,18 @@
+{
+  "pageTitle": "Recuperar conexión Wi-Fi | ModuLinkr",
+  "title": "Recuperar conexión Wi-Fi",
+  "ssid": "Nombre de la red Wi-Fi",
+  "password": "Contraseña de la red",
+  "passwordHelp": "Déjala en blanco si la red no tiene contraseña.",
+  "connect": "Conectar a la red",
+  "checking": "Comprobando el acceso local…",
+  "connecting": "Conectando el Gateway…",
+  "connectionNotice": "Es posible que se interrumpa la conexión con el punto de acceso. Cuando el Gateway se conecte a la red, abre la dirección que aparece en su pantalla.",
+  "failed": "El Gateway no pudo conectarse a la red. Revisa el nombre y la contraseña y vuelve a intentarlo.",
+  "unconfirmed": "No se pudo confirmar la conexión. Si la pantalla del Gateway muestra el punto de acceso, vuelve a conectarte a él y recarga la página.",
+  "unavailable": "No se pudo acceder a la configuración Wi-Fi. Comprueba que sigues conectado al punto de acceso del Gateway y recarga esta página.",
+  "attemptUnavailable": "No se pudo iniciar la conexión. Vuelve a intentarlo.",
+  "invalidSsid": "Introduce un nombre de red Wi-Fi válido.",
+  "invalidPassword": "Revisa la contraseña de la red Wi-Fi.",
+  "invalid": "Revisa el nombre y la contraseña de la red Wi-Fi."
+}

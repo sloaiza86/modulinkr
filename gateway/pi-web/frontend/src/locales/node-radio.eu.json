@@ -1,0 +1,12 @@
+{
+  "label": "Nodoaren LoRa oinarria",
+  "choose": "Hautatu erreferentzia",
+  "as923": "AS923rekin bateragarria",
+  "antenna": "Antena {region} eskualdearekin bateragarria dela egiaztatu dut.",
+  "errors": {
+    "radio_variant_unconfirmed": "Egiaztatu oinarriaren erreferentzia eta hautatu konfigurazioa bidali aurretik.",
+    "radio_variant_incompatible": "Hautatutako oinarria ez da bateragarria Gatewayaren eskualdearekin. Egiaztatu oinarriaren erreferentzia.",
+    "radio_antenna_unconfirmed": "Berretsi antena Gatewayaren eskualdearekin bateragarria dela."
+  },
+  "logFailed": "Ezin izan da saiakera erregistratu."
+}

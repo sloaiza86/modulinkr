@@ -1,0 +1,17 @@
+{
+  "manual": "Erabiltzailearen eskuliburua",
+  "setup": "Abian jartzeko laguntza",
+  "search": "Bilatu laguntzan",
+  "index": "Aurkibidea",
+  "results": "Bilaketaren emaitzak",
+  "empty": "Ez da emaitzarik aurkitu. Probatu beste hitz batekin.",
+  "back": "Itzuli aurkibidera",
+  "newTab": "Beste fitxa batean irekiko da",
+  "loading": "Laguntza kargatzen…",
+  "unavailable": "Ezin izan da laguntza kargatu.",
+  "retry": "Saiatu berriro",
+  "close": "Itxi",
+  "enlarge": "Handitu irudia",
+  "zoomIn": "Handitu",
+  "fitWidth": "Doitu zabalerara"
+}
