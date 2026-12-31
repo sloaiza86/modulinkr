@@ -95,6 +95,49 @@ class RemoteNodeBackupTests(unittest.TestCase):
         self.assertEqual(self.backups.next_due(DEPLOYMENT, GATEWAY, transport='lora'), (self.target, OPERATION, 11))
         self.assertEqual(len(self.backups.build_get(self.target, OPERATION, 401)), 73)
 
+    def test_usb_ack_requires_durable_copy_and_authenticated_matching_receipt(self):
+        import operational_events
+        key = self.provision()
+        usb = '45' * 16
+        with self.write() as conn:
+            conn.execute("ALTER TABLE node_catalog ADD node_name TEXT")
+            operational_events.initialize(conn)
+            operational_events.append(conn, 'node.config.usb.confirmed', origin=7, device_uid=NODE_UID,
+                data=dict(operation_id=usb, config_hash=self.digest.hex(), state='confirmed', kind='node'))
+            self.backups.outbox.enqueue(DEPLOYMENT, 7, NODE_UID, self.config,
+                                        credentials_complete=True, operation_id=usb, conn=conn)
+        self.push()
+        self.assertEqual(self.backups.next_due(DEPLOYMENT, GATEWAY, transport='lora'), (self.target, usb, 11))
+        query = self.backups.build_get(self.target, usb, 53)
+        context = bytes.fromhex(DEPLOYMENT + NODE_UID) + bytes([7]) + bytes.fromhex(usb) + query[24:40] + query[:4]
+        auth = hmac.digest(key, b'modulinkr-config-backup-auth-v1', 'sha256')
+        self.assertEqual(query[40], 4)
+        self.assertEqual(query[41:], hmac.digest(auth, b'modulinkr-config-backup-query-v1' + context
+                         + query[4:8] + bytes([4]) + self.digest, 'sha256'))
+        with self.assertRaises(RemoteBackupError):
+            self.backups.accept_response(self.target, usb, 53, self.response(key, query, 5, digest=b'a' * 32))
+        self.assertEqual(self.backups.accept_response(self.target, usb, 53, self.response(key, query, 5)), 'delivered')
+        self.assertEqual(self.backups.next_due(DEPLOYMENT, GATEWAY, transport='lora'), (self.target, OPERATION, 11))
+        self.assertEqual(self.query(f'SELECT operation_id FROM {OUTBOX_TABLE}'), [(usb,)])
+
+    def test_no_remote_ack_if_the_stored_usb_copy_disappears_before_transmission(self):
+        import operational_events
+        self.provision()
+        usb = '45' * 16
+        with self.write() as conn:
+            conn.execute("ALTER TABLE node_catalog ADD node_name TEXT")
+            operational_events.initialize(conn)
+            operational_events.append(conn, 'node.config.usb.confirmed', origin=7, device_uid=NODE_UID,
+                data=dict(operation_id=usb, config_hash=self.digest.hex(), state='confirmed', kind='node'))
+            self.backups.outbox.enqueue(DEPLOYMENT, 7, NODE_UID, self.config,
+                                        credentials_complete=True, operation_id=usb, conn=conn)
+        self.push(transport='nbiot')
+        self.assertEqual(self.backups.next_due(DEPLOYMENT, GATEWAY, transport='nbiot'), (self.target, usb, 11))
+        with self.write() as conn:
+            conn.execute(f"UPDATE {OUTBOX_TABLE} SET state='discarded',encrypted=NULL WHERE operation_id=?", (usb,))
+        self.assertIsNone(self.backups.build_get(self.target, usb, 99))
+        self.assertEqual(self.backups.next_due(DEPLOYMENT, GATEWAY, transport='nbiot'), (self.target, OPERATION, 11))
+
     def test_wire_and_fragment_query_keep_exact_scope_and_challenge(self):
         key = self.provision()
         scope = bytes.fromhex(DEPLOYMENT + NODE_UID) + b'\x07'

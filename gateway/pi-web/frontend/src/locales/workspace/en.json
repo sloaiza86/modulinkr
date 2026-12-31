@@ -3552,7 +3552,7 @@
           },
           {
             "value": "lora",
-            "label": "Network"
+            "label": "Network (LoRa or NB-IoT)"
           }
         ]
       },
@@ -6077,6 +6077,8 @@
       "update_server_administrator_required": "An administrator account is required to update the Server.",
       "update_server_busy": "The Server is already installing an update.",
       "update_dependency_required": "Check the required device’s version.",
+      "update_space_insufficient": "Free up at least {amount} MiB on the volume “{volume}” and try again.",
+      "update_space_unavailable": "Couldn’t check the available space. Check the Gateway’s storage before trying again.",
       "update_installer_unavailable": "The update installer isn’t ready on the Gateway yet.",
       "update_package_changed": "The available version has changed. Check for updates again.",
       "update_package_not_downloaded": "Download the update before installing it.",

@@ -14,6 +14,8 @@ El [flujo de publicación](../../.github/workflows/release.yml) se inicia al sub
 
 Antes de etiquetar se revisa la [selección de paquetes](../../.github/release-packages.json) en la misma revisión. Se incluye cada componente que se vaya a publicar con sus requisitos mínimos comprobados en `requires` y sus notas en `notes`. Si se incluyen el Servidor, el Gateway, los nodos y la radio, se generan también los instaladores para Raspberry Pi, Linux y Docker Compose. Con una selección parcial se publican las actualizaciones elegidas y se mantienen en el catálogo las entradas anteriores de los demás componentes.
 
+Si el firmware de la radio se conserva, se indica la etiqueta de origen en la selección, por ejemplo `"radio": {"reuse": "v1.0.0"}`. El empaquetador compara las fuentes con la revisión que identifica el catálogo anterior firmado. En la 1.0.0 se admite la retirada de `oled_symbol.h`, que no intervenía en la compilación. Se comprueban el tamaño, la huella y la versión del binario descargado. Los instaladores incluyen el archivo original y el catálogo mantiene su procedencia. El binario se sigue descargando desde la publicación de origen.
+
 Se conserva la ejecución manual desde `main` para una etiqueta aprobada que todavía no tenga una versión publicada. En ese caso se utilizan los datos introducidos en `packages` y la opción `installers`. Para generar instaladores se requieren los cuatro componentes.
 
 El [empaquetador](../../tools/release_packages.py) obtiene la versión de cada firmware de los archivos verificados. El Gateway y el Servidor toman la versión de la etiqueta, salvo que se indique su versión de componente. Cada paquete nuevo debe superar la versión anterior de ese componente. Para renovar únicamente un catálogo firmado existente se indica `{}`. En la ejecución manual se deja desactivada la opción `installers`. Las referencias a los componentes conservados mantienen la etiqueta y la revisión que produjeron cada paquete.
@@ -22,9 +24,17 @@ La variable `MODULINKR_APPROVED_RELEASE` identifica la etiqueta autorizada. La c
 
 Cada entrada del catálogo identifica la versión, la revisión, el destino, el archivo, el tamaño, la huella SHA-256, los requisitos y las notas. El catálogo incluye una secuencia creciente, las fechas de publicación y de vencimiento y el repositorio de procedencia. Su vigencia máxima es de 180 días. El cliente rechaza una secuencia anterior y un contenido diferente con la misma secuencia.
 
+El esquema 2 añade a la entrada del Gateway el tamaño total de los archivos extraídos en bytes (`unpacked_size`) y el número de archivos (`file_count`). La firma cubre ambos valores y el tamaño de la descarga (`size`). Se interrumpe la operación antes de escribir un bloque de descarga o extraer un archivo que supere los valores firmados. Si faltan archivos o bytes, se descarta el paquete. El esquema 1 conserva sus límites de lectura. El visor de la versión 1.0.0 rechaza el esquema 2.
+
+Antes de descargar se calcula el espacio adicional por volumen. Se cuentan las copias temporales que coinciden en disco, la extracción, el reemplazo y la recuperación. El número de archivos permite incluir el redondeo por bloques de cada volumen. En Docker Compose se incluyen la capa de escritura y la de la imagen nueva. La imagen anterior ya ocupa espacio y se conserva para el retorno.
+
+Se reserva espacio para completar la retención del búfer a partir de la capacidad calculada por el Gateway, las lecturas almacenadas, las páginas ocupadas y reutilizables de SQLite y el tamaño del diario. Se vuelve a comprobar el espacio antes de detener los servicios. Si falta espacio, se conserva la instalación y se devuelve `update_space_insufficient` con el volumen (`space.volume`) y los bytes que se deben liberar (`space.missing_bytes`).
+
 En el [índice de versiones](https://github.com/sloaiza86/modulinkr/releases) se ofrece también `licenses.tar.gz`. El archivo reúne la licencia de ModuLinkr, las condiciones de uso y los avisos de terceros de la revisión publicada. Se incluye en la lista de huellas firmada. Al distribuir un componente por separado, se adjuntan las licencias y los avisos aplicables. Por ejemplo, la radio del Gateway utiliza una fuente derivada de Arimo y su distribución incluye el aviso de autoría y la licencia de la fuente.
 
 Para una instalación inicial se verifican también la firma de `SHA256SUMS` y la entrada del archivo descargado. La [guía de instalación](../../docs/help/installation/es.md) describe la comprobación y la elección del paquete. La verificación del catálogo de actualizaciones y la de la lista de huellas son operaciones distintas.
+
+El paquete de mantenimiento `update-tools.tar.gz` incluye la [herramienta de renovación](../../tools/install_update_runtime.py) y los módulos del actualizador nativo de ambos equipos. Antes de extraerlo se verifica la firma de `SHA256SUMS` con la clave pública de confianza de la instalación y se coteja la huella del archivo. La clave se obtiene por un canal independiente de la descarga.
 
 ## Consulta pública y conexión con el Gateway
 

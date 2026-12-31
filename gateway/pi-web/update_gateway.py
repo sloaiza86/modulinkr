@@ -20,6 +20,7 @@ import time
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -28,6 +29,7 @@ from cloud_client import CloudError
 import firmwaremeta
 from firmware_images import verify_node_pair
 import netstatus
+from update_space import SpaceRequired, check_native
 from update_catalog import (CATALOG_NAME, COMPONENTS, DIGEST, GATEWAY_STATE, VERSION_DIRECTORY, UpdateError, canonical,
                             check_install_minute, clock_synchronized, download_verified,
                             matched, package_matches, package_stamp, require_newer_catalog, stored_catalog_reference,
@@ -329,6 +331,15 @@ def prepare(component, digest):
                 _progress.update(received=received, size=size, updated_at=time.time())
 
             existing = directory / package['asset']
+            if component == 'gateway' and 'unpacked_size' in package:
+                if GATEWAY_UPDATE_SOCKET:
+                    check = gateway_worker({'action': 'space', 'sha256': digest})
+                    if check.get('error') == 'update_space_insufficient':
+                        raise SpaceRequired(**check['space'])
+                    if check.get('accepted') is not True:
+                        raise UpdateError('update_space_unavailable')
+                else:
+                    check_native(package, VERSIONS.parent, RUNTIME, Path(netstatus.DB_PATH), download=directory.parent)
             if package_matches(existing, package):
                 shutil.copyfile(existing, temporary / package['asset'])
             else:
@@ -360,7 +371,8 @@ def prepare(component, digest):
         if package is not None:
             code = str(error) if isinstance(error, UpdateError) else 'update_preparation_failed'
             with suppress(OSError):
-                save(f'{component}-download.json', progress_record(component, package, 'download', 'failed', code=code))
+                fields = {'space': error.space} if isinstance(error, SpaceRequired) else {}
+                save(f'{component}-download.json', progress_record(component, package, 'download', 'failed', code=code, **fields))
         raise
     finally:
         _progress = None
@@ -736,6 +748,8 @@ def run_operation(component, action, request, digest):
             prepare(component, digest)
         else:
             install_gateway(digest)
+    except SpaceRequired as error:
+        return JSONResponse({'code': str(error), 'space': error.space}, status_code=409)
     except CloudError as error:
         raise HTTPException(error.status, error.code) from None
     except UpdateError as error:

@@ -3071,19 +3071,26 @@ html[data-workspace][data-mode=dashboard]:not(.atlas) [data-slot=tabs-list]:has(
 .nodes39 .node-form39 [data-slot=field-legend]{font:710 19px/1.3 var(--face);letter-spacing:-.03em;color:var(--fg);margin:0}
 .nodes39 .node-form39 [data-slot=field-group]{gap:17px;min-width:0}
 .nodes39 .node-form39 [data-slot=field-group].grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+/* La segunda fila de cada campo contiene el control. La ayuda y el error ocupan filas propias. */
 @container nodefields (width > 460px){
- .nodes39 .node-form39 [data-slot=field-group].grid:not(.items-end){
-  --field-rows:2;
+ .nodes39 .node-form39 [data-slot=field-group].grid.items-end > :not([data-slot=field]){display:contents}
+ .nodes39 .node-form39 [data-slot=field-group].grid [data-slot=field]{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span var(--field-rows,2);align-self:stretch;align-items:start
  }
- .nodes39 .node-form39 [data-slot=field-group].grid:has(>[data-slot=field]>:nth-child(3)){--field-rows:3}
- .nodes39 .node-form39 [data-slot=field-group].grid:has(>[data-slot=field]>:nth-child(4)){--field-rows:4}
- .nodes39 .node-form39 [data-slot=field-group].grid:not(.items-end)>[data-slot=field]{grid-row:span var(--field-rows)}
- .nodes39 .node-form39 [data-slot=field-group].grid:not(.items-end)>[data-slot=field]:not(:has([role=checkbox])){
-  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;align-self:stretch;align-items:start
- }
- .nodes39 .node-form39 .grid>[data-slot=field]>[data-slot=field-label]:first-child{align-self:end}
+ .nodes39 .node-form39 .grid [data-slot=field]>[data-slot=field-label]:first-child{align-self:end}
 }
-.nodes39 .node-form39 [data-slot=field-group].grid>[data-slot=field]:has([role=checkbox]){min-height:var(--h47,40px);align-items:center;align-self:end}
+@container settings (width > 560px){
+ .mesh39 .options:has([role=checkbox]) > .entry{display:contents}
+ .mesh39 .options:has([role=checkbox]) .entry [data-slot=field]{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span var(--field-rows,2);align-self:stretch
+ }
+}
+:is(.nodes39 .node-form39 [data-slot=field-group].grid,.mesh39 .options):has([data-slot=field]>:nth-child(3)){--field-rows:3}
+:is(.nodes39 .node-form39 [data-slot=field-group].grid,.mesh39 .options):has([data-slot=field]>:nth-child(4)){--field-rows:4}
+:is(.nodes39 .node-form39 [data-slot=field-group].grid,.mesh39 .options) [data-slot=field]:has(>[role=checkbox]){
+ grid-template-columns:auto minmax(0,1fr);align-items:center
+}
+:is(.nodes39 .node-form39 [data-slot=field-group].grid,.mesh39 .options) [data-slot=field]:has(>[role=checkbox]) > *{grid-row:2}
 .nodes39 .node-form39 [data-slot=alert]{border:0;border-radius:12px;background:var(--sky);padding:14px 16px;line-height:1.45}
 .nodes39 .node-form39 [data-slot=alert] [data-slot=button]{min-height:0;padding:0;display:inline;color:var(--aqua)}
 .nodes39 .node-footer39{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--grid);padding-top:18px}
@@ -3134,7 +3141,9 @@ body :is([data-section=nodes] [data-network39],.device40[data-network39],[data-n
 .nodes39 .node-identity39 [data-slot=item-title]{font-size:17px!important;font-weight:710!important}
 .nodes39 .node-index39 [data-slot=item-content]{min-width:0}
 .nodes39 .node-form39 [data-slot=field-group].grid.items-end{align-items:end}
-.nodes39 .node-form39 [data-slot=field-group].grid:has(#admin-f-class) > div:first-child{min-height:var(--h47,40px)}
+@container nodefields (max-width:460px){
+ .nodes39 .node-form39 [data-slot=field-group].grid>[data-slot=field]:has([role=checkbox]){min-height:var(--h47,40px);align-items:center}
+}
 .nodes39 .node-form39 [data-slot=input]{text-overflow:ellipsis}
 .nodes39 .node-source39 [data-slot=input-group]{overflow:hidden}
 body :is([data-section=nodes] [data-network39],.device40[data-network39],[data-network39]:has(.review-process-steps))[data-slot=combobox-content]{min-width:var(--anchor-width)}
@@ -5098,7 +5107,11 @@ html body .trial.v3 .network39 :is(.node-heading41,.cert43Heading,.firmware39,.t
   color:var(--fg);
   margin:0;
 }
-.network39 .nodes39 .node-head44 .node-origin41 {max-width:100%}
+.network39 .nodes39 .node-head44 .node-origin41 {max-width:100%;flex-wrap:wrap;flex:0 1 460px}
+.network39 .nodes39 .node-head44 .node-origin41>[data-slot=field] {width:min(248px,100%)}
+@container nodefields (max-width:480px) {
+  .network39 .nodes39 .node-head44 .node-origin41>[data-slot=field] {width:100%}
+}
 .network39 .nodes39 .node-head44 .node-open41 {
   width:auto;
   min-width:192px;
@@ -5115,6 +5128,8 @@ html body .trial.v3 .network39 :is(.node-heading41,.cert43Heading,.firmware39,.t
 }
 @container nodefields (max-width:520px) {
   .network39 .nodes39 .node-head44 {flex-direction:column;align-items:stretch;gap:12px}
+  .network39 .nodes39 .node-head44 .node-origin41 {flex:none}
+  .network39 .nodes39 .node-form39[data-stage="3"] .node-footer39 {padding-inline-end:36px;flex-wrap:wrap}
   .network39 .nodes39 .node-head44 .node-open41 {min-width:0;flex:1}
 }
 @container nodes39 (max-width:480px) {

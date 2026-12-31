@@ -31,11 +31,13 @@ export class GatewayRequestError extends Error {
   readonly status: number
   readonly field?: string
   readonly code?: string
-  constructor(message: string, status: number, field?: string, code?: string) {
+  readonly space?: { volume: string; missing_bytes: number }
+  constructor(message: string, status: number, field?: string, code?: string, space?: GatewayRequestError['space']) {
     super(message)
     this.status = status
     this.field = field
     this.code = code
+    this.space = space
   }
 }
 
@@ -97,7 +99,7 @@ export async function gatewayRequest<T>(path: string, options: RequestInit = {})
     const fallback = response.status === 403 ? networkErrors.gateway_permission_denied : networkErrors.network_operation_failed
     const detail = typeof payload?.detail === 'string' ? payload.detail : typeof payload?.error === 'string' ? payload.error : 'HTTP ' + response.status
     const label = network ? fallback : nested ? cloudErrorMessage(nested) : detail
-    throw new GatewayRequestError(serviceErrorMessage(code, label), response.status, field, code)
+    throw new GatewayRequestError(serviceErrorMessage(code, label), response.status, field, code, payload?.space)
   }
   return payload as T
 }

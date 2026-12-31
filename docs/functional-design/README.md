@@ -112,13 +112,15 @@ Comprobar el intercambio físico con dos equipos de ensayo.
 
 Se prepara el catálogo con el dispositivo, la dirección, el tipo, la escala y la unidad. El borrador local, el envío y la configuración confirmada son estados distintos. Una lectura de comprobación permite contrastar la interpretación del registro.
 
+La [configuración por red](../../shared/protocol/node-config.md#seguimiento-por-red) continúa en el Gateway al salir del editor. La ficha y la campana permiten recuperar la operación con la vía utilizada y su resultado. Se conserva el borrador modificado. Si falta la confirmación del envío se consulta la operación y se comparan los valores antes de repetirlo. La copia pendiente de una configuración por USB se conserva de forma independiente.
+
 **Criterio de aceptación**
 
 Rechazar una configuración inválida. Una solicitud que aún espera confirmación no debe aparecer como aplicada. Con escala 0,1 y sin desplazamiento, el registro 215 se presenta como 21,5.
 
 **Pruebas relacionadas**
 
-[test_config_validation.py](../../nodo/tests/test_config_validation.py), [test_node_config_outbox.py](../../gateway/pi-service/tests/test_node_config_outbox.py), [test_config_responses.py](../../gateway/pi-service/tests/test_config_responses.py).
+[test_config_validation.py](../../nodo/tests/test_config_validation.py), [test_node_config_outbox.py](../../gateway/pi-service/tests/test_node_config_outbox.py), [test_config_responses.py](../../gateway/pi-service/tests/test_config_responses.py), [test_mesh_config_api.py](../../gateway/pi-web/tests/test_mesh_config_api.py), [test_usb_config_receipt.py](../../nodo/tests/test_usb_config_receipt.py).
 
 **Pendiente de validación integral**
 
@@ -277,6 +279,8 @@ Se consulta el catálogo, se comprueba la compatibilidad, se verifica el paquete
 **Criterio de aceptación**
 
 Rechazar paquetes con destino equivocado, firma incorrecta o contenido alterado. Una descarga completa no acredita que el firmware esté en ejecución. Comprobar la versión después del arranque.
+
+Antes de descargar la actualización del Gateway y antes de detener los servicios, comprobar que haya espacio para instalar, recuperar la versión anterior y conservar las lecturas. Si falta espacio, indicar el volumen y la cantidad que se debe liberar. Mantener activos los servicios y conservar las lecturas pendientes. Se comprueba con [volúmenes y datos de ensayo](../../tools/tests/test_update_space.py).
 
 **Pruebas relacionadas**
 

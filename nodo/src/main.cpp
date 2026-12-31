@@ -1,4 +1,4 @@
-#define MODULINKR_FIRMWARE_VERSION "1.0.0"
+#define MODULINKR_FIRMWARE_VERSION "1.1.0"
 #include "mqtt_identity.h"
 #include "catalog_transport.h"
 #include "status_led.h"
@@ -1583,7 +1583,7 @@ void pendingTick() {
 
     const uint32_t at = configstore::pendingAt();
     if (at == 0) return;
-    if (configstore::awaitingUsbConfirmation() || configstore::usbBackupPending()) return;
+    if (configstore::awaitingUsbConfirmation() || (configstore::usbBackupPending() && !configstore::remotePending())) return;
     if (!nodeclock::synced()) return;         // sin hora no se decide nada
     if (nodeclock::epochNow() < at) return;   // todavía no
 

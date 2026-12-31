@@ -30,12 +30,13 @@ struct Device {
     uint32_t boot{};
 };
 
-enum class Action : uint8_t { Fetch = 1, Ack = 2, RecoveryIdentity = 3 };
+enum class Action : uint8_t { Fetch = 1, Ack = 2, RecoveryIdentity = 3, UsbAck = 4 };
 struct Query {
     uint8_t request[4]{};
     uint8_t operation[kOperationBytes]{};
     uint8_t challenge[kChallengeBytes]{};
     Action action{};
+    Key usb_digest{};
     bool has_authority{};
     replacement::AuthorityKey authority{};
 };

@@ -30,6 +30,8 @@ import { mqttIdentityRows } from "@/lib/mqtt-identity.ts";
 import { nodeBackupCopy } from '@/lib/node-backup';
 import { NodeActivation } from '@/review/node-activation';
 import { NodeRadioFields } from '@/review/node-radio-fields';
+import operationLabels from '@/locales/node-operations.catalog';
+import { JobResult } from '@/interface/settings/NodeOperations.jsx';
 import { activationTarget, nodeOperationStatus } from '@/lib/node-activation';
 import { useGatewayResource } from '@/hooks/use-gateway-resource';
 import messages from '@/locales/interface.catalog';
@@ -75,7 +77,7 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
     const editorReady = (source === 'lora'
         ? readTarget === target || Object.keys((base.node ?? {})).length > 0
         : usbSelected && (readTarget === target || task === 'edit' && Object.keys((base.node ?? {})).length > 0));
-    const readConfiguration = async (pendingId) => {
+    const readConfiguration = async (pendingId, originalRead) => {
         const request = ++readRequest.current;
         if (pendingId == null)
             setReadTarget(null);
@@ -83,7 +85,7 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
             notice(copy.node.imported);
             return;
         }
-        const completed = await identify(true, task === "new", pendingId);
+        const completed = await identify(true, task === "new", pendingId, originalRead);
         if (completed && request === readRequest.current) {
             setReadTarget(pendingId == null ? target : task + ":" + source + ":" + pendingId);
             if (task === "new") {
@@ -208,7 +210,7 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
         {showBackup && <Alert>
           <InfoIcon />
           <AlertDescription>
-            {backupState === 'waitingForNetwork' ? copy.configurationWrite.confirming : nodeBackupCopy[backupState]}
+            {backupState === 'usbPending' ? operationLabels.usbPending : backupState === 'waitingForNetwork' ? copy.configurationWrite.confirming : nodeBackupCopy[backupState]}
             {connectedBackup && backupCanRestore && !backup?.revision?.credentials_complete &&
                 <p>{nodeBackupCopy.incomplete}</p>}
             {connectedBackup && (resumeReplacement || (backupCanRestore || backupState === 'missing') &&
@@ -238,7 +240,7 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
               <NodeSelectionActions key={selectedNode42} origin={retired ? 0 : Number(selectedNode42)}
                 activation={activation} canRead={canRead} retired={retired}
                 onActivation={() => { setSelecting41(false); resetTarget(); }}
-                onRead={() => { setSelecting41(false); void readConfiguration(selectedNode42); }}/>
+                onRead={id => { setSelecting41(false); void readConfiguration(selectedNode42, id); }}/>
               {registry?.error && <p role="alert" className="text-muted-foreground text-sm">{nodeBackupCopy.activation.unavailable}</p>}
             </PopoverContent>
            </Popover> :
@@ -314,7 +316,7 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
                 ],
                 [
                     copy.node.source,
-                    task !== "new" && values["f-fuente"] === "lora" ? copy.node.sourceNetwork : copy.node.sourceUsb,
+                    task !== "new" && values["f-fuente"] === "lora" ? operationLabels.network : copy.node.sourceUsb,
                 ],
                 [copy.node.devices, String(devices.length)],
             ]}/>
@@ -373,10 +375,12 @@ function NodeSelectionActions({ origin, retired, canRead, activation, onRead, on
     const blocked = selected && operation.blocked;
     const label = status.loading ? 'checking' : operation.key;
     return <>
-      {selected && <p role="status" className="text-sm text-muted-foreground">{messages.nodeOperation[label]}</p>}
+      {selected && status.data?.envio?.outcome && <JobResult job={status.data.envio} read={false}/>}
+      {selected && status.data?.lectura?.outcome && <JobResult job={status.data.lectura} read={true} onOpen={onRead} enabled={canRead}/>}
+      {selected && !status.data?.envio?.outcome && !status.data?.lectura?.outcome && <p role="status" className="text-sm text-muted-foreground">{messages.nodeOperation[label]}</p>}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {activation && <NodeActivation target={activation} disabled={blocked} onChange={onActivation}/>}
-        {!retired && <Button type="button" disabled={!canRead || !selected || blocked} onClick={onRead}>
+        {!retired && <Button type="button" disabled={!canRead || !selected || blocked} onClick={() => onRead()}>
           <RadioIcon aria-hidden="true" data-icon="inline-start"/>{liveCopy.node.openConfiguration}
         </Button>}
       </div>

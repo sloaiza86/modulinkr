@@ -172,6 +172,7 @@ async def require_auth(request: Request):
         request.state.identity_issuer = getattr(manager.settings, 'issuer', None)
         request.state.identity_can_manage = access.get('canManage') is True
         request.state.diagnostics_advanced = user_permissions.permits(access, 'diagnostics.run')
+        request.state.node_permissions = frozenset(access.get('permissions', ()))
         if path.startswith('/api/modbus/raw/'):
             request.state.modbus_write = request.state.identity_can_manage or 'controls.write' in access.get('permissions', ())
         if path.startswith('/api/ai/') and sid:

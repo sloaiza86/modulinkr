@@ -165,6 +165,31 @@ def previous_release(public_key):
     return None
 
 
+def reuse_radio(directory, tag, package):
+    """Se recupera el binario de su publicación original sin cambiar su identidad."""
+    import radio_package
+    if not package or package['tag'] != tag:
+        raise ValueError('update_radio_origin_mismatch')
+    # Se comparan también las bajas y altas. La cabecera retirada de la 1.0.0
+    # no se incluía en ninguna unidad de compilación de la radio.
+    inputs = [radio_package.RADIO / name for name in ('platformio.ini', 'src', 'include', 'lib')]
+    inputs.extend(p for p in radio_package.inputs(ROOT) if p.parts[0] == 'shared')
+    changes = subprocess.check_output(
+        ['git', 'diff', '--name-status', '--no-renames', package['commit'], 'HEAD', '--', *inputs],
+        cwd=ROOT, text=True).splitlines()
+    if changes and not (tag == 'v1.0.0' and changes == ['D\tgateway/lora-radio/src/oled_symbol.h']):
+        raise ValueError('update_radio_sources_changed')
+    image = directory / package['asset']
+    subprocess.run(['gh', 'release', 'download', tag, '--repo', REPOSITORY, '--pattern', image.name,
+                    '--output', str(image)], check=True)
+    if not package_matches(image, package):
+        raise ValueError('update_radio_image_mismatch')
+    record = directory / radio_package.PACKAGE_RECORD
+    record.write_bytes(canonical(radio_package.manifest(ROOT, image)))
+    if radio_package.verify_distribution(ROOT, image, record) != package['version']:
+        raise ValueError('update_radio_version_mismatch')
+
+
 def sign(directory, tag, commit, metadata, public_key, signing_key, radio_record=None, *, bench=False):
     if not TAG.fullmatch(tag):
         raise ValueError('update_release_tag_invalid')
@@ -182,6 +207,11 @@ def sign(directory, tag, commit, metadata, public_key, signing_key, radio_record
         raise ValueError('update_release_components_invalid')
     packages = previous['packages'].copy() if previous else {}
     for component, details in metadata.items():
+        if 'reuse' in details:
+            if component != 'radio' or details.keys() != {'reuse'} or details['reuse'] == tag:
+                raise ValueError('update_reuse_invalid')
+            reuse_radio(directory, details['reuse'], packages.get(component))
+            continue
         asset, _, target = COMPONENTS[component]
         path = directory / asset
         if component in {'gateway', 'server'}:
@@ -203,9 +233,16 @@ def sign(directory, tag, commit, metadata, public_key, signing_key, radio_record
                                    'requires': details['requires'], 'notes': details['notes']}
         if component == 'nodes':
             packages[component]['application_sha256'] = application_digest
+        if component == 'gateway':
+            with tarfile.open(path, 'r:gz') as archive:
+                entries = archive.getmembers()
+                if any(not entry.isfile() or entry.sparse is not None for entry in entries):
+                    raise ValueError('update_archive_invalid')
+                packages[component].update(unpacked_size=sum(entry.size for entry in entries), file_count=len(entries))
     now = int(time.time())
     sequence = max(now, previous['sequence'] + 1) if previous else now
-    value = validate_catalog({'schema': 1, 'repository': REPOSITORY, 'tag': tag, 'sequence': sequence,
+    schema = 2 if 'unpacked_size' in packages.get('gateway', {}) else 1
+    value = validate_catalog({'schema': schema, 'repository': REPOSITORY, 'tag': tag, 'sequence': sequence,
                               'published_at': now, 'expires_at': now + MAX_AGE, 'packages': packages})
     payload = canonical(value)
     envelope = canonical({'payload': base64.b64encode(payload).decode(),

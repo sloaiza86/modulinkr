@@ -1,4 +1,4 @@
-import { localizedDateFormat } from '../lib/locale.ts'
+import { activeLocale, localizedDateFormat } from '../lib/locale.ts'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast } from '@/components/ui/toast-manager'
 import { useGatewayResource } from '@/hooks/use-gateway-resource'
@@ -44,6 +44,7 @@ type UpdateProgress = {
   version?: string | null
   received?: number
   size?: number
+  space?: GatewayRequestError['space']
   code?: string | null
   updated_at?: number
 }
@@ -93,7 +94,13 @@ function operationProgress(operation: PackageOperation, progress: UpdateProgress
   return sameProgress(operation.baseline, progress) ? null : progress
 }
 
-function updateErrorDescription(code?: string | null) {
+function updateErrorDescription(code?: string | null, space?: GatewayRequestError['space']) {
+  if (code === 'update_space_insufficient') {
+    if (!space || typeof space.volume !== 'string' || !space.volume.startsWith('/') ||
+        !Number.isSafeInteger(space.missing_bytes) || space.missing_bytes <= 0) return copy.errors.update_space_unavailable
+    const amount = new Intl.NumberFormat(activeLocale).format(Math.ceil(space.missing_bytes / (1024 * 1024)))
+    return copy.errors.update_space_insufficient.replace('{amount}', amount).replace('{volume}', () => space.volume)
+  }
   return code && Object.hasOwn(copy.errors, code) ? copy.errors[code as keyof typeof copy.errors] : undefined
 }
 export function useUpdateCatalog(navigate: (page: string) => void) {
@@ -155,7 +162,7 @@ export function useUpdateCatalog(navigate: (page: string) => void) {
       return { ...current, result: { title: copy.phases.completed } }
     }
     if (reported && (current.action !== 'download' || reported.phase !== 'completed')) {
-      return { ...current, result: { title: copy.phases[reported.phase], description: updateErrorDescription(reported.code) } }
+      return { ...current, result: { title: copy.phases[reported.phase], description: updateErrorDescription(reported.code, reported.space) } }
     }
     return current
   }
@@ -265,7 +272,7 @@ export function useUpdateCatalog(navigate: (page: string) => void) {
         if (current?.id !== id || current.result) return current
         if (!(error instanceof GatewayRequestError) || error.status === 502 || error.status === 504) return current
         return { ...current, result: { title: installing ? copy.installFailed : copy.prepareFailed,
-          description: updateErrorDescription(error.code ?? error.message) } }
+          description: updateErrorDescription(error.code ?? error.message, error.space) } }
       })
     } finally {
       resource.refresh()

@@ -1,3 +1,5 @@
+import { transferTitle } from '@/lib/node-operations';
+import operations from '@/locales/node-operations.catalog';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogFooter, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription } from "@/interface/controls/components/ui/alert-dialog.jsx";
@@ -8,10 +10,14 @@ import copy from "@/review/admin-copy.catalog";
 import { transferCopy as labels } from './transfer42.catalog.js';
 
 function focusReopen(element) {
-    element?.focus({ preventScroll: true });
+    if (!element) return;
+    element.focus({ preventScroll: true });
+    const bounds = element.getBoundingClientRect();
+    if (bounds.top < 72 || bounds.bottom > window.innerHeight)
+        element.scrollIntoView({ block: 'center', behavior: 'instant' });
 }
 
-export function ConfigurationTransfer({ progress, reading, local, cancelRead }) {
+export function ConfigurationTransfer({ progress, reading, local, cancelRead, onClose }) {
     const [closed, setClosed] = useState(false);
     const [cancelling, setCancelling] = useState(false);
     const wireless = progress.meshRead;
@@ -22,11 +28,14 @@ export function ConfigurationTransfer({ progress, reading, local, cancelRead }) 
         try { await cancelRead(wireless.id); }
         finally { setCancelling(false); }
     }
-    const title = (reading ? labels.reading : labels.writing).replace('{channel}', local ? labels.usb : labels.mesh);
+    const title = local ? (reading ? labels.reading : labels.writing).replace('{channel}', labels.usb)
+        : transferTitle(reading, progress.transport);
+    const detail = !local && [operations.receiving, operations.transferring].includes(progress.description)
+        ? '' : progress.description;
     if (closed) return <div className="transfer-summary42">
       <Progress aria-label={title} value={progress.value ?? null}>
         <div className="flex items-center justify-between w-full gap-2">
-          <span>{progress.description}</span>
+          <span>{[title, detail].filter(Boolean).join(' · ')}</span>
           {progress.value == null ? <Spinner aria-hidden="true"/> : <ProgressValue/>}
         </div>
       </Progress>
@@ -35,26 +44,26 @@ export function ConfigurationTransfer({ progress, reading, local, cancelRead }) 
       </Button>
     </div>;
     return <AlertDialog open onOpenChange={(_, details) => {
-        if (wireless && !pending) setClosed(true);
+        if (!local) { if (onClose) onClose(); else setClosed(true); }
         else details.cancel();
     }}>
     <AlertDialogContent className="transfer42">
-      <Progress className="fw41-operation" aria-label={copy.configurationRead.progressLabel} value={progress.value ?? null}>
+      <Progress className="fw41-operation" aria-label={title} value={progress.value ?? null}>
         <AlertDialogHeader aria-live="polite" aria-atomic="true">
           <div>
             <AlertDialogTitle>{title}</AlertDialogTitle>
             {progress.value == null ? <Spinner aria-label={copy.statuses.scenarios.loading}/> : <ProgressValue />}
           </div>
           <AlertDialogDescription>
-            {progress.description}
-            {wireless && !pending && <span className="block">{copy.configurationRead.continueInBackground}</span>}
+            {detail}
+            {!local && <span className="block">{reading ? operations.backgroundRead : operations.backgroundWrite}</span>}
           </AlertDialogDescription>
         </AlertDialogHeader>
       </Progress>
-      {wireless && <AlertDialogFooter>
+      {!local && <AlertDialogFooter>
         {pending ? <Button variant="outline" disabled={cancelling} onClick={cancel}>
           {cancelling && <Spinner/>}{copy.actions.cancel}
-        </Button> : <Button variant="outline" onClick={() => setClosed(true)}>{copy.actions.close}</Button>}
+        </Button> : null}<Button variant="outline" onClick={() => onClose ? onClose() : setClosed(true)}>{copy.actions.close}</Button>
       </AlertDialogFooter>}
     </AlertDialogContent>
   </AlertDialog>;

@@ -28,7 +28,7 @@ SERVER_BACKUP_RUNTIME = Path('/opt/modulinkr/server-backup')
 SAFE_PATH = re.compile(r'/[A-Za-z0-9_./-]+\Z')
 ENVIRONMENT = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bin', 'HOME': '/root', 'LC_ALL': 'C'}
 WORKER_FILES = ('compose_update_worker.py', 'compose_update.py', 'update_catalog.py', 'update_install.py',
-                'verify_viewer_build.py')
+                'update_space.py', 'verify_viewer_build.py')
 
 
 def checked_path(path, *, directory=False):

@@ -30,12 +30,13 @@ VERSION = re.compile(r'(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0
 DIGEST = re.compile(r'[a-f0-9]{64}')
 COMMIT = re.compile(r'[a-f0-9]{40}')
 COMPONENTS = {
-    'gateway': ('gateway.tar.gz', 128 * 1024 * 1024, 'raspberry-pi'),
+    'gateway': ('gateway.tar.gz', None, 'raspberry-pi'),
     'server': ('server.tar.gz', 64 * 1024 * 1024, 'ubuntu'),
     'nodes': ('nodes.tar.gz', 4 * 1024 * 1024, 'atom-lite'),
     'radio': ('lora-radio.bin', 4 * 1024 * 1024, 'lora-radio-v3'),
 }
 MAX_AGE = 180 * 86400
+MAX_ARCHIVE_FILES = 4096
 
 
 class UpdateError(Exception):
@@ -82,7 +83,7 @@ def check_install_minute(due):
 
 RUNTIME_MANIFEST = 'update-runtime.json'
 RUNTIME_DIRECTORY = Path(__file__).resolve().parent
-COMMON_RUNTIME = ('update_install.py', 'update_catalog.py', 'verify_viewer_build.py')
+COMMON_RUNTIME = ('update_install.py', 'update_catalog.py', 'update_space.py', 'verify_viewer_build.py')
 COMPOSE_RUNTIME = ('compose_update_worker.py', 'compose_update.py', *COMMON_RUNTIME)
 GATEWAY_PORT_HELPER = 'set_lora_port.sh'
 
@@ -158,7 +159,7 @@ def _validate_catalog_header(catalog, now, *, allow_expired):
         now = int(time.time())
     if not layout(catalog, {'schema', 'repository', 'tag', 'sequence', 'published_at', 'expires_at', 'packages'}):
         raise UpdateError('update_catalog_invalid')
-    if (type(catalog['schema']) is not int or catalog['schema'] != 1 or catalog['repository'] != REPOSITORY
+    if (type(catalog['schema']) is not int or catalog['schema'] not in (1, 2) or catalog['repository'] != REPOSITORY
             or not matched(TAG, catalog['tag'])):
         raise UpdateError('update_catalog_invalid')
     sequence, published, expires = (catalog[name] for name in ('sequence', 'published_at', 'expires_at'))
@@ -177,13 +178,24 @@ def validate_catalog(catalog, now=None, *, allow_expired=False):
     for name, package in packages.items():
         asset, size, target = COMPONENTS[name]
         fields = {'version', 'commit', 'target', 'tag', 'asset', 'size', 'sha256', 'requires', 'notes'}
+        if name == 'gateway':
+            if catalog['schema'] == 2:
+                fields.update(('unpacked_size', 'file_count'))
+                if (type(package) is not dict or type(package.get('unpacked_size')) is not int
+                        or not 0 < package['unpacked_size'] < 2**53
+                        or type(package.get('file_count')) is not int or not 0 < package['file_count'] <= MAX_ARCHIVE_FILES):
+                    raise UpdateError('update_package_invalid')
+            else:
+                # El catálogo anterior solo declara el tamaño comprimido. Se conserva su contrato de lectura.
+                size = 128 * 1024 * 1024
         if name == 'nodes':
             fields.add('application_sha256')
         if not layout(package, fields):
             raise UpdateError('update_package_invalid')
         if (not version_number(package['version']) or not matched(COMMIT, package['commit'])
                 or package['target'] != target or not matched(TAG, package['tag'])
-                or package['asset'] != asset or type(package['size']) is not int or not 0 < package['size'] <= size
+                or package['asset'] != asset or type(package['size']) is not int or not 0 < package['size'] < 2**53
+                or size is not None and package['size'] > size
                 or not matched(DIGEST, package['sha256'])):
             raise UpdateError('update_package_invalid')
         if name == 'nodes' and not matched(DIGEST, package['application_sha256']):

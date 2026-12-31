@@ -76,7 +76,7 @@ def load_updater():
     source = Path(__file__).absolute().parents[2] / 'gateway/pi-service'
     for directory in (*reversed(source.parents), source):
         protected_source(directory, directory=True)
-    for name in ('update_catalog.py', 'update_install.py', 'verify_viewer_build.py'):
+    for name in ('update_catalog.py', 'update_install.py', 'update_space.py', 'verify_viewer_build.py'):
         protected_source(source / name)
     sys.path.insert(0, str(source))
     return importlib.import_module('update_install')

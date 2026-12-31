@@ -325,6 +325,8 @@ bool matchesFile(const char* path, const char* expected) {
     return f && matchesContents(f, f.size(), expected);
 }
 
+constexpr const char* kUsbSnapshot = "/config.usb.json";
+
 struct UsbBackupFile {
     const char* path = nullptr;
     bool checked = true;
@@ -345,11 +347,20 @@ UsbBackupFile usbBackupFile() {
         result.path = path;
         return true;
     };
-    if (check(kPath) || check(kPrevPath)) return result;
+    if (check(kUsbSnapshot) || check(kPath) || check(kPrevPath)) return result;
     for (const auto* snapshot : kRemoteSnapshots) {
         if (check(snapshot)) return result;
     }
     return result;
+}
+
+// La reversión y los turnos de entrega remota pueden reutilizar sus archivos.
+bool preserveUsbBackup() {
+    if (!usbBackupPending()) return true;
+    const auto* source = usbBackupFile().path;
+    if (!source) return false;
+    if (source == kUsbSnapshot) return true;
+    return copyFile(source, kUsbSnapshot) && matchesFile(kUsbSnapshot, current.receipt.config_hash);
 }
 
 bool usbBackupReceiptMatches(const char* operation_id, const char* sha256) {
@@ -906,6 +917,7 @@ bool acknowledgeUsbBackup(const char* operation_id, const char* sha256) {
     TrialRecord next = current;
     next.usb_backup_ack = 1;
     if (!storeRecord(next)) return false;
+    LittleFS.remove(kUsbSnapshot);
     for (int i = 0; i < kRemoteSlots; ++i) {
         const auto phase = current.remote[i].phase;
         if (phase == RemotePhase::Delivered || phase == RemotePhase::Failed || phase == RemotePhase::Reverted)
@@ -929,7 +941,7 @@ static const char* saveCandidateInternal(const char* text, size_t len, const Usb
     if (current.usb_backup_before_repair.state == UsbState::Confirmed) return "usb_config_backup_recovery_interrupted";
     if (receipt && !strcmp(current.receipt.operation_id, receipt->operation_id)) return "operation_id_used";
     const bool repairing_backup = remote < 0 && receipt && usbBackupNeedsRecovery();
-    if (usbBackupPending() && !repairing_backup) return "usb_config_backup_pending";
+    if (usbBackupPending() && !repairing_backup && (remote < 0 || !preserveUsbBackup())) return "usb_config_backup_pending";
     if (remote < 0 && remoteWorking() >= 0 && (!repairing_backup || !remotePending()))
         return "remote_backup_operation_pending";
     if (remote < 0 && hasConfirmedRemoteBackup()) return "remote_backup_delivery_pending";
@@ -1013,7 +1025,7 @@ const char* applyRemoteSnapshot(int index, const char* text, size_t len, bool& g
 const char* saveRemoteCandidate(const char* text, size_t len, const uint8_t* operation,
                                 const uint8_t* deployment, uint8_t origin, bool radio, uint32_t apply_at, bool& guarded) {
     if (!record_ready || replacementBlocksActive()) return "remote_backup_storage_unavailable";
-    if (usbBackupPending()) return "usb_config_backup_pending";
+    if (!preserveUsbBackup()) return "usb_config_backup_pending";
     if (!text || !len || len > kMaxRemoteBackupBytes || !nonzeroOperation(operation) || !deployment ||
             !origin || origin == 255)
         return "remote_backup_configuration_invalid";

@@ -3596,7 +3596,7 @@
           },
           {
             "value": "lora",
-            "label": "Xarxa"
+            "label": "Per xarxa (LoRa o NB-IoT)"
           }
         ]
       },
@@ -6121,6 +6121,8 @@
       "update_server_administrator_required": "Es requerix un compte d’administrador per actualitzar el Servidor.",
       "update_server_busy": "El servidor ja està instal·lant una actualització.",
       "update_dependency_required": "Comprova la versió de l’equip requerit.",
+      "update_space_insufficient": "Allibera com a mínim {amount} MiB en el volum «{volume}» i torna-ho a provar.",
+      "update_space_unavailable": "No s’ha pogut comprovar l’espai lliure. Comprova l’emmagatzematge del Gateway abans de tornar-ho a provar.",
       "update_installer_unavailable": "L’instal·lador d’actualitzacions encara no està preparat al Gateway.",
       "update_package_changed": "La versió disponible ha canviat. Torna a buscar actualitzacions.",
       "update_package_not_downloaded": "Descarrega l’actualització abans d’instal·lar-la.",

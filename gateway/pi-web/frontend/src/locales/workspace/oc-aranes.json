@@ -3596,7 +3596,7 @@
           },
           {
             "value": "lora",
-            "label": "Per hilat"
+            "label": "Per hilat (LoRa o NB-IoT)"
           }
         ]
       },
@@ -6121,6 +6121,8 @@
       "update_server_administrator_required": "Se requerís un compde d’administrador entà actualizar eth Servidor.",
       "update_server_busy": "Eth Servidor ja installe ua actualizacion.",
       "update_dependency_required": "Verifica era version deth dispositiu requerit.",
+      "update_space_insufficient": "Libèra aumens {amount} MiB en volum «{volume}» e torna a sajà’c.",
+      "update_space_unavailable": "Non s’a pogut verificar er espaci liure. Verifica er emmagazinatge deth Gateway abans de tornar a sajà’c.",
       "update_installer_unavailable": "Er installador d’actualizacions encara non està premanit en Gateway.",
       "update_package_changed": "Era version disponibla cambièc. Torna a cercar actualizacions.",
       "update_package_not_downloaded": "Descarga era actualizacion abans d’installar-la.",

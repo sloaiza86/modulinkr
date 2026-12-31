@@ -286,7 +286,11 @@ class NodeDistributionTests(unittest.TestCase):
         metadata = {'server': {'notes': [], 'requires': {}},
                     'gateway': {'notes': [], 'requires': {'server': '0.64.0'}}}
         for component in metadata:
-            (self.directory / f'{component}.tar.gz').write_bytes(component.encode())
+            with tarfile.open(self.directory / f'{component}.tar.gz', 'w:gz') as archive:
+                body = component.encode()
+                entry = tarfile.TarInfo('update-runtime.json')
+                entry.size = len(body)
+                archive.addfile(entry, io.BytesIO(body))
         with patch.object(release_packages, 'previous_release', side_effect=ValueError('bad_previous')) as prior:
             release_packages.sign(self.directory, tag, COMMIT, metadata, public, private, bench=True)
             raw = (self.directory / release_packages.CATALOG_NAME).read_bytes()
