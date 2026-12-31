@@ -173,7 +173,10 @@
     "setup_ssh_key_denied": "The host rejected the SSH key. Check the username and authorize the public key.",
     "setup_ssh_key_unavailable": "Couldn’t prepare the SSH key. Try again.",
     "setup_ssh_check_required": "Check SSH access again before installing.",
-    "setup_sudo_unavailable": "The host’s sudo configuration prevents installation."
+    "setup_sudo_unavailable": "The host’s sudo configuration prevents installation.",
+    "setup_radio_retry": "The Gateway could not verify the radio firmware version. Check the USB connection and try again.",
+    "setup_radio_ambiguous": "More than one USB serial port was found. Connect only the Heltec and check again.",
+    "setup_radio_package": "The Gateway cannot verify the bundled firmware. Check the installation package."
   },
   "demo": {
     "oled": "OLED",
@@ -198,6 +201,27 @@
     "cancel": "Cancel",
     "trust": "Trust and continue",
     "verify": "Verify fingerprint"
+  },
+  "heltec": {
+    "prepare": "Prepare the Heltec",
+    "install": "Install firmware",
+    "update": "Update firmware",
+    "checkAgain": "Check again",
+    "continueToNetwork": "Continue to LoRa network",
+    "checking": "Checking the radio over USB…",
+    "ready": "The Heltec is ready",
+    "unknown": "The radio did not respond",
+    "older": "An update is available",
+    "writing": "Installing firmware…",
+    "verifying": "Verifying the version after restart…",
+    "installed": "Installed version {version}",
+    "available": "Bundled version {version}",
+    "keepConnected": "Keep the power and USB cable connected.",
+    "identify": "Check the USB cable and port. If this is a new board, verify that it is a Heltec WiFi LoRa 32 V3 before installing the firmware.",
+    "updateHelp": "Check that the port belongs to the Heltec. The Gateway will use the bundled firmware.",
+    "confirm": "Confirm that the board connected to {port} is a Heltec WiFi LoRa 32 V3. The Gateway will replace its firmware with version {version} and restart the board.",
+    "linux": "Linux PC",
+    "terminalCode": "Enter the eight-digit code shown by the installer in the PC terminal."
   },
   "radio": {
     "restoreDescription": "Check the radio on the destination Gateway. Restoring will use the network settings from the backup.",
@@ -266,7 +290,7 @@
     "containerNetwork": "Configure networking on the container host.",
     "hotspotHelp": "Set up Wi-Fi through the Gateway’s access point.",
     "oledCode": "Enter the eight-digit code shown on the Gateway’s OLED or HDMI display.",
-    "consoleCode": "Enter the eight-digit code shown on the Gateway console or display.",
+    "consoleCode": "Enter the eight-digit code shown by the setup command on the Docker host.",
     "unlock": "Unlock Gateway",
     "gatewayUnlocked": "Gateway unlocked.",
     "continueServer": "Continue to Server",

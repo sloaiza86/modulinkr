@@ -1,7 +1,9 @@
 """Programación USB del Gateway con puerto, programador y servicios simulados."""
 import importlib.util
+import os
 from pathlib import Path
 import sqlite3
+import stat
 import struct
 import subprocess
 import sys
@@ -42,14 +44,14 @@ class ProgrammerTests(unittest.TestCase):
         self.image.write_bytes(image_bytes())
         self.metadata = dict(version='0.0.91+010203040506', image_id=__import__('hashlib').sha256(self.image.read_bytes()).hexdigest(), size=self.image.stat().st_size)
 
-    def run_update(self, error=None, recovery=False, versions=None, *, first_boot=False):
+    def run_update(self, error=None, recovery=False, versions=None):
         phases, actions = [], []
         with patch.object(firmware, 'image_metadata', return_value=self.metadata), patch.object(firmware, 'validate_port', return_value='/dev/ttyUSB0'), patch.object(firmware, 'read_version', side_effect=versions or ['0.0.90+000000000001',self.metadata['version']]) as version_probe, patch.object(firmware, 'service_action', side_effect=actions.append), patch.object(firmware, 'program', side_effect=error) as program:
             if error:
                 with self.assertRaises(firmware.RadioUpdateError):
                     firmware.update(self.image, '/dev/serial/by-id/radio', self.metadata['version'], self.metadata['image_id'], recovery, phases.append)
             else:
-                firmware.update(self.image, '/dev/serial/by-id/radio', self.metadata['version'], self.metadata['image_id'], recovery, phases.append, first_boot=first_boot)
+                firmware.update(self.image, '/dev/serial/by-id/radio', self.metadata['version'], self.metadata['image_id'], recovery, phases.append)
         return phases, actions, program, version_probe
 
     def test_programs_gateway_usb_and_requires_version_after_boot(self):
@@ -60,28 +62,54 @@ class ProgrammerTests(unittest.TestCase):
         self.assertEqual([call.args for call in version_probe.call_args_list],
                          [('/dev/ttyUSB0', 32), ('/dev/ttyUSB0', 32)])
 
-    def test_first_boot_programs_old_firmware_and_skips_compatible_versions(self):
-        for installed in ('0.0.90+000000000001', '0.0.91+000000000001'):
-            phases, actions, program, _ = self.run_update(
-                versions=[installed, self.metadata['version']], first_boot=True)
-            self.assertEqual(actions, ['pause', 'resume'])
-            self.assertIn('completed', phases)
-            program.assert_called_once()
-        for installed in (self.metadata['version'], '0.1.0+010203040506'):
-            phases, actions, program, _ = self.run_update(versions=[installed], first_boot=True)
-            self.assertEqual(actions, ['pause', 'resume'])
-            self.assertIn('compatible', phases)
-            program.assert_not_called()
+    def test_setup_rejects_ambiguous_auto_selection_and_non_usb_devices(self):
+        usb = types.SimpleNamespace(st_mode=stat.S_IFCHR, st_rdev=os.makedev(188, 0), st_ino=1, st_ctime_ns=1)
+        with patch.dict(os.environ, {'MODULINKR_SETUP_PLATFORM': 'native', 'MODULINKR_SETUP_AUTO_PORT': '1'}), \
+                patch.object(Path, 'resolve', lambda self: self), patch.object(Path, 'stat', return_value=usb), \
+                patch.object(Path, 'glob', side_effect=[[Path('/dev/ttyUSB0')], [Path('/dev/ttyACM0')]]):
+            with self.assertRaisesRegex(firmware.RadioUpdateError, 'setup_radio_ambiguous'):
+                firmware.setup_device('/dev/ttyUSB0')
+            os.environ['MODULINKR_SETUP_AUTO_PORT'] = '0'
+            self.assertEqual(firmware.setup_device('/dev/ttyUSB0')[0], '/dev/ttyUSB0')
+            os.environ['MODULINKR_SETUP_PLATFORM'] = 'container'
+            self.assertEqual(firmware.setup_device('/dev/modulinkr-radio')[0], '/dev/modulinkr-radio')
+            usb.st_rdev = os.makedev(1, 3)
+            with self.assertRaisesRegex(firmware.RadioUpdateError, 'radio_gateway_usb_required'):
+                firmware.setup_device('/dev/modulinkr-radio')
 
-    def test_first_boot_never_programs_an_unidentified_device(self):
-        with patch.object(firmware, 'image_metadata', return_value=self.metadata), \
-                patch.object(firmware, 'validate_port', return_value='/dev/ttyUSB0'), \
-                patch.object(firmware, 'read_version', side_effect=firmware.RadioUpdateError('radio_boot_unconfirmed')), \
-                patch.object(firmware, 'service_action'), patch.object(firmware, 'program') as program:
-            with self.assertRaisesRegex(firmware.RadioUpdateError, 'radio_identity_unconfirmed'):
-                firmware.update(self.image, '/dev/ttyUSB0', self.metadata['version'], self.metadata['image_id'],
-                                False, lambda _: None, first_boot=True)
+    def test_setup_only_proposes_a_write_for_an_older_or_different_build(self):
+        for installed, expected in (('0.0.90+000000000001', 'update'), ('0.0.91+000000000001', 'update'),
+                                    (self.metadata['version'], 'ready'), ('0.1.0+010203040506', 'ready')):
+            with self.subTest(installed=installed), patch.object(firmware, 'setup_device', return_value=['tty']), \
+                    patch.object(firmware.firmwaremeta, 'content_version', return_value=self.metadata['version']), \
+                    patch.object(firmware, 'read_version', return_value=installed), \
+                    patch.object(firmware, 'program') as program:
+                phases = []
+                firmware.prepare_setup(self.image, '/dev/ttyUSB0', {'action': 'check'},
+                                       lambda phase, **_: phases.append(phase))
+                self.assertEqual(phases, [expected])
+                program.assert_not_called()
+
+    def test_setup_rejects_replaced_device_and_unconfirmed_boot(self):
+        port = '/dev/ttyUSB0'
+        target = self.metadata['version']
+        old = '0.0.90+000000000001'
+        job = {'action': 'check'}
+        with patch.object(firmware, 'setup_device', return_value=['first']) as device, \
+                patch.object(firmware.firmwaremeta, 'content_version', return_value=target), \
+                patch.object(firmware, 'read_version', return_value=old), \
+                patch.object(firmware, 'program') as program:
+            firmware.prepare_setup(self.image, port, job, lambda phase, **data: job.update(action=phase, **data))
+            device.return_value = ['second']
+            with self.assertRaisesRegex(firmware.RadioUpdateError, 'setup_radio_retry'):
+                firmware.prepare_setup(self.image, port, job, self.fail)
             program.assert_not_called()
+            device.return_value = ['first']
+            phases = []
+            with self.assertRaisesRegex(firmware.RadioUpdateError, 'radio_boot_unconfirmed'):
+                firmware.prepare_setup(self.image, port, job, phases.append)
+            self.assertEqual(phases, ['writing', 'verifying'])
+            program.assert_called_once()
 
     def test_failure_and_timeout_restore_service_without_claiming_success(self):
         for code in ('radio_write_failed','radio_write_timeout','radio_boot_unconfirmed'):

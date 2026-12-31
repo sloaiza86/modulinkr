@@ -59,13 +59,6 @@ gw_pick_serial_port() {
     fi
 
     if [ "${ASSUME_YES:-0}" = "1" ]; then
-        if [ "${FIRST_BOOT:-0}" = 1 ]; then
-            local usb_count=0
-            for c in /dev/ttyUSB* /dev/ttyACM*; do
-                if [ -c "$c" ]; then usb_count=$((usb_count + 1)); fi
-            done
-            if [ "$usb_count" -gt 1 ]; then SETUP_RADIO_PORT_AMBIGUOUS=1; fi
-        fi
         MODULINKR_PORT="${cands[0]}"; ok "Puerto: $MODULINKR_PORT"; return 0
     fi
 
@@ -252,6 +245,9 @@ gw_write_env() (
             echo "MODULINKR_SETUP_DIRECTORY=$MODULINKR_SETUP_DIRECTORY"
             echo "MODULINKR_SETUP_ORIGIN=$MODULINKR_SETUP_ORIGIN"
             echo "MODULINKR_SETUP_PLATFORM=native"
+            if [ "${MODULINKR_NATIVE_PC:-0}" != 1 ]; then
+                echo "MODULINKR_SETUP_AUTO_PORT=1"
+            fi
         fi
         if [ -n "${MODULINKR_MQTT_HOST:-}" ]; then
             echo "MODULINKR_MQTT_HOST=$MODULINKR_MQTT_HOST"

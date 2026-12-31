@@ -173,7 +173,10 @@
     "setup_ssh_key_denied": "O equipo rexeitou a chave SSH. Comproba o usuario e autoriza a chave pública.",
     "setup_ssh_key_unavailable": "Non se puido preparar a chave SSH. Téntao de novo.",
     "setup_ssh_check_required": "Comproba outra vez o acceso SSH antes de instalar.",
-    "setup_sudo_unavailable": "A configuración de sudo do equipo impide a instalación."
+    "setup_sudo_unavailable": "A configuración de sudo do equipo impide a instalación.",
+    "setup_radio_retry": "Non se puido confirmar a versión da radio. Revisa a conexión USB e volve comprobala.",
+    "setup_radio_ambiguous": "Hai varios portos serie USB. Deixa conectada só a Heltec e volve comprobala.",
+    "setup_radio_package": "O Gateway non pode verificar o firmware incluído. Comproba o paquete de instalación."
   },
   "demo": {
     "oled": "OLED",
@@ -198,6 +201,27 @@
     "cancel": "Cancelar",
     "trust": "Confiar e continuar",
     "verify": "Verificar a pegada"
+  },
+  "heltec": {
+    "prepare": "Preparar a Heltec",
+    "install": "Instalar o firmware",
+    "update": "Actualizar o firmware",
+    "checkAgain": "Comprobar de novo",
+    "continueToNetwork": "Continuar coa rede LoRa",
+    "checking": "Comprobando a radio por USB…",
+    "ready": "A Heltec está lista",
+    "unknown": "A radio non respondeu",
+    "older": "Hai unha actualización dispoñible",
+    "writing": "Instalando o firmware…",
+    "verifying": "Verificando a versión tras o reinicio…",
+    "installed": "Versión instalada {version}",
+    "available": "Versión incluída {version}",
+    "keepConnected": "Mantén conectados a alimentación e o cable USB.",
+    "identify": "Comproba o cable e o porto USB. Se a placa é nova, verifica que sexa unha Heltec WiFi LoRa 32 V3 antes de instalar o firmware.",
+    "updateHelp": "Comproba que o porto corresponde á Heltec. O Gateway usará o firmware incluído na instalación.",
+    "confirm": "Confirma que a placa conectada a {port} é unha Heltec WiFi LoRa 32 V3. O Gateway substituirá o firmware da placa pola versión {version} e reiniciaraa.",
+    "linux": "PC con Linux",
+    "terminalCode": "Introduce o código de oito díxitos que amosa o instalador no terminal do PC."
   },
   "radio": {
     "restoreDescription": "Comproba a radio do Gateway de destino. Ao restaurar usarase a configuración de rede da copia.",
@@ -266,7 +290,7 @@
     "containerNetwork": "A rede configúrase no host do contedor.",
     "hotspotHelp": "Configura a Wi-Fi desde o punto de acceso do Gateway.",
     "oledCode": "Introduce o código de oito díxitos que aparece na pantalla OLED ou HDMI do Gateway.",
-    "consoleCode": "Introduce o código de oito díxitos que aparece na consola ou na pantalla do Gateway.",
+    "consoleCode": "Introduce o código de oito díxitos que amosa a orde de configuración no anfitrión de Docker.",
     "unlock": "Desbloquear o Gateway",
     "gatewayUnlocked": "Gateway desbloqueado.",
     "continueServer": "Continuar coa configuración do servidor",

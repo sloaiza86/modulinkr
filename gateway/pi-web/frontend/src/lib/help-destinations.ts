@@ -12,7 +12,7 @@ export function setupChapter(step: Step) {
   if (step.failed) return 12
   if (!step.intent) return 1
   if (step.stage === 'gateway') return step.hasCode ? 4 : 3
-  if (step.stage === 'radio') return 4
+  if (step.stage === 'heltec' || step.stage === 'radio') return 4
   if (step.intent === 'restore') return 2
   if (step.stage === 'server') {
     if (step.checked) return 8

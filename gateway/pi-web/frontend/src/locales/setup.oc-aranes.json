@@ -173,7 +173,10 @@
     "setup_ssh_key_denied": "Er ordenador a refusat era clau SSH. Comprova er usatgèr e autoriza era clau publica.",
     "setup_ssh_key_unavailable": "Non s’a podut premanir era clau SSH. Torna a sajà’c.",
     "setup_ssh_check_required": "Torna a comprovar er accès SSH abans d’installar.",
-    "setup_sudo_unavailable": "Era configuracion de sudo der ordenador impedís era installacion."
+    "setup_sudo_unavailable": "Era configuracion de sudo der ordenador impedís era installacion.",
+    "setup_radio_retry": "Non s’a pogut confirmar era version dera ràdio. Revissa era connexion USB e torna a verificar-la.",
+    "setup_radio_ambiguous": "I a diuèrsi pòrts sèrie USB. Deisha connectada sonque era Heltec e torna a verificar-la.",
+    "setup_radio_package": "Eth Gateway non pòt verificar eth firmware includit. Verifica eth paquet d’installacion."
   },
   "demo": {
     "oled": "OLED",
@@ -198,6 +201,27 @@
     "cancel": "Anullar",
     "trust": "Confiar e contunhar",
     "verify": "Verificar era emprenta"
+  },
+  "heltec": {
+    "prepare": "Premanir era Heltec",
+    "install": "Installar eth firmware",
+    "update": "Actualizar eth firmware",
+    "checkAgain": "Tornar a verificar",
+    "continueToNetwork": "Contunhar tath hilat LoRa",
+    "checking": "En tot verificar era ràdio per USB…",
+    "ready": "Era Heltec ei prèsta",
+    "unknown": "Era ràdio non a responut",
+    "older": "I a ua actualizacion disponibla",
+    "writing": "En tot installar eth firmware…",
+    "verifying": "En tot verificar era version dempús deth reinici…",
+    "installed": "Version installada {version}",
+    "available": "Version includida {version}",
+    "keepConnected": "Mantien connectadi era alimentacion e eth cable USB.",
+    "identify": "Verifica eth cable e eth pòrt USB. Se era placa ei naua, assegura-te que sigue ua Heltec WiFi LoRa 32 V3 abans d’installar eth firmware.",
+    "updateHelp": "Verifica qu’eth pòrt correspon ara Heltec. Eth Gateway emplegarà eth firmware includit ena installacion.",
+    "confirm": "Confirma qu’era placa connectada a {port} ei ua Heltec WiFi LoRa 32 V3. Eth Gateway substituirà eth firmware dera placa pera version {version} e la reiniciarà.",
+    "linux": "PC damb Linux",
+    "terminalCode": "Introdusís eth còdi de ueit chifres que mòstre er installador en terminau deth PC."
   },
   "radio": {
     "restoreDescription": "Verifica era ràdio deth Gateway de destinacion. En restaurar s’utilizarà era configuracion de hilat dera còpia.",
@@ -266,7 +290,7 @@
     "containerNetwork": "Eth hilat se configure en ordenador qu’execute eth contenidor.",
     "hotspotHelp": "Configura eth Wi-Fi des deth punt d’accès deth Gateway.",
     "oledCode": "Introdusís es ueit chifres que se mòstren ena pantalha OLED o HDMI deth Gateway.",
-    "consoleCode": "Introdusís es ueit chifres qu’eth Gateway mòstre ena consòla o ena pantalha.",
+    "consoleCode": "Introdusís eth còdi de ueit chifres que mòstre era comanda de configuracion en anfitrion de Docker.",
     "unlock": "Desblocar eth Gateway",
     "gatewayUnlocked": "Gateway desblocat.",
     "continueServer": "Contunhar tath Servidor",

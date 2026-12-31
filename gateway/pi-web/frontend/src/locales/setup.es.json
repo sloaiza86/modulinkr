@@ -173,7 +173,10 @@
     "setup_ssh_key_denied": "El host rechazó la clave SSH. Comprueba el usuario y autoriza la clave pública.",
     "setup_ssh_key_unavailable": "No se pudo preparar la clave SSH. Vuelve a intentarlo.",
     "setup_ssh_check_required": "Vuelve a comprobar el acceso SSH antes de instalar.",
-    "setup_sudo_unavailable": "La configuración de sudo del host impide completar la instalación."
+    "setup_sudo_unavailable": "La configuración de sudo del host impide completar la instalación.",
+    "setup_radio_retry": "No se pudo confirmar la versión de la radio. Revisa la conexión USB y vuelve a comprobarla.",
+    "setup_radio_ambiguous": "Hay varios puertos USB serie. Deja conectada solo la Heltec y vuelve a comprobarla.",
+    "setup_radio_package": "El Gateway no puede verificar el firmware incluido. Comprueba el paquete de instalación."
   },
   "demo": {
     "oled": "OLED",
@@ -198,6 +201,27 @@
     "cancel": "Cancelar",
     "trust": "Confiar y continuar",
     "verify": "Verificar huella"
+  },
+  "heltec": {
+    "prepare": "Preparar la Heltec",
+    "install": "Instalar firmware",
+    "update": "Actualizar firmware",
+    "checkAgain": "Comprobar de nuevo",
+    "continueToNetwork": "Continuar a Red LoRa",
+    "checking": "Comprobando la radio por USB…",
+    "ready": "La Heltec está lista",
+    "unknown": "La radio no ha respondido",
+    "older": "Hay una actualización disponible",
+    "writing": "Instalando el firmware…",
+    "verifying": "Verificando la versión tras el reinicio…",
+    "installed": "Versión instalada {version}",
+    "available": "Versión incluida {version}",
+    "keepConnected": "Mantén la alimentación y el cable USB conectados.",
+    "identify": "Comprueba el cable y el puerto USB. Si la placa es nueva, verifica que sea una Heltec WiFi LoRa 32 V3 antes de instalar el firmware.",
+    "updateHelp": "Comprueba que el puerto corresponde a la Heltec. El Gateway usará el firmware incluido en la instalación.",
+    "confirm": "Confirma que la placa conectada a {port} es una Heltec WiFi LoRa 32 V3. El Gateway sustituirá el firmware de esa placa por la versión {version} y la reiniciará.",
+    "linux": "PC con Linux",
+    "terminalCode": "Introduce el código de ocho dígitos que muestra el instalador en el terminal del PC."
   },
   "radio": {
     "restoreDescription": "Comprueba la radio del Gateway de destino. Al restaurar se usará la configuración de red de la copia.",
@@ -266,7 +290,7 @@
     "containerNetwork": "La red se configura en el host que ejecuta el contenedor.",
     "hotspotHelp": "Configura el Wi-Fi desde el punto de acceso del Gateway.",
     "oledCode": "Introduce el código de ocho dígitos que aparece en la pantalla OLED o HDMI del Gateway.",
-    "consoleCode": "Introduce el código de ocho dígitos que muestra el Gateway en la consola o en su pantalla.",
+    "consoleCode": "Introduce el código de ocho dígitos que muestra el comando de configuración en el anfitrión de Docker.",
     "unlock": "Desbloquear Gateway",
     "gatewayUnlocked": "Gateway desbloqueado.",
     "continueServer": "Continuar al Servidor",

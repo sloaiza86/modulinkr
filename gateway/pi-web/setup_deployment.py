@@ -527,13 +527,16 @@ class Deployment:
             result.pop('recovery', None)
         return result
 
-    def configure_radio(self, payload, restore):
+    def configure_radio(self, payload, restore, state, token):
+        import setup_radio
         lock = self._lock()
         if lock is None:
             raise SetupError('setup_radio_unconfirmed')
         with lock:
             if self.pending_identity.is_file():
                 raise SetupError('setup_closed')
+            if setup_radio.request(state, token)['phase'] != 'ready':
+                raise SetupError('setup_radio_retry')
             marker = self.directory / 'radio-confirmed.json'
             hardware = self.directory / 'radio-hardware.json'
             marker.unlink(missing_ok=True)
