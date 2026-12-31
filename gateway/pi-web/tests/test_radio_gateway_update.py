@@ -202,6 +202,17 @@ class RadioApiTests(unittest.TestCase):
             mocked=patch.object(target,value,return_value=self.metadata if value=='image_metadata' else True)
             mocked.start();self.addCleanup(mocked.stop)
 
+    def test_recent_jobs_are_opt_in_and_keep_the_status_lookup(self):
+        path = '/api/radio/firmware/status'
+        self.assertEqual(self.client.get(path).status_code, 422)
+        self.assertEqual(self.client.get(path, params={'recent': True}).json(), {'jobs': []})
+        first = dict(id='a' * 32, version='1.0.0', state='done', finished_at=123)
+        last = dict(id='b' * 32, version='1.1.0', state='running', started_at=124)
+        with patch.dict(radioapi._update_jobs, {job['id']: job for job in (first, last)}):
+            self.assertEqual(self.client.get(path, params={'recent': True}).json(), {'jobs': [last, first]})
+            self.assertEqual(self.client.get(path, params={'id': first['id']}).json(), first)
+            self.assertEqual(self.client.get(path, params={'id': 'missing'}).status_code, 404)
+
     def test_never_accepts_a_browser_port_or_image_path(self):
         for field in ('port','path','image','command'):
             response=self.client.post('/api/radio/firmware/update',json={**self.body,field:'from-browser'})

@@ -51,6 +51,7 @@ export function settingsAccess(identity: Access | null, live = true) {
       case 'maintenance':
         return allowed('readings.view') && (gatewayMaintenance || nodeMaintenance)
       case 'updates':
+        return allowed('readings.view') || allowed('firmware.install')
       case 'system':
       case 'quarantine':
         return allowed('readings.view')

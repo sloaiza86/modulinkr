@@ -3193,8 +3193,8 @@ body :is([data-section=nodes] [data-network39],.device40[data-network39],[data-n
 .firmware39 [data-slot=tabs-list] [data-slot=tabs-trigger]::after{display:none}
 .firmware39 [data-slot=card-content]{display:flex;flex-direction:column;gap:15px}
 .firmware39 .fw39-overview [data-slot=card-content]{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.firmware39 .fw39-package,.firmware39 .fw39-version,.firmware39 .fw39-usb-help{display:flex;align-items:center;gap:14px}
-.firmware39 .fw39-package>svg,.firmware39 .fw39-usb-help>svg{box-sizing:content-box;padding:13px;border-radius:14px;flex-shrink:0;background:var(--sky);color:var(--fg)}
+.firmware39 .fw39-package,.firmware39 .fw39-version{display:flex;align-items:center;gap:14px}
+.firmware39 .fw39-package>svg{box-sizing:content-box;padding:13px;border-radius:14px;flex-shrink:0;background:var(--sky);color:var(--fg)}
 .firmware39 .fw39-version{gap:5px;font:730 24px/1.1 var(--face);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .firmware39 .fw39-meta{color:var(--mut);font:500 13px/1.25 var(--num)}
 .firmware39 :is(.fw39-grid,.fw39-options,.fw39-usb){display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:var(--gap39);align-items:start}
@@ -3355,7 +3355,7 @@ body :is([data-section=nodes] [data-network39],.device40[data-network39],[data-n
 .radio39 .radio39-grid {
   display: grid;
   gap: var(--gap39);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
 }
 .radio39 .radio39-panel [data-slot="card-header"] {
@@ -3431,7 +3431,7 @@ body :is([data-section=nodes] [data-network39],.device40[data-network39],[data-n
   flex: 1 1 260px;
 }
 @container radio39 (max-width: 705px) {
-  .radio39 .radio39-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .radio39 .radio39-grid { gap: 12px; }
   .radio39 .radio39-body { gap: 16px; }
 }
 @container radio39 (max-width: 480px) {
@@ -3994,7 +3994,7 @@ body .device40[data-network39] .device40-scroll [data-slot=field]:has([data-slot
   .lk40 .lk40-guide [data-slot=dialog-description] .lk40-wide {display:none}
 }
 
-body[data-workspace][data-section=firmware] [data-network39][data-slot=popover-content]:has(#firmware-filter-version) {
+body[data-workspace][data-section=updates] [data-network39][data-slot=popover-content]:has(#firmware-filter-version) {
   width:min(308px,calc(100vw - 32px));
   max-height:min(480px,calc(100dvh - 26px),var(--available-height,100dvh));
   overscroll-behavior:contain;
@@ -4033,7 +4033,7 @@ body[data-workspace][data-section=firmware] [data-network39][data-slot=popover-c
   margin-block:-6px -9px;
   font-size:13px;
 }
-body[data-workspace][data-section=firmware] [data-network39][data-slot=popover-content]:has([data-slot=calendar]){
+body[data-workspace][data-section=updates] [data-network39][data-slot=popover-content]:has([data-slot=calendar]){
   width:auto;
   padding:0;
   max-width:calc(100vw - 20px);
@@ -4042,31 +4042,31 @@ body[data-workspace][data-section=firmware] [data-network39][data-slot=popover-c
   overscroll-behavior:contain;
   scrollbar-width:thin;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] {
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] {
   --cell-size:clamp(29px,calc((100vw - 75px) / 7),38px);
   width:min(292px,calc(100vw - 42px));
   padding:8px;
   font-family:var(--num);
   font-variant-numeric:tabular-nums;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] .rdp-month{gap:8px}
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] .rdp-caption_label{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] .rdp-month{gap:8px}
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] .rdp-caption_label{
   font:680 14px/1.35 var(--num);
   color:var(--fg);
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] .rdp-week{margin-top:3px}
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] .rdp-weekday{color:var(--mut);font-size:12px}
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] button[data-day]{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] .rdp-week{margin-top:3px}
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] .rdp-weekday{color:var(--mut);font-size:12px}
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] button[data-day]{
   font:540 13px/1 var(--num);
   border-radius:10px;
   box-shadow:none;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] button[data-selected-single=true]{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] button[data-selected-single=true]{
   background:var(--selected30);
   font-weight:710;
   color:#242426;
 }
-body[data-workspace][data-section=firmware] [data-network39][data-slot=popover-content]:has([data-slot=time-picker-columns]){
+body[data-workspace][data-section=updates] [data-network39][data-slot=popover-content]:has([data-slot=time-picker-columns]){
   width:min(250px,calc(100vw - 30px));
   display:flex;
   gap:0;
@@ -4076,51 +4076,51 @@ body[data-workspace][data-section=firmware] [data-network39][data-slot=popover-c
   max-height:min(calc(100dvh - 18px),var(--available-height,100dvh));
   scrollbar-width:thin;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-picker-columns]{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=time-picker-columns]{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
   min-height:0;
   width:100%;
   flex:0 0 auto;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-picker-column]{width:100%;min-width:0;border-color:var(--grid)}
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-picker-column-label]{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=time-picker-column]{width:100%;min-width:0;border-color:var(--grid)}
+body[data-workspace][data-section=updates] [data-network39] [data-slot=time-picker-column-label]{
   color:var(--mut);
   font:570 12px/1.2 var(--num);
   min-height:32px;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-picker-column-list]{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=time-picker-column-list]{
   height:clamp(108px,29vh,180px);
   padding-inline:5px;
   overscroll-behavior:contain;
   scrollbar-width:thin;
   scrollbar-color:var(--grid) transparent;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-picker-option]{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=time-picker-option]{
   height:34px;
   min-height:34px;
   border-radius:9px;
   font:540 14px/1.2 var(--num);
   font-variant-numeric:tabular-nums;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-picker-option][aria-selected=true]{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=time-picker-option][aria-selected=true]{
   color:#242426;
   background:var(--selected30);
   font-weight:670;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-picker-footer]{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=time-picker-footer]{
   padding:6px;
   justify-content:space-between;
   flex:0 0 auto;
   border-color:var(--grid);
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-picker-footer] button{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=time-picker-footer] button{
   font:580 13px/1.2 var(--num);
   padding-inline:10px;
   border-radius:9px;
   min-height:34px;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-picker-confirm]{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=time-picker-confirm]{
   color:var(--tile);
   background:var(--fg);
 }
@@ -4250,28 +4250,28 @@ body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-pic
 .firmware39 .fw39-grid [class*="campaign-index"] [data-slot=item-content] dl dt{font-size:12px;font-weight:500;line-height:1.4}
 .firmware39 .fw39-grid [class*="campaign-index"] [data-slot=item-content] dl dd{margin-top:2px;line-height:1.45}
 .firmware39 .fw39-grid [class*="campaign-index"] [data-slot=item-content] dl>div:last-child{grid-column:1/-1}
-body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] [data-slot=alert-dialog-header]{
+body[data-workspace]:is([data-section=updates],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] [data-slot=alert-dialog-header]{
   justify-items:stretch;
   text-align:start;
   gap:8px;
   min-width:0;
 }
-body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] [data-slot=alert-dialog-title]{
+body[data-workspace]:is([data-section=updates],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] [data-slot=alert-dialog-title]{
   min-width:0;
   text-wrap:balance;
   overflow-wrap:anywhere;
 }
-body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] [data-slot=alert-dialog-description]{
+body[data-workspace]:is([data-section=updates],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] [data-slot=alert-dialog-description]{
   text-align:start;
   font:490 14px/1.54 var(--num);
   color:var(--mut);
 }
-body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] [data-slot=progress]{
+body[data-workspace]:is([data-section=updates],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] [data-slot=progress]{
   gap:16px;
   padding-block:5px;
   min-width:0;
 }
-body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] [data-slot=progress-value]{
+body[data-workspace]:is([data-section=updates],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] [data-slot=progress-value]{
   white-space:nowrap;
   font-size:14px;
   color:var(--fg);
@@ -4292,28 +4292,28 @@ body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-netw
 }
 @media(max-width:767px),(pointer:coarse){
  [data-slot=popover-content]:has(#firmware-filter-version) [data-slot=select-trigger]{min-height:44px}
- body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-picker-option]{height:39px;min-height:39px}
- body[data-workspace][data-section=firmware] [data-network39] [data-slot=time-picker-footer] button{min-height:42px}
+ body[data-workspace][data-section=updates] [data-network39] [data-slot=time-picker-option]{height:39px;min-height:39px}
+ body[data-workspace][data-section=updates] [data-network39] [data-slot=time-picker-footer] button{min-height:42px}
 }
 @media(max-height:500px){
  [data-network39].fw39-progress{display:flex;max-height:calc(100dvh - 20px);gap:10px}
  [data-network39].fw39-progress [data-slot=dialog-header]{gap:3px}
  [data-network39].fw39-progress [data-slot=dialog-title]{font-size:17px}
  [data-network39].fw39-progress [data-slot=dialog-description]{font-size:12px;line-height:1.35}
- body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar]{--cell-size:30px}
+ body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar]{--cell-size:30px}
 }
 
-body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-network39][data-slot=alert-dialog-content]{
+body[data-workspace]:is([data-section=updates],[data-section=radio]) [data-network39][data-slot=alert-dialog-content]{
   width:min(452px,calc(100vw - 32px));
   max-width:calc(100vw - 32px);
   max-height:calc(100dvh - 24px);
   overflow-y:auto;
 }
-body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-network39] [data-slot=alert-dialog-footer]{
+body[data-workspace]:is([data-section=updates],[data-section=radio]) [data-network39] [data-slot=alert-dialog-footer]{
   min-width:0;
   flex-wrap:wrap;
 }
-body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-network39] [data-slot=alert-dialog-footer]>button{
+body[data-workspace]:is([data-section=updates],[data-section=radio]) [data-network39] [data-slot=alert-dialog-footer]>button{
   max-width:100%;
   white-space:normal;
   overflow-wrap:anywhere;
@@ -4331,7 +4331,7 @@ body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-netw
   line-height:1.4;
   min-width:0;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] :is(button[data-day],td,.rdp-month,.rdp-months){
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] :is(button[data-day],td,.rdp-month,.rdp-months){
   min-width:0;
   max-width:100%;
 }
@@ -4339,21 +4339,21 @@ body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar
   .firmware39 .fw39-detail .review-facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 23px}
   .firmware39 .fw39-detail .review-facts>[data-slot=item]:nth-child(3){grid-column:auto}
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] table{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] table{
   width:100%;
   min-width:0;
   display:block;
 }
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] :is(thead,tbody){display:block;width:100%}
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] tr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-body[data-workspace][data-section=firmware] [data-network39] [data-slot=calendar] td>button{
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] :is(thead,tbody){display:block;width:100%}
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] tr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+body[data-workspace][data-section=updates] [data-network39] [data-slot=calendar] td>button{
   min-width:0;
   width:100%;
   max-width:100%;
   min-height:0;
   height:auto;
 }
-body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-network39] [data-slot=select-item]>:first-child{
+body[data-workspace]:is([data-section=updates],[data-section=radio]) [data-network39] [data-slot=select-item]>:first-child{
   min-width:0;
   max-width:100%;
   white-space:normal;
@@ -4489,7 +4489,7 @@ html body .node-picker41[data-network39] [data-slot=input-group]{overflow:hidden
 .firmware39 .fw41-review{flex-wrap:wrap}
 .firmware39 .fw41-pair{margin-inline-start:auto}
 .firmware39 .fw41-pair>:last-child{min-width:112px}
-body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] .fw41-operation[data-slot=progress]{gap:6px}
+body[data-workspace]:is([data-section=updates],[data-section=radio]) [data-network39][data-slot=alert-dialog-content] .fw41-operation[data-slot=progress]{gap:6px}
 [data-network39] .fw41-operation [data-slot=alert-dialog-header]>div{
   min-height:52px;
   align-items:center;
@@ -5621,8 +5621,8 @@ html body .trial.v3 .network39 :is(.node-heading41,.cert43Heading,.firmware39,.t
 .health45-maint{grid-template-columns:minmax(232px,28%) minmax(0,1fr)}
 .health45-maint aside{min-width:0}
 .health45-maint aside [data-slot=field]{margin-top:20px;gap:7px;min-width:0}
-.health45-task,.health45-version{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:15px;align-items:center;min-width:0}
-.health45-task+.health45-task,.health45-version+.health45-version{border-top:1px solid var(--grid)}
+.health45-task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:15px;align-items:center;min-width:0}
+.health45-task+.health45-task{border-top:1px solid var(--grid)}
 .health45-task{padding:20px 0}
 .health45-task:first-child{padding-top:0}
 .health45-task:last-child{padding-bottom:0}
@@ -5631,13 +5631,6 @@ html body .trial.v3 .network39 :is(.node-heading41,.cert43Heading,.firmware39,.t
 .health45-task .action43{min-width:132px!important}
 .health45-search,.health45-auto{justify-content:space-between}
 .health45-search{padding-bottom:20px;border-bottom:1px solid var(--grid)}
-.health45-version{grid-template-columns:minmax(145px,1fr) minmax(225px,2fr) minmax(161px,1fr) 146px;padding:18px 0;min-height:81px}
-.health45-values{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px}
-.health45-values span,.health45-values strong{display:block}
-.health45-values span{font-size:12px;color:var(--mut)}
-.health45-values strong{margin-top:3px;font-size:14px;font-weight:640;font-variant-numeric:tabular-nums}
-.health45-version .action43{width:100%;justify-self:end}
-.health45-version [data-slot=badge]{justify-self:start}
 .health45-auto{padding-block:16px;border-bottom:1px solid var(--grid)}
 .health45-auto label{font-weight:650;font-size:14px;cursor:pointer}
 .network39 .health45 .health45-auto p{margin:1px 0 0}
@@ -5650,10 +5643,6 @@ html body .trial.v3 .network39 :is(.node-heading41,.cert43Heading,.firmware39,.t
 .health45-dialog [data-slot=progress-indicator]{background:var(--aqua)}
 .health45-result{margin-right:auto;line-height:1.35;font-weight:650}
 @container network39 (max-width:850px){
- .health45-version{grid-template-columns:minmax(132px,1fr) minmax(180px,1.65fr) 142px;row-gap:6px}
- .health45-values{grid-column:2;grid-row:1/3}
- .health45-version .action43{grid-column:3;grid-row:1/3}
- .health45-version [data-slot=badge]{grid-column:1;grid-row:2}
  .health45-maint{display:block}
  .health45-maint>div{border:0;padding:22px 0 0}
  .health45-maint aside [data-slot=field]{max-width:400px}
@@ -5676,18 +5665,9 @@ html body .trial.v3 .network39 :is(.node-heading41,.cert43Heading,.firmware39,.t
  .health45-task .action43{grid-column:2;justify-self:start}
  .health45-task .health45-icon{align-self:start}
  .health45-icon{width:34px;height:34px;border-radius:10px}
- .health45-version{grid-template-columns:minmax(0,1fr) auto;gap:12px 6px;padding:16px 0}
- .health45-version .health45-name{grid-column:1/-1;grid-row:1;gap:9px}
- .health45-version [data-slot=badge]{grid-column:2;grid-row:1;max-width:120px;justify-self:end;line-height:1.35;text-align:center}
- .health45-version .action43{grid-column:1/-1;grid-row:3}
- .health45-values{grid-column:1/-1;grid-row:2}
- .health45-values strong{font-size:13px}
  .health45-search{align-items:stretch;flex-direction:column;padding-bottom:16px}
 }
 @container network39 (max-width:385px){
- .health45-version{display:flex;flex-direction:column;align-items:stretch;gap:9px}
- .health45-version [data-slot=badge]{align-self:flex-start;max-width:100%}
- .health45-version .health45-name{gap:8px}
  .health45-title>span:last-child{margin-left:0}
  .health45-res section>div{gap:4px 8px}
  .health45-res section>div [data-slot=badge]{font-size:11px}
@@ -5708,20 +5688,12 @@ html body .trial.v3 .network39 :is(.node-heading41,.cert43Heading,.firmware39,.t
 .health45-confirm [data-slot=alert-dialog-footer] .action43{padding-inline:10px;min-width:102px}
 .health45-confirm .health45-impact{display:grid;align-items:start;color:var(--mut);font:500 13px/1.5 var(--num)}
 .health45-confirm .health45-impact p{grid-area:1/1}
-.health45-version h4:focus{outline:none}
 @container network39 (max-width:440px){
  .health45-title>span:last-child{flex-basis:100%}
 }
-@container network39 (max-width:610px){
- .health45-version[data-current] [data-slot=badge]{grid-row:3;grid-column:1/-1;align-self:start;justify-self:start;margin-block:12px}
- .health45-version[data-current]{padding-bottom:26px}
-}
 .health45-confirm[data-slot=alert-dialog-content] [data-slot=alert-dialog-footer] .action43:last-child{width:125px;max-width:100%}
 html body :is(.health45-confirm,.health45-dialog) :is([data-slot=alert-dialog-title],[data-slot=dialog-title])[tabindex="-1"]:focus-visible,
-html body .health45-version h4[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
-@container network39 (max-width:385px){
- .health45-version[data-current]{padding-bottom:45px}
-}
+html body .updateView .health45-search h3[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
 
 .network39 .backups45[data-slot=card]{padding:0;gap:0;min-width:0}
 .network39 .backups45>[data-slot=tabs]{display:flex;flex-direction:column;gap:0;min-width:0}

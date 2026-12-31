@@ -104,7 +104,7 @@ export function useRadioInstallation(refresh: () => void, source: 'radio' | 'upd
           break
         }
         if (state.state === 'failed') {
-          setResult(message(state.code))
+          setResult(radioFailure(state.code))
           break
         }
         if (state.state !== 'running') throw new Error('radio_update_unconfirmed')
@@ -117,7 +117,7 @@ export function useRadioInstallation(refresh: () => void, source: 'radio' | 'upd
     } catch (reason) {
       if (!controller.signal.aborted) {
         setResult(reason instanceof GatewayRequestError && reason.status < 500 && reason.status !== 404
-          ? message(reason.code ?? reason.message) : updates.resultUnconfirmed)
+          ? radioFailure(reason.code ?? reason.message) : updates.resultUnconfirmed)
       }
     } finally {
       if (active.current === controller) active.current = null
@@ -144,7 +144,7 @@ export function useRadioInstallation(refresh: () => void, source: 'radio' | 'upd
   return { start, phase, report, result: outcome?.text, reset, resumed }
 }
 
-function message(code?: string) {
+export function radioFailure(code?: string) {
   const errors = copy.radio.errors
   return code && Object.hasOwn(errors, code) ? errors[code as keyof typeof errors] : errors.radio_update_failed
 }

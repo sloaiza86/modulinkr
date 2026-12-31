@@ -535,6 +535,8 @@ def create_handler(dist, state_file, usb=False, review=False, *, review_network=
             if path == '/api/radio/firmware/status':
                 with update_lock:
                     job = state.get('radio_job')
+                    if query.get('recent') == ['true']:
+                        return self.reply(dict(jobs=[job] if job else []))
                     if not job or query.get('id', [''])[0] != job['id']:
                         return self.reply(dict(error='radio_update_not_found'), 404)
                     phases = ['preparing', 'writing', 'verifying', 'restoring', 'completed']

@@ -33,6 +33,28 @@ class FirmwareAttemptsTest(unittest.TestCase):
         return self.client.post('/api/firmware/attempts/usb', headers={'X-Modulinkr-Events': '1'},
                                 json={**self.operation, **details, 'state': state})
 
+    def test_usb_history_distinguishes_unconfirmed_installs_and_keeps_failure_links(self):
+        def history(limit=10):
+            return self.client.get('/api/firmware/attempts', params={
+                'channel': 'usb', 'include_results': True, 'limit': limit}).json()['attempts']
+
+        with sqlite3.connect(self.database) as conn:
+            attempts.events.initialize(conn)
+            attempts.events.append(conn, 'firmware.usb.requested', data={'kind': 'radio'})
+            attempts.events.append(conn, 'firmware.usb.confirmed', data={'kind': 'node', 'state': 'confirmed'})
+        self.assertEqual(history(), [])
+        self.assertEqual(self.submit('requested').status_code, 200)
+        self.assertEqual([row['state'] for row in history()], ['requested'])
+        self.assertEqual(self.submit('confirmed').status_code, 200)
+        self.assertEqual([row['state'] for row in history()], ['confirmed'])
+        self.operation['operation_id'] = 'c' * 32
+        self.assertEqual(self.submit('requested').status_code, 200)
+        failure = self.submit('failed', phase='preparation', reason='device_changed').json()['event_id']
+        self.assertCountEqual([row['state'] for row in history()], ['confirmed', 'failed'])
+        self.assertEqual(len(history(1)), 1)
+        previous = self.client.get('/api/firmware/attempts', params={'channel': 'usb', 'attempt': failure})
+        self.assertEqual([row['attempt_id'] for row in previous.json()['attempts']], [failure])
+
     def test_terminal_result_requires_original_attempt_and_matches_retries(self):
         failure = dict(phase='preparation', reason='downgrade_blocked')
         self.assertEqual(self.submit('failed', **failure).status_code, 409)

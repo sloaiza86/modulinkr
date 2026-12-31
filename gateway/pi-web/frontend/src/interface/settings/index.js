@@ -1,6 +1,5 @@
 export { Chat47 } from "@/interface/settings/Chat47.jsx"
 export { Nodes39 } from "@/interface/settings/Nodes39.jsx"
-export { Firmware39 } from "@/interface/settings/Firmware39.jsx"
 export { Radio39 } from "@/interface/settings/Radio39.jsx"
 export { Services43 } from "@/interface/settings/Services43.jsx"
 export { Network43 } from "@/interface/settings/Network43.jsx"

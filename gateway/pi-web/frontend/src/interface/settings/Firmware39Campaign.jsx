@@ -1,3 +1,6 @@
+import { Action43 } from './Shared43';
+import u from '@/review/updates-copy.catalog';
+import { campaignProgress } from '@/lib/update-view';
 import { LoadingPanel } from '@/components/ui/workspace-loading';
 import { Download, FileSearch, Pause, Play, Trash2, RefreshCw, ChartNoAxesColumn } from "lucide-react";
 import { Progress, ProgressLabel } from "@/interface/controls/components/ui/progress.jsx";
@@ -93,6 +96,8 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
     } }, [values, initial]);
     const [query, setQuery] = useState(''), [review, setReview] = useState(null);
     const [editing, setEditing] = useState(false);
+    const [scheduling, setScheduling] = useState(false);
+    const [startSelection, setStartSelection] = useState(values['firmware-prepare']);
     const [filters, setFilters] = useState({ ...emptyCampaignNodeFilters });
     const [activeAction, setActiveAction] = useState(null);
     const [busy, setBusy] = useState(false), [, setError] = useState(''), [cancelling, setCancelling] = useState(false);
@@ -116,7 +121,7 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
             const area = heading.current?.closest('[data-workspace-scroll]') ?? document.scrollingElement;
             area?.scrollTo(0, 0);
         }
-    }, [selected, editing, review]);
+    }, [selected, editing, scheduling, review]);
     const focusHeading = () => requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
     const indexScroller = () => indexRoot.current?.closest('[data-workspace-scroll]') ?? document.scrollingElement;
     const rememberIndex = (id) => { indexReturn.current = { id, top: indexScroller()?.scrollTop ?? 0 }; };
@@ -136,6 +141,7 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
         if (!values['firmware-draft'])
             setInitial(newCampaignDraft(timezone));
         rememberIndex(null);
+        setScheduling(false);
         setEditing(true);
         focusHeading();
     });
@@ -159,6 +165,13 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
         ...node, transportAvailable: options.data?.transports?.[campaignNodeRoute(node)] ?? campaignNodeRoute(node) === 'lora_direct'
     }));
     const image = options.data?.image;
+    if (startSelection && timezone && image) {
+        setStartSelection(false);
+        if (image.available && !selected && !selectedAttempt) {
+            setInitial(newCampaignDraft(timezone));
+            setEditing(true);
+        }
+    }
     const reservationUnavailable = draft.exclusive && !options.data?.radio_maintenance;
     const unavailableImage = (image?.blocker && attemptReason(image.blocker)?.title) || copy.noImage;
     const campaigns = history.data?.campaigns ?? [];
@@ -325,16 +338,19 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
     if (selected && !campaign)
         return <div key={`loading-${selected}`} className="flex min-w-0 flex-col gap-6">{message}<h3 ref={heading} tabIndex={-1} className="sr-only">{copy.detailTitle}</h3><AdminSection title={copy.detailTitle} headerActions={<Button variant="ghost" disabled={busy} onClick={returnToIndex}><ArrowLeftIcon data-icon="inline-start" aria-hidden="true"/>{copy.backToUpdates}</Button>}>{!deleted && !detail.error && detail.loading ? <LoadingPanel label={copy.load}/> : <p role="status">{deleted ? copy.archive.deletedLink : detail.error ? copy.queryError : copy.unknown}</p>}</AdminSection></div>;
     if (campaign) {
-        const done = campaign.targets.filter(target => target.state === 'confirmed').length;
+        const { done, total, percent } = campaignProgress(campaign);
         const terminal = ['completed', 'expired', 'cancelled'].includes(campaign.state);
         const reference = campaignReference(campaign.campaign_id, campaigns);
         const recipients = campaign.targets.map(target => ({
             target,
             label: nodes.find(node => node.device_uid === target.device_uid)?.name || `${copy.node} ${target.initial_origin}`,
             detail: targetExplanation(target, campaign.state),
-        }));
+        })).sort((a, b) => Number(a.target.state === 'confirmed') - Number(b.target.state === 'confirmed'));
         return <div key={`detail-${campaign.campaign_id}`} className="fw39-detail flex min-w-0 flex-col gap-6">{message}<h3 ref={heading} tabIndex={-1} className="sr-only">{copy.detailTitle}</h3><AdminSection title={copy.updateReference.replace('{reference}', reference)} headerActions={<Button ref={backButton} variant="ghost" disabled={busy} onClick={returnToIndex}><ArrowLeftIcon data-icon="inline-start" aria-hidden="true"/>{copy.backToUpdates}</Button>}>
       <AdminFacts rows={[[copy.update, version(campaign.image.version)], [copy.state, <CampaignStatus key="state" state={campaign.state}/>], [copy.targets, campaign.targets.map(target => nodes.find(node => node.device_uid === target.device_uid)?.name || `${copy.node} ${target.initial_origin} (${target.device_uid})`).join(', ')], [copy.result, campaign.state === 'draft' ? copy.notProgrammed : copy.summary.replace('{done}', String(done)).replace('{total}', String(campaign.targets.length))], [copy.timezone, campaign.settings.timezone], [copy.endsAt, campaign.schedule.ends_at ? dateText(campaign.schedule.ends_at, campaign.settings.timezone) : copy.noLimit]]}/>
+      {campaign.state !== 'draft' && <Progress value={percent} aria-label={u.nodeUpdate}>
+        <ProgressLabel>{u.confirmedCount.replace('{done}', done).replace('{total}', total)}</ProgressLabel>
+      </Progress>}
       {!terminal && <>{campaign.state !== 'draft' && <p className="text-sm text-muted-foreground">{campaign.state === 'paused' ? copy.limitHelp : campaign.schedule.active_window ? copy.currentWindow : copy.waitingWindow}</p>}<WindowList schedule={campaign.schedule} zone={campaign.settings.timezone}/></>}
       {campaign.execution_blockers.map(blocker => <p key={blocker} className="text-sm text-muted-foreground">{blocker === 'radio_maintenance_unavailable' ? copy.exclusivePending : copy.schedulerUnavailable}</p>)}
       <div className="flex flex-wrap gap-2">
@@ -342,16 +358,23 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
         {campaign.state === 'draft' && <Button disabled={busy || !current || !campaign.execution_available} onClick={() => action('start')} data-fw41-action="program" aria-busy={activeAction === "program"}>{activeAction === "program" ? <Spinner data-icon="inline-start" aria-hidden="true"/> : <CalendarClock data-icon="inline-start" aria-hidden="true"/>}{copy.program}</Button>}{campaign.state === 'scheduled' && <Button variant="outline" disabled={busy || !current || !!detail.error || detail.loading} onClick={() => action('pause')} aria-busy={activeAction === "pause"}>{activeAction === "pause" ? <Spinner data-icon="inline-start" aria-hidden="true"/> : <Pause data-icon="inline-start" aria-hidden="true"/>}{copy.pause}</Button>}{campaign.state === 'paused' && <Button disabled={busy || !current || !campaign.execution_available} onClick={() => action('resume')} aria-busy={activeAction === "resume"}>{activeAction === "resume" ? <Spinner data-icon="inline-start" aria-hidden="true"/> : <Play data-icon="inline-start" aria-hidden="true"/>}{copy.resume}</Button>}{!terminal && <Button variant="outline" disabled={busy || !current || !!detail.error || detail.loading} onClick={() => setCancelling(true)}>{copy.cancel}</Button>}
       </div>
     </AdminSection><AdminSection title={copy.targets}>
-      <ItemGroup className="fw39-targets">{recipients.map(({ target, label, detail: recipientDetail }) => {
+      <ItemGroup className="fw39-targets">{recipients.map(({ target, label, detail: recipientDetail }, index) => {
                 const node = legacyNodes.find(item => Number(item.node_id) === target.initial_origin && Number(item.job_id) === target.job_id);
                 return <Item key={target.device_uid} className="flex-col items-stretch">
           <ItemContent>
             <ItemTitle className="flex-wrap gap-y-1 wrap-anywhere">
+              {index === 0 && done < total && <span className="w-full">{u.pendingNodes}</span>}
+              {index === total - done && <span className="w-full">{u.updatedNodes.replace('{count}', done)}</span>}
               {label}
-              {!recipientDetail && <CampaignStatus state={target.state}/>}
+              {target.state === 'installing' && terminal ? <Badge variant="warning" wrap>{u.unconfirmed}</Badge> :
+                  (!recipientDetail || target.state === 'waiting_connection') && <CampaignStatus state={target.state}/>}
             </ItemTitle>
             {recipientDetail && <ItemDescription className="line-clamp-none">{recipientDetail}</ItemDescription>}
           </ItemContent>
+          {target.state === 'installing' && <div className="updateLine">
+            {versionInfo(nodes.find(item => item.device_uid === target.device_uid) ?? {}, 'item')}
+            <Action43 icon={RefreshCw} variant="outline" disabled={busy || detail.loading || options.loading} onClick={refresh}>{u.checkVersion}</Action43>
+          </div>}
           {!terminal && node && (node.can_install === true || node.can_check === true) && <div className="flex flex-wrap gap-2">
             {node.can_check === true && <Button variant="outline" disabled={busy || !current || !!detail.error || detail.loading} onClick={() => onAction('check', node)} aria-busy={node.checking === true}>{node.checking === true ? <Spinner data-icon="inline-start" aria-hidden="true"/> : <FileSearch data-icon="inline-start" aria-hidden="true"/>}{copy.verification}</Button>}
             {node.can_install === true && <Button disabled={busy || !current || campaign.state !== 'scheduled'} onClick={() => onInstall(node)}><Download data-icon="inline-start" aria-hidden="true"/>{copy.install}</Button>}
@@ -456,8 +479,14 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
     </AlertDialog>
     {independentTransfers.length > 0 && <AdminSection title={copy.legacy}>{independentTransfers.map(node => <div key={string(node.id)} className="flex min-w-0 flex-col items-start gap-2"><p className="text-sm font-medium">{string(node.name)}</p><FirmwareOperationDetail node={node} current={current} onAction={action => onAction(action, node)}/>{node.can_install === true && <Button disabled={!current} onClick={() => onInstall(node)}><Download data-icon="inline-start" aria-hidden="true"/>{copy.install}</Button>}</div>)}</AdminSection>}
   </div>;
-    return <div key={review ? 'review' : 'preparation'} className="fw39-form flex min-w-0 flex-col gap-6">{message}
-    <div className="flex flex-wrap items-center justify-between gap-3"><h3 ref={heading} tabIndex={-1} className="text-base font-medium">{review ? copy.reviewTitle : copy.newUpdate}</h3><Button variant="ghost" disabled={busy} onClick={returnToIndex}><ArrowLeftIcon data-icon="inline-start" aria-hidden="true"/>{copy.backToUpdates}</Button></div>
+    return <div key={review ? 'review' : scheduling ? 'schedule' : 'preparation'} className="fw39-form flex min-w-0 flex-col gap-6">{message}
+    <div className="flex flex-wrap items-center justify-between gap-3"><h3 ref={heading} tabIndex={-1} className="text-base font-medium">{review ? copy.reviewTitle : scheduling ? copy.schedule : copy.newUpdate}</h3>
+      <Button variant="ghost" disabled={busy} onClick={() => {
+          if (review) setReview(null);
+          else if (scheduling) setScheduling(false);
+          else returnToIndex();
+          focusHeading();
+      }}><ArrowLeftIcon data-icon="inline-start" aria-hidden="true"/>{review ? copy.schedule : scheduling ? copy.selection : copy.backToUpdates}</Button></div>
     {review ? <AdminSection title={copy.selection}>
       <AdminFacts rows={[[copy.available, version(String(review.request.version))], [selectionLabel, draft.device_uids.map(uid => { const node = nodes.find(item => item.device_uid === uid); return node ? nodeName(node) : uid; }).join(', ')], [copy.timezone, reviewTimezone], [copy.endsAt, review.schedule.ends_at ? dateText(review.schedule.ends_at, reviewTimezone) : copy.noLimit], [copy.radio, draft.exclusive ? copy.exclusive : copy.coexist], [copy.installation, draft.auto_install ? copy.autoInstall : copy.manualInstall], ...(draft.exclusive ? [[copy.measurements, copy.pauseSampling]] : []), ...(draft.allow_duty_override ? [[copy.dutyOverride, copy.enabled]] : [])]}/>
       <p className="text-sm text-muted-foreground">{copy.transportHelp}</p>
@@ -465,8 +494,14 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
       <WindowList schedule={review.schedule} zone={reviewTimezone}/><p className="text-sm text-muted-foreground">{copy.previewHelp}</p>
       {reservationUnavailable && <p className="text-sm">{copy.exclusivePending}</p>}{!options.data?.scheduler_available && <p className="text-sm">{copy.schedulerUnavailable}</p>}
       <div className="fw41-review"><Button variant="outline" disabled={!current || busy} onClick={() => persist(false)} data-fw41-action="save" aria-busy={activeAction === "save"}>{activeAction === "save" ? <Spinner data-icon="inline-start" aria-hidden="true"/> : <Save data-icon="inline-start" aria-hidden="true"/>}{copy.saveDraft}</Button><div className="fw41-pair"><Button variant="outline" disabled={busy} onClick={() => { setReview(null); requestAnimationFrame(() => heading.current?.focus({ preventScroll: true })); }} data-fw41-action="back"><ArrowLeftIcon data-icon="inline-start" aria-hidden="true"/>{copy.back}</Button><Button disabled={!current || busy || !options.data?.scheduler_available || reservationUnavailable || review.schedule.expired} onClick={() => persist(true)} data-fw41-action="program" aria-busy={activeAction === "program"}>{activeAction === "program" ? <Spinner data-icon="inline-start" aria-hidden="true"/> : <CalendarClock data-icon="inline-start" aria-hidden="true"/>}{copy.program}</Button></div></div>
-    </AdminSection> : <form ref={form} onSubmit={event => { event.preventDefault(); preview(); }} className="flex min-w-0 flex-col gap-6"><fieldset disabled={busy} className="flex min-w-0 flex-col gap-6">
-      <AdminSection title={copy.selection} description={copy.intro} headerActions={<span className="inline-flex flex-wrap items-center gap-2">{image?.available && <><span className="text-sm font-normal">{copy.available}: {version(image.version)}</span><ControlDescription label={copy.changes} description={(image.release_notes ?? []).join('\n') || copy.unknown}/></>}</span>}>
+    </AdminSection> : <form ref={form} onSubmit={event => { event.preventDefault();
+        if (scheduling) preview();
+        else if (current && !busy && timezone && image?.available && validSelection) {
+            setScheduling(true);
+            focusHeading();
+        }
+     }} className="flex min-w-0 flex-col gap-6"><fieldset disabled={busy} className="flex min-w-0 flex-col gap-6">
+      {!scheduling ? <AdminSection title={u.selectNodes} description={u.delivery} headerActions={<span className="inline-flex flex-wrap items-center gap-2">{image?.available && <><span className="text-sm font-normal">{copy.available}: {version(image.version)}</span><ControlDescription label={copy.changes} description={(image.release_notes ?? []).join('\n') || copy.unknown}/></>}</span>}>
         {options.loading && !options.data ? <LoadingPanel label={copy.load} /> : !image?.available ? <p className="text-sm text-muted-foreground">{unavailableImage}</p> : null}
         <div className="fw39-search flex flex-wrap items-end gap-3"><div className="min-w-40 flex-1"><ReviewSearch id="firmware-search" label={copy.search} value={query} onValueChange={setQuery}/></div><FirmwareNodeFilters nodes={nodes} value={filters} onChange={setFilters} disabled={busy}/></div>
         <div className="fw39-select flex min-w-0 flex-col gap-2">
@@ -517,7 +552,8 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
           </ItemGroup>
         </div>
         {!filtered.length && <p className="text-sm text-muted-foreground">{nodes.length ? copy.noResults : copy.emptyNodes}</p>}<p className="text-sm text-muted-foreground">{copy.transportHelp}</p>
-      </AdminSection>
+      </AdminSection> : <>
+      <p>{selectionLabel} · {draft.device_uids.map(uid => nodes.find(item => item.device_uid === uid)?.name || uid).join(', ')}</p>
       <div className="fw39-options"><AdminSection title={copy.schedule}>
         <p className="text-sm text-muted-foreground">{timezone ? copy.appliedTimezone.replace('{timezone}', timezone) : options.loading ? copy.load : copy.timezoneUnavailable}</p>
         <FieldGroup className="grid gap-4 sm:grid-cols-3"><DateField id="firmware-start-date" label={copy.startDate} value={draft.start_date} onChange={value => edit({ start_date: value })}/><TimeField id="firmware-start-time" label={copy.startTime} value={draft.start_time} onChange={value => edit({ start_time: value })}/><TimeField id="firmware-end-time" label={copy.endTime} value={draft.end_time} onChange={value => edit({ end_time: value })}/></FieldGroup>
@@ -531,7 +567,7 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
         {draft.exclusive && <p role="status" className="ms-6 text-sm text-muted-foreground">{reservationUnavailable ? copy.exclusivePending : operations.samplingGap}</p>}
         <Choice id="firmware-auto-install" label={copy.autoInstall} checked={draft.auto_install} onChange={value => edit({ auto_install: value })}/>
         <Choice id="firmware-duty" label={copy.dutyOverride} checked={draft.allow_duty_override} onChange={value => edit({ allow_duty_override: value })} description={copy.dutyHelp}/>
-      </AdminSection></div><div className="fw41-prepare"><Button type="submit" disabled={!current || busy || !timezone || !image?.available || !validSelection} data-fw41-action="review" aria-busy={activeAction === "review"}>{copy.review}{activeAction === "review" ? <Spinner data-icon="inline-end" aria-hidden="true"/> : <ArrowRight data-icon="inline-end" aria-hidden="true"/>}</Button></div>
+      </AdminSection></div></>}<div className="fw41-prepare"><Button type="submit" disabled={!current || busy || !timezone || !image?.available || !validSelection} data-fw41-action="review" aria-busy={activeAction === "review"}>{scheduling ? copy.review : u.setSchedule}{activeAction === "review" ? <Spinner data-icon="inline-end" aria-hidden="true"/> : <ArrowRight data-icon="inline-end" aria-hidden="true"/>}</Button></div>
     </fieldset></form>}
   </div>;
 }

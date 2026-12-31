@@ -18,6 +18,7 @@ export function sectionFromUrl(sections: readonly string[]) {
   switch (params.get('screen') ?? params.get('page')) {
     case 'settings': {
       const section = params.get('section')
+      if (section === 'firmware') return 'updates'
       return section && sections.includes(section) ? section : null
     }
     case 'help': return params.get('topic')

@@ -396,15 +396,16 @@ class CampaignStore:
                     created_at=row[3], updated_at=row[4], archived_at=row[9], settings=json.loads(row[5]), targets=targets,
                     execution_available=False, execution_blockers=['campaign_executor_unavailable']))
 
-    def list(self, limit=50, offset=0, archived=False):
+    def list(self, limit=50, offset=0, archived=False, active_first=False):
         _require(type(limit) is int and 1 <= limit <= 100 and type(offset) is int and offset >= 0,
                  'campaign_pagination_invalid')
         deployment = deployment_uid(self.conn)
         ids = self.conn.execute('''SELECT c.campaign_id FROM firmware_campaigns c
                                 LEFT JOIN firmware_campaign_archive a ON a.campaign_id=c.campaign_id
                                 WHERE c.deployment_uid=? AND (a.campaign_id IS NOT NULL)=?
-                                ORDER BY c.created_at DESC,c.campaign_id DESC LIMIT ? OFFSET ?''',
-                                (deployment, archived, limit, offset)).fetchall()
+                                ORDER BY (? AND c.state IN ('scheduled','paused')) DESC,
+                                         c.created_at DESC,c.campaign_id DESC LIMIT ? OFFSET ?''',
+                                (deployment, archived, active_first, limit, offset)).fetchall()
         return [self.get(row[0]) for row in ids]
 
     def set_archived(self, campaign_id, archived):

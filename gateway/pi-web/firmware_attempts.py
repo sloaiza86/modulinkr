@@ -166,13 +166,40 @@ def failures(conn, *, channel=None, attempt=None, since=None, limit=None):
     return result
 
 
+def _usb_history(conn, limit):
+    if not _table_exists(conn):
+        return []
+    rows = conn.execute("""SELECT event_id,occurred_at,origin,data_json FROM operational_events
+                           WHERE code IN ('firmware.usb.requested','firmware.usb.confirmed','firmware.usb.failed')
+                             AND json_extract(data_json,'$.kind')='node'
+                             AND length(json_extract(data_json,'$.operation_id'))=32
+                             AND code='firmware.usb.' || json_extract(data_json,'$.state')
+                           ORDER BY round(occurred_at,6) DESC,event_id DESC LIMIT ?""", (2 * limit,))
+    result = []
+    for identifier, at, origin, raw in rows:
+        data = json.loads(raw)
+        if not IDENTIFIER.fullmatch(str(data['operation_id'])):
+            continue
+        if data['state'] == 'requested':
+            terminal = uuid.uuid5(uuid.UUID(hex=data['operation_id']), 'firmware.usb.result').hex
+            if _event(conn, terminal):
+                continue
+        result.append(dict(attempt_id=identifier, at=at, origin=origin, channel='usb', state=data['state'],
+                           version=data.get('version'), node_name=data.get('node_name'), reason=data.get('reason')))
+        if len(result) == limit:
+            break
+    return result
+
+
 @router.get('', operation_id='list_firmware_attempts')
 def list_attempts(channel: Literal['usb', 'campaign'], attempt: str | None = None,
-                  limit: int = Query(20, ge=1, le=50)):
+                  limit: int = Query(20, ge=1, le=50), include_results: bool = False):
     if attempt is not None and not IDENTIFIER.fullmatch(attempt):
         raise HTTPException(400, 'firmware_attempt_invalid')
     try:
         with _database('ro') as conn:
+            if include_results and channel == 'usb' and not attempt:
+                return {'attempts': _usb_history(conn, limit)}
             recent = failures(conn, channel=channel, limit=limit)
             selected = failures(conn, channel=channel, attempt=attempt, limit=1) if attempt else []
             return {'attempts': selected + [row for row in recent if row['attempt_id'] != attempt]}

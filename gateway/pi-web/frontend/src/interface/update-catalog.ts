@@ -13,7 +13,7 @@ import { useRadioInstallation } from './radio-installation'
 type Component = keyof typeof copy.targets
 type Phase = keyof typeof copy.phases
 type PackageAction = 'download' | 'install'
-type UpdateAction = PackageAction | 'chooseNodes' | 'installRadio' | 'details'
+type UpdateAction = PackageAction | 'installRadio' | 'details'
 type ComponentUpdate = {
   component: Component
   installed: string[]
@@ -103,7 +103,7 @@ function updateErrorDescription(code?: string | null, space?: GatewayRequestErro
   }
   return code && Object.hasOwn(copy.errors, code) ? copy.errors[code as keyof typeof copy.errors] : undefined
 }
-export function useUpdateCatalog(navigate: (page: string) => void) {
+export function useUpdateCatalog() {
   const { access } = useSession()
   const configure = access.allowed('gateway.configure')
   const manageServer = access.allowed('updates.install')
@@ -198,9 +198,9 @@ export function useUpdateCatalog(navigate: (page: string) => void) {
   }, [operation])
 
   function updateAction(row: ComponentUpdate): UpdateAction {
-    if (!row.sha256 || !supportsPackageOperations(row) || !canManage(row)) return 'details'
+    if (!row.newer || !row.sha256 || !supportsPackageOperations(row) || !canManage(row)) return 'details'
     if (!packageReady(row)) return 'download'
-    if (row.component === 'nodes') return 'chooseNodes'
+    if (row.component === 'nodes') return 'details'
     if (row.component === 'radio') return 'installRadio'
     return 'install'
   }
@@ -213,9 +213,6 @@ export function useUpdateCatalog(navigate: (page: string) => void) {
 
   function openAction(row: ComponentUpdate, trigger: HTMLButtonElement) {
     const action = updateAction(row)
-    if (canManage(row) && !resource.error && row.blocked_by.length === 0) {
-      if (action === 'chooseNodes') return navigate('firmware')
-    }
     detailTrigger.current = trigger
     setDetail({ row, action })
   }
@@ -317,9 +314,10 @@ export function useUpdateCatalog(navigate: (page: string) => void) {
   const key = resumed ? 'radio' : operation?.component ?? selected?.component
   const version = resumed?.version ?? operation?.version ?? selected?.available
   const active = !!radio.phase || !!operationActive
-  const row = key && version ? {
-    key, title: copy.targets[key], available: versionWithoutBuild(version),
+  const row = key ? {
+    key, title: copy.targets[key], available: version ? versionWithoutBuild(version) : copy.notAvailable,
     action: operation?.action ?? detailAction, blocked: blockers(detailBlockers), notes: selected?.notes ?? [],
+    external: !!selected?.available && selected.newer && !supportsPackageOperations(selected),
     readOnly: !!selected && !canManage(selected), sha256: selected?.sha256,
     active, status: radio.phase || radio.result || operationTitle,
     description: operation?.result?.description, progress: operationValue,
@@ -338,6 +336,11 @@ export function useUpdateCatalog(navigate: (page: string) => void) {
   }
 
   return {
+    operations: Object.values(status?.operations ?? (progress ? { [progress.component]: progress } : {})).map(item => ({
+      ...item, active: activePhases.includes(item.phase), percent: progressPercent(item),
+      label: item.action === 'download' && item.phase === 'completed' ? copy.downloaded :
+        item.action === 'download' && item.phase === 'failed' ? copy.prepareFailed : copy.phases[item.phase] ?? copy.resultUnconfirmed,
+    })),
     rows, row, active, run, trigger: detailTrigger, fallback: checkTrigger, checking, locked,
     check, canCheck: live, changeAutomatic, savingPreferences: busy === 'preferences', automatic: !!status?.automatic,
     canConfigure: available && configure, canSchedule: available && manageServer,
