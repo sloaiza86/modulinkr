@@ -40,7 +40,7 @@ export default function ServerRecovery({ logo }) {
     }
     return <main className="flex min-h-svh items-center justify-center bg-muted/40 p-4 sm:p-6">
     <div className="flex w-full max-w-lg flex-col gap-6">
-      <img src={logo} alt={messages.login.brand} width={1342} height={531} className="mx-auto h-auto w-full max-w-56 md:max-w-64"/>
+      <img src={logo} alt={messages.login.brand} width={1471} height={256} className="mx-auto h-auto w-full max-w-56 md:max-w-64"/>
       <Card className="min-w-0">
         <CardHeader><CardTitle><h1>{copy.recoverServer}</h1></CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-5">

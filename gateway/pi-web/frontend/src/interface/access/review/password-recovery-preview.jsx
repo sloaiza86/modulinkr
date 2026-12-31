@@ -11,7 +11,7 @@ export function PasswordRecoveryPreview({ logo, delivery, onBack, requestEmail }
     const [busy, setBusy] = useState(false);
     const [email, setEmail] = useState(''), [sent, setSent] = useState(false), [error, setError] = useState('');
     return <div className="flex flex-col items-center gap-6">
-    <img src={logo} alt={messages.login.brand} width={1342} height={531} className="mx-auto h-auto w-full max-w-56 md:max-w-64"/>
+    <img src={logo} alt={messages.login.brand} width={1471} height={256} className="mx-auto h-auto w-full max-w-56 md:max-w-64"/>
     <Card className="w-full max-w-sm [--card-spacing:--spacing(6)]"><CardHeader className="gap-2"><CardTitle><h1 className="text-xl font-semibold tracking-tight">{copy.recovery.title}</h1></CardTitle><CardDescription>{copy.recovery.liveHelp}</CardDescription></CardHeader><CardContent className="flex flex-col gap-5">
       {delivery === 'unavailable' ? <p className="text-sm">{copy.recovery.noSmtp}</p> : sent ? <div role="status" className="flex flex-col gap-4"><MailIcon className="size-5" aria-hidden/><p className="text-sm">{copy.recovery.sent}</p><Button variant="outline" onClick={() => { setSent(false); setError(''); }}>{copy.recovery.resend}</Button></div> : <form className="flex flex-col gap-5" noValidate onSubmit={async (event) => { event.preventDefault(); if (busy)
             return; if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {

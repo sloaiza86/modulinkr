@@ -369,7 +369,7 @@
   .equipment-node-header .equipment-times { min-width: 0; margin-inline-start: 0; align-items: stretch; text-align: end; }
   .equipment-node-header .equipment-times > div { flex-direction: column; gap: 0; overflow-wrap: anywhere; }
 }
-/* El símbolo queda en el eje del menú. El centro de la M se sitúa en x=231 del original. */
+/* El centro del símbolo Q0 coincide con el eje del menú. */
 :is([data-slot="sidebar"], [data-rail-demo]) {
   --rail-axis: 30px;
   --rail-inset: 8px;
@@ -378,7 +378,7 @@
 :is([data-slot="sidebar"]:not([data-mobile]), [data-rail-demo]) {
   --sidebar-width-icon: 60px;
   --sidebar-width: max(226px, calc(122px + 6.5rem * var(--style-text-scale, 1)));
-  --rail-logo-height: 68px;
+  --rail-logo-height: 27.497px;
 }
 [data-rail-demo] {
   width: var(--sidebar-width);
@@ -388,7 +388,7 @@
 }
 [data-rail] .sidebar-signature {
   position: absolute;
-  left: calc(var(--rail-axis) - var(--rail-logo-height) * 231 / 531);
+  left: calc(var(--rail-axis) - var(--rail-logo-height) / 2);
   pointer-events: none;
   clip-path: inset(0);
 }
@@ -398,7 +398,7 @@
   max-width: none;
 }
 [data-rail="collapsed"] .sidebar-signature {
-  clip-path: inset(0 66% 0 0);
+  clip-path: inset(0 82.595% 0 0);
 }
 [data-rail] button {
   position: absolute;

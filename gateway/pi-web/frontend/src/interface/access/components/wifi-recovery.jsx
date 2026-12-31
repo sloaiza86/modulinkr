@@ -132,7 +132,7 @@ export function WifiRecovery({ logo }) {
     }
     return (<div className="flex min-h-svh items-center justify-center bg-muted/40 p-6">
       <main className="flex w-full flex-col items-center gap-6">
-        <img src={logo} alt={messages.login.brand} width={1342} height={531} className="mx-auto h-auto w-full max-w-56 md:max-w-64"/>
+        <img src={logo} alt={messages.login.brand} width={1471} height={256} className="mx-auto h-auto w-full max-w-56 md:max-w-64"/>
         <Card className="w-full max-w-sm [--card-spacing:--spacing(6)]">
           <form aria-labelledby="wifi-recovery-title" noValidate className="flex min-w-0 flex-col gap-6" onSubmit={(event) => { void submit(event); }}>
             <CardHeader className="gap-2 text-center">

@@ -116,18 +116,20 @@
     "hidden": "Contraseña oculta"
   },
   "brand": {
-    "lead": "La cabecera muestra el logo completo. Al contraer la barra, el símbolo permite volver a abrirla.",
+    "lead": "El logotipo aparece completo en la barra lateral abierta y en el menú móvil.",
     "live": "Barra del Gateway",
     "liveHelp": "Usa el botón de la derecha para contraer o expandir la barra. El símbolo de ModuLinkr permanece visible.",
     "mobile": "Menú en móvil",
     "mobileHelp": "Abre la bandeja con la campana. En Menú encontrarás la consola, la configuración y el cierre de sesión.",
     "scale": "Tamaño visible de la marca",
     "scaleHelp": "El ancho y el alto corresponden a la imagen completa. La altura de las letras se mide sin los márgenes del archivo.",
-    "rail": "Barra del Gateway",
-    "header": "Menú móvil e instalador",
+    "rail": "Barra del Gateway y menú móvil",
+    "mobileSetup": "Instalación en móvil",
+    "desktopSetup": "Instalación en escritorio",
+    "recovery": "Recuperación de la red Wi-Fi o del Servidor",
     "mobileAccess": "Acceso en móvil",
     "desktopAccess": "Acceso en escritorio",
-    "where": "El inicio de sesión, la verificación en dos pasos y las pantallas de recuperación usan el mismo tamaño de logo. Al contraer la barra del Gateway, el isotipo conserva su tamaño visible de 45 × 55 px y se mantiene alineado con los iconos del menú.",
+    "where": "Al contraer la barra lateral, el nombre se oculta y el símbolo conserva su tamaño. El botón de la cabecera permite volver a abrir la barra.",
     "letters": "Letras de {height} px"
   },
   "status": {
@@ -407,7 +409,7 @@
           ],
           [
             "Barra lateral",
-            "El botón de la derecha contrae el panel. El nombre se oculta de forma gradual. El símbolo conserva su tamaño y comparte el eje de los iconos del menú. Púlsalo para abrir el panel."
+            "Usa el botón de la cabecera para contraer y abrir el panel. Al contraerlo, solo se ve el símbolo, alineado con los iconos del menú."
           ],
           [
             "Barra móvil",
