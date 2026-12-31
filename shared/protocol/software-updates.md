@@ -10,20 +10,13 @@ El [constructor de la radio](../../tools/radio_package.py) contrasta la imagen d
 
 ## Publicación
 
-El [flujo de publicación](../../.github/workflows/release.yml) se inicia manualmente en la rama principal. Verifica que la etiqueta anotada existe, que corresponde a la revisión aprobada y que su número coincide con [VERSION](../../VERSION). También exige la constancia de las pruebas de recuperación de SQLite de la revisión seleccionada. Se aplica el [criterio de versiones](../../docs/development/versioning.md). Para la primera entrega estable se prevé `v1.0.0`.
+El [flujo de publicación](../../.github/workflows/release.yml) se inicia al subir por primera vez a GitHub una etiqueta estable anotada, por ejemplo `v1.0.0`. Se comprueba que la etiqueta esté autorizada, que apunte a la revisión actual de `main` y que coincida con [VERSION](../../VERSION). La anotación debe incluir la constancia de las pruebas de recuperación de SQLite de esa revisión. Se aplica el [criterio de versiones](../../docs/development/versioning.md). Las etiquetas de banco y las versiones preliminares quedan fuera de este flujo.
 
-La entrada `packages` indica qué componentes cambian, sus requisitos mínimos y sus notas. Para generar instaladores se requieren los cuatro componentes. El siguiente ejemplo muestra la estructura. Los requisitos efectivos se determinan a partir de las combinaciones verificadas para cada entrega.
+Antes de etiquetar se revisa la [selección de paquetes](../../.github/release-packages.json) en la misma revisión. Se incluye cada componente que se vaya a publicar con sus requisitos mínimos comprobados en `requires` y sus notas en `notes`. Si se incluyen el Servidor, el Gateway, los nodos y la radio, se generan también los instaladores para Raspberry Pi, Linux y Docker Compose. Con una selección parcial se publican las actualizaciones elegidas y se mantienen en el catálogo las entradas anteriores de los demás componentes.
 
-```json
-{
-  "server": {"requires": {}, "notes": []},
-  "gateway": {"requires": {"server": "1.0.0"}, "notes": []},
-  "nodes": {"requires": {"gateway": "1.0.0"}, "notes": []},
-  "radio": {"requires": {"gateway": "1.0.0"}, "notes": []}
-}
-```
+Se conserva la ejecución manual desde `main` para una etiqueta aprobada que todavía no tenga una versión publicada. En ese caso se utilizan los datos introducidos en `packages` y la opción `installers`. Para generar instaladores se requieren los cuatro componentes.
 
-El [empaquetador](../../tools/release_packages.py) obtiene la versión de cada firmware de los archivos verificados. El Gateway y el Servidor toman la versión de la etiqueta, salvo que se indique su versión de componente. Cada paquete nuevo debe superar la versión anterior de ese componente. Si solo se renueva un catálogo firmado existente, se indica `{}` y se desactiva la generación de instaladores. Las referencias a los componentes conservados mantienen la etiqueta y la revisión que produjeron cada paquete.
+El [empaquetador](../../tools/release_packages.py) obtiene la versión de cada firmware de los archivos verificados. El Gateway y el Servidor toman la versión de la etiqueta, salvo que se indique su versión de componente. Cada paquete nuevo debe superar la versión anterior de ese componente. Para renovar únicamente un catálogo firmado existente se indica `{}`. En la ejecución manual se deja desactivada la opción `installers`. Las referencias a los componentes conservados mantienen la etiqueta y la revisión que produjeron cada paquete.
 
 La variable `MODULINKR_APPROVED_RELEASE` identifica la etiqueta autorizada. La compilación de publicación recibe la clave pública P-256 del nodo en `MODULINKR_NODE_PUBLIC_PEM`. El entorno protegido `release-signing` custodia las claves de firma del nodo y del catálogo. La comprobación de la firma del catálogo utiliza la [clave pública Ed25519](../../gateway/pi-service/update-catalog.pub). El permiso para publicar corresponde al entorno `release-publication`. Las claves privadas se mantienen fuera del repositorio y de los archivos distribuidos.
 

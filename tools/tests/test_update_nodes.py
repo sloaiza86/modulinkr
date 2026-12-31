@@ -198,9 +198,9 @@ class NodeDistributionTests(unittest.TestCase):
         verify, jobs = flow.split('\n  build:\n')
         build, signing = jobs.split('\n  sign:\n')
         self.assertIn('needs: verify', build)
-        self.assertIn('needs: build', signing)
-        self.assertIn('SQLITE_AUDIT_TAG: ${{ inputs.tag }}', verify)
-        self.assertIn('python tools/check_sqlite_recovery.py --tag "$SQLITE_AUDIT_TAG"', verify)
+        self.assertIn('needs: [verify, build]', signing)
+        self.assertIn("RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}", verify)
+        self.assertIn('python tools/check_sqlite_recovery.py --tag "$RELEASE_TAG"', verify)
         self.assertIn('git cat-file -t "refs/tags/$RELEASE_TAG"', verify)
         self.assertIn('git rev-parse "refs/tags/$RELEASE_TAG^{commit}"', verify)
         self.assertIn('test "v$(cat VERSION)" = "$RELEASE_TAG"', verify)
@@ -224,16 +224,24 @@ class NodeDistributionTests(unittest.TestCase):
             with self.subTest(field=old), self.assertRaises(SystemExit):
                 verify_record(annotation.replace(old, new), COMMIT)
 
-    def test_production_publication_is_manual_and_separated_from_signing(self):
+    def test_production_publication_accepts_new_stable_tags_and_manual_runs_on_main(self):
         folder = ROOT / '.github/workflows'
         workflow = (folder / 'release.yml').read_text()
         self.assertIn('workflow_dispatch:', workflow)
-        self.assertNotRegex(workflow, r'(?m)^  (push|pull_request|workflow_run|schedule):')
+        self.assertIn("  push:\n    tags: ['v[0-9]+.[0-9]+.[0-9]+']", workflow)
+        self.assertNotRegex(workflow, r'(?m)^  (pull_request|workflow_run|schedule):|^    branches:')
+        self.assertIn("github.event_name == 'push' && github.ref_type == 'tag'", workflow)
+        self.assertIn('github.event.created && !github.event.deleted && !github.event.forced', workflow)
+        self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'", workflow)
+        self.assertIn('test "$(git rev-parse refs/remotes/origin/main)" = "$GITHUB_SHA"', workflow)
         checks, signing = workflow.split('\n  sign:\n')
         signing, publishing = signing.split('\n  publish:\n')
         self.assertIn('test "$APPROVED_TAG" = "$RELEASE_TAG"', checks)
         self.assertNotIn('secrets.', checks + publishing)
         self.assertIn('environment: release-signing', signing)
+        self.assertIn('PACKAGE_METADATA: ${{ needs.verify.outputs.packages }}', signing)
+        self.assertNotIn('inputs.installers', signing)
+        self.assertIn("needs.verify.outputs.installers == 'true'", signing)
         seal = signing.split('\n  seal:\n', 1)[1]
         self.assertIn('archive --format=tar.gz "$GITHUB_SHA"', seal)
         self.assertIn('LICENSE LICENSING.md THIRD_PARTY_NOTICES.md licensing/', seal)
