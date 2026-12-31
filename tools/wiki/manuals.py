@@ -22,7 +22,7 @@ def export(source, version, output):
     return {
         "edition": manifest["edition"],
         "articles": len(articles),
-        "pages": len(pages),
+        "pages": len(pages.keys() - {"_Sidebar.md"}),
         "assets": len(manifest["wiki"]) - len(pages),
     }
 

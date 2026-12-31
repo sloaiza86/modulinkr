@@ -9,9 +9,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
-from edition import LABELS, RELEASES, edition, inventory, page_name, sha
+from edition import BOOKS, LABELS, RELEASES, chapter_link, edition, inventory, page_name, sha
 from manuals import run
-from review import import_article, restore_line, verify_tree
+from review import chapters, import_article, restore_line, verify_tree
 
 SOURCE = Path(__file__).resolve().parents[2] / "docs/help"
 VERSION = re.search(r"\d+\.\d+\.\d+", (SOURCE / "README.md").read_text("utf-8")).group()
@@ -40,7 +40,7 @@ class Wiki(unittest.TestCase):
         cls.export = cls.work / "export"
         cls.wiki = cls.export / "wiki"
         cls.base = cls.export / "manifest.json"
-        cls.entry = cls.wiki / page_name(VERSION, "es", "manual.first-reading")
+        cls.entry = cls.wiki / page_name("es", "manual")
         cls.initial = run(SimpleNamespace(action="export", source=SOURCE, version=VERSION, out=cls.export))
         cls.manifest = json.loads(cls.base.read_text("utf-8"))
 
@@ -67,11 +67,52 @@ class Wiki(unittest.TestCase):
         for file in [source / "README.md", *(source / "index").glob("*.md")]:
             file.write_text(file.read_text("utf-8").replace(VERSION, version), "utf-8")
         _, pages, manifest = edition(source, version)
-        self.assertIn(page_name(version, "es", "manual.first-reading"), pages)
+        self.assertIn(page_name("es", "manual"), pages)
         self.assertNotEqual(manifest["edition"], self.initial["edition"])
 
+    def test_guide_navigation(self):
+        _, pages, _ = edition(SOURCE, VERSION)
+        menu = pages["_Sidebar.md"]
+        self.assertEqual(menu.count("<details>"), 7)
+        for locale, labels in LABELS.items():
+            for book, title in zip(BOOKS, labels["books"]):
+                name = page_name(locale, book)
+                self.assertEqual(name[:-3].replace("-", " "), labels["name"] + " · " + title)
+                self.assertIn(name[:-3] + ")", menu)
+                self.assertIn(name[:-3] + ")", pages["Home.md"])
+                intro, *parts = chapters(pages[name])
+                self.assertIn(labels["contents"], intro)
+                self.assertEqual(intro.count("](#"), len(parts))
+                self.assertEqual(len(parts), len(BOOKS[book]))
+        with substitute(self.wiki / "_Sidebar.md", "x"), self.assertRaises(ValueError):
+            self.compare("bad-menu")
+
+    def test_two_chapters_one_guide(self):
+        path = self.wiki / page_name("es", "installation")
+        before = path.read_text("utf-8")
+        parts = chapters(before)
+        for number in [2, 4]:
+            rows = parts[number].splitlines(keepends=True)
+            index = next(i for i, row in enumerate(rows) if row[0].isalpha() and "](" not in row)
+            rows[index] = "Prueba. " + rows[index]
+            parts[number] = "".join(rows)
+        with substitute(path, "".join(parts)):
+            self.compare("two")
+            out = self.work / "two"
+            report = json.loads((out / "report.json").read_text("utf-8"))
+            self.assertEqual(report["files"], ["installation/es.md"])
+            self.assertEqual(
+                [x["id"] for x in report["changes"]], ["installation.platform", "installation.compose"]
+            )
+            replay = self.compare("two-replay", source=out / "docs/help", base=out / "manifest.json")
+            self.assertEqual(replay["status"], "unchanged")
+        for conflict in [before.replace("## 2.", "## 1.", 1), "".join(parts[:-1]), "".join(parts[::-1])]:
+            self.assertNotEqual(conflict, before)
+            with substitute(path, conflict), self.assertRaises(ValueError):
+                self.compare("bad-chapters")
+
     def test_language_scope(self):
-        other = self.wiki / page_name(VERSION, "en", "manual.first-reading")
+        other = self.wiki / page_name("en", "manual")
         with (
             substitute(self.entry, self.entry.read_text("utf-8") + " "),
             substitute(other, other.read_text("utf-8") + " "),
@@ -82,7 +123,7 @@ class Wiki(unittest.TestCase):
 
     def test_roundtrip(self):
         self.assertEqual(self.initial["articles"], 280)
-        self.assertEqual(self.initial["pages"], 288)
+        self.assertEqual(self.initial["pages"], 22)
         self.assertEqual(self.initial["assets"], 326)
         self.assertEqual(hashes(self.wiki), self.manifest["wiki"])
         result = self.compare("same", base=self.wiki)
@@ -94,15 +135,15 @@ class Wiki(unittest.TestCase):
     def test_all_articles_and_release_links(self):
         articles, pages, _ = edition(SOURCE, VERSION)
         for (locale, key), article in articles.items():
-            name = page_name(VERSION, locale, key)
-            page = pages[name]
+            name = page_name(locale, article["book"])
+            page = chapters(pages[name])[article["number"]]
             with self.subTest(page=name):
                 self.assertNotIn("](/?", page)
                 if key == "installation.requirements":
                     self.assertIn(RELEASES, page)
                 lines = (SOURCE / article["source"]).read_text("utf-8").split("\n")
                 original = lines.copy()
-                import_article(VERSION, locale, article, page, page, lines, "language")
+                import_article(articles, locale, article, page, page, lines, "language")
                 self.assertEqual(lines, original)
 
     def test_language_edit_and_replay(self):
@@ -132,8 +173,10 @@ class Wiki(unittest.TestCase):
             self.assertEqual(result["status"], "pending-review")
             report = json.loads((self.work / "procedure/report.json").read_text("utf-8"))
             edit = report["changes"][0]
+            articles, _, _ = edition(SOURCE, VERSION)
             self.assertEqual(
-                set(edit["translations"]), {page_name(VERSION, l, edit["id"]) for l in LABELS if l != "es"}
+                set(edit["translations"]),
+                {chapter_link(articles, loc, edit["id"]) for loc in LABELS if loc != "es"},
             )
             self.assertTrue(edit["related"])
             self.assertIn("screens/eu/manual-lirki-mobile.png", edit["resources"])
@@ -207,7 +250,7 @@ class Wiki(unittest.TestCase):
         self.assertEqual(hashes(self.wiki), self.manifest["wiki"])
 
     def test_code_and_navigation_protected(self):
-        path = self.wiki / page_name(VERSION, "es", "installation.compose")
+        path = self.wiki / page_name("es", "installation")
         page = path.read_text("utf-8")
         for change in [page.replace("docker --version", "false", 1), page.replace("Home)", "Other)", 1)]:
             self.assertNotEqual(change, page)

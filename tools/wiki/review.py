@@ -4,12 +4,14 @@ import difflib
 import re
 
 from edition import (
+    BOOKS,
     FENCE,
     HEADING,
     LABELS,
     MEDIA,
     PRIVATE,
     RELATED,
+    chapter_link,
     dump,
     edition,
     inventory,
@@ -82,9 +84,9 @@ def restore_line(raw, shown, proposed, kind):
     return restored
 
 
-def import_article(version, lang, article, page, incoming, lines, kind):
+def import_article(articles, lang, article, page, incoming, lines, kind):
     # La introducción se muestra en el primer capítulo. En el libro precede al encabezado.
-    body = wiki_links(render_body(version, lang, article))
+    body = wiki_links(render_body(articles, lang, article))
     prefix, found, suffix = page.partition("\n\n" + body + "\n\n")
     require(found, "Missing chapter")
     prefix += "\n\n"
@@ -131,7 +133,7 @@ def import_article(version, lang, article, page, incoming, lines, kind):
     require(offset == len(rows) and not fenced, "Incomplete article")
 
 
-def impact(version, articles, lang, key, kind):
+def impact(articles, lang, key, kind):
     locales = [lang] if kind == "language" else list(LABELS)
     assets = {
         item[field]
@@ -144,10 +146,16 @@ def impact(version, articles, lang, key, kind):
         "id": key,
         "locale": lang,
         "source": articles[lang, key]["source"],
-        "translations": [page_name(version, l, key) for l in locales if l != lang],
-        "related": [page_name(version, lang, k) for k in RELATED[key].split()],
+        "translations": [chapter_link(articles, l, key) for l in locales if l != lang],
+        "related": [chapter_link(articles, lang, k) for k in RELATED[key].split()],
         "resources": sorted(assets),
     }
+
+
+def chapters(text):
+    """Se separa la navegación inicial y se conserva el encabezado dentro de cada capítulo."""
+    bounds = [0, *(m.start() for m in HEADING.finditer(text)), len(text)]
+    return [text[start:end] for start, end in zip(bounds, bounds[1:])]
 
 
 def review(source, version, base, wiki, revision, kind, output):
@@ -162,19 +170,27 @@ def review(source, version, base, wiki, revision, kind, output):
             and read_file(base.parent, base.name) == dump(manifest).encode(),
             "Conflicting baseline",
         )
-    names = {page_name(version, *pair): pair for pair in articles}
+    names = {page_name(lang, book): (lang, book) for lang in LABELS for book in BOOKS}
     changes = verify_tree(wiki, manifest["wiki"], names)
     if kind == "language":
         require(len({names[p][0] for p in changes}) <= 1, "Language review must cover only one locale")
     books, details = {}, []
     for name, incoming in changes.items():
-        lang, key = names[name]
-        article = articles[lang, key]
-        path = article["source"]
-        if path not in books:
-            books[path] = read_file(source, path).decode().split("\n")
-        import_article(version, lang, article, pages[name], incoming, books[path], kind)
-        details.append(impact(version, articles, lang, key, kind))
+        lang, book = names[name]
+        original = chapters(pages[name])
+        proposed = chapters(incoming)
+        require(len(original) == len(proposed) == len(BOOKS[book]) + 1, "Chapter count changed")
+        require(proposed[0] == original[0], "Guide navigation changed")
+        for number, chapter in enumerate(BOOKS[book], 1):
+            if original[number] == proposed[number]:
+                continue
+            key = book + "." + chapter
+            article = articles[lang, key]
+            path = article["source"]
+            if path not in books:
+                books[path] = read_file(source, path).decode().split("\n")
+            import_article(articles, lang, article, original[number], proposed[number], books[path], kind)
+            details.append(impact(articles, lang, key, kind))
 
     dest = output / "docs/help"
     patches = []

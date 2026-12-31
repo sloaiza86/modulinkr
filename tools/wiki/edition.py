@@ -8,6 +8,7 @@ import stat
 import struct
 import unicodedata
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -181,7 +182,10 @@ def inventory(root):
                 size <= (512000 if path.suffix == ".md" else 16 * 1024**2) and total <= 128 * 1024**2,
                 "Content exceeds limits",
             )
-            files.add(path.relative_to(root).as_posix())
+            # macOS puede devolver un nombre acentuado con los signos separados.
+            name = unicodedata.normalize("NFC", path.relative_to(root).as_posix())
+            require(name not in files, "Duplicate file name")
+            files.add(name)
     return files
 
 
@@ -335,15 +339,42 @@ def read_books(root):
     return articles, files, assets
 
 
-def page_name(v, lang, key=None):
-    suffix = "-" + key.replace(".", "-") if key else ""
-    return "v" + v.replace(".", "-") + "-" + lang + suffix + ".md"
+def page_name(lang, book):
+    """GitHub muestra el nombre del archivo como título y los guiones como espacios."""
+    labels = LABELS[lang]
+    title = labels["name"] + " · " + labels["books"][list(BOOKS).index(book)]
+    return title.replace(" ", "-") + ".md"
 
 
-def render_home(version, repo):
-    def dest(lang):
-        return f"index/{lang}.md" if repo else page_name(version, lang)
+def chapter_link(articles, lang, key):
+    article = articles[lang, key]
+    return page_name(lang, article["book"]) + "#" + article["anchor"]
 
+
+def guide_links(lang):
+    return [link(title, page_name(lang, book)) for book, title in zip(BOOKS, LABELS[lang]["books"])]
+
+
+def sidebar():
+    rows = []
+    for lang, labels in LABELS.items():
+        rows.extend(["<details>", "<summary><strong>" + labels["name"] + "</strong></summary>", ""])
+        rows.extend("- " + item for item in guide_links(lang))
+        rows.extend(["", "</details>", ""])
+    return "\n".join(rows)
+
+
+def render_cover(version, articles):
+    languages = [link(row["name"], "#" + slug(row["name"])) for row in LABELS.values()]
+    rows = [f"# Ayuda de ModuLinkr {version}", "", " · ".join(languages), ""]
+    for lang, labels in LABELS.items():
+        rows.extend(["## " + labels["name"], "", " · ".join(guide_links(lang)), ""])
+        rows.extend(["<details>", "<summary><strong>" + labels["index"] + "</strong></summary>", ""])
+        rows.extend([render_index(version, lang, articles, False), "</details>", ""])
+    return "\n".join(rows)
+
+
+def render_home(version):
     lines = [
         f"# Ayuda de ModuLinkr {version}",
         "",
@@ -353,9 +384,9 @@ def render_home(version, repo):
         "| --- | --- | --- | --- |",
     ]
     for lang, labels in LABELS.items():
-        cell = [link(labels["name"], dest(lang))]
+        cell = [link(labels["name"], f"index/{lang}.md")]
         for book, title in zip(BOOKS, labels["books"]):
-            href = f"{book}/{lang}.md" if repo else page_name(version, lang, book + "." + BOOKS[book][0])
+            href = f"{book}/{lang}.md"
             cell.append(link(title, href))
         lines.append("| " + " | ".join(cell) + " |")
     return "\n".join(lines) + "\n"
@@ -367,18 +398,18 @@ def numbered(article, title=None):
 
 def render_index(version, lang, articles, repo):
     labels = LABELS[lang]
-    home = link(labels["home"], "../README.md" if repo else "Home.md")
+    home = link(labels["home"], "../README.md")
 
     def destination(key):
         a = articles[lang, key]
-        return "../" + a["source"] + "#" + a["anchor"] if repo else page_name(version, lang, key)
+        return "../" + a["source"] + "#" + a["anchor"] if repo else chapter_link(articles, lang, key)
 
     start = labels["start"].format(
         requirements=destination("installation.requirements"),
-        setup="#" + slug(labels["tasks"][2]),
+        setup="#" + slug(labels["tasks"][2]) if repo else destination("setup.start"),
         reading=destination("manual.first-reading"),
     )
-    lines = [f"# {labels['index']} · ModuLinkr {version}", "", home, ""]
+    lines = [f"# {labels['index']} · ModuLinkr {version}", "", home, ""] if repo else []
     if repo:
         lines.extend([labels["note"], "", link(labels["images"], "#" + slug(labels["images"])), ""])
     groups = list(zip(labels["tasks"], TASKS))
@@ -409,7 +440,7 @@ def render_index(version, lang, articles, repo):
         ]
     seen = set()
     for title, group in groups:
-        lines.extend(["## " + title, ""])
+        lines.extend(["## " + title if repo else "**" + title + "**", ""])
         if title == labels["tasks"][0]:
             lines.extend([start, ""])
             seen.update(group.split())
@@ -464,14 +495,14 @@ def render_index(version, lang, articles, repo):
     return "\n".join(lines)
 
 
-def render_body(version, lang, a):
+def render_body(articles, lang, a):
     labels = LABELS[lang]
 
     def target(match):
         title, href = match.groups()
         if href.startswith("#chapter-"):
             chapter = BOOKS[a["book"]][int(href.split("-")[1]) - 1]
-            return link(title, page_name(version, lang, a["book"] + "." + chapter))
+            return link(title, "#" + articles[lang, a["book"] + "." + chapter]["anchor"])
         if href.startswith("/"):
             return title if title.startswith("**") else "**" + title + "**"
         return match[0]
@@ -488,9 +519,9 @@ def render_body(version, lang, a):
     return MEDIA.sub(photo, LINK.sub(target, a["body"]))
 
 
-def render_article(version, lang, key, a, articles):
+def render_article(lang, key, a, articles):
     labels = LABELS[lang]
-    body = render_body(version, lang, a)
+    body = render_body(articles, lang, a)
     require("<!--" not in body and "](/" not in body and "](#chapter-" not in body, key)
     # Se enlazan las alternativas desde el paso donde se escoge el método.
     if key in ("installation.platform", "setup.server"):
@@ -499,34 +530,47 @@ def render_article(version, lang, key, a, articles):
             if key == "installation.platform"
             else ["setup.existing-server", "setup.restore"]
         )
-        choices = [
-            link(title, page_name(version, lang, key) + "#" + slug(title)) for title in a["sections"]
-        ]
+        choices = [link(title, "#" + slug(title)) for title in a["sections"]]
         choices.extend(
-            link(numbered(articles[lang, k], labels["methods"].get(k)), page_name(version, lang, k))
+            link(numbered(articles[lang, k], labels["methods"].get(k)), chapter_link(articles, lang, k))
             for k in more
         )
         body = " · ".join(choices) + "\n\n" + body
-    nav = link(labels["index"], page_name(version, lang)) + " · " + link(labels["home"], "Home.md")
-    langs = " · ".join(link(i["name"], page_name(version, l, key)) for l, i in LABELS.items() if l != lang)
     related = []
     for other in RELATED[key].split():
         dest = articles[lang, other]
         label = numbered(dest, labels["methods"].get(other))
         if dest["book"] != a["book"]:
             label = labels["books"][list(BOOKS).index(dest["book"])] + " · " + label
-        related.append("- " + link(label, page_name(version, lang, other)))
-    footer = "**" + labels["related"] + "**\n\n" + "\n".join(related) + "\n\n" + nav
-    book = labels["books"][list(BOOKS).index(a["book"])]
-    return (
-        "\n\n".join(["# " + numbered(a), f"ModuLinkr {version} · {book} · " + nav, body, footer, langs])
-        + "\n"
-    )
+        related.append("- " + link(label, chapter_link(articles, lang, other)))
+    footer = "**" + labels["related"] + "**\n\n" + "\n".join(related)
+    contents = link(labels["contents"], page_name(lang, a["book"]))
+    languages = [
+        link(row["name"], chapter_link(articles, other, key))
+        for other, row in LABELS.items()
+        if other != lang
+    ]
+    return "\n\n".join(["## " + numbered(a), body, footer, " · ".join([contents, *languages])])
+
+
+def render_guide(version, lang, book, articles):
+    labels = LABELS[lang]
+    tasks = link(labels["index"], "Home.md#" + slug(labels["name"]))
+    nav = f"ModuLinkr {version} · " + tasks + " · " + link(labels["home"], "Home.md")
+    rows = [nav, "", "<details>", "<summary><strong>" + labels["contents"] + "</strong></summary>", ""]
+    keys = [book + "." + chapter for chapter in BOOKS[book]]
+    for key in keys:
+        article = articles[lang, key]
+        rows.append("- " + link(numbered(article), "#" + article["anchor"]))
+    rows.extend(["", "</details>", ""])
+    for key in keys:
+        rows.extend([render_article(lang, key, articles[lang, key], articles), ""])
+    return "\n".join(rows)
 
 
 def repository_pages(version, articles):
     return {
-        "README.md": render_home(version, True),
+        "README.md": render_home(version),
         **{f"index/{lang}.md": render_index(version, lang, articles, True) for lang in LABELS},
     }
 
@@ -548,7 +592,11 @@ def wiki_links(text):
 
 def validate_navigation(pages, assets):
     reached = set()
-    todo = ["Home.md"]
+    todo = ["Home.md", "_Sidebar.md"]
+    anchors = {
+        file: Counter(slug(h) for h in re.findall(r"^#{1,6} (.+)$", text, re.MULTILINE))
+        for file, text in pages.items()
+    }
     while todo:
         current = todo.pop()
         if current in reached:
@@ -564,8 +612,7 @@ def validate_navigation(pages, assets):
                 continue
             require(name in pages, "Unresolved page in " + current)
             if fragment:
-                headings = re.findall(r"^#{1,6} (.+)$", pages[name], re.MULTILINE)
-                require(sum(slug(h) == fragment for h in headings) == 1, "Unknown section in " + current)
+                require(anchors[name].get(fragment) == 1, "Unknown section in " + current)
             todo.append(name)
     require(reached == set(pages) | set(assets), "Unreachable page or illustration")
 
@@ -579,11 +626,12 @@ def edition(root, version):
     for name, text in index.items():
         require(read_file(root, name) == text.encode(), "Version or index mismatch: " + name)
         sources[name] = sha(text)
-    pages = {"Home.md": render_home(version, False)}
+    pages = {"Home.md": render_cover(version, articles), "_Sidebar.md": sidebar()}
     for lang in LABELS:
-        pages[page_name(version, lang)] = render_index(version, lang, articles, False)
-    for (lang, key), article in articles.items():
-        pages[page_name(version, lang, key)] = render_article(version, lang, key, article, articles)
+        for book in BOOKS:
+            name = page_name(lang, book)
+            require(name not in pages, "Duplicate guide title")
+            pages[name] = render_guide(version, lang, book, articles)
     validate_navigation(pages, assets)
     pages = {name: wiki_links(text) for name, text in pages.items()}
     hashes = {name: sha(text) for name, text in pages.items()}
