@@ -3596,7 +3596,7 @@
           },
           {
             "value": "lora",
-            "label": "Por rede"
+            "label": "Pola rede (LoRa ou NB-IoT)"
           }
         ]
       },

@@ -1,3 +1,4 @@
+import { configurationHistory } from '@/lib/node-operations'
 import { useMemo, useState } from 'react'
 import { measurementLocale, formatMeasurement } from '@/lib/measurement'
 import { useGatewayResource } from '@/hooks/use-gateway-resource'
@@ -18,6 +19,8 @@ const usbStateSummaries: Record<string, string> = { saved, confirmed, reverted, 
 
 function description(event: Event) {
   const data = event.data
+  const operation = configurationHistory(event.code, data)
+  if (operation) return operation
   if (event.code === 'node.config.usb.applied') return usbConfigurationCopy.legacySaved
   const usbState = text(data.state)
   if (event.code.startsWith('node.config.usb.') && Object.hasOwn(usbStateSummaries, usbState)) {

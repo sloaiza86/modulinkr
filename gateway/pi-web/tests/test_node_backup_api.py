@@ -110,6 +110,27 @@ class NodeBackupApiTests(unittest.TestCase):
         self.assertEqual(restored.status_code, 200)
         self.assertEqual(restored.json()['configuration'], config)
 
+    def test_late_usb_copy_is_preserved_without_advancing_the_cloud_revision(self):
+        import node_remote_backup
+        self.store_usb_event('requested')
+        self.store_usb_event('confirmed')
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            node_remote_backup.ensure_schema(conn)
+            job = conn.execute("""INSERT INTO config_push(origin,config,state,created_ts)
+                                  VALUES(3,'{}','done',20)""").lastrowid
+            conn.execute("""INSERT INTO node_remote_backup_work
+                (deployment_id,gateway_uid,node_id,device_uid,device_epoch,gateway_epoch,operation_id,
+                 push_id,state,effective_hash) VALUES(?,?,3,?,1,1,?,?,'delivered',?)""",
+                 (DEPLOYMENT,DEPLOYMENT,DEVICE,'d'*32,job,b'a'*32))
+        for _ in range(2):
+            self.assertEqual(self.capture().json(), {'operation_id': OPER, 'state': 'archived'})
+        with closing(sqlite3.connect(self.db)) as conn:
+            self.assertEqual(conn.execute("SELECT state,encrypted IS NOT NULL FROM node_config_outbox").fetchall(),
+                             [('archived',1)])
+        self.assertIsNone(node_backup_api.sync_queue().status(DEPLOYMENT, 3)['pending'])
+        self.assertIsNone(node_backup_api.sync_queue().deliver_one(DEPLOYMENT, self.cloud))
+        self.cloud.assert_not_called()
+
     def test_only_exact_confirmed_usb_readback_can_be_queued(self):
         self.store_usb_event('saved')
         initial = self.capture()

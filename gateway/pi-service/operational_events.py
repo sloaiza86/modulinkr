@@ -302,6 +302,19 @@ def initialize_history_indexes(conn):
         ON operational_events(occurred_at DESC, event_id DESC) WHERE {FIRMWARE_FAILURES}''')
 
 
+CONFIGURATION_REJECTIONS = {
+    'sha no coincide': 'incomplete', 'faltan fragmentos': 'incomplete', 'sin transferencia': 'incomplete',
+    'config invalido': 'invalid', 'fallo de escritura': 'storage', 'demasiado grande': 'size',
+    'rejected': 'failed', 'El nodo rechazó la lectura de configuración': 'failed',
+}
+
+
+def configuration_rejection(detail):
+    if 'usb_config_backup_pending' in (detail or ''):
+        return 'usb_config_backup_pending'
+    return CONFIGURATION_REJECTIONS.get((detail or '').split(':')[0])
+
+
 def install_operation_triggers(conn):
     initialize(conn)
     tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -329,6 +342,17 @@ def install_operation_triggers(conn):
             definition = "CASE WHEN json_valid(NEW.action_json) THEN NEW.action_json ELSE '{}' END"
             fields.extend(("'name'", f"json_extract({definition},'$.name')", "'kind'", f"json_extract({definition},'$.ui.kind')", "'unit'", f"json_extract({definition},'$.unit')"))
             fields.extend(("'action_fingerprint'", f"CAST(json_extract({definition},'$.signature') AS TEXT)||':'||CAST(COALESCE(json_extract({definition},'$.read_signature'),0) AS TEXT)"))
+        if table in ('config_push', 'config_read') and 'detail' in columns:
+            # La auditoría conserva solo causas conocidas. Se actualiza el disparador de ediciones anteriores.
+            cases = ' '.join(f"WHEN '{name}' THEN '{reason}'" for name, reason in CONFIGURATION_REJECTIONS.items())
+            reason = f"""CASE WHEN NEW.state='failed' THEN CASE
+                WHEN instr(NEW.detail,'usb_config_backup_pending')>0 THEN 'usb_config_backup_pending'
+                ELSE CASE substr(NEW.detail,1,instr(NEW.detail||':',':')-1) {cases} END END END"""
+            fields.extend(("'reason'", reason))
+            previous = conn.execute("SELECT sql FROM sqlite_schema WHERE type='trigger' AND name=?",
+                                    (f'log_{table}_update',)).fetchone()
+            if previous and 'usb_config_backup_pending' not in previous[0]:
+                conn.execute(f'DROP TRIGGER log_{table}_update')
         details = 'json_object(' + ','.join(fields) + ')'
         uid = f'(SELECT uid FROM identity_bindings WHERE origin={origin})' if 'identity_bindings' in tables else 'NULL'
         if table == 'modbus_commands' and 'device_uid' in columns:

@@ -38,7 +38,7 @@ export function visualizationInitialPeriod(search: string, reference: number): V
 }
 
 export function openNotificationNode(destination: string): boolean {
-  const match = /^node:(\d+):(summary|diagnostics)$/.exec(destination)
+  const match = /^node:(\d+):(summary|diagnostics)(?::(read|write):(\d+))?$/.exec(destination)
   if (!match) return false
   const origin = Number(match[1])
   if (origin < 1 || origin > 254) return false
@@ -46,6 +46,8 @@ export function openNotificationNode(destination: string): boolean {
   url.searchParams.set('screen', 'overview')
   url.searchParams.set('detailNode', String(origin))
   url.searchParams.set('detailTab', match[2])
+  if (match[3]) url.searchParams.set('configuration', match[3] + ':' + match[4])
+  else url.searchParams.delete('configuration')
   for (const key of ['section', 'panel']) url.searchParams.delete(key)
   history.pushState(null, '', url)
   window.dispatchEvent(new Event(workspaceNavigationEvent))

@@ -3596,7 +3596,7 @@
           },
           {
             "value": "lora",
-            "label": "Xarxa"
+            "label": "Per xarxa (LoRa o NB-IoT)"
           }
         ]
       },

@@ -33,6 +33,7 @@ LOCAL_KEY_PATH = Path('node-remote-backup/key')
 FETCH = 1
 ACK = 2
 RECOVERY_IDENTITY = 3
+USB_ACK = 4
 RECOVERY_IDENTITY_RESPONSE = 6
 RECOVERY_PUBLIC_BYTES = 65
 RETRY_SECONDS = 30
@@ -48,7 +49,7 @@ QUERY = struct.Struct('<II16s16sB')
 MAX_RESPONSE_BYTES = 12 + RESPONSE.size + MAX_CONFIG_BYTES + 16
 _OPERATION = re.compile(r'[0-9a-f]{32}')
 _DIGEST = re.compile(r'[0-9a-f]{64}')
-_ACTIVE_STATES = frozenset(('waiting', 'pending', 'unknown', 'ack_pending'))
+_ACTIVE_STATES = frozenset(('waiting', 'pending', 'unknown', 'ack_pending', 'usb_ack_pending'))
 _CAPTURED_STATES = frozenset(('ack_pending', 'usb_captured', 'delivered'))
 _RESULT_STATES = {0: 'unknown', 1: 'pending', 3: 'reverted', 4: 'failed'}
 
@@ -143,11 +144,11 @@ def _mac(key, domain):
     return hmac.digest(key, domain, 'sha256')
 
 
-def _query(key, target, operation, challenge, request_id, mask, action, authority=b''):
+def _query(key, target, operation, challenge, request_id, mask, action, authority=b'', *, usb_digest=b''):
     fields = QUERY.pack(request_id, mask, _operation(operation), challenge, action)
     scope = _scope(target, operation, challenge, request_id)
     return fields + authority + _mac(_mac(key, AUTH_DOMAIN),
-                                     QUERY_DOMAIN + scope + fields[4:8] + bytes([action]) + authority)
+                                     QUERY_DOMAIN + scope + fields[4:8] + bytes([action]) + authority + usb_digest)
 
 
 def _open_response(key, target, operation, challenge, request_id, action, sealed, authority=b''):
@@ -393,7 +394,41 @@ class RemoteNodeBackups:
                 raise RemoteBackupError('node_remote_backup_operation_conflict')
             if row is None:
                 self._insert_work(transaction, target, epochs, operation_id, push_id, 'registered')
+                self._schedule_usb_ack(transaction, target, epochs)
         return operation_id
+
+    @staticmethod
+    def _registered_usb(conn, target, epochs):
+        # El comprobante por sí solo no acredita que el Gateway conserve la copia.
+        if not _exists(conn, 'node_config_outbox') or not _exists(conn, 'operational_events'):
+            return
+        if not conn.execute(f'''SELECT 1 FROM {KEY_TABLE} WHERE deployment_id=? AND gateway_uid=?
+                AND node_id=? AND device_uid=? AND gateway_epoch=? AND device_epoch=? AND active=1''',
+                (*target.binding(), *epochs)).fetchone():
+            return
+        row = conn.execute('''SELECT o.operation_id, json_extract(e.data_json,'$.config_hash')
+            FROM node_config_outbox o JOIN operational_events e ON e.origin=o.node_id
+            AND e.device_uid=o.device_uid AND e.code='node.config.usb.confirmed'
+            AND json_valid(e.data_json) AND json_extract(e.data_json,'$.operation_id')=o.operation_id
+            AND json_extract(e.data_json,'$.state')='confirmed' AND json_extract(e.data_json,'$.kind')='node'
+            WHERE o.scope=? AND o.node_id=? AND o.device_uid=? AND e.occurred_at>=?
+            AND (o.state='synced' OR (o.encrypted IS NOT NULL AND o.state IN ('pending','retrying','sending','archived')))
+            ORDER BY o.id DESC LIMIT 1''', (target.deployment_id, target.node_id, target.device_uid, max(epochs))).fetchone()
+        if not row or not isinstance(row[1], str) or not _DIGEST.fullmatch(row[1]) or not _OPERATION.fullmatch(row[0]):
+            return
+        return row[0], bytes.fromhex(row[1])
+
+    def _schedule_usb_ack(self, conn, target, epochs):
+        receipt = self._registered_usb(conn, target, epochs)
+        if not receipt:
+            return
+        operation, digest = receipt
+        conn.execute(f'''INSERT OR IGNORE INTO {WORK_TABLE}
+            (deployment_id,gateway_uid,node_id,device_uid,gateway_epoch,device_epoch,operation_id,state,effective_hash)
+            VALUES(?,?,?,?,?,?,?,'usb_ack_pending',?)''', (*target.binding(), *epochs, operation, digest))
+        conn.execute(f'''UPDATE {WORK_TABLE} SET state='usb_ack_pending',next_at=0
+            WHERE deployment_id=? AND operation_id=? AND state='usb_ack_deferred' AND effective_hash=?''',
+            (target.deployment_id, operation, digest))
 
     @staticmethod
     def _insert_work(conn, target, epochs, operation_id, push_id, state):
@@ -442,12 +477,14 @@ class RemoteNodeBackups:
         with self._transaction(conn) as transaction:
             if not _exists(transaction, WORK_TABLE):
                 return None
-            rows = transaction.execute(f'''SELECT w.node_id,w.device_uid,w.operation_id,w.push_id
-                FROM {WORK_TABLE} w JOIN config_push p ON p.id=w.push_id AND p.origin=w.node_id
+            rows = transaction.execute(f'''SELECT w.node_id,w.device_uid,w.operation_id,p.id
+                FROM {WORK_TABLE} w JOIN config_push p ON p.origin=w.node_id AND p.id=CASE
+                    WHEN w.state='usb_ack_pending' THEN (SELECT max(id) FROM config_push WHERE origin=w.node_id)
+                    ELSE w.push_id END
                 JOIN identity_bindings g ON g.origin=255 AND g.uid=w.gateway_uid AND g.first_seen=w.gateway_epoch
                 JOIN identity_bindings n ON n.origin=w.node_id AND n.uid=w.device_uid AND n.first_seen=w.device_epoch
                 WHERE w.deployment_id=? AND w.gateway_uid=? AND w.next_at<=?
-                    AND w.state IN ('waiting','pending','unknown','ack_pending') AND w.commit_hash IS NOT NULL
+                    AND (w.state='usb_ack_pending' OR (w.state IN ('waiting','pending','unknown','ack_pending') AND w.commit_hash IS NOT NULL))
                     AND p.transport=? AND (p.state IN ('done','failed') OR (p.transport='lora' AND p.state='committing'))
                     AND g.conflict=0 AND n.conflict=0 AND g.boot>0 AND n.boot>0
                 ORDER BY w.next_at,w.push_id''', (deployment_id, gateway_uid, self.clock(), transport))
@@ -631,7 +668,10 @@ class RemoteNodeBackups:
             row = _job(transaction, target, operation_id, epochs)
             if row['state'] not in _ACTIVE_STATES:
                 return None
-            action = ACK if row['state'] == 'ack_pending' else FETCH
+            action = {'ack_pending': ACK, 'usb_ack_pending': USB_ACK}.get(row['state'], FETCH)
+            if action == USB_ACK and self._registered_usb(transaction, target, epochs) != (operation_id, row['effective_hash']):
+                self._finish_request(transaction, target, operation_id, 'usb_ack_deferred')
+                return None
             key = self._key(transaction, target, epochs)
             if key is None:
                 raise RemoteBackupError('node_remote_backup_key_unavailable')
@@ -649,17 +689,30 @@ class RemoteNodeBackups:
                 transaction.execute(f'''UPDATE {WORK_TABLE} SET request_id=?,challenge=?,action=?,next_at=?
                     WHERE deployment_id=? AND operation_id=?''',
                     (request_id, challenge, action, now + REQUEST_SECONDS, *_job_args(target, operation_id)))
-            return _query(key, target, operation_id, challenge, request_id, mask, action)
+            return _query(key, target, operation_id, challenge, request_id, mask, action,
+                          usb_digest=row['effective_hash'] if action == USB_ACK else b'')
 
     def defer(self, target, operation_id, request_id, *, conn=None):
         _uint32(request_id, nonzero=True)
         with self._transaction(conn, write=True) as transaction:
             row = _job(transaction, target, operation_id, _epochs(transaction, target))
             if row['request_id'] == request_id:
-                self._finish_request(transaction, target, operation_id, row['state'], self.clock() + RETRY_SECONDS)
+                state = 'usb_ack_deferred' if row['action'] == USB_ACK else row['state']
+                self._finish_request(transaction, target, operation_id, state, self.clock() + RETRY_SECONDS)
 
     @staticmethod
     def _finish_request(conn, target, operation_id, state, next_at=0):
+        if state in ('reverted', 'failed', 'ack_pending', 'usb_captured') and _exists(conn, 'operational_events'):
+            row = conn.execute(f"""SELECT p.id,p.transport FROM {WORK_TABLE} w JOIN config_push p ON p.id=w.push_id
+                WHERE w.deployment_id=? AND w.operation_id=? AND w.state NOT IN ('ack_pending','usb_captured','delivered')""",
+                _job_args(target, operation_id)).fetchone()
+            if row:
+                import operational_events
+                applied = state in ('ack_pending', 'usb_captured')
+                operational_events.append(conn, 'node.config.state', origin=target.node_id,
+                    source='operation', device_uid=target.device_uid, level='info' if applied else 'error',
+                    data=dict(operation_id=row[0], transport=row[1], state='applied' if applied else 'rejected',
+                              reason=None if applied else state))
         conn.execute(f'''UPDATE {WORK_TABLE} SET state=?,request_id=NULL,challenge=NULL,action=NULL,next_at=?
             WHERE deployment_id=? AND operation_id=?''', (state, next_at, *_job_args(target, operation_id)))
 
@@ -676,7 +729,7 @@ class RemoteNodeBackups:
             WHERE deployment_id=? AND operation_id=?''', (digest, boot, *_job_args(target, operation_id)))
         # La lectura autenticada también resuelve un resultado de aplicación perdido.
         conn.execute(f'''UPDATE config_push SET state='done',detail=NULL,updated_ts=?
-            WHERE origin=? AND state IN ('committing','failed') AND id=(
+            WHERE origin=? AND state IN ('committing','failed','done') AND id=(
                 SELECT push_id FROM {WORK_TABLE} WHERE deployment_id=? AND operation_id=? AND commit_hash IS NOT NULL
             )''', (self.clock(), target.node_id, *_job_args(target, operation_id)))
         self._finish_request(conn, target, operation_id, state)
@@ -711,7 +764,7 @@ class RemoteNodeBackups:
             epochs = _epochs(transaction, target)
             row = _job(transaction, target, operation_id, epochs)
             now = self.clock()
-            if row['request_id'] != request_id or row['next_at'] <= now or row['action'] not in (FETCH, ACK):
+            if row['request_id'] != request_id or row['next_at'] <= now or row['action'] not in (FETCH, ACK, USB_ACK):
                 raise RemoteBackupError('node_remote_backup_response_stale')
             key = self._key(transaction, target, epochs)
             if key is None:
@@ -721,7 +774,11 @@ class RemoteNodeBackups:
             if (code not in (0, 1, 2, 3, 4, 5) or bool(body) != (code == 2)
                     or (code in (2, 5) and (boot == 0 or not any(digest)))):
                 raise RemoteBackupError('node_remote_backup_response_invalid')
-            if row['action'] == ACK:
+            if row['action'] == USB_ACK:
+                if code != 5 or row['effective_hash'] != digest:
+                    raise RemoteBackupError('node_remote_backup_response_invalid')
+                state = 'delivered'
+            elif row['action'] == ACK:
                 if code == 0:
                     self._finish_request(transaction, target, operation_id, 'ack_pending', now + RETRY_SECONDS)
                     return 'ack_pending'

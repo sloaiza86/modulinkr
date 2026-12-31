@@ -1,3 +1,4 @@
+import { configurationHistory } from '@/lib/node-operations'
 import { LoadingPanel } from '@/components/ui/workspace-loading';
 import { Collapsible as CollapsiblePrimitive } from '@base-ui/react/collapsible'
 import {
@@ -468,6 +469,8 @@ function ExecutionHistory({
 }
 function eventText(e) {
   let t = e.data
+  const operation = configurationHistory(e.code, t)
+  if (operation) return operation
   if (e.code === `node.config.usb.applied`) return usbMessages.legacySaved
   let n = asString(t.state)
   if (e.code.startsWith(`node.config.usb.`) && Object.hasOwn(configurationStates, n)) {
