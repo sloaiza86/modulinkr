@@ -129,8 +129,9 @@ function Maintenance45() {
  </AlertDialog>
  </>;
 }
-export function Health45({ kind, qty, go, systemHost, onSystemHost }) {
+export function Health45({ kind, qty, go, onDirty, systemHost, onSystemHost }) {
+    if (kind === 'updates') return <Updates45 go={go} onDirty={onDirty}/>;
     return <Card className="health45">
-   {kind === 'system' ? <System45 qty={qty} systemHost={systemHost} onSystemHost={onSystemHost}/> : kind === 'maintenance' ? <Maintenance45/> : <Updates45 qty={qty} go={go}/>}
+   {kind === 'system' ? <System45 qty={qty} systemHost={systemHost} onSystemHost={onSystemHost}/> : <Maintenance45/>}
  </Card>;
 }

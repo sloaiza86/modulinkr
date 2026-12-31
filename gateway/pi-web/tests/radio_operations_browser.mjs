@@ -66,6 +66,8 @@ async function run(width, scenario) {
         return reply({ id, version, phase: 'preparing', state: 'running' }, 202)
       }
       if (path === '/api/radio/firmware/status') {
+        if (url.searchParams.get('recent') === 'true') return reply({ jobs: installed && outcome !== 'missing' ?
+          [{ id, version, phase: 'writing', state: outcome, started_at: 1700000000, code: outcome === 'failed' ? 'radio_update_failed' : null }] : [] })
         polls++
         if (url.searchParams.get('id') !== id || outcome === 'missing') return reply({}, 404)
         return reply({ id, version, state: outcome, phase: 'writing', code: outcome === 'failed' ? 'radio_update_failed' : null })
@@ -115,8 +117,8 @@ async function run(width, scenario) {
       await evidence('access')
     } else {
       const catalog = scenario.startsWith('updates')
-      await settings(catalog ? 'updates' : 'radio')
-      if (catalog) await page.locator('.health45-version button').click()
+      await settings(catalog ? 'updates' : 'updates&tab=radio')
+      if (catalog) await button(updates.install + ' · ' + updates.targets.radio).click()
       else await button(admin.radio.update).click()
       const dialog = page.getByRole(catalog ? 'dialog' : 'alertdialog')
       await dialog.getByRole('button', { name: 'Instalar', exact: true }).click()
@@ -134,6 +136,8 @@ async function run(width, scenario) {
       await dialog.getByRole('button', { name: 'Cerrar', exact: true }).and(page.locator('[data-slot=button]')).click()
       await dialog.waitFor({ state: 'hidden' })
       assert.equal(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('modulinkr.radio.')).length), 0)
+      await settings('updates')
+      if (outcome !== 'missing') await page.locator('.updateRecord').filter({ hasText: updates.targets.radio }).getByText(label, { exact: true }).waitFor()
       assert.equal(installed, 1)
     }
     assert.deepEqual(errors, [])

@@ -4,8 +4,6 @@ import operations from '@/locales/workspace-operations.catalog';
 import { AtomUsbPicker } from '@/components/atom-usb-picker';
 import { useGatewayResource } from '@/hooks/use-gateway-resource';
 import { useLiveSettings } from '@/hooks/use-live-settings';
-import { firmwareAttemptDestination } from '@/lib/firmware-attempts';
-import { workspaceTab } from '@/lib/help-destinations';
 import { record, string } from '@/lib/settings-api';
 import { AdminConfirmation } from '@/interface/controls/review/admin-primitives.jsx';
 import admin from '@/review/admin-copy.catalog';
@@ -16,23 +14,13 @@ const endpoint = '/api/config/lora/firmware/';
 const paths = { check: 'comprobar', disable_auto: 'automatico/desactivar', cancel: 'difusion/cancelar' };
 const results = { check: copy.checkRequested, disable_auto: copy.autoDisabled, cancel: copy.cancelled };
 
-function initialSettings() {
-    const params = new URLSearchParams(location.search);
-    const attempt = firmwareAttemptDestination(`firmware:${params.get('firmwareChannel')}:${params.get('attempt')}`);
-    const campaign = params.get('campaign');
-    if (params.get('section') === 'firmware') {
-        if (attempt) return {
-            'firmware-target': attempt.channel === 'usb' ? 'usb' : 'mesh',
-            'firmware-attempt-id': attempt.id
-        };
-        if (campaign && /^[0-9a-f]{32}$/.test(campaign))
-            return { 'firmware-target': 'mesh', 'firmware-open-id': campaign };
-    }
-    return { 'firmware-target': workspaceTab('firmware') === 'usb' ? 'usb' : 'mesh' };
-}
-
-export function Firmware39({ onDirty }) {
-    const [values, setValues] = useState(initialSettings);
+export function Firmware39({ onDirty, destination }) {
+    const [values, setValues] = useState(() => ({
+        'firmware-target': destination.tab === 'usb' ? 'usb' : 'mesh',
+        'firmware-attempt-id': destination.attempt ?? '',
+        'firmware-open-id': destination.campaign ?? '',
+        'firmware-prepare': destination.tab === 'mesh',
+    }));
     const [pending, setPending] = useState(null);
     const [checking, setChecking] = useState(null);
     const [description, describe] = useState('');
@@ -51,7 +39,20 @@ export function Firmware39({ onDirty }) {
     const notes = remote.firmwareInfo.release_notes;
     const dirty = !!values['firmware-draft'] || remote.busy;
     useLayoutEffect(() => { onDirty?.(dirty); }, [onDirty, dirty]);
-    const set = (key, value) => setValues(prev => ({ ...prev, [key]: value }));
+    const set = (key, value) => {
+        if (key === 'firmware-target' || key === 'firmware-open-id') {
+            const url = new URL(location.href);
+            const params = url.searchParams;
+            for (const name of ['attempt', 'campaign', 'firmwareChannel']) params.delete(name);
+            params.set('section', 'updates');
+            params.set('tab', key === 'firmware-target' ? value : value ? 'mesh' : 'history');
+            if (key === 'firmware-open-id' && value) params.set('campaign', value);
+            history.replaceState(history.state, '', url);
+        }
+        setValues(prev => key === 'firmware-target' ? {
+            ...prev, [key]: value, 'firmware-prepare': value === 'mesh', 'firmware-attempt-id': '', 'firmware-open-id': '',
+        } : { ...prev, [key]: value });
+    };
 
     const post = async (path, body, message) => {
         await remote.post(endpoint + path, body, message);
@@ -101,6 +102,7 @@ export function Firmware39({ onDirty }) {
 
     if ((!remote.data && remote.loading) || (!broadcast.data && broadcast.loading)) return <LoadingPanel />;
     return <div className="firmware39">
+      <h3>{admin.pages.find(page => page.id === 'firmware').title}</h3>
       {remote.error && <p role="alert">{remote.error}</p>}
       <FirmwareUpdate values={values} set={set} nodes={nodes} current={current}
         usb={!!target} usbIdentity={target} available={usbVersion}
