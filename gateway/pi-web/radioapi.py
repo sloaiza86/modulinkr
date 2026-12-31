@@ -97,8 +97,12 @@ def update_firmware(body: dict = Body(...)):
 
 
 @router.get('/firmware/status', operation_id='gateway_radio_firmware_status')
-def firmware_status(id: str):
+def firmware_status(id: str | None = None, recent: bool = False):
     with _update_lock:
+        if id is None:
+            if recent:
+                return {'jobs': [dict(job) for job in reversed(_update_jobs.values())]}
+            return JSONResponse(status_code=422, content={'error': 'radio_update_request_invalid'})
         job = _update_jobs.get(id)
         return dict(job) if job else JSONResponse(status_code=404, content={'error': 'radio_update_not_found'})
 

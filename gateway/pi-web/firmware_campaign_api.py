@@ -117,8 +117,9 @@ def prepare_campaign(body: dict = Body(...)):
 
 
 @router.get('', operation_id='list_firmware_campaigns')
-def list_campaigns(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0), archived: bool = False):
-    return _call(lambda store: {'campaigns': store.list(limit, offset, archived), 'execution_available': firmware_schedule.available(store.conn)})
+def list_campaigns(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+                   archived: bool = False, active_first: bool = False):
+    return _call(lambda store: {'campaigns': store.list(limit, offset, archived, active_first), 'execution_available': firmware_schedule.available(store.conn)})
 
 
 def version_report(store, node):

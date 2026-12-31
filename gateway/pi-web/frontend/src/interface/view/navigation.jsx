@@ -1469,7 +1469,6 @@ function SettingsPlus({ onSection, focusSection, Glyph, standaloneServer = false
       server ||
       [
         'nodes',
-        'firmware',
         'radio',
         'mesh',
         'system',
@@ -2361,7 +2360,6 @@ function SettingsPath37({ section, choose }) {
   const Chevron = ChevronRightIcon
   const title = [
     'nodes',
-    'firmware',
     'radio',
     'wifi',
     'ethernet',

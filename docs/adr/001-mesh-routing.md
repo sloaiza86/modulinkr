@@ -1,8 +1,8 @@
 # ADR-001. Rutas directas, repetidores y respaldo celular
 
-La decisión está documentada los días 4 y 5 de julio de 2026. Se reconstruye el registro el 31 de diciembre de 2026.
+4 y 5 de julio de 2026 · Aceptada
 
-## Problema
+## Contexto
 
 Un nodo puede quedar fuera del alcance directo del Gateway o perder su ruta aunque conserve acceso a otro equipo.
 
@@ -12,14 +12,12 @@ Se contrastaron la comunicación directa, el reenvío por un vecino y la entrega
 
 ## Decisión
 
-Se selecciona un padre para la ruta LoRa con información de distancia, calidad y vigencia. Se permite que un supernodo ofrezca transporte por NB-IoT cuando falte la ruta habitual. El origen de la muestra se conserva al cambiar de vía.
+Cada nodo elige un padre para la ruta LoRa según la distancia, la calidad del enlace y la vigencia de los anuncios. Cuando falta la ruta habitual, un supernodo puede ofrecer transporte por NB-IoT. Al cambiar de vía se conserva el origen de la muestra.
 
 ## Consecuencias
 
 El repetidor puede trabajar sin SIM. Se necesitan límites de reenvío, detección de bucles y una identidad de muestra independiente del camino recorrido.
 
-## Vigencia
+El protocolo vigente fija los campos y tiempos que sustituyen a los de las primeras revisiones.
 
-Sigue vigente el reparto de funciones. Los campos y tiempos de las primeras revisiones quedan sustituidos por el contrato de radio actual.
-
-[Referencia técnica](../../shared/protocol/mesh-configuration.md) · [Índice de decisiones](README.md)
+[Selección de la ruta](../../shared/protocol/frame-format.md#42-elección-y-pérdida-del-padre) · [Referencia técnica](../../shared/protocol/mesh-configuration.md) · [Índice de decisiones](README.md)

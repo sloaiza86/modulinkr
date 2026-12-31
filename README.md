@@ -2,10 +2,6 @@
 
 ModuLinkr recoge mediciones de dispositivos Modbus y permite operar sus controles desde un visor web. Los nodos se comunican por LoRa y pueden utilizar NB-IoT como vía de respaldo. El Gateway recibe las tramas y conserva los datos pendientes de entrega. El Servidor reúne el histórico y gestiona las cuentas, las alarmas y las integraciones.
 
-**Estado de la versión 1.0.0**
-
-Este número identifica el código. Sigue pendiente la validación completa de la distribución. No hay una versión estable 1.0.0 publicada. Antes de instalar se deben comprobar el destino del paquete, la firma y los requisitos de la versión. Los archivos de código fuente y los resultados temporales de integración continua no son instaladores firmados.
-
 ## Empezar
 
 En la [guía de instalación](docs/help/installation/es.md) se compara la imagen de Raspberry Pi con la instalación nativa en Linux y Docker Compose. La [puesta en marcha](docs/help/setup/es.md) explica cómo elegir un Servidor, comprobar su identidad y activar la primera cuenta. El [manual de usuario](docs/help/manual/es.md) sigue el recorrido desde el primer nodo hasta la consulta de datos, la operación y la recuperación.

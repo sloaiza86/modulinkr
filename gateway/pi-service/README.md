@@ -83,7 +83,7 @@ sudo journalctl -u modulinkr-gateway.service -n 100 --no-pager
 
 ## Programación USB de la radio
 
-Durante el [alta de la Heltec](../pi-web/README.md#alta-de-la-heltec) el [servicio de comunicaciones](setup_radio.py) atiende una sola petición de la sesión local. Interrumpe la lectura normal del puerto para comprobar la placa o programarla. Tras una escritura espera que la radio responda con la versión incluida en el Gateway. Una interrupción exige repetir la comprobación. El servicio nunca reanuda una escritura por su cuenta.
+Durante el [alta de la radio LoRa](../pi-web/README.md#alta-de-la-radio-lora) el [servicio de comunicaciones](setup_radio.py) atiende una sola petición de la sesión local. Interrumpe la lectura normal del puerto para comprobar la placa o programarla. Tras una escritura espera que la radio responda con la versión incluida en el Gateway. Una interrupción exige repetir la comprobación. El servicio nunca reanuda una escritura por su cuenta.
 
 ### Mantenimiento de una instalación activa
 

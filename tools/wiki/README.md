@@ -30,7 +30,7 @@ Al integrar la propuesta, el [flujo de documentación](../../.github/workflows/d
 
 ## Preparar el entorno
 
-Se utiliza Python 3.12 en Linux o macOS. Los ejemplos se ejecutan en Bash desde la raíz de la revisión de confianza del código. En GitHub Actions se usa la rama principal para ejecutar las herramientas. La versión se toma de la portada aprobada en formato `x.y.z`. Se generan la portada con los siete índices de tareas, las 21 guías y el menú lateral de esa versión. La exportación y la comparación utilizan solo la biblioteca estándar.
+Se utiliza Python 3.12 en Linux o macOS. Los ejemplos se ejecutan en Bash desde la raíz de la revisión de confianza del código. En GitHub Actions se usa la rama principal para ejecutar las herramientas. La versión se toma de la portada aprobada en formato `x.y.z`. La portada identifica la edición y enlaza el índice de cada idioma. Se conserva la versión en las instrucciones que la requieren. La exportación y la comparación utilizan solo la biblioteca estándar.
 
 ```bash
 set -euo pipefail
@@ -48,7 +48,7 @@ Cada salida debe ser nueva, estar fuera de los árboles de entrada y tener una r
 python3 -B tools/wiki/manuals.py export --version "$VERSION" --source docs/help --out "$WORK/export"
 ```
 
-Se prepara únicamente el contenido de `$WORK/export/wiki/` para el repositorio de la Wiki. Se generan la portada, siete índices de tareas, 21 índices de guía y un artículo por tarea e idioma. Los índices de guía conservan las direcciones anteriores y sus anclas. GitHub utiliza `_Sidebar.md` para el menú lateral. En `$WORK/export/manifest.json` quedan la versión, la huella de edición y las huellas SHA-256 de los originales y de la Wiki. Se conserva ese manifiesto con la revisión aprobada, fuera de la Wiki. Las siguientes ediciones parten de la Wiki. Una exportación automática sobre ella podría borrar cambios en revisión.
+Se prepara únicamente el contenido de `$WORK/export/wiki/` para el repositorio de la Wiki. Se generan la portada, un índice por idioma, un índice por guía y un artículo por tarea e idioma. Los índices de guía conservan las direcciones anteriores y sus anclas. GitHub utiliza `_Sidebar.md` para el menú lateral. En `$WORK/export/manifest.json` quedan la versión, la huella de edición y las huellas SHA-256 de los originales y de la Wiki. Se conserva ese manifiesto con la revisión aprobada, fuera de la Wiki. Las siguientes ediciones parten de la Wiki. Una exportación automática sobre ella podría borrar cambios en revisión.
 
 Los originales de cada libro conservan identificadores internos en sus encabezados. Una referencia de la forma `#chapter-4` apunta al cuarto tema del libro y `../setup/es.md#chapter-1` al inicio de la puesta en marcha en español. El generador resuelve las referencias en cada idioma y comprueba los enlaces, la firma y la versión indicadas en las instrucciones de descarga. La disponibilidad de los archivos y la validez de la firma se comprueban aparte contra la publicación de GitHub Releases. Las pruebas se ejecutan sin consultar la red.
 

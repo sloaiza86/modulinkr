@@ -1,25 +1,23 @@
 # ADR-002. Confirmación de custodia en el Gateway
 
-La decisión está documentada desde el 6 de julio de 2026. Se reconstruye el registro el 31 de diciembre de 2026.
+6 de julio de 2026 · Aceptada
 
-## Problema
+## Contexto
 
-La radio podía confirmar la recepción con el servicio del Gateway detenido. El nodo dejaba de reintentar aunque el dato aún no se hubiera guardado.
+La radio LoRa podía confirmar la recepción con el servicio del Gateway detenido. El nodo dejaba de reintentar aunque la muestra aún no se hubiera guardado.
 
 ## Alternativas y criterio
 
-Una confirmación emitida en la radio reduce el tiempo de respuesta. Esperar al Servidor depende de Internet incluso cuando el Gateway puede custodiar la muestra. Se necesita distinguir la recepción por radio del almacenamiento.
+Confirmar en la radio LoRa acorta la espera, pero solo acredita la recepción. Esperar al Servidor exige conexión a Internet incluso cuando el Gateway puede guardar la muestra.
 
 ## Decisión
 
-Para telemetría aceptada por el Gateway se encomienda al servicio del anfitrión la confirmación de custodia local. También se genera allí el anuncio de raíz. La Heltec se ocupa de la recepción y transmisión de bytes.
+El servicio del Gateway confirma la custodia local de la telemetría aceptada y genera el anuncio de raíz. La radio LoRa se encarga de recibir y transmitir los bytes.
 
 ## Consecuencias
 
-La pérdida de Internet permite conservar entregas pendientes localmente. La caída del servicio impide dar esa confirmación. El recibo del Servidor acredita una etapa posterior.
+Sin conexión a Internet, el Gateway conserva las entregas pendientes. Si el servicio se detiene, se interrumpe la confirmación de custodia. El recibo del Servidor acredita una etapa posterior.
 
-## Vigencia
-
-Sustituye la confirmación autónoma de telemetría en la Heltec. Cada tipo de mensaje restante conserva sus reglas.
+La radio LoRa deja de confirmar por sí sola la telemetría. Los demás tipos de mensaje conservan sus propias reglas.
 
 [Referencia técnica](../../shared/protocol/frame-format.md) · [Índice de decisiones](README.md)

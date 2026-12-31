@@ -65,8 +65,7 @@ main() {
     runtime_check_installation
     local selected_port="${MODULINKR_PORT:-}"
     if [ "${MODULINKR_NATIVE_PC:-0}" = 1 ]; then
-        # Se necesitan ip e iw para elegir la dirección de administración del PC.
-        gw_install_packages
+        # En PC, APT ya ha resuelto las dependencias del paquete local.
         /usr/bin/python3 -I -c 'import sys; sys.exit(sys.version_info < (3, 11))' ||
             die "El Gateway requiere Python 3.11 o posterior."
     fi

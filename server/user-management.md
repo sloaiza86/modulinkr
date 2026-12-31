@@ -8,9 +8,11 @@ La gestión de usuarios se reserva al administrador. Los perfiles y las excepcio
 
 El [apartado de usuarios y permisos del manual](../docs/help/manual/es.md#13-administrar-usuarios-y-permisos) describe el alta manual y por correo, la edición de cuentas y la recuperación del acceso. La gestión incluye la activación y desactivación de cuentas, el restablecimiento administrativo de la contraseña y el cierre de sesiones. [`Users46.jsx`](../gateway/pi-web/frontend/src/interface/settings/Users46.jsx) reúne la gestión de usuarios, perfiles y política de acceso. Desde Mi cuenta, en [`Account46.jsx`](../gateway/pi-web/frontend/src/interface/settings/Account46.jsx), el titular gestiona sus datos, fotografía, preferencias y factores de autenticación. La contraseña y los factores propios utilizan los autenticadores nativos de Keycloak. La recuperación por correo conserva el formulario dentro de ModuLinkr.
 
+Al confirmar el alta se consulta el resultado de la misma solicitud. Si la cuenta se ha creado, se abre su ficha. El envío del enlace de activación tiene su propio resultado. Si falla, se puede reenviar el enlace sin crear otra cuenta. Cuando aún se desconoce el resultado del alta, **Consultar estado** permite recuperarlo sin repetir la operación.
+
 ## Frontera administrativa
 
-La API exige el certificado del Gateway y un access token humano con firma, emisor, audiencia, cliente, instalación y vigencia válidos. Se comprueba además que la cuenta esté habilitada y que su sesión central continúe activa. El navegador no recibe ese token ni el secreto de administración. Las operaciones del Gateway consultan los permisos efectivos; la presentación de un botón no constituye autorización.
+La API exige el certificado del Gateway y un token de acceso del usuario con firma, emisor, audiencia, cliente, instalación y vigencia válidos. Se comprueba además que la cuenta esté habilitada y que su sesión central continúe activa. El navegador no recibe ese token ni el secreto de administración. Las operaciones del Gateway consultan los permisos efectivos; la presentación de un botón no constituye autorización.
 
 Los usuarios y sus credenciales permanecen en Keycloak. Una base SQLite privada de la VM conserva perfiles, excepciones, políticas, preferencias y fotografías. Sus transacciones serializan las modificaciones y comprueban una revisión antes de guardar, evitando sobrescrituras y la retirada simultánea del último administrador. Las operaciones remotas fallidas no se presentan como completadas. El envío por correo es una etapa posterior al alta y su reintento conserva la identidad creada.
 
@@ -18,9 +20,15 @@ Las fotografías se validan y decodifican en el servidor y no se interpretan com
 
 ## Permisos y sesiones
 
-El catálogo contiene once operaciones: consulta de lecturas, escritura de controles, configuración de nodos, reinicio de nodos, instalación de firmware, configuración LoRa, configuración del Gateway y conexiones, reinicio del Gateway y servicios, gestión de datos, confirmación de avisos y gestión de usuarios. El último permiso queda reservado al perfil administrador. Los perfiles restantes admiten excepciones individuales y la política de 2FA se evalúa por separado.
+El [catálogo de permisos](api/user_policy.py) agrupa las operaciones por función. En **Usuarios y acceso** se comparan los perfiles y se consultan los permisos efectivos de cada cuenta. Las excepciones individuales permiten conceder o retirar operaciones delegables. Las cuentas anteriores conservan sus permisos efectivos al actualizar. La verificación en dos pasos se evalúa por separado.
 
-[`user_permissions.py`](../gateway/pi-web/user_permissions.py) relaciona las rutas del Gateway con sus permisos. Una ruta desconocida no queda autorizada por omisión. El envío de configuración completa de un nodo exige `nodes.configure` y `lora.configure`, porque el contrato actual transmite ambos conjuntos de parámetros. Los sondeos no renuevan la actividad humana. Los límites iniciales son 30 min sin actividad y 8 h totales; la política central sustituye esos valores en la siguiente petición autenticada.
+La exportación requiere acceso a las lecturas. Para ejecutar diagnósticos avanzados o gestionar alarmas se necesita también el permiso de consulta de esa función. Quien tenga permiso para crear copias puede descargar las que genere durante la misma sesión. El administrador puede consultar todas las copias guardadas.
+
+Cada integración tiene sus propios permisos. La consulta del servicio es necesaria para las demás acciones. En MQTT externo y MCP se distingue entre cambiar el estado del servicio, seleccionar puntos y gestionar credenciales. PostgreSQL externo solo admite consultas y se activa al crear el primer cliente. [MQTT externo](external-mqtt.md), [MCP](external-mcp.md) y [PostgreSQL externo](query-access.md) describen las condiciones para conceder y revocar cada acceso.
+
+Solo el administrador puede autorizar escrituras externas o volver a activar un servicio que las conserve. También se reservan al administrador la restauración de copias, la configuración de SMTP, la gestión de usuarios y perfiles, las políticas de seguridad y el restablecimiento del sistema. El permiso para escribir desde el visor es independiente de las escrituras externas.
+
+[`user_permissions.py`](../gateway/pi-web/user_permissions.py) relaciona las rutas del Gateway con sus permisos. Una ruta desconocida no queda autorizada por omisión. El envío de configuración completa de un nodo exige `nodes.configure` y `lora.configure`, porque el contrato actual transmite ambos conjuntos de parámetros. Los sondeos no renuevan la actividad humana. Los límites iniciales son 30 minutos de inactividad y 8 horas de sesión. La política central sustituye esos valores en la siguiente petición autenticada.
 
 Una modificación administrativa de cuenta cierra sus sesiones centrales. Cambiar una política o un perfil sincroniza los roles de 2FA y cierra las sesiones de las cuentas del ámbito.
 

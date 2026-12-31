@@ -1,10 +1,10 @@
 # ADR-006. Separación de dirección e identidad física
 
-La decisión está documentada desde el 14 de octubre de 2026. Se reconstruye el registro el 31 de diciembre de 2026.
+14 de octubre de 2026 · Aceptada
 
-## Problema
+## Contexto
 
-Dos dispositivos pueden compartir la configuración y aparecer con el mismo número. Impedir una alta duplicada en pantalla no cubre un equipo que se conecte más tarde.
+Dos dispositivos pueden compartir la configuración y aparecer con el mismo número. Impedir un alta duplicada en pantalla no resuelve el conflicto si el otro equipo se conecta más tarde.
 
 ## Alternativas y criterio
 
@@ -12,14 +12,10 @@ Usar el número como única clave simplifica el direccionamiento. Conservar adem
 
 ## Decisión
 
-Se conserva la dirección para enrutar y se contrasta la identidad física con la asignación del despliegue. Los datos dudosos se aíslan hasta resolver el conflicto. La sustitución se trata como una operación autorizada.
+Se conserva la dirección para enrutar y se contrasta la identidad física con la asignación del despliegue. Los datos dudosos se aíslan hasta resolver el conflicto. La sustitución se distingue del registro ordinario y requiere permisos específicos.
 
 ## Consecuencias
 
-La revisión de un conflicto debe preservar el histórico. Se necesita conservar las asignaciones al recuperar el Gateway y el Servidor.
-
-## Vigencia
-
-Vigente. La sustitución incorpora permisos específicos y se distingue del registro ordinario.
+Al resolver un conflicto se debe preservar el histórico. Al recuperar el Gateway y el Servidor se deben conservar las asignaciones.
 
 [Referencia técnica](../../shared/protocol/identity-safety.md) · [Índice de decisiones](README.md)

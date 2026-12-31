@@ -64,6 +64,7 @@ try {
       checking: false, components: rows(), progress: progress?.phase === 'migrating' ? progress : null,
       operations: { ...(progress ? { server: progress } : {}), ...(gatewayProgress ? { gateway: gatewayProgress } : {}) },
       automatic, server_managed: true, server_busy: !!progress && progress.phase !== 'completed' })
+    await context.routeWebSocket('**/*', socket => socket.close())
     await page.route('**/*', async route => {
       const url = new URL(route.request().url())
       if (url.origin !== origin) return route.abort()
@@ -147,7 +148,7 @@ try {
     await page.goto(origin + '/?screen=settings&section=updates')
     const search = page.getByRole('button', { name: copies.check, exact: true })
     const preference = page.getByRole('switch', { name: copies.automatic })
-    await page.getByText(copies.blocked + ' Gateway', { exact: true }).waitFor().catch(async error => {
+    await page.getByText(copies.blocked + ' · Gateway', { exact: true }).waitFor().catch(async error => {
       console.error(JSON.stringify({ url: page.url(), errors, consoleErrors, content: await page.locator('body').innerText() }))
       throw error
     })
@@ -172,7 +173,7 @@ try {
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog').and(page.locator('[data-slot="dialog-content"]'))
     const close = dialog.locator('[data-slot="dialog-footer"]').getByRole('button', { name: copies.close, exact: true })
-    await dialog.getByText(administrator ? copies.downloadImpact : copies.details, { exact: true }).waitFor()
+    await dialog.getByText(administrator ? copies.downloadImpact : copies.permission, { exact: true }).waitFor()
     await dialog.getByText(rows()[0].notes[0].trim(), { exact: true }).waitFor()
     await page.screenshot({ animations: 'disabled', path: resolve(output, `detail-${scenario}.png`) })
     const bounds = await dialog.boundingBox()
@@ -183,7 +184,7 @@ try {
     assert.equal(await detail.evaluate(button => button === document.activeElement), true)
     const serverDetails = page.getByRole('button', { name: copies.details + ' · ' + copies.targets.server, exact: true })
     await serverDetails.click()
-    await dialog.getByText(administrator ? copies.serverAction : copies.details, { exact: true }).waitFor()
+    await dialog.getByText(administrator ? copies.serverAction : copies.permission, { exact: true }).waitFor()
     for (const name of [copies.download, copies.install]) {
       assert.equal(await dialog.getByRole('button', { name, exact: true }).count(), 0)
     }
@@ -191,11 +192,11 @@ try {
     assert.deepEqual(calls, ['check'])
     if (administrator) {
       await preference.click()
-      await page.waitForFunction(label => document.querySelector(`[aria-describedby="updates-frequency"]`)?.getAttribute('aria-checked') === label, 'true')
+      await preference.and(page.locator('[aria-checked="true"]')).waitFor()
       assert.equal(automatic, true)
       failed = true
       await search.click()
-      await page.getByText(copies.checkFailed, { exact: true }).waitFor()
+      await page.locator('.health45-search').getByText(copies.checkFailed, { exact: true }).waitFor()
       await page.getByText(copies.lastCheck, { exact: false }).waitFor()
       await page.screenshot({ animations: 'disabled', path: resolve(output, `unavailable-${scenario}.png`) })
       const nodesDownload = page.getByRole('button', { name: copies.download + ' · ' + copies.targets.nodes, exact: true })
@@ -205,16 +206,16 @@ try {
       blocked = false
       failed = false
       await search.click()
-      await page.getByText(copies.blocked + ' Gateway', { exact: true }).waitFor({ state: 'hidden' })
+      await page.getByText(copies.blocked + ' · Gateway', { exact: true }).waitFor({ state: 'hidden' })
       await detail.click()
       await dialog.getByRole('button', { name: copies.download, exact: true }).click()
-      await dialog.getByRole('heading', { name: copies.downloaded, exact: true }).waitFor()
+      await dialog.getByRole('status').filter({ hasText: copies.downloaded }).waitFor()
       await close.click()
       assert.equal(gatewayInstalled, false)
       await page.getByRole('button', { name: copies.install + ' · ' + copies.targets.gateway, exact: true }).click()
       await dialog.getByText(copies.gatewayImpact).waitFor()
       await dialog.getByRole('button', { name: copies.install, exact: true }).click()
-      await dialog.getByRole('heading', { name: copies.phases.completed, exact: true }).waitFor()
+      await dialog.getByRole('status').filter({ hasText: copies.phases.completed }).waitFor()
       await close.click()
       assert.deepEqual(calls.filter(call => call.startsWith('gateway-')), ['gateway-download', 'gateway-install'])
       serverSeparate = true
@@ -223,33 +224,34 @@ try {
       const dimensions = element => ({ width: element.offsetWidth, height: element.offsetHeight })
       const confirmation = await dialog.evaluate(dimensions)
       await dialog.getByRole('button', { name: copies.download, exact: true }).click()
-      const percentage = page.locator('[role="progressbar"][aria-valuenow="24"]')
+      const percentage = dialog.locator('[role="progressbar"][aria-valuenow="24"]')
       await percentage.waitFor()
       assert.deepEqual(await dialog.evaluate(dimensions), confirmation)
       finishServerDownload()
-      await dialog.getByRole('heading', { name: copies.downloaded, exact: true }).waitFor()
+      await dialog.getByRole('status').filter({ hasText: copies.downloaded }).waitFor()
       await close.click()
       assert.equal(serverInstalled, false)
       await page.getByRole('button', { name: copies.install + ' · ' + copies.targets.server, exact: true }).click()
       await dialog.getByRole('button', { name: copies.install, exact: true }).click()
       await dialog.getByRole('progressbar', { name: copies.phases.migrating }).waitFor()
       await page.reload()
-      await dialog.getByRole('heading', { name: copies.phases.migrating, exact: true }).waitFor()
+      await dialog.getByRole('progressbar', { name: copies.phases.migrating, exact: true }).waitFor()
       serverInstalled = true
       progress = { ...progress, phase: 'completed', version: '0.42.0' }
-      await dialog.getByRole('heading', { name: copies.phases.completed, exact: true }).waitFor()
+      await dialog.getByRole('status').filter({ hasText: copies.phases.completed }).waitFor()
       await close.click()
       assert.deepEqual(calls.filter(call => call.startsWith('server-')), ['server-download', 'server-install'])
       await nodesDownload.click()
       await dialog.getByRole('button', { name: copies.download, exact: true }).click()
-      await dialog.getByRole('heading', { name: copies.downloaded, exact: true }).waitFor()
+      await dialog.getByRole('status').filter({ hasText: copies.downloaded }).waitFor()
       await close.click()
-      await page.getByRole('button', { name: copies.chooseNodes + ' · ' + copies.targets.nodes, exact: true }).click()
-      const firmware = page.locator('[data-settings-page=firmware]')
-      await firmware.getByRole('heading', { name: 'Actualizar nodos', level: 2, exact: true }).waitFor()
-      await firmware.getByText('0.0.143', { exact: true }).waitFor()
-      assert.equal(await firmware.locator('#firmware-new-update').isEnabled(), true)
-      assert.equal(new URL(page.url()).searchParams.get('section'), 'firmware')
+      await page.getByRole('button', { name: copies.viewNodes, exact: true }).click()
+      const firmware = page.locator('.firmware39')
+      await firmware.getByRole('heading', { name: 'Actualizar nodos', level: 3, exact: true }).waitFor()
+      await firmware.getByText('Versión disponible: 0.0.143', { exact: true }).waitFor()
+      assert.equal(await firmware.locator('[data-fw41-action=review]').isDisabled(), true)
+      assert.equal(new URL(page.url()).searchParams.get('tab'), 'mesh')
+      assert.equal(new URL(page.url()).searchParams.get('section'), 'updates')
       assert.equal(calls.at(-1), 'nodes')
     } else {
       assert.equal(await preference.isDisabled(), true)

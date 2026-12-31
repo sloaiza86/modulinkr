@@ -1,10 +1,10 @@
 # ADR-004. Almacenamiento central por punto de medida
 
-La decisión está documentada desde el 12 de julio de 2026. Se reconstruye el registro el 31 de diciembre de 2026.
+12 de julio de 2026 · Aceptada
 
-## Problema
+## Contexto
 
-Los dispositivos producen conjuntos de medidas distintos y su configuración puede cambiar sin que se deba reinterpretar el pasado.
+Cada dispositivo produce un conjunto distinto de medidas. Un cambio de configuración debe conservar el significado de las mediciones anteriores.
 
 ## Alternativas y criterio
 
@@ -18,8 +18,6 @@ Se utiliza PostgreSQL con un catálogo de canales y mediciones relacionadas. El 
 
 Hay que mantener la correspondencia con el catálogo de captura y aplicar migraciones del esquema. La consulta de varios puntos reconstruye la serie según el intervalo y el canal.
 
-## Vigencia
-
-Vigente. Las tablas iniciales evolucionaron. El esquema y las migraciones determinan los nombres y restricciones actuales.
+El esquema y las migraciones vigentes determinan los nombres y las restricciones de las tablas.
 
 [Referencia técnica](../../shared/protocol/db-schema.md) · [Índice de decisiones](README.md)

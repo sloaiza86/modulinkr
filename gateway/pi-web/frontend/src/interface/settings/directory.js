@@ -1,3 +1,4 @@
+import updates from '@/review/updates-copy.catalog';
 import copy from '@/review/admin-copy.catalog';
 import services from '@/locales/server-status.catalog';
 import integrations from '@/locales/integrations.catalog';
@@ -5,7 +6,6 @@ import messages from '@/locales/messages.catalog';
 
 const symbols = {
   "nodes": "Cpu",
-  "firmware": "Upload",
   "radio": "RadioTower",
   "mesh": "Network",
   "wifi": "Wifi",
@@ -36,7 +36,12 @@ const symbols = {
   "external-mcp": "Blocks"
 };
 const pages = [
-    ...copy.pages,
+    ...copy.pages.filter(page => page.id !== 'firmware').map(page => {
+        if (page.id === 'radio') return { ...page, description: updates.radioConnection };
+        if (page.id !== 'updates') return page;
+        const nodes = copy.pages.find(item => item.id === 'firmware');
+        return { ...page, searchTerms: [...page.searchTerms, nodes.title, copy.firmware.usbTab] };
+    }),
     { id: 'external-mqtt', group: 'integrations', title: services.external_mqtt, description: integrations.purposeMQTT, searchTerms: ['MQTT'] },
     { id: 'external-database', group: 'integrations', title: services.external_database, description: integrations.reader, searchTerms: ['PostgreSQL', 'SSH'] },
     { id: 'external-mcp', group: 'integrations', title: services.external_mcp, description: integrations.mcp.purpose, searchTerms: ['OAuth', 'Model Context Protocol'] },

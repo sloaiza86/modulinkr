@@ -4,7 +4,7 @@
 
 El nodo consulta los registros de los dispositivos Modbus según el catálogo configurado. A la captura se le asocian el origen, la identidad del equipo, el arranque, la fecha y la secuencia. Se conserva la distinción entre el valor obtenido y el estado de cada punto. Una consulta fallida no genera una lectura de valor cero.
 
-Si la entrega se realiza por LoRa, puede pasar por un repetidor. La Heltec comunica las tramas con el Gateway. El servicio local contrasta la identidad y acepta la custodia cuando corresponde. El [anuncio y la confirmación de radio](../adr/002-gateway-custody.md) se separan de la recepción final en el Servidor. Si se utiliza la ruta celular, el supernodo publica sus datos o los que ha aceptado de otro nodo.
+Si la entrega se realiza por LoRa, puede pasar por un repetidor. La radio LoRa intercambia las tramas con el Gateway por USB. El servicio local contrasta la identidad y acepta la custodia cuando corresponde. El [anuncio y la confirmación de radio](../adr/002-gateway-custody.md) se separan de la recepción final en el Servidor. Si se utiliza la ruta celular, el supernodo publica sus datos o los que ha aceptado de otro nodo.
 
 El publicador conserva las entregas pendientes. El intermediario de MQTT encamina los mensajes y el consumidor contrasta el contenido recibido con el [formato de lote](../../shared/protocol/batch-format.md). Para una muestra coincidente se evita crear otra fila. Si la identidad coincide y los datos difieren, se registra el conflicto y se mantiene la primera muestra válida. El recibo de almacenamiento se genera tras confirmar la transacción.
 
