@@ -163,10 +163,14 @@ class UpdateInputsTest(unittest.TestCase):
         self.assertIn('install -m 0644 "$source/VERSION" "$rootfs/opt/modulinkr/update-versions/gateway"',
                       (root / 'deploy/raspberry-pi/build-image.sh').read_text())
         help_root = root / 'docs/help'
-        pages = [help_root / 'README.md', *sorted((help_root / 'index').glob('*.md'))]
-        self.assertEqual(len(pages), 8)
-        for page in pages:
-            self.assertTrue(page.read_text(encoding='utf-8').splitlines()[0].endswith(' ' + version), page)
+        cover = help_root / 'README.md'
+        self.assertEqual(cover.read_text(encoding='utf-8').splitlines()[0], f'# Ayuda de ModuLinkr {version}', cover)
+        indexes = sorted((help_root / 'index').glob('*.md'))
+        self.assertEqual({page.stem for page in indexes}, {'ca', 'ca-valencia', 'en', 'es', 'eu', 'gl', 'oc-aranes'})
+        for page in indexes:
+            with self.subTest(index=page.name):
+                lines = page.read_text(encoding='utf-8').splitlines()
+                self.assertEqual(lines[2], f'ModuLinkr {version}', page)
 
     def test_image_verifies_node_before_mounting_and_after_copying(self):
         script = (release.ROOT / 'deploy/raspberry-pi/build-image.sh').read_text()
