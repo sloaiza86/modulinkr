@@ -90,6 +90,8 @@ jobs:
           set -euo pipefail
           docker compose version
           docker buildx version
+          install -m 0644 "$MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY" "$GITHUB_WORKSPACE/firmware-release.pem"
+          export MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY="$GITHUB_WORKSPACE/firmware-release.pem"
           export MODULINKR_INSTALL_MATERIAL="$RUNNER_TEMP/verified-material"
           sudo install -d -o root -g root -m 0755 "$MODULINKR_INSTALL_MATERIAL"
           sudo install -o root -g root -m 0644 "$RUNNER_TEMP/material"/server-install.{tar.gz,sig} "$MODULINKR_INSTALL_MATERIAL/"
