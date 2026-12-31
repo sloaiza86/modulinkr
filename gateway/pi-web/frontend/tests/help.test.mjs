@@ -32,7 +32,7 @@ test('la puesta en marcha selecciona un capítulo a partir del estado del asiste
   assert.equal(chapter({ intent: null, failed: true }), 12)
 })
 
-test('el manual distingue cada integración y conserva el índice si la pantalla no tiene un tema propio', () => {
+test('Lirki distingue las integraciones y las pantallas sin tema propio', () => {
   assert.equal(manualTopic('settings', 'home', null), undefined)
   assert.equal(manualTopic('settings', 'home', 'integrations'), '12.0')
   assert.equal(manualTopic('settings', 'bacnet', null), '12.1')
@@ -122,7 +122,7 @@ test('el manual de cada idioma explica el chat, los límites del umbral y el alc
   }
 })
 
-test('la consola y el asistente Modbus abren sus propios apartados en los siete idiomas', () => {
+test('Lirki identifica los apartados de la consola y del asistente Modbus en los siete idiomas', () => {
   assert.equal(manualTopic('settings', 'ai', null), '8.3')
   assert.equal(manualTopic('modbus', '', null), '8.2')
   for (const locale of languages) {
