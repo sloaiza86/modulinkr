@@ -35,6 +35,8 @@ O nodo 8, Estación meteorolóxica, mide un vento de 6,4 m/s. O histórico de ex
 
 En [**Resumo da rede**](/?screen=overview) consulta o estado do Gateway, dos nodos e das comunicacións. Para revisar un equipo preme **Ver detalles** na súa tarxeta. A do [**Gateway**](/?screen=settings&section=system&equipment=gateway) ou do [**Servidor**](/?screen=settings&section=system&equipment=server) abre **Estado do sistema**. A do nodo abre o detalle con **Resumo**, **Actividade** e **Diagnóstico**. Os contadores son informativos.
 
+Na tarxeta do Gateway ou do Servidor, selecciona o indicador que queres consultar. Toca a liña ou sitúa o punteiro sobre ela para consultar a hora, o valor e a unidade. Se faltan mostras, a liña interrómpese. Un punto illado representa unha soa lectura. Para examinar un pico, amplía a gráfica e escolle o período.
+
 Unha comunicación recente non demostra que todas as lecturas sexan válidas. Revisa o seu estado no detalle do nodo segundo o apartado [Consultar lecturas e facer escrituras](#chapter-9) e a data de captura en [**Datos históricos**](/?screen=visualization), [Consultar datos históricos](#chapter-10). Para engadir o primeiro nodo, segue os pasos do apartado [Engadir e configurar nodos](#chapter-6).
 
 ### Localizar un nodo
@@ -78,7 +80,23 @@ O [**Proxy**](/?screen=settings&section=proxy) configúrase por separado. Escoll
 
 ## 5. Administrar o Servidor
 
-En [**Resumo da rede**](/?screen=overview), preme **Ver detalles** na tarxeta do [**Gateway**](/?screen=settings&section=system&equipment=gateway) ou do [**Servidor**](/?screen=settings&section=system&equipment=server) para abrir **Estado do sistema**. En [**Configuración**](/?screen=settings&section=home), [**Servidor**](/?screen=settings&section=server), [**MQTT interno**](/?screen=settings&section=mqtt) e [**API do historial**](/?screen=settings&section=database) son apartados propios nos que podes comprobar as conexións. Unha lectura visible localmente non demostra que xa estea conservada no histórico.
+En [**Configuración**](/?screen=settings&section=home), abre [**Servidor**](/?screen=settings&section=server). Comproba o destino e o estado de cada conexión. O Gateway envía as lecturas por MQTT interno e consulta o histórico mediante a API. Unha lectura visible no Gateway pode estar pendente de gardarse no Servidor.
+
+### Probar a conexión MQTT
+
+Abre [**MQTT interno**](/?screen=settings&section=mqtt). Comproba o nome do equipo en **Servidor** e o valor de **Porto**. Usa os datos do servizo interno da instalación. Os accesos a MQTT externo serven para conectar outros clientes.
+
+Preme **Probar a conexión**. O botón indica que a proba está en curso. Agarda polo resultado. A proba non garda os cambios. Se funciona e queres conservar o novo destino, preme **Gardar a conexión**. Se falla, revisa o enderezo e o certificado antes de repetir a proba.
+
+### Comprobar o acceso ao histórico
+
+Abre [**API do historial**](/?screen=settings&section=database). En **URL da API**, comproba o enderezo HTTPS do Servidor. Podes incluír a ruta `/api/v1`. Non introduzas aquí un enderezo de PostgreSQL.
+
+Preme **Probar a conexión**. O botón indica que a proba está en curso. Agarda polo resultado. A proba non garda os cambios. Se funciona e queres conservar o novo destino, preme **Gardar a conexión**. Se falla, revisa o enderezo e o certificado antes de repetir a proba.
+
+### Estado do sistema
+
+En [**Resumo da rede**](/?screen=overview), preme **Ver detalles** na tarxeta do [**Gateway**](/?screen=settings&section=system&equipment=gateway) ou do [**Servidor**](/?screen=settings&section=system&equipment=server) para abrir **Estado do sistema**.
 
 <!-- screen:manual-system | Uso de recursos do Gateway e estado dos servizos | Gateway · Recursos · CPU · 24,5 % · Memoria · 29 % -->
 
@@ -93,9 +111,9 @@ O nodo usa Atom Lite e unha base Atom DTU LoRaWAN. Escolle a referencia rexional
 
 > **Importante**
 >
-> Antes de seleccionar, dar de alta ou recuperar un equipo, le a referencia impresa na Heltec V3 e na base LoRa do nodo. Comproba na etiqueta ou na ficha do fabricante que cada radio e a súa antena admiten a banda escollida.
+> Antes de seleccionar, dar de alta ou recuperar un equipo, le a referencia impresa na radio LoRa e na base LoRa do nodo. Comproba na etiqueta ou na ficha do fabricante que cada radio e a súa antena admiten a banda escollida.
 
-EU868 require unha Heltec HF e CN470 unha Heltec LF. Para AS923, comproba a variante rexional e a referencia da base. Se a referencia é ilexible ou a banda non coincide, detén o proceso ata identificar o equipo e a antena.
+EU868 require unha radio LoRa HF e CN470 unha radio LoRa LF. Para AS923, comproba a variante rexional e a referencia da base. Se a referencia é ilexible ou a banda non coincide, detén o proceso ata identificar o equipo e a antena.
 
 A confirmación só indica que a radio aceptou os parámetros: non identifica a antena nin demostra que a variante física sexa correcta. Unha perda de ligazón en servizo non demostra por si soa unha incompatibilidade.
 
@@ -114,7 +132,7 @@ Se é un supernodo, prepara agora o módem do apartado [Configurar LoRa e NB-IoT
 
 ### Dar de alta por USB
 
-1. Abre o Gateway con Chrome ou Edge no ordenador. Se o nodo ten unha fonte conectada, desconéctaa antes de conectar ou volver conectar o cable USB de datos. Conecta o Atom ao ordenador con ese cable. Durante a alta da A152-EU868, o Atom recibe alimentación por USB e a fonte da base permanece desconectada. A radio LoRa segue conectada ao Gateway.
+1. Abre o Gateway con Chrome ou Edge no ordenador. O USB alimenta o Atom e a súa base. Desconecta a fonte de alimentación externa da base antes de conectar o USB e mantena desconectada mentres o uses. Conecta o Atom ao ordenador cun cable USB de datos. Deixa a radio LoRa conectada ao Gateway.
 
 <!-- figure:14 | USB de datos do Atom conectado ao ordenador que executa o navegador -->
 
@@ -128,11 +146,29 @@ Se é un supernodo, prepara agora o módem do apartado [Configurar LoRa e NB-IoT
 
 Se se perde a conexión ou o envío queda pendente de confirmación, volve conectar o mesmo nodo por USB e preme **Ler a configuración**. Compara a configuración do nodo coa que querías gardar. Repite o envío só se comprobas que non se aplicaron os cambios.
 
+Se o nodo aplicou os cambios e só falta confirmar a copia, non os volvas enviar. O Gateway volve tentar confirmala. Co firmware 1.1.0 do nodo e unha clave de recuperación activa, pode confirmar a distancia a recepción dunha copia que xa ten rexistrada. Se segue pendente, volve conectar o mesmo nodo por USB e preme **Ler a configuración**. Nas versións anteriores pode ser necesario este paso.
+
+Se o nodo rexeita outro envío por falta de espazo para protexer a copia pendente, resolve primeiro a incidencia por USB. Para comparar todo o contido, incluídas as credenciais, tamén cómpre ler a configuración por USB. A confirmación a distancia só acredita a recepción da copia.
+
 Unha vez confirmado o gardado, desconecta o cable USB de datos do ordenador. Alimenta o nodo só pola vía escollida no apartado [Engadir dispositivos Modbus](#chapter-8). Na A152-EU868, se usas o porto USB-C do Atom Lite, conecta unha fonte de 5 V e non conectes outra fonte á entrada de alimentación da base. Se usas a entrada da base, deixa desconectado o USB do Atom. Alimenta por separado o dispositivo Modbus coa tensión e polaridade indicadas polo fabricante. Abre o detalle do nodo e comproba a lectura segundo o apartado [Consultar lecturas e facer escrituras](#chapter-9).
 
 Para editar un nodo existente, abre [**Configuración**](/?screen=settings&section=home), [**Nodos**](/?screen=settings&section=nodes) e [**Editar o nodo**](/?screen=settings&section=nodes&tab=edit), selecciona **Por USB** e preme **Ler a configuración** antes de modificalo.
 
-Se pechas o cadro de diálogo mentres se le a configuración pola rede LoRa, a lectura continúa. En **Nodos**, preme **Ver progreso** para seguir a lectura. Cando remata, ModuLinkr carga a configuración no editor.
+### Ler e enviar a configuración pola rede
+
+En **Vía de conexión**, escolle **Pola rede (LoRa ou NB-IoT)**, selecciona o nodo e preme **Ler a configuración**. Mentres se amosa **Establecendo comunicación co nodo**, o Gateway escolle a vía automaticamente. O cadro de progreso indica a tecnoloxía empregada en canto se coñece.
+
+Preme **Pechar** para saír do editor e seguir traballando. A lectura continúa no Gateway. Só podes premer **Cancelar** se a lectura por LoRa segue na cola e admite a cancelación. Preme **Ver progreso** na ficha do nodo ou no editor para retomar o seguimento.
+
+Cando chegue o aviso, abre a campá e preme **Ver o nodo** e despois **Abrir a configuración lida**. Tamén podes recuperar o resultado desde **Escoller o nodo**, mesmo despois de volver iniciar sesión. A consulta non inicia outra lectura. Se hai cambios sen gardar, consérvase o borrador. Gárdao ou descártao antes de abrir o resultado. A lectura pola rede omite as credenciais.
+
+Tras o envío, comproba na ficha do nodo a data, a hora, a vía e o identificador da operación. **Pendente** indica que o Gateway agarda polo nodo e **Enviando**, que a transferencia está en curso. Só **Configuración aplicada** confirma que o nodo aplicou os cambios. Se os rexeita, consulta o motivo e segue a indicación que se amosa.
+
+Se aparece **Sen confirmar**, consulta a operación orixinal na ficha ou no aviso da campá. A consulta non repite a orde. Se segues sen resposta, le a configuración e compara os valores antes de decidir se debes volver enviala.
+
+Cando remate a lectura, abre **Comunicacións**. Se o cifrado está activado, o campo **Chave de rede** amosa **Sen cambios**. Para cambiar a chave, abre [**Rede LoRa**](/?screen=settings&section=mesh) e escolle **Programar un cambio coordinado**.
+
+En **NB-IoT do supernodo**, deixa en branco os campos **Usuario APN** e **Contrasinal APN** para conservar os valores actuais. O nodo gárdaos, pero non os devolve nas lecturas pola rede. É normal que os campos aparezan baleiros. Para enviar novos valores precisas unha conexión protexida. Para borralos, conecta o nodo por USB.
 
 Unha configuración gardada no borrador aínda non está aplicada ao nodo. Comproba o resultado e a sincronización co Servidor. Revisa o destino antes de substituír a identidade.
 
@@ -196,6 +232,10 @@ Co módem pechado e todas as fontes desconectadas, segue o cableado do apartado 
 [Obter o código de configuración](../setup/gl.md#chapter-4)
 
 Antes de dar de alta o nodo, comproba que a rexión e a frecuencia coinciden coas do Gateway.
+
+En [**Rede LoRa**](/?screen=settings&section=mesh), baixo **Parámetros compartidos**, comproba a rexión, a frecuencia en MHz e o número de nodos. Introduce a frecuencia en Hz. Mentres editas os campos, **En uso** segue a amosar os valores aplicados.
+
+Le o aviso antes de escoller **Gardar só no Gateway** ou **Programar un cambio coordinado**. Se só cambias a configuración do Gateway, os nodos poden perder a conexión. O cambio coordinado só se pode facer dentro da mesma rexión.
 
 ### Configurar o supernodo
 
@@ -343,6 +383,8 @@ Abre [**Datos históricos**](/?screen=visualization). Selecciona as medidas ou e
 
 Para o exemplo de Vega Clara, selecciona o vento da Estación meteorolóxica. En **Escoller datas e horas**, indica do 14 de decembro de 2026 ás 00:00 ao 20 de decembro ás 10:30 CET e preme **Mostrar o período**. Comproba o intervalo mostrado e a unidade m/s. A última mostra do exemplo é 6,4 m/s.
 
+Para exportar datos necesitas permiso tanto para consultar as lecturas como para exportalas.
+
 As medidas aparecen no gráfico e as escrituras nunha táboa. Só con medidas, usa **Descargar CSV**. Se seleccionas medidas e escrituras aparecen **CSV de medidas** e **CSV de escrituras**. A descarga de escrituras require rexistros na táboa.
 
 Para conservar a selección e o período neste navegador, abre **Vistas gardadas**, preme **Gardar a vista actual**, escribe o nome e confirma con **Gardar a vista**. Podes volver escoller a vista desde ese menú.
@@ -358,6 +400,8 @@ Podes pedirlle a **Lirki** os intentos de lectura dun punto, a tendencia ou un f
 - [Resolver problemas](#chapter-19)
 
 ## 11. Configurar alarmas e notificacións
+
+Para xestionar regras e destinatarios necesitas permiso para consultar as alarmas e xestionar as regras. Só o administrador pode configurar SMTP.
 
 Para rexistrar alarmas non fai falta configurar o correo, pero cada regra require polo menos un destinatario con enderezo verificado. Para recibir avisos por correo, introduce os datos do servidor en [**Configuración SMTP**](/?screen=settings&section=smtp), preme **Gardar a configuración**, indica o destinatario de proba e usa **Enviar correo de proba**. Comproba que a mensaxe chega á caixa de entrada. Se necesitas verificar un enderezo, gárdao en [**A miña conta**](/?screen=settings&section=account). Se está pendente de verificar e o envío de correo está dispoñible, preme **Enviar a ligazón de verificación** e usa a ligazón da mensaxe antes de escollelo como destinatario.
 
@@ -389,7 +433,13 @@ No exemplo de Vega Clara, 6,4 m/s supera o limiar de 6 m/s. Esa comparación non
 
 ## 12. Conectar outras ferramentas
 
-Estas integracións requiren permisos de administración. Unha escritura pode modificar fisicamente un dispositivo. Cada acceso MQTT externo ou MCP pode incluír ata 256 lecturas e 256 escrituras. É necesario polo menos un punto en total. Os cambios de identidade ou catálogo poden requirir autorizar os puntos de novo. Ao revogar un acceso MQTT, PostgreSQL ou MCP, o cliente perderá o permiso para usalo. Para revogar un acceso MQTT, PostgreSQL ou MCP, abre o seu detalle, preme **Revogar acceso** e confirma.
+Cada integración ten os seus permisos. Para que unha conta poida activar e desactivar MQTT externo sen crear clientes nin modificar BACnet/IP, concédelle só os permisos de consulta do estado e de activación de MQTT externo.
+
+Para escoller puntos ao crear un acceso a MQTT externo ou MCP necesitas permiso para configurar o servizo e xestionar os seus accesos e credenciais. Só o administrador pode autorizar escrituras externas ou reactivar un servizo que as conserve. O permiso para escribir desde o visor é independente.
+
+PostgreSQL externo é só de lectura. Actívase ao crear o primeiro cliente. Necesitas permiso para xestionar os accesos e as credenciais dese servizo.
+
+Unha escritura pode modificar fisicamente un dispositivo. Cada acceso MQTT externo ou MCP pode incluír ata 256 lecturas e 256 escrituras. É necesario polo menos un punto en total. Os cambios de identidade ou catálogo poden requirir autorizar os puntos de novo. Ao revogar un acceso MQTT, PostgreSQL ou MCP, o cliente perderá o permiso para usalo. Para revogar un acceso MQTT, PostgreSQL ou MCP, abre o seu detalle, preme **Revogar acceso** e confirma.
 
 ### BACnet/IP
 
@@ -460,9 +510,25 @@ Por exemplo, concede ao cliente a lectura de temperatura de Sector A e comproba 
 
 ## 13. Administrar usuarios e permisos
 
-Cunha conta autorizada, abre [**Usuarios e acceso**](/?screen=settings&section=users) en [**Configuración**](/?screen=settings&section=home) e selecciona **Crear un usuario**. Introduce os datos requiridos, o perfil e as excepcións de **Permisos**. Escolle **Ligazón por correo** se está dispoñible ou **Contrasinal temporal**. Revisa os datos e preme **Crear un usuario**.
+Cunha conta de administrador, abre [**Usuarios e acceso**](/?screen=settings&section=users) en [**Configuración**](/?screen=settings&section=home) e selecciona **Crear un usuario**. Introduce os datos requiridos, o perfil e as excepcións de **Permisos**. Escolle **Ligazón por correo** se está dispoñible ou **Contrasinal temporal**. Revisa os datos e preme **Crear un usuario**.
 
-Se escolliches **Ligazón por correo**, o novo usuario recibe a ligazón, verifica o enderezo e crea o seu contrasinal. Se falla o envío, a conta xa existe. Comproba o enderezo e a configuración SMTP, abre a ficha da conta e preme **Tentar de novo o envío**. Se escolliches **Contrasinal temporal**, entrégao por unha canle segura despois de crear a conta. O usuario terá que cambialo ao iniciar sesión.
+Ao rematar, ábrese a ficha da conta aínda que o nome de usuario apareza en minúsculas. Se escolliches **Contrasinal temporal**, comproba que apareza **Creouse o usuario correctamente.** Comunica o contrasinal por unha canle segura. O usuario terá que cambialo ao iniciar sesión.
+
+Se escolliches **Ligazón por correo**, comproba o resultado do envío. Se aparece «Creouse o usuario. Enviouse a ligazón de activación», pídelle ao usuario que abra a ligazón, verifique o enderezo e cree o contrasinal.
+
+Se aparece «Creouse o usuario. Non se puido enviar a ligazón de activación», a conta xa existe. Comproba o enderezo e a configuración de SMTP. Na ficha da conta, abre **Seguranza** e preme **Reenviar a ligazón de activación**. Só se volve enviar o correo.
+
+Se a alta queda pendente de confirmación, preme **Consultar o estado** para ver o resultado sen volver enviar a solicitude. Se aparece «Non se puido crear o usuario», revisa o motivo e corrixe os datos antes de volver tentalo.
+
+### Comparar perfís e axustar permisos
+
+Preme **Comparar os perfís**. No móbil, preme **Perfís** e despraza a táboa en horizontal. Desprega cada integración para consultar os seus permisos.
+
+As contas novas de **Consulta** poden consultar lecturas e históricos, exportar datos e ver as alarmas, os diagnósticos e o estado de cada integración. As de **Operación** tamén poden enviar escrituras, reiniciar nodos e confirmar avisos.
+
+As contas existentes manteñen os permisos anteriores mediante excepcións cando cómpre. Na ficha, abre **Permisos** e compara os permisos efectivos cos do perfil. Para cada acción delegable escolle **Segundo o perfil**, **Permitir** ou **Denegar**. Non podes ampliar os teus propios permisos.
+
+O cadeado identifica as accións reservadas ao administrador, como restaurar copias, configurar SMTP, xestionar contas, perfís e políticas de seguridade, restablecer o sistema e autorizar escrituras externas.
 
 ### Recuperar ou modificar o acceso
 
@@ -510,17 +576,37 @@ En [**Fuso horario**](/?screen=settings&section=timezone) revisa o fuso e usa **
 
 ## 16. Actualizar o sistema e os dispositivos
 
-En [**Actualizacións**](/?screen=settings&section=updates), preme **Buscar actualizacións**. Revisa versión, compoñente, requisitos e notas. Antes de instalar, conserva unha copia adecuada e planifica a interrupción. Preme **Descargar** e agarda a verificación do paquete. Para Gateway ou Servidor selecciona **Instalar** e segue o progreso. O Gateway pode reiniciar visor e comunicacións. O Servidor pode deter temporalmente os servizos.
+> **Importante**
+>
+> O visor da versión 1.0.0 non pode instalar directamente a 1.1.0. Non uses o instalador de altas novas para actualizar un Gateway en uso.
 
-<!-- screen:manual-updates | Estado de actualización dos compoñentes | Gateway · Instalada · 1.0.0 · Dispoñible · 1.0.0 -->
+Na ficha da conta podes comprobar se conservas o permiso para instalar actualizacións do Gateway de inmediato. Para programalas ou actualizar o Servidor necesitas o permiso de actualización correspondente.
+
+En [**Configuración**](/?screen=settings&section=home), abre **Operación** e [**Actualizacións**](/?screen=settings&section=updates). Revisa primeiro as operacións en curso e as programadas. Compara as versións instaladas e dispoñibles do Servidor, do Gateway, da radio LoRa e dos nodos.
+
+Preme **Buscar actualizacións** ou activa **Buscar actualizacións a diario**. Comproba o compoñente, a versión, os requisitos e as notas da versión. Fai unha copia de seguranza e planifica a interrupción do servizo. Ao premer **Descargar**, prepárase o paquete e compróbase a súa integridade. Para actualizar o Gateway ou o Servidor, preme **Instalar** e confirma a instalación por separado. O Gateway pode reiniciar visor e comunicacións. O Servidor pode deter temporalmente os servizos.
+
+Antes de descargar o paquete e antes de deter os servizos, o Gateway comproba o espazo en cada volume. Ten en conta os ficheiros temporais, a recuperación e a reserva para as lecturas. Con Docker Compose tamén conta a nova imaxe. Se falta espazo, libera a cantidade indicada no volume afectado sen borrar lecturas pendentes e volve tentalo.
+
+O Gateway comproba a sinatura, o tamaño da descarga e do contido extraído e a pegada SHA-256. Se falla a verificación, detén a instalación e comproba a orixe e a versión do paquete.
+
+<!-- screen:manual-updates | Estado de actualización dos compoñentes | Gateway · Instalada · 1.1.0 · Dispoñible · 1.1.0 -->
+
+Na fila **Nodos**, preme **Ver nodos** para abrir **Actualizar nodos**. No móbil, toca a frecha da fila. Se podes instalar firmware pero non tes permiso de lectura da rede, usa a lapela **Por USB**.
 
 ### Actualizar nodos por USB
 
 > **Importante**
 >
-> Antes de conectar o Atom por USB, desconecta a fonte de alimentación da base.
+> Se a base ten unha fonte de alimentación externa, desconéctaa antes de conectar o USB.
 
-Para nodos, descarga primeiro o firmware e abre [**Actualizar nodos**](/?screen=settings&section=firmware). En [**Por USB**](/?screen=settings&section=firmware&tab=usb) conecta o Atom ao ordenador co navegador, preme **Escoller o nodo** e autoriza o porto. Se a base é incompatible, como ASR6501, detente e comproba a súa referencia. Nunha radio RAK compatible, usa **Actualizar RAK** só se precisa actualizarse e a opción está habilitada. Agarda a que a radio sexa admitida. **Iniciar a actualización** habilítase cando a radio está aprobada e hai unha versión de nodo distinta dispoñible. Mantén o USB conectado durante a actualización e comproba o resultado.
+O USB alimenta o Atom e a base. As sondas poden ter alimentación propia. En [**Por USB**](/?screen=settings&section=updates&tab=usb), conecta o Atom ao ordenador cun cable USB de datos. Preme **Seleccionar nodo por USB** e autoriza o acceso ao porto. Para escoller outro equipo, preme **Cambiar de nodo**. Se o navegador non admite Web Serial, usa Chrome ou Edge nun ordenador. Tamén podes actualizar pola rede se tes permiso.
+
+> **Importante**
+>
+> Mantén o cable USB conectado e esta lapela aberta ata que remate a actualización.
+
+Comproba a identidade do nodo e as versións. Se a base é incompatible, como a ASR6501, detente e revisa a referencia. Nunha radio RAK compatible, preme **Actualizar RAK** só se cómpre e a opción está activada. Cando se admita a radio e haxa unha versión distinta para o nodo, preme **Iniciar a actualización** e comproba o resultado.
 
 ### Actualizar pola rede
 
@@ -528,13 +614,23 @@ Para nodos, descarga primeiro o firmware e abre [**Actualizar nodos**](/?screen=
 >
 > Antes de programar unha actualización por rede, revisa os seus efectos. A reserva afecta a toda a rede LoRa, incluídos os nodos que non se actualizan. Durante a reserva pausaranse as lecturas. O historial quedará sen datos dese período. Conservaranse as mostras pendentes.
 
-En [**Por rede**](/?screen=settings&section=firmware&tab=mesh) preme **Nova actualización**, selecciona nodos, horario e opcións, revisa e preme **Programar**. O Gateway indica se pode enviar o firmware por LoRa directo, por repetidor ou por NB-IoT. Os nodos sen ruta dispoñible quedan pendentes. Revisa recepción, verificación e arrincada.
+En [**Por rede**](/?screen=settings&section=updates&tab=mesh), selecciona os nodos. O Gateway escolle a vía de envío, por LoRa directo, a través dun repetidor ou por NB-IoT. Se falta a imaxe, comproba o estado do paquete no resumo.
+
+Preme **Definir horario**, escolle a franxa horaria e preme **Revisar a actualización**. Comproba a reserva antes de premer **Programar**. Se prefires decidilo máis adiante, preme **Gardar o borrador**.
+
+Abre **Ver progreso**. Só se contan como actualizados os nodos que confirmaron o arranque. O estado **Agardando pola conexión** indica que aínda non hai unha vía de comunicación. Se aparece **Sen confirmar**, preme **Comprobar versión** para consultar a última versión que consta no Gateway antes de repetir o envío.
 
 ### Radio USB do Gateway
 
-A radio USB do Gateway é distinta da radio RAK do nodo. A rede LoRa interromperase durante a súa actualización. Coa radio conectada ao USB do Gateway, abre [**Radio LoRa do Gateway**](/?screen=settings&section=radio) e preme **Actualizar a radio**. Comproba a versión e a comunicación despois. Se o resultado é incerto, identifica o equipo e a versión antes de repetir.
+A radio LoRa do Gateway é distinta da radio RAK do nodo. A actualización interrompe a rede LoRa. Deixa a radio conectada por USB ao Gateway. Na fila **Radio LoRa**, preme [**Ver detalles**](/?screen=settings&section=updates&tab=radio). Comproba as versións e preme **Actualizar a radio**. Se a radio non responde, usa **Recuperar mediante software** para reinstalar o firmware. En **Rede ModuLinkr**, abre [**Radio LoRa do Gateway**](/?screen=settings&section=radio) para comprobar o porto USB e a conexión. Se o resultado é incerto, identifica o equipo e a versión antes de tentalo de novo.
 
-<!-- screen:manual-radio | Versión instalada na radio LoRa do Gateway | Conectado · Porto USB · /dev/ttyUSB0 · Firmware da radio · Instalado · 1.0.0 -->
+<!-- screen:manual-radio | Versión instalada na radio LoRa do Gateway | Firmware da radio · Instalado · 1.0.0 -->
+
+### Consultar o historial
+
+Preme **Todas as actualizacións** para volver ao resumo. En **Historial**, preme **Ver todo** e abre [**Historial de actualizacións · Por rede**](/?screen=settings&section=updates&tab=history). En **Arquivadas** tamén podes consultar as campañas arquivadas.
+
+O catálogo conserva o último resultado de cada compoñente e a programación vixente. Os intentos recentes por USB proceden do rexistro do Gateway. O servizo da radio garda na memoria ata oito operacións. Se o servizo se reinicia, pódese perder ese historial.
 
 - [Consultar o diagnóstico e as operacións](#chapter-18)
 
@@ -552,6 +648,8 @@ Ao crear unha copia manual do Servidor, a pantalla mostra **Pegada de recuperaci
 
 Antes de programar copias do Servidor, recoméndase crear unha manual e gardar así a pegada. Serve para as copias automáticas cando se usa a mesma chave de sinatura. Se cambia a chave, verifica o cambio coa persoa responsable por un medio independente, crea unha nova copia manual para rexistrar a nova pegada e conserva tamén a anterior para identificar as copias antigas.
 
+Co permiso para crear copias podes descargar as que creaches nesta sesión. O administrador pode consultar todas as copias gardadas. Só o administrador pode restauralas.
+
 En **Copias gardadas**, comproba o equipo e a data e preme **Descargar**.
 
 Para copias automáticas, configura [**Almacenamento de rede**](/?screen=settings&section=backups&tab=schedule) para cada equipo e garda os datos. En [**Programación**](/?screen=settings&section=backups&tab=schedule), selecciona o equipo e marca **Activar as copias automáticas**. Escolle frecuencia, hora, zona horaria e número de copias que se conservarán. Para incluír os cambios pendentes de nodos na copia automática do Gateway, marca **Cifrar as copias de seguranza** na programación, introduce e confirma o contrasinal se se solicita e gárdao á parte. Preme **Gardar os cambios**. Comproba **Última copia creada** e **Última copia enviada ao destino**, e verifica que podes acceder ás copias.
@@ -564,7 +662,7 @@ Para copias automáticas, configura [**Almacenamento de rede**](/?screen=setting
 
 > **Importante**
 >
-> Antes de conectar o Atom por USB, desconecta a fonte de alimentación da base.
+> O USB alimenta o Atom e a súa base. Desconecta a fonte de alimentación externa da base antes de conectar o USB e mantena desconectada mentres o uses.
 
 Conecta o Atom por USB ao ordenador onde usas o navegador. En [**Configuración**](/?screen=settings&section=home), [**Nodos**](/?screen=settings&section=nodes) e [**Editar o nodo**](/?screen=settings&section=nodes&tab=edit), selecciona **Por USB** e preme **Ler a configuración**. A lectura por rede omite credenciais. Se hai diferenzas ou falta a copia, comproba a identidade do nodo e que versión queres conservar. Cando aparezan as opcións, **Gardar a configuración do nodo** envía a configuración actual do nodo ao Servidor e pode quedar pendente de sincronización. **Aplicar a copia do servidor** sobrescribe por USB a configuración do nodo coa copia completa do Servidor. Mantén o USB conectado ata comprobar o resultado e a sincronización.
 
@@ -586,7 +684,7 @@ Se o provedor de identidade non responde e na pantalla de inicio de sesión se o
 
 > **Importante**
 >
-> Antes de restaurar ou recuperar a conexión dos equipos, identifica a Heltec e a base de cada nodo. Comproba que as súas radios e antenas admiten a banda da copia. Se non podes identificalas ou a banda non coincide, detén a recuperación.
+> Antes de restaurar ou recuperar a conexión dos equipos, identifica a radio LoRa e a base de cada nodo. Comproba que as súas radios e antenas admiten a banda da copia. Se non podes identificalas ou a banda non coincide, detén a recuperación.
 
 > **Importante**
 >
@@ -606,6 +704,8 @@ Despois de restaurar o Servidor, revisa servizos, equipos e integracións. As au
 
 ## 18. Consultar o diagnóstico e as operacións
 
+Para executar diagnósticos avanzados necesitas permiso para consultar os diagnósticos e para executar as comprobacións avanzadas.
+
 Se [**Resumo da rede**](/?screen=overview) sinala unha incidencia, preme **Ver detalles** na tarxeta do [**Gateway**](/?screen=settings&section=system&equipment=gateway) ou do [**Servidor**](/?screen=settings&section=system&equipment=server). En **Estado do sistema** localiza o servizo afectado. Para un nodo consulta o apartado [Consultar lecturas e facer escrituras](#chapter-9). A conta distingue fallos e estados descoñecidos, omite os servizos opcionais desactivados e conta os principais desactivados.
 
 En [**Configuración**](/?screen=settings&section=home), abre [**Rexistros**](/?screen=settings&section=logs). En [**Eventos da rede**](/?screen=settings&section=logs), busca pola hora na cronoloxía e cotexa o equipo, a operación e o resultado. Se a data queda fóra do visible, preme **Mostrar os anteriores**.
@@ -620,7 +720,7 @@ Para ver os eventos do Gateway en directo, abre [Diagnóstico](/?screen=settings
 
 > **Importante**
 >
-> Antes de conectar o Atom por USB, desconecta a fonte de alimentación da base.
+> O USB alimenta o Atom e a súa base. Desconecta a fonte de alimentación externa da base antes de conectar o USB e mantena desconectada mentres o uses.
 
 Para seguir un nodo en tempo real, conecta o Atom por USB ao ordenador onde usas o navegador. En [**Configuración**](/?screen=settings&section=home), abre [**Diagnóstico**](/?screen=settings&section=diagnostic), selecciona [**Nodo USB**](/?screen=settings&section=diagnostic&tab=usb), preme **Engadir un nodo por USB** e autoriza o porto. Se outra aplicación ocupa o porto, péchaa. Ao rematar usa **Deter o seguimento**.
 
@@ -691,6 +791,8 @@ A consola admite enderezos Modbus de 1 a 247 e tramas RAW de ata 256 bytes co CR
 ## 21. Lirki · Consultar datos ou solicitar un cambio
 
 Abre **Lirki** para consultar o manual ou os datos aos que tes acceso.
+
+Lirki aplica os mesmos permisos que o visor en cada consulta e acción.
 
 > **Importante**
 >

@@ -9,7 +9,7 @@ Gatewaya instalatutakoan, hasi konfigurazioa Zerbitzari berri bat instalatzeko e
 | Ekipoa | Baldintza |
 | --- | --- |
 | Gateway | Gatewaya piztuta eta laguntzailea nabigatzailean irekita. |
-| Raspberry Pi | HDMI monitorea, kodea kontsultatzeko eta TLS hatz-marka kontsolan egiaztatzeko. |
+| Raspberry Pi | LoRa irratiaren pantaila edo HDMI monitorea kodea irakurtzeko. TLS hatz-marka egiaztatzeko, erabili HDMI kontsola edo beste erreferentzia independente eta fidagarri bat. |
 | Zerbitzari berria | Helburuko ekipoaren kontsolarako sarbidea, SSH ostalariaren identitatea egiaztatzeko. |
 
 [Instalatu ModuLinkr Raspberry Pian](../installation/eu.md#chapter-3)
@@ -35,7 +35,7 @@ Gatewaya instalatutakoan, hasi konfigurazioa Zerbitzari berri bat instalatzeko e
 >
 > Leheneratzeak Gatewayaren datuak ordezten ditu ekipo hori soilik aukeratzen baduzu, edo Gatewayaren eta Zerbitzariaren datuak biak aukeratzen badituzu. Berretsi aurretik egiaztatu jatorria, data, bertsioa eta helburua. Kopia zifratuta badago, prestatu pasahitza. Zerbitzaria leheneratzeko, bereizita gordetako berreskuratze-hatz-marka ere behar da. Hori Gatewayaren TLS hatz-markaren eta Zerbitzariaren SSH gakoaren hatz-markaren desberdina da. Biltegiratzeko SFTP erabiltzen baduzu, haren SSH hatz-markak biltegiratze-helburua identifikatzen du eta bereiz egiaztatu behar da.
 
-Leheneratu edo ekipoen konexioa berreskuratu aurretik, identifikatu Heltec eta nodo bakoitzaren oinarria. Egiaztatu haien irratiek eta antenek kopiaren banda onartzen dutela. Ezin badituzu identifikatu edo banda bat ez badator, gelditu berreskuratzea.
+Leheneratu edo ekipoen konexioa berreskuratu aurretik, identifikatu LoRa irratia eta nodo bakoitzaren oinarria. Egiaztatu haien irratiek eta antenek kopiaren banda onartzen dutela. Ezin badituzu identifikatu edo banda bat ez badator, gelditu berreskuratzea.
 
 Zerbitzariaren berreskuratze-hatz-markak haren sinadura-gako publikoa identifikatzen du. 64 karaktere hamaseitar ditu (SHA-256). Edozein kopiarako, automatikoa barne, erabili hura sortzean indarrean zegoen hatz-marka. Erreferentzia fidagarririk ez baduzu, ez berretsi leheneratzea.
 
@@ -65,7 +65,7 @@ Ekipoak berreskuratzeko pantaila agertzen bada, sakatu **Egiaztatu erregistroa**
 
 Laguntzaileak plataforma, helbidea eta sarearen egoera erakusten ditu. Docker Compose erabiltzen baduzu, egiaztatu sarea eta USB sarbidea ostalarian.
 
-Raspberry Pian, Heltec irrati-plakaren pantailak berreskuratzeko sarbide-puntuaren datuak erakusten baditu, konektatu ordenagailua Wi-Fi sare horretara adierazitako gakoarekin eta ireki pantailan ageri den helbidea. **Berreskuratu Wi-Fi konexioa** atalean sartu helburuko sarearen datuak **Wi-Fi sarearen izena** eta **Sarearen pasahitza** eremuetan eta sakatu **Konektatu sarera**. Sarbide-puntuko konexioa eten daiteke. Konektatu berriro ordenagailua helburuko sarera, ireki Gatewayak adierazitako helbidea eta egiaztatu egoera.
+Raspberry Pian, LoRa irratiaren pantailak berreskuratzeko sarbide-puntuaren datuak erakusten baditu, konektatu ordenagailua Wi-Fi sare horretara adierazitako gakoarekin eta ireki pantailan ageri den helbidea. **Berreskuratu Wi-Fi konexioa** atalean sartu helburuko sarearen datuak **Wi-Fi sarearen izena** eta **Sarearen pasahitza** eremuetan eta sakatu **Konektatu sarera**. Sarbide-puntuko konexioa eten daiteke. Konektatu berriro ordenagailua helburuko sarera, ireki Gatewayak adierazitako helbidea eta egiaztatu egoera.
 
 <!-- screen:setup-gateway | Gatewayaren helbidea eta sarearen egoera laguntzailean -->
 
@@ -77,9 +77,13 @@ Konfigurazio-kodeak zortzi digitu ditu, 15 minutu irauten du eta erabiltzean edo
 
 ### Raspberry Pi
 
-Konektatu monitore bat Raspberry Piari HDMI bidez. Kontsultatu helbidea, kodea eta TLS hatz-marka kontsolan. Heltec irrati-plakak ModuLinkr-en firmwarea badu, baliteke pantailan IP helbidea eta kodea agertzea. Egiaztatu hatz-marka kontsolan edo beste kanal fidagarri eta independente baten bidez.
+LoRa irratiaren pantailan IP helbidea eta konfigurazio-kodea ikus ditzakezu. Raspberry Piaren HDMI kontsolak TLS hatz-marka ere erakusten du, bi datu horiez gain. Bi kasuetan irratia behar da LoRa bidez komunikatzeko.
 
-<!-- figure:07 | IP helbidea eta zortzi digituko kodea irratiaren OLED pantailan -->
+Bilatu Raspberry Pia bideratzailearen DHCP bezeroen zerrendan. Egiaztatu IPv4 helbidea bat datorrela erreserbatutakoarekin edo sareko administratzaileak emandakoarekin. Sare bereko ekipo batean, ireki helbide hori HTTPS bidez, amaieran `/setup` jarrita.
+
+> IP helbideak Gatewaya aurkitzen laguntzen du. Firmwarea idazteko baimena eman edo kodea sartu aurretik, alderatu TLS hatz-marka HDMI kontsolakoarekin edo Gateway beraren beste erreferentzia independente eta fidagarri batekin. Ezin baduzu egiaztatu edo bat ez badatoz, ez jarraitu.
+
+<!-- figure:07 | IP helbidea eta zortzi digituko konfigurazio-kodea LoRa irratiaren pantailan -->
 
 ### Docker Compose
 
@@ -99,15 +103,34 @@ Linux natiboan, kontsultatu kodea eta `TLS SHA-256` instalatzailea exekutatu duz
 
 Aurrekoa egiaztatu ezin baduzu, erreferentzia fidagarririk ez baduzu edo hatz-markak bat ez badatoz, gelditu prozesua eta ez sartu kodea edo beste kredentzialik.
 
+### Raspberry Pi · LoRa irratiak kodea erakusten ez badu
+
+Kodea ikusten baduzu, utzi instalatutako firmwarea bere horretan. Irratia berria bada edo pantaila hutsik badago, kodea sartu aurretik presta dezakezu irratia. Aukera hori Raspberry Piaren irudiaren hasierako konfigurazioan bakarrik dago erabilgarri.
+
+> Firmwarea instalatzean plakaren edukia ordeztuko da. Modeloa eta ataka identifikatu ezin badituzu, ez jarraitu.
+
+<!-- screen:setup-first-radio | Modeloa eta firmwarea ordezteko baimena berrestea Gatewaya desblokeatu aurretik | Heltec WiFi LoRa 32 V3 bat dela berresten dut eta firmwarea ordezteko baimena ematen dut · Berretsi eta jarraitu -->
+
+1. Kodearen pantailan, sakatu **Prestatu LoRa irratia**. Egiaztatu plakan **Heltec WiFi LoRa 32 V3** jartzen duela.
+2. Markatu **Heltec WiFi LoRa 32 V3 bat dela berresten dut eta firmwarea ordezteko baimena ematen dut** eta sakatu **Berretsi eta jarraitu**. Utzi antena konektatuta.
+3. Itxaron laguntzaileak adierazi arte. Une horretatik aurrera, 90 segundo dituzu guztira irratia Raspberry Piatik deskonektatzeko eta plaka bera USB ataka berean berriro konektatzeko.
+4. Itxaron Gatewayak ataka eta bateragarritasuna egiaztatu arte. Ez deskonektatu USB kablea eta ez eten elikadura Gatewayarekin datorren firmwarea instalatu bitartean. Irratia berrabiarazitakoan, irakurri indarrean dagoen kodea pantailan.
+
+Gailu bat baino gehiago badago, plaka aldatu bada edo berrespena osatu ez bada, egiaztatu konexioa berriro saiatu aurretik. Kodea HDMI bidez ere kontsulta dezakezu.
+
+### Sartu kodea
+
 Sartu kodea **Konfigurazio-kodea** eremuan eta sakatu **Desblokeatu Gatewaya**.
+
+Kodea egiaztatu ondoren, Gatewayak LoRa irratia prestatzeko ohiko prozedura erabiltzen du Raspberry Pi, Linux eta Docker Compose instalazioetan.
 
 ### Berritu kodea iraungi bada
 
 Konfigurazio-saio aktiborik ez badago, hurrengo prozedurek indarreko kodea lortzeko edo beste bat sortzeko aukera ematen dute, iraungi edo baliogabetu bada.
 
-Linux natiboan, ireki terminal pribatu bat PCko instalazio-paketearen direktorioan eta exekutatu `sudo bash ./install.sh --setup-code` irteera birbideratu gabe.
+Linux natiboa duen ordenagailuan, exekutatu `sudo /usr/lib/modulinkr-gateway/install.sh --setup-code` terminal pribatu batean, edozein direktoriotatik eta irteera birbideratu gabe.
 
-Gatewaya paketetik instalatu baduzu, exekutatu komando hau ostalarian Composeko lau fitxategiekin. Laugarrenak eguneratze-zerbitzuarekiko konexioari eusten dio.
+Docker Compose erabiltzen baduzu, exekutatu komando hau ostalarian. Laugarren fitxategiak eguneratze-zerbitzuarekiko konexioari eusten dio.
 
 ```bash
 cd /opt/modulinkr-compose/deploy/gateway &&
@@ -122,31 +145,31 @@ Raspberry Pian Piara administrazio-sarbidea behar duzu. Erabili terminal bat `su
 sudo systemctl restart modulinkr-setup-console.service
 ```
 
-### Prestatu Heltec irrati-plaka
+### Prestatu LoRa irratia
 
-«Prestatu Heltec plaka» urratsean, Gatewayak irratia USB bidez egiaztatzen du. Prest badago, ez du ezer idazten plakan. Erantzuten ez badu, aztertu USB datu-kablea eta ataka, eta sakatu «Egiaztatu berriro». Erantzunik ez jasotzeak ez du adierazten zer plaka dagoen konektatuta.
+«Prestatu LoRa irratia» urratsean, Gatewayak irratia USB bidez egiaztatzen du. Prest badago, ez du ezer idazten plakan. Erantzuten ez badu, aztertu USB datu-kablea eta ataka, eta sakatu «Egiaztatu berriro». Erantzunik ez jasotzeak ez du adierazten zer plaka dagoen konektatuta.
 
-<!-- screen:setup-heltec | Heltec plakaren egoera eta esleitutako USB ataka | Irratiak ez du erantzun · /dev/ttyUSB0 · Egiaztatu berriro -->
+<!-- screen:setup-heltec | LoRa irratiaren egoera eta esleitutako USB ataka | Irratiak ez du erantzun · /dev/ttyUSB0 · Egiaztatu berriro -->
 
 Firmwarea instalatu edo eguneratu behar bada, egiaztatu plakan inprimatutako erreferentzia eta plaka zein USB atakatara konektatuta dagoen. Biak identifikatu badituzu bakarrik berretsi Heltec WiFi LoRa 32 V3 modeloa eta ataka. Sakatu «Instalatu firmwarea» edo «Eguneratu firmwarea», dagokiona. Gatewayak berekin dakarren irudia erabiliko du. Ez eten elikadura eta ez deskonektatu USB kablea irratia berrabiarazi eta Gatewayak prest dagoela baieztatu arte.
 
 <!-- screen:setup-heltec-confirm | Firmwarea instalatu aurretik berretsi beharreko modeloa eta ataka | Berretsi /dev/ttyUSB0 atakara konektatutako plaka Heltec WiFi LoRa 32 V3 bat dela. Gatewayak plakaren firmwarea 1.0.0 bertsioarekin ordeztuko du eta plaka berrabiaraziko du. -->
 
-Gatewayak Heltec plaka prest dagoela baieztatzen duenean, sakatu «Jarraitu LoRa sarera». Ekipo bat hautatu, alta eman edo berreskuratu aurretik, irakurri Heltec V3an eta nodoaren LoRa oinarrian inprimatutako erreferentzia. Egiaztatu etiketan edo fabrikatzailearen fitxan irrati bakoitzak eta haren antenak aukeratutako banda onartzen dutela.
+Gatewayak LoRa irratia prest dagoela baieztatzen duenean, sakatu «Jarraitu LoRa sarera». Ekipo bat hautatu, alta eman edo berreskuratu aurretik, irakurri LoRa irratian eta nodoaren LoRa oinarrian inprimatutako erreferentzia. Egiaztatu etiketan edo fabrikatzailearen fitxan irrati bakoitzak eta haren antenak aukeratutako banda onartzen dutela.
 
-<!-- screen:setup-heltec-ready | Heltec plaka prest LoRa sarea konfiguratzeko | Instalatutako bertsioa 1.0.0 · Jarraitu LoRa sarera -->
+<!-- screen:setup-heltec-ready | LoRa irratia prest LoRa sarea konfiguratzeko | Instalatutako bertsioa 1.0.0 · Jarraitu LoRa sarera -->
 
 ### Konfiguratu LoRa sarea
 
 > **Garrantzitsua**
 >
-> EU868rako Heltec HF behar da eta CN470erako Heltec LF. AS923rako, egiaztatu eskualdeko aldaera eta oinarriaren erreferentzia. Erreferentzia irakurgaitza bada edo banda bat ez badator, gelditu prozesua ekipoa eta antena identifikatu arte. USB bidezko egiaztapenak ez ditu antena eta banda identifikatzen. Profila berresteak irratiak parametroak onartu dituela baino ez du adierazten. Lotura galtzeak berez ez du frogatzen ekipoak bateraezinak direnik.
+> EU868rako HF motako LoRa irratia behar da eta CN470erako LF motako LoRa irratia. AS923rako, egiaztatu eskualdeko aldaera eta oinarriaren erreferentzia. Erreferentzia irakurgaitza bada edo banda bat ez badator, gelditu prozesua ekipoa eta antena identifikatu arte. USB bidezko egiaztapenak ez ditu antena eta banda identifikatzen. Profila berresteak irratiak parametroak onartu dituela baino ez du adierazten. Lotura galtzeak berez ez du frogatzen ekipoak bateraezinak direnik.
 
 <!-- screen:setup-radio | Gatewayaren LoRa irratiaren eskualdea eta aldaera konfiguratzea -->
 
 ### Hasi instalazio berria
 
-Ondoren, **LoRa sarea** agertzen da. Instalazio berri batean, hautatu **Eskualdea** eta **Instalatutako Heltec V3 aldaera**, irratiaren, antenaren eta erabilera-lekuaren arabera. Berrikusi maiztasuna, banda-zabalera, hedapen-faktorea eta potentzia, ekipoen eta tokiko araudiaren arabera. Markatu **Antenak banda hori onartzen duela egiaztatu dut.** eta sakatu **Jarraitu zerbitzarira**. Laguntzaileak profila aplikatzen du eta irratiaren berrespena itxaroten du. Huts eginez gero, egiaztatu USB konexioa, banda eta parametroak berriro saiatu aurretik.
+Ondoren, **LoRa sarea** agertzen da. Instalazio berri batean, hautatu **Eskualdea** eta **Instalatutako LoRa irratiaren aldaera**, irratiaren, antenaren eta erabilera-lekuaren arabera. Berrikusi maiztasuna, banda-zabalera, hedapen-faktorea eta potentzia, ekipoen eta tokiko araudiaren arabera. Markatu **Antenak banda hori onartzen duela egiaztatu dut.** eta sakatu **Jarraitu zerbitzarira**. Laguntzaileak profila aplikatzen du eta irratiaren berrespena itxaroten du. Huts eginez gero, egiaztatu USB konexioa, banda eta parametroak berriro saiatu aurretik.
 
 [Zerbitzaria nola instalatu aukeratu](#chapter-5)
 

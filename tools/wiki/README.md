@@ -50,6 +50,10 @@ python3 -B tools/wiki/manuals.py export --version "$VERSION" --source docs/help 
 
 Se prepara únicamente el contenido de `$WORK/export/wiki/` para el repositorio de la Wiki. Se generan la portada, siete índices de tareas, 21 índices de guía y un artículo por tarea e idioma. Los índices de guía conservan las direcciones anteriores y sus anclas. GitHub utiliza `_Sidebar.md` para el menú lateral. En `$WORK/export/manifest.json` quedan la versión, la huella de edición y las huellas SHA-256 de los originales y de la Wiki. Se conserva ese manifiesto con la revisión aprobada, fuera de la Wiki. Las siguientes ediciones parten de la Wiki. Una exportación automática sobre ella podría borrar cambios en revisión.
 
+A partir de la edición 1.1.0, la portada de la Wiki identifica la versión. Los artículos y las guías enlazan al índice de su idioma sin repetir la versión en la cabecera. Los requisitos, las instrucciones y las descargas conservan la versión que les corresponde. En los originales de distribución, la tercera línea de cada archivo de `docs/help/index/` identifica la versión que se comprueba al validar los paquetes de distribución.
+
+Al pasar de la edición 1.0.0 a la 1.1.0 cambian las direcciones de los siete índices de la Wiki. Se deben actualizar los marcadores externos a esos índices. Las direcciones de los artículos y de las guías se conservan. Para reproducir la edición 1.0.0 se usan sus originales y su versión. El generador recupera los rótulos, las direcciones y las cabeceras de esa edición.
+
 Los originales de cada libro conservan identificadores internos en sus encabezados. Una referencia de la forma `#chapter-4` apunta al cuarto tema del libro y `../setup/es.md#chapter-1` al inicio de la puesta en marcha en español. El generador resuelve las referencias en cada idioma y comprueba los enlaces, la firma y la versión indicadas en las instrucciones de descarga. La disponibilidad de los archivos y la validez de la firma se comprueban aparte contra la publicación de GitHub Releases. Las pruebas se ejecutan sin consultar la red.
 
 ## Comparar una revisión

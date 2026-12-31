@@ -9,7 +9,7 @@ Co Gateway instalado, inicia a configuración para instalar un Servidor ou vincu
 | Equipo | Requisito |
 | --- | --- |
 | Gateway | Gateway acendido e asistente aberto no navegador. |
-| Raspberry Pi | Monitor HDMI para consultar o código e comprobar a pegada TLS na consola. |
+| Raspberry Pi | Pantalla da radio LoRa ou monitor HDMI para ler o código. Para comprobar a pegada TLS, usa a consola HDMI ou outra referencia independente e fiable. |
 | Servidor novo | Acceso á consola do equipo de destino para comprobar a identidade do servidor SSH. |
 
 [Instalar ModuLinkr na Raspberry Pi](../installation/gl.md#chapter-3)
@@ -35,7 +35,7 @@ Co Gateway instalado, inicia a configuración para instalar un Servidor ou vincu
 >
 > A restauración substitúe os datos do Gateway se escolles só ese equipo, ou os do Gateway e do Servidor se escolles ambos. Comproba orixe, data, versión e destino antes de confirmar. Se a copia está cifrada, prepara o contrasinal. Para restaurar o Servidor tamén cómpre a pegada de recuperación gardada á parte. É distinta da pegada TLS do Gateway e da pegada da chave SSH do Servidor. Se usas SFTP para o almacenamento, a súa pegada SSH identifica o destino de almacenamento e compróbase por separado.
 
-Antes de restaurar ou recuperar a conexión dos equipos, identifica a Heltec e a base de cada nodo. Comproba que as súas radios e antenas admiten a banda da copia. Se non podes identificalas ou a banda non coincide, detén a recuperación.
+Antes de restaurar ou recuperar a conexión dos equipos, identifica a radio LoRa e a base de cada nodo. Comproba que as súas radios e antenas admiten a banda da copia. Se non podes identificalas ou a banda non coincide, detén a recuperación.
 
 A pegada de recuperación do Servidor identifica a súa chave pública de sinatura. Consta de 64 caracteres hexadecimais (SHA-256). Para calquera copia, mesmo automática, usa a pegada que estaba vixente ao creala. Se non tes unha referencia fiable, non confirmes a restauración.
 
@@ -65,7 +65,7 @@ Se aparece a recuperación de equipos, preme **Verificar o rexistro**. Se non po
 
 O asistente mostra a plataforma, o enderezo e o estado de rede. Se usas Docker Compose, comproba a rede e o acceso USB no anfitrión.
 
-Na Raspberry Pi, se a pantalla da placa de radio Heltec amosa os datos do punto de acceso de recuperación, conecta o ordenador a esa rede Wi-Fi coa chave indicada e abre o enderezo que aparece na pantalla. En **Recuperar a conexión Wi-Fi** introduce os datos da rede de destino en **Nome da rede Wi-Fi** e **Contrasinal da rede**, e preme **Conectar coa rede**. A conexión co punto de acceso pode cortarse. Volve conectar o ordenador á rede de destino, abre o enderezo indicado polo Gateway e comproba o estado.
+Na Raspberry Pi, se a pantalla da radio LoRa amosa os datos do punto de acceso de recuperación, conecta o ordenador a esa rede Wi-Fi coa chave indicada e abre o enderezo que aparece na pantalla. En **Recuperar a conexión Wi-Fi** introduce os datos da rede de destino en **Nome da rede Wi-Fi** e **Contrasinal da rede**, e preme **Conectar coa rede**. A conexión co punto de acceso pode cortarse. Volve conectar o ordenador á rede de destino, abre o enderezo indicado polo Gateway e comproba o estado.
 
 <!-- screen:setup-gateway | Enderezo e estado de rede do Gateway no asistente -->
 
@@ -77,9 +77,13 @@ O código de configuración ten oito díxitos, dura 15 minutos e inválidase ao 
 
 ### Raspberry Pi
 
-Conecta un monitor á Raspberry Pi por HDMI. Consulta na consola o enderezo, o código e a pegada TLS. Se a placa de radio Heltec xa ten o firmware de ModuLinkr, a pantalla pode amosar o enderezo IP e o código. Comproba a pegada na consola ou por outra canle independente e fiable.
+Na pantalla da radio LoRa podes consultar o enderezo IP e o código de configuración. Tamén podes lelos na consola HDMI da Raspberry Pi, que amosa ademais a pegada TLS. En ambos os casos precisas a radio para a comunicación LoRa.
 
-<!-- figure:07 | Enderezo IP e código de oito díxitos na OLED da radio -->
+Busca a Raspberry Pi na lista de clientes DHCP do encamiñador. Comproba que o enderezo IPv4 coincide co da reserva ou co que che facilitou o administrador da rede. Desde un equipo da mesma rede, abre ese enderezo por HTTPS coa ruta `/setup`.
+
+> O enderezo IP permite localizar o Gateway. Antes de autorizar a gravación do firmware ou de introducir o código, compara a pegada TLS coa da consola HDMI ou con outra referencia independente e fiable do mesmo Gateway. Se non a podes comprobar ou non coincide, detente.
+
+<!-- figure:07 | Enderezo IP e código de configuración de oito díxitos na pantalla da radio LoRa -->
 
 ### Docker Compose
 
@@ -99,15 +103,34 @@ O valor `TLS SHA-256` pode corresponder a unha autoridade certificadora. Nese ca
 
 Se non podes comprobar o anterior, non tes unha referencia fiable ou a pegada non coincide, detén o proceso e non introduzas o código nin outras credenciais.
 
+### Raspberry Pi · Se a radio LoRa non amosa o código
+
+Se xa ves o código, conserva o firmware instalado. Se a radio é nova ou a pantalla está en branco, só podes preparala antes de introducir o código durante a configuración inicial coa imaxe de Raspberry Pi.
+
+> A instalación do firmware substitúe o contido da placa. Se non podes identificar o modelo e o porto, detente.
+
+<!-- screen:setup-first-radio | Confirmación do modelo e da substitución do firmware antes de desbloquear o Gateway | Confirmo que é unha Heltec WiFi LoRa 32 V3 e autorizo a substitución do firmware · Confirmar e continuar -->
+
+1. Na pantalla do código, preme **Preparar a radio LoRa**. Comproba que a placa leva a referencia **Heltec WiFi LoRa 32 V3**.
+2. Marca **Confirmo que é unha Heltec WiFi LoRa 32 V3 e autorizo a substitución do firmware** e preme **Confirmar e continuar**. Deixa a antena conectada.
+3. Agarda a que cho indique o asistente. A partir dese momento tes 90 segundos en total para desconectar a radio da Raspberry Pi e volver conectar a mesma placa ao mesmo porto USB.
+4. Agarda a que o Gateway comprobe o porto e a compatibilidade. Mantén conectados o cable USB e a alimentación mentres se instala o firmware incluído. Cando se reinicie a radio, le o código vixente na pantalla.
+
+Se hai varios dispositivos posibles, a placa cambiou ou non se completou a confirmación, revisa a conexión antes de volver tentalo. Tamén podes consultar o código por HDMI.
+
+### Introducir o código
+
 Escribe o código en **Código de configuración** e preme **Desbloquear o Gateway**.
+
+Tras verificar o código, o Gateway segue o procedemento habitual de preparación da radio LoRa en Raspberry Pi, Linux e Docker Compose.
 
 ### Renovar o código se caducou
 
 Sen unha sesión de configuración activa, os seguintes procedementos permiten obter o código vixente ou xerar outro se caducou ou se invalidou.
 
-Con Linux nativo, abre un terminal privado no directorio do paquete de instalación do PC e executa `sudo bash ./install.sh --setup-code` sen redirixir a saída.
+No equipo con Linux nativo, executa `sudo /usr/lib/modulinkr-gateway/install.sh --setup-code` nun terminal privado, desde calquera directorio e sen redirixir a saída.
 
-Se instalaches o Gateway co paquete, executa este comando no anfitrión cos catro ficheiros de Compose. O cuarto mantén a conexión co servizo de actualizacións.
+Se usas Docker Compose, executa esta orde no anfitrión. O cuarto ficheiro mantén a conexión co servizo de actualizacións.
 
 ```bash
 cd /opt/modulinkr-compose/deploy/gateway &&
@@ -122,31 +145,31 @@ Na Raspberry Pi necesitas acceso administrativo á Pi. Usa un terminal con `sudo
 sudo systemctl restart modulinkr-setup-console.service
 ```
 
-### Preparar a placa de radio Heltec
+### Preparar a radio LoRa
 
-En «Preparar a Heltec», o Gateway comproba a radio por USB. Se xa está lista, non escribe nada nela. Se non responde, revisa o cable USB de datos e o porto e preme «Comprobar de novo». A falta de resposta non permite identificar a placa.
+En «Preparar a radio LoRa», o Gateway comproba a radio por USB. Se xa está lista, non escribe nada nela. Se non responde, revisa o cable USB de datos e o porto e preme «Comprobar de novo». A falta de resposta non permite identificar a placa.
 
-<!-- screen:setup-heltec | Estado da Heltec e porto USB asignado | A radio non respondeu · /dev/ttyUSB0 · Comprobar de novo -->
+<!-- screen:setup-heltec | Estado da radio LoRa e porto USB asignado | A radio non respondeu · /dev/ttyUSB0 · Comprobar de novo -->
 
 Se cómpre instalar ou actualizar o firmware, comproba a referencia impresa na placa e o porto USB ao que está conectada. Confirma o modelo Heltec WiFi LoRa 32 V3 e o porto só se identificaches ambos. Preme «Instalar o firmware» ou «Actualizar o firmware», segundo corresponda. O Gateway usa a imaxe incluída. Mantén a alimentación e o cable USB conectados ata que o Gateway confirme que a radio está lista tras reiniciarse.
 
 <!-- screen:setup-heltec-confirm | Confirmación do modelo e do porto antes de instalar o firmware | Confirma que a placa conectada a /dev/ttyUSB0 é unha Heltec WiFi LoRa 32 V3. O Gateway substituirá o firmware da placa pola versión 1.0.0 e reiniciaraa. -->
 
-Cando o Gateway confirme que a Heltec está lista, preme «Continuar coa rede LoRa». Antes de seleccionar, dar de alta ou recuperar un equipo, le a referencia impresa na Heltec V3 e na base LoRa do nodo. Comproba na etiqueta ou na ficha do fabricante que cada radio e a súa antena admiten a banda escollida.
+Cando o Gateway confirme que a radio LoRa está lista, preme «Continuar coa rede LoRa». Antes de seleccionar, dar de alta ou recuperar un equipo, le a referencia impresa na radio LoRa e na base LoRa do nodo. Comproba na etiqueta ou na ficha do fabricante que cada radio e a súa antena admiten a banda escollida.
 
-<!-- screen:setup-heltec-ready | Heltec lista para configurar a rede LoRa | Versión instalada 1.0.0 · Continuar coa rede LoRa -->
+<!-- screen:setup-heltec-ready | Radio LoRa lista para configurar a rede LoRa | Versión instalada 1.0.0 · Continuar coa rede LoRa -->
 
 ### Configurar a rede LoRa
 
 > **Importante**
 >
-> EU868 require unha Heltec HF e CN470 unha Heltec LF. Para AS923, comproba a variante rexional e a referencia da base. Se a referencia é ilexible ou a banda non coincide, detén o proceso ata identificar o equipo e a antena. A comprobación por USB non identifica a antena nin a banda. A confirmación do perfil só indica que a radio aceptou os parámetros. A perda da ligazón por si soa non demostra unha incompatibilidade.
+> EU868 require unha radio LoRa HF e CN470 unha radio LoRa LF. Para AS923, comproba a variante rexional e a referencia da base. Se a referencia é ilexible ou a banda non coincide, detén o proceso ata identificar o equipo e a antena. A comprobación por USB non identifica a antena nin a banda. A confirmación do perfil só indica que a radio aceptou os parámetros. A perda da ligazón por si soa non demostra unha incompatibilidade.
 
 <!-- screen:setup-radio | Configuración da rexión e da variante de radio LoRa do Gateway -->
 
 ### Iniciar unha instalación nova
 
-A continuación aparece **Rede LoRa**. Nunha instalación nova, selecciona **Rexión** e **Variante de Heltec V3 instalada** segundo a radio, a antena e o lugar de uso. Revisa a frecuencia, a largura de banda, o factor de dispersión e a potencia segundo os equipos e a normativa local. Marca **Comprobei que a antena corresponde a esta banda.** e preme **Continuar coa configuración do servidor**. O asistente aplica o perfil e agarda a confirmación da radio. Se falla, revisa a conexión USB, a banda e os parámetros antes de tentalo de novo.
+A continuación aparece **Rede LoRa**. Nunha instalación nova, selecciona **Rexión** e **Variante da radio LoRa** segundo a radio, a antena e o lugar de uso. Revisa a frecuencia, a largura de banda, o factor de dispersión e a potencia segundo os equipos e a normativa local. Marca **Comprobei que a antena corresponde a esta banda.** e preme **Continuar coa configuración do servidor**. O asistente aplica o perfil e agarda a confirmación da radio. Se falla, revisa a conexión USB, a banda e os parámetros antes de tentalo de novo.
 
 [Escoller como instalar o Servidor](#chapter-5)
 

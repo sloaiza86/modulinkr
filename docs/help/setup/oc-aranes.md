@@ -9,7 +9,7 @@ Un còp installat eth Gateway, inicia era configuracion entà installar un Servi
 | Equip | Requisit |
 | --- | --- |
 | Gateway | Gateway alugat e assistent dubèrt en navegador. |
-| Raspberry Pi | Monitor HDMI entà consultar eth còdi e verificar era emprenta TLS ena consòla. |
+| Raspberry Pi | Pantalha dera ràdio LoRa o monitor HDMI entà liéger eth còdi. Entà verificar era emprenta TLS, emplega era consòla HDMI o ua auta referéncia independenta e fidabla. |
 | Servidor nau | Accès ara consòla der equip de destinacion entà verificar era identitat der òste SSH. |
 
 [Installar ModuLinkr ena Raspberry Pi](../installation/oc-aranes.md#chapter-3)
@@ -35,7 +35,7 @@ Un còp installat eth Gateway, inicia era configuracion entà installar un Servi
 >
 > Era restauracion remplace es donades deth Gateway se tries sonque aguest equip, o es deth Gateway e deth Servidor se tries toti dus. Verifica origina, data, version e destinacion abans de confirmar. Se era còpia ei chifrada, cau era contrasenha. Entath Servidor tanben cau era emprenta de recuperacion sauvada a despart. Ei diferenta dera emprenta TLS deth Gateway e dera emprenta dera clau SSH deth Servidor. Se emplegues SFTP entar emmagazinatge, era sua emprenta SSH identifique era destinacion d’emmagazinatge e se verifique a despart.
 
-Abans de restaurar o recuperar era connexion des equips, identifica era Heltec e era basa de cada nòde. Verifica qu’es ràdios e antenes admeten era banda dera còpia. Se non les pòs identificar o era banda non coincidís, artura era recuperacion.
+Abans de restaurar o recuperar era connexion des equips, identifica era ràdio LoRa e era basa de cada nòde. Verifica qu’es ràdios e antenes admeten era banda dera còpia. Se non les pòs identificar o era banda non coincidís, artura era recuperacion.
 
 Era emprenta de recuperacion deth Servidor identifique era sua clau publica de signatura. A 64 caractèrs hexadecimaus (SHA-256). Entà quinsevolh còpia, tanben automatica, emplega era emprenta qu’èra vigenta en crear-la. Se non as ua referéncia fisabla, non confirmes era restauracion.
 
@@ -65,7 +65,7 @@ Se apareish era recuperacion d’equips, cauca **Verificar registre**. Se non lo
 
 Er assistent mòstre era plataforma, era adreça e er estat deth hilat. Se emplegues Docker Compose, verifica eth hilat e er accès USB en òste.
 
-Ena Raspberry Pi, se era pantalha dera placa de ràdio Heltec mòstre es donades deth punt d’accès de recuperacion, connecta er ordenador ad aguest hilat Wi-Fi damb era clau indicada e daurís era adreça que apareish ena pantalla. En **Recuperar era connexion Wi-Fi** introdusís es donades deth hilat de destinacion en **Nòm deth hilat Wi-Fi** e **Contrasenha deth hilat**, e cauca **Connectar ath hilat**. Era connexion damb eth punt d’accès se pòt talhar. Torna a connectar er ordenador ath hilat de destinacion, daurís era adreça indicada peth Gateway e verifica er estat.
+Ena Raspberry Pi, se era pantalha dera ràdio LoRa mòstre es donades deth punt d’accès de recuperacion, connecta er ordenador ad aguest hilat Wi-Fi damb era clau indicada e daurís era adreça que apareish ena pantalla. En **Recuperar era connexion Wi-Fi** introdusís es donades deth hilat de destinacion en **Nòm deth hilat Wi-Fi** e **Contrasenha deth hilat**, e cauca **Connectar ath hilat**. Era connexion damb eth punt d’accès se pòt talhar. Torna a connectar er ordenador ath hilat de destinacion, daurís era adreça indicada peth Gateway e verifica er estat.
 
 <!-- screen:setup-gateway | Adreça e estat deth hilat deth Gateway en assistent -->
 
@@ -77,9 +77,13 @@ Eth còdi de configuracion a ueit chifres, dure 15 minutes e s’invalide en uti
 
 ### Raspberry Pi
 
-Connècta un monitor ara Raspberry Pi per HDMI. Consulta ena consòla era adreça, eth còdi e era emprenta TLS. Se era placa de ràdio Heltec ja a eth firmware de ModuLinkr, era pantalha pòt mostrar era adreça IP e eth còdi. Verifica era emprenta ena consòla o per un aute canau independent e de confiança.
+Ena pantalha dera ràdio LoRa pòs consultar era adreça IP e eth còdi de configuracion. Tanben les pòs liéger ena consòla HDMI dera Raspberry Pi, que mòstre ath delà era emprenta TLS. Enes dus casi te cau era ràdio entara comunicacion LoRa.
 
-<!-- figure:07 | Adreça IP e còdi de ueit chifres ena OLED dera ràdio -->
+Cèrca era Raspberry Pi ena lista de clients DHCP der encaminador. Verifica qu’era adreça IPv4 coincidís damb era dera resèrva o damb era que t’a indicat er administrador deth hilat. Des d’un equip deth madeish hilat, daurís aguesta adreça per HTTPS damb eth camin `/setup`.
+
+> Era adreça IP permet localizar eth Gateway. Abans d’autorizar era gravacion deth firmware o d’introdusir eth còdi, compara era emprenta TLS damb era dera consòla HDMI o damb ua auta referéncia independenta e fidabla deth madeish Gateway. Se non la pòs verificar o non coincidís, artura-te.
+
+<!-- figure:07 | Adreça IP e còdi de configuracion de ueit chifres ena pantalha dera ràdio LoRa -->
 
 ### Docker Compose
 
@@ -99,15 +103,34 @@ Eth valor `TLS SHA-256` pòt correspóner a ua autoritat certificadora. En agues
 
 Se non pòs verificar çò d’abans, non as ua referéncia fidabla o era emprenta non coincidís, artura eth procès e non introdusisques eth còdi ne d’autes credenciaus.
 
+### Raspberry Pi · Se era ràdio LoRa non mòstre eth còdi
+
+Se ja ves eth còdi, conserva eth firmware installat. Se era ràdio ei naua o era pantalha ei en blanc, sonque la pòs premanir abans d’introdusir eth còdi ena configuracion iniciau damb era imatge de Raspberry Pi.
+
+> Era installacion deth firmware substituís eth contengut dera placa. Se non pòs identificar eth modèl e eth pòrt, artura-te.
+
+<!-- screen:setup-first-radio | Confirmacion deth modèl e dera substitucion deth firmware abans de desbloquejar eth Gateway | Confirmi qu’ei ua Heltec WiFi LoRa 32 V3 e autorizi era substitucion deth firmware · Confirmar e contunhar -->
+
+1. Ena pantalha deth còdi, cauca **Premanir era ràdio LoRa**. Verifica qu’era placa pòrte era referéncia **Heltec WiFi LoRa 32 V3**.
+2. Mèrca **Confirmi qu’ei ua Heltec WiFi LoRa 32 V3 e autorizi era substitucion deth firmware** e cauca **Confirmar e contunhar**. Dèisha era antena connectada.
+3. Demora qu’er assistent t’ac indique. A compdar d’aqueth moment as 90 segons en totau entà desconnectar era ràdio dera Raspberry Pi e tornar a connectar era madeisha placa ath madeish pòrt USB.
+4. Demora qu’eth Gateway verifique eth pòrt e era compatibilitat. Mantien connectadi eth cable USB e era alimentacion mentre s’installe eth firmware includit. Quan era ràdio se torne a iniciar, lieg eth còdi en vigor ena pantalha.
+
+Se i a diuèrsi dispositius possibles, era placa a cambiat o non s’a completat era confirmacion, verifica era connexion abans de tornar-ac a sajar. Tanben pòs consultar eth còdi per HDMI.
+
+### Introdusir eth còdi
+
 Escriu eth còdi en **Còdi de configuracion** e cauca **Desblocar eth Gateway**.
+
+Dempús de verificar eth còdi, eth Gateway seguís eth procediment abituau de preparacion dera ràdio LoRa en Raspberry Pi, Linux e Docker Compose.
 
 ### Renauir eth còdi se s’a escadut
 
 Sense ua session de configuracion activa, es procediments següents permeten obtier eth còdi vigent o generar-ne un aute se a caducat o s’a invalidat.
 
-Damb Linux natiu, daurís un terminau privat en directòri deth paquet d’installacion deth PC e executa `sudo bash ./install.sh --setup-code` sense redirigir era sortida.
+En equip damb Linux natiu, executa `sudo /usr/lib/modulinkr-gateway/install.sh --setup-code` en un terminau privat, des de quinsevolh repertòri e sense redirigir era gessuda.
 
-S’as installat eth Gateway damb eth paquet, executa aguesta comanda en òste damb es quate fichèrs de Compose. Eth quatau manten era connexion damb eth servici d’actualizacions.
+Se utilizes Docker Compose, executa aguesta comanda en òste. Eth quatau fichèr manten era connexion damb eth servici d’actualizacions.
 
 ```bash
 cd /opt/modulinkr-compose/deploy/gateway &&
@@ -122,31 +145,31 @@ Ena Raspberry Pi as de besonh accès administratiu ara Pi. Emplega un terminau d
 sudo systemctl restart modulinkr-setup-console.service
 ```
 
-### Premanir era placa de ràdio Heltec
+### Premanir era ràdio LoRa
 
-En «Premanir era Heltec», eth Gateway verifique era ràdio per USB. Se ja ei prèsta, non i escriu arren. Se non respon, revisa eth cable USB de donades e eth pòrt e cauca «Tornar a verificar». Era manca de responsa non permet identificar era placa.
+En «Premanir era ràdio LoRa», eth Gateway verifique era ràdio per USB. Se ja ei prèsta, non i escriu arren. Se non respon, revisa eth cable USB de donades e eth pòrt e cauca «Tornar a verificar». Era manca de responsa non permet identificar era placa.
 
-<!-- screen:setup-heltec | Estat dera Heltec e pòrt USB assignat | Era ràdio non a responut · /dev/ttyUSB0 · Tornar a verificar -->
+<!-- screen:setup-heltec | Estat dera ràdio LoRa e pòrt USB assignat | Era ràdio non a responut · /dev/ttyUSB0 · Tornar a verificar -->
 
 Se cau installar o actualizar eth firmware, verifica era referéncia imprimida ena placa e eth pòrt USB a on ei connectada. Confirma eth modèl Heltec WiFi LoRa 32 V3 e eth pòrt sonque s’as identificat es dus. Cauca «Installar eth firmware» o «Actualizar eth firmware», segontes eth cas. Eth Gateway emplegue era imatge includida. Manten era alimentacion e eth cable USB connectadi enquia qu’eth Gateway confirme qu’era ràdio ei prèsta dempús de reiniciar-se.
 
 <!-- screen:setup-heltec-confirm | Confirmacion deth modèl e deth pòrt abans d’installar eth firmware | Confirma qu’era placa connectada a /dev/ttyUSB0 ei ua Heltec WiFi LoRa 32 V3. Eth Gateway substituirà eth firmware dera placa pera version 1.0.0 e la reiniciarà. -->
 
-Quan eth Gateway confirme qu’era Heltec ei prèsta, cauca «Contunhar tath hilat LoRa». Abans de seleccionar, dar de nauta o recuperar un equip, lie era referéncia imprimida ena Heltec V3 e ena basa LoRa deth nòde. Verifica ena etiqueta o ena ficha deth fabricant que cada ràdio e era sua antena admeten era banda trigada.
+Quan eth Gateway confirme qu’era ràdio LoRa ei prèsta, cauca «Contunhar tath hilat LoRa». Abans de seleccionar, dar de nauta o recuperar un equip, lie era referéncia imprimida ena ràdio LoRa e ena basa LoRa deth nòde. Verifica ena etiqueta o ena ficha deth fabricant que cada ràdio e era sua antena admeten era banda trigada.
 
-<!-- screen:setup-heltec-ready | Heltec prèsta entà configurar eth hilat LoRa | Version installada 1.0.0 · Contunhar tath hilat LoRa -->
+<!-- screen:setup-heltec-ready | Ràdio LoRa prèsta entà configurar eth hilat LoRa | Version installada 1.0.0 · Contunhar tath hilat LoRa -->
 
 ### Configurar eth hilat LoRa
 
 > **Important**
 >
-> EU868 requerís ua Heltec HF e CN470 ua Heltec LF. Entà AS923, verifica era varianta regionau e era referéncia dera basa. Se era referéncia non se pòt liéger o era banda non coincidís, arrèsta eth procès enquia identificar er equip e era antena. Era verificacion per USB non identifique era antena ne era banda. Era confirmacion deth perfil sonque indique qu’era ràdio a acceptat es paramètres. Era pèrta der enlaç, per era soleta, non demòstre cap incompatibilitat.
+> EU868 requerís ua ràdio LoRa HF e CN470 ua ràdio LoRa LF. Entà AS923, verifica era varianta regionau e era referéncia dera basa. Se era referéncia non se pòt liéger o era banda non coincidís, arrèsta eth procès enquia identificar er equip e era antena. Era verificacion per USB non identifique era antena ne era banda. Era confirmacion deth perfil sonque indique qu’era ràdio a acceptat es paramètres. Era pèrta der enlaç, per era soleta, non demòstre cap incompatibilitat.
 
 <!-- screen:setup-radio | Configuracion dera region e era varianta de ràdio LoRa deth Gateway -->
 
 ### Iniciar ua installacion naua
 
-Dempús apareish **Hilat LoRa**. En ua installacion naua, selecciona **Region** e **Varianta de Heltec V3 installada** segontes era ràdio, era antena e eth lòc d’usatge. Revisa era frequéncia, er ample de banda, eth factor de dispersion e era poténcia segontes es equips e era normativa locau. Marca **È verificat qu’era antena correspon ad aguesta banda.** e cauca **Contunhar tath Servidor**. Er assistent aplique eth perfil e demore era confirmacion dera ràdio. Se falle, revisa era connexion USB, era banda e es paramètres abans de tornar a sajar.
+Dempús apareish **Hilat LoRa**. En ua installacion naua, selecciona **Region** e **Varianta dera ràdio LoRa** segontes era ràdio, era antena e eth lòc d’usatge. Revisa era frequéncia, er ample de banda, eth factor de dispersion e era poténcia segontes es equips e era normativa locau. Marca **È verificat qu’era antena correspon ad aguesta banda.** e cauca **Contunhar tath Servidor**. Er assistent aplique eth perfil e demore era confirmacion dera ràdio. Se falle, revisa era connexion USB, era banda e es paramètres abans de tornar a sajar.
 
 [Trigar com installar eth Servidor](#chapter-5)
 

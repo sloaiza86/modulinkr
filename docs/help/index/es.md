@@ -1,6 +1,6 @@
-# Índice de tareas
+# Índice
 
-ModuLinkr 1.0.0
+ModuLinkr 1.1.0
 
 ## Inicio
 

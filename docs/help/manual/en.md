@@ -35,6 +35,8 @@ Node 8, Weather station, measures wind at 6.4 m/s. The example history runs from
 
 In [**Network summary**](/?screen=overview), view the Gateway, node and communication status. To inspect equipment, select **View details** on its card. The [**Gateway**](/?screen=settings&section=system&equipment=gateway) or [**Server**](/?screen=settings&section=system&equipment=server) card opens **System status**. The node card opens details with **Overview**, **Activity** and **Diagnostics**. The counts are informational.
 
+Select a metric on the Gateway or Server card. Tap the line or hover over it to see the time, value and unit. A gap means samples are missing. A single dot represents an isolated reading. To examine a peak, expand the chart and select a time range.
+
 Recent communication does not prove that every reading is valid. Check their status in the node details as described in [View readings and send commands](#chapter-9) and their capture time in [**Historical data**](/?screen=visualization), [View historical data](#chapter-10). If there are no nodes yet, add one as described in [Add and configure nodes](#chapter-6).
 
 ### Find a node
@@ -78,7 +80,23 @@ Configure [**Proxy**](/?screen=settings&section=proxy) separately. Choose **Conn
 
 ## 5. Administer the Server
 
-In [**Network summary**](/?screen=overview), select **View details** on the [**Gateway**](/?screen=settings&section=system&equipment=gateway) or [**Server**](/?screen=settings&section=system&equipment=server) card to open **System status**. In [**Settings**](/?screen=settings&section=home), [**Server**](/?screen=settings&section=server), [**Internal MQTT**](/?screen=settings&section=mqtt) and [**Historical data API**](/?screen=settings&section=database) are separate sections where you can check the connections. A locally visible reading does not prove that it has been stored in history.
+In [**Settings**](/?screen=settings&section=home), open [**Server**](/?screen=settings&section=server). Check the destination and status of each connection. The Gateway sends readings over internal MQTT and retrieves historical data through the API. A reading displayed on the Gateway may still be waiting to be stored on the Server.
+
+### Test the connection to the internal broker
+
+Open [**Internal MQTT**](/?screen=settings&section=mqtt). Check the hostname in **Server** and the value in **Port**. Use your installation’s internal service settings. External MQTT access is for other clients.
+
+Select **Test connection**. The button shows when the test is in progress. Wait for the result. Testing does not save changes. If the test succeeds and you want to keep the new destination, select **Save connection**. If it fails, check the address and certificate before retrying.
+
+### Check access to historical data
+
+Open [**Historical data API**](/?screen=settings&section=database). Check the Server’s HTTPS address in **API URL**. You can include the `/api/v1` path. Do not enter a PostgreSQL address here.
+
+Select **Test connection**. The button shows when the test is in progress. Wait for the result. Testing does not save changes. If the test succeeds and you want to keep the new destination, select **Save connection**. If it fails, check the address and certificate before retrying.
+
+### System status
+
+In [**Network summary**](/?screen=overview), select **View details** on the [**Gateway**](/?screen=settings&section=system&equipment=gateway) or [**Server**](/?screen=settings&section=system&equipment=server) card to open **System status**.
 
 <!-- screen:manual-system | Gateway resource usage and service status | Gateway · Resources · CPU · 24.5% · Memory · 29% -->
 
@@ -93,9 +111,9 @@ A node uses Atom Lite and an Atom DTU LoRaWAN base. Choose a regional model and 
 
 > **Important**
 >
-> Before selecting, enrolling or recovering equipment, read the printed model on the Heltec V3 and the node’s LoRa base. Check the label or manufacturer’s data to confirm that each radio and antenna supports the selected band.
+> Before selecting, enrolling or recovering equipment, read the printed model on the LoRa radio and the node’s LoRa base. Check the label or manufacturer’s data to confirm that each radio and antenna supports the selected band.
 
-EU868 requires a Heltec HF and CN470 a Heltec LF. For AS923, check the regional variant and base model. If the model is illegible or the band does not match, stop until the equipment and antenna are identified.
+EU868 requires an HF LoRa radio and CN470 an LF LoRa radio. For AS923, check the regional variant and base model. If the model is illegible or the band does not match, stop until the equipment and antenna are identified.
 
 Confirmation only means that the radio accepted the settings: it does not identify the antenna or prove the physical variant is correct. A lost link during operation does not by itself prove incompatibility.
 
@@ -114,7 +132,7 @@ For a supernode, prepare the modem in [Configure LoRa and NB-IoT](#chapter-7) no
 
 ### Enrol over USB
 
-1. Open the Gateway in Chrome or Edge on the computer. If the node has a power supply connected, disconnect it before connecting or reconnecting the USB data cable. Connect the Atom to the computer with the data cable. During A152-EU868 enrolment, the computer powers the Atom through USB and the base power supply remains disconnected. The LoRa radio remains connected to the Gateway.
+1. Open the Gateway in Chrome or Edge on your computer. USB powers both the Atom and its base. Disconnect the external power supply from the base before connecting USB. Leave it disconnected while USB is in use. Connect the Atom to the computer with a USB data cable. Leave the LoRa radio connected to the Gateway.
 
 <!-- figure:14 | Atom USB data cable connected to the computer running the browser -->
 
@@ -128,11 +146,29 @@ For a supernode, prepare the modem in [Configure LoRa and NB-IoT](#chapter-7) no
 
 If the USB connection drops or the transfer is still awaiting confirmation, reconnect the same node over USB and select **Read settings**. Compare the settings on the node with the changes you intended to save. Resend only if you confirm that the changes did not take effect.
 
+If the node applied the changes but the backup is still awaiting acknowledgement, do not resend the settings. The Gateway retries the acknowledgement. With node firmware 1.1.0 and an active recovery key, the Gateway can remotely acknowledge a backup it has already recorded. If the backup is still pending, reconnect the same node over USB and select **Read settings**. Earlier firmware may require this step.
+
+If the node rejects another transfer because it lacks space to protect the pending backup, resolve the backup over USB first. You also need a USB read to compare the full settings, including credentials. A remote acknowledgement only confirms receipt of the backup.
+
 Once saving is confirmed, disconnect the USB data cable from the computer. Power the node from only one source, as selected in [Add Modbus devices](#chapter-8). For the A152-EU868, if using the Atom Lite’s USB-C port, connect a 5 V power supply and do not connect another power supply to the base power input. If using the base input, leave the Atom’s USB port disconnected. Power the Modbus device separately at the voltage and polarity specified by its manufacturer. Open the node details and check the reading as described in [View readings and send commands](#chapter-9).
 
 To edit an existing node, open [**Settings**](/?screen=settings&section=home), [**Nodes**](/?screen=settings&section=nodes) and [**Edit node**](/?screen=settings&section=nodes&tab=edit), choose **Via USB** and select **Read settings** before making changes.
 
-Closing the dialog while ModuLinkr reads the settings over LoRa does not interrupt the transfer. In **Nodes**, select **View progress** to check its status. Once the read is complete, ModuLinkr loads the settings into the editor.
+### Read and send settings over the network
+
+Under **Connection method**, choose **Network (LoRa or NB-IoT)**, select the node and choose **Read settings**. While the screen shows **Connecting to the node**, the Gateway chooses the connection automatically. The progress dialog displays the connection type as soon as it is known.
+
+Select **Close** to leave the editor and carry on working. The Gateway continues reading the settings. You can only select **Cancel** for a queued LoRa read that supports cancellation. Select **View progress** in the node details or editor to check progress.
+
+When the notification arrives, open the notification bell, select **View node** and then **Open retrieved configuration**. You can also retrieve the result from **Select node**, even after signing in again. This does not start another read. The editor keeps any unsaved changes. Save or discard them before opening the result. Network reads omit credentials.
+
+After sending the settings, check the date, time, connection type and operation ID in the node details. **Pending** means the Gateway is waiting for the node. **Sending** means the transfer is in progress. Only **Configuration applied** confirms that the node applied the changes. If the node rejects them, check the reason and follow the instructions.
+
+If the status is **Unconfirmed**, check the original operation in the node details or open its notification. Checking the status does not repeat the command. If there is still no response, read the settings and compare the values before deciding whether to resend them.
+
+Once the settings load, open **Communications**. If encryption is enabled, **Network key** shows **No change**. To change the key, open [**LoRa network**](/?screen=settings&section=mesh) and select **Schedule coordinated change**.
+
+Under **Supernode NB-IoT connection**, leave **APN username** and **APN password** blank to keep their current values. The node stores both values but omits them from network responses. Empty fields are expected after a network read. You need a secure connection to send new values. To clear them, connect the node via USB.
 
 A configuration saved in a draft has not yet been applied to the node. Check the result and Server synchronisation. Review the destination before replacing an identity.
 
@@ -196,6 +232,10 @@ With the modem closed and all power sources disconnected, follow the wiring in [
 [Obtain the setup code](../setup/en.md#chapter-4)
 
 Before adding the node, check that its region and frequency match the Gateway settings.
+
+In [**LoRa network**](/?screen=settings&section=mesh), check the region, frequency in MHz and node count under **Shared settings**. Enter the frequency in Hz. While you edit, **In use** still shows the settings currently applied.
+
+Read the warning before choosing **Save on the Gateway only** or **Schedule coordinated change**. Changing the Gateway alone can disconnect the nodes. You can only schedule a coordinated change within the same region.
 
 ### Configure the supernode
 
@@ -343,6 +383,8 @@ Open [**Historical data**](/?screen=visualization). Select the measurements or w
 
 For the Vega Clara example, select the Weather station wind. Under **Choose dates and times**, enter 14 December 2026 at 00:00 through 20 December at 10:30 CET and select **Show period**. Check the displayed range and the m/s unit. The last sample in the example is 6.4 m/s.
 
+To export data, you need permission both to view readings and to export data.
+
 Measurements appear on the chart and writes in a table. With measurements only, use **Download CSV**. When both measurements and writes are selected, **Measurements CSV** and **Writes CSV** appear. Exporting writes requires records in the table.
 
 To keep the selection and period in this browser, open **Saved views**, select **Save current view**, enter a name and confirm with **Save view**. You can select the view again from that menu.
@@ -358,6 +400,8 @@ Ask **Lirki** for a point’s read attempts, a trend analysis or a CSV file. To 
 - [Troubleshoot problems](#chapter-19)
 
 ## 11. Configure alarms and notifications
+
+To manage rules and recipients, you need permission to view alarms and manage rules. Only an administrator can configure SMTP.
 
 You can record alarms without setting up email, but every rule requires at least one recipient with a verified address. To receive email alerts, enter the mail server settings in [**SMTP settings**](/?screen=settings&section=smtp), select **Save settings**, enter the test recipient and use **Send test email**. Check that the message reaches the mailbox. If an address needs verification, save it in [**My account**](/?screen=settings&section=account). When it is pending verification and email delivery is available, select **Send verification link** and use the link in the message before choosing that recipient.
 
@@ -389,7 +433,13 @@ In the Vega Clara example, 6.4 m/s exceeds the 6 m/s threshold. This comparison 
 
 ## 12. Connect other tools
 
-These integrations require administrator permission. A write can change a physical device. Each external MQTT or MCP grant can include up to 256 readings and 256 writes. At least one point is required in total. Identity or catalogue changes may require points to be authorised again. Revoking an MQTT, PostgreSQL or MCP grant removes the client’s permission to use it. To revoke an MQTT, PostgreSQL or MCP grant, open its details, select **Revoke access** and confirm.
+Each integration has its own permissions. To let someone turn external MQTT on and off without creating clients or changing BACnet/IP settings, grant only the permissions to view the status of external MQTT and to enable or disable it.
+
+To select points when creating an external MQTT or MCP connection, you need permission to configure that service and manage its access and credentials. Only an administrator can authorise external writes or re-enable a service with existing write authorisations. Writing from the viewer is a separate permission.
+
+External PostgreSQL is read-only. Creating the first client enables the service. This requires permission to manage access and credentials for PostgreSQL.
+
+A write can change a physical device. Each external MQTT or MCP grant can include up to 256 readings and 256 writes. At least one point is required in total. Identity or catalogue changes may require points to be authorised again. Revoking an MQTT, PostgreSQL or MCP grant removes the client’s permission to use it. To revoke an MQTT, PostgreSQL or MCP grant, open its details, select **Revoke access** and confirm.
 
 ### BACnet/IP
 
@@ -460,9 +510,25 @@ For example, grant the client the Sector A temperature reading and check that it
 
 ## 13. Manage users and permissions
 
-With an authorised account, open [**Users and access**](/?screen=settings&section=users) in [**Settings**](/?screen=settings&section=home) and select **Create user**. Enter the required details, profile and **Permissions** exceptions. Choose **Email link** if available or **Temporary password**. Review the details and select **Create user**.
+As an administrator, open [**Users and access**](/?screen=settings&section=users) in [**Settings**](/?screen=settings&section=home) and select **Create user**. Enter the required details, profile and **Permissions** exceptions. Choose **Email link** if available or **Temporary password**. Review the details and select **Create user**.
 
-If you chose **Email link**, the new user receives the link, verifies their address and creates their password. If sending fails, the account already exists. Check the address and SMTP settings, open the account details and select **Retry sending**. If you chose **Temporary password**, deliver it through a secure channel after creating the account. The user must change it at first sign-in.
+The account details open when creation is complete, even if the username appears in lower case. If you chose **Temporary password**, look for “User created successfully.” Share the password securely. The user must change it at first sign-in.
+
+If you chose **Email link**, check the delivery status. If the screen shows “User created. The activation link was sent,” ask the user to open the link, verify their email address and set a password.
+
+If you see “User created. The activation link could not be sent,” the account already exists. Check the email address and SMTP settings. In the account details, open **Security** and select **Resend activation link**. This sends another email without creating a second account.
+
+If the request is still pending, select **Check status** to see the result without submitting the request again. If you see “The user could not be created,” review the reason and correct the details before trying again.
+
+### Compare profiles and adjust permissions
+
+Select **Compare profiles**. On a phone, select **Profiles** and scroll the table horizontally. Expand an integration to see its permissions.
+
+New **Viewer** accounts can view readings, historical data, alarms, diagnostics and the status of each integration. They can also export data. **Operator** accounts can additionally send write commands, restart nodes and acknowledge alerts.
+
+Existing accounts retain their previous permissions through individual overrides where necessary. Open **Permissions** in the account details to compare effective access with the profile. For each permission you can delegate, choose **Use profile**, **Allow** or **Deny**. You cannot grant yourself additional permissions.
+
+A padlock marks administrator-only actions. These include restoring backups, configuring SMTP, managing accounts, profiles and security policies, resetting the system and authorising external writes.
 
 ### Restore or change access
 
@@ -510,17 +576,37 @@ In [**Time zone**](/?screen=settings&section=timezone), check the zone and use *
 
 ## 16. Update the system and devices
 
-In [**Updates**](/?screen=settings&section=updates), select **Check for updates**. Review the version, component, requirements and release notes. Before installing, keep a suitable backup and plan the interruption. Select **Download** and wait for package verification. For Gateway or Server select **Install** and follow progress. The Gateway may restart the viewer and communications. The Server may temporarily stop its services.
+> **Important**
+>
+> The 1.0.0 viewer cannot install 1.1.0 directly. Do not use the first-time installer to update an existing Gateway.
 
-<!-- screen:manual-updates | Component update status | Gateway · Installed · 1.0.0 · Available · 1.0.0 -->
+Check the account details to see whether you retain permission to install Gateway updates immediately. Scheduling an update or updating the Server requires the corresponding update permission.
+
+In [**Settings**](/?screen=settings&section=home), open **Operation** and select [**Updates**](/?screen=settings&section=updates). Check running and scheduled operations first. Compare the installed and available versions for the Server, Gateway, LoRa radio and nodes.
+
+Select **Check for updates** or turn on **Check for updates daily**. Check the component, version, requirements and release notes. Back up your system and plan for downtime. **Download** prepares the package and verifies its integrity. To update the Gateway or Server, select **Install** and confirm the installation separately. The Gateway may restart the viewer and communications. The Server may temporarily stop its services.
+
+Before downloading the update and again before stopping services, the Gateway checks free space on each volume. It allows for temporary files, recovery and storage for readings. With Docker Compose, it also allows for the new image. If space is low, free the indicated amount on the specified volume without deleting pending readings, then try again.
+
+The Gateway verifies the signature, download size, extracted size and SHA-256 digest. If verification fails, stop and check the package source and version.
+
+<!-- screen:manual-updates | Component update status | Gateway · Installed · 1.1.0 · Available · 1.1.0 -->
+
+In the **Nodes** row, select **View nodes** to open **Update nodes**. On mobile, tap the arrow in that row. If you can install firmware but lack network read access, use the **Via USB** tab.
 
 ### Update nodes over USB
 
 > **Important**
 >
-> Before connecting the Atom by USB, disconnect the base’s power supply.
+> If the base has an external power supply, disconnect it before connecting the USB cable.
 
-For nodes, first download the firmware and open [**Update nodes**](/?screen=settings&section=firmware). Under [**Via USB**](/?screen=settings&section=firmware&tab=usb), connect the Atom to the computer running the browser, use **Select node** to choose the node and authorise the port. If the base is incompatible, such as ASR6501, stop and check its reference. For a compatible RAK radio, use **Update RAK radio** only if it needs an update and the option is enabled. Wait for the radio to be approved. **Start update** is enabled when the radio is approved and a different node version is available. Keep USB connected during the update and check the result.
+USB powers the Atom and its base. Sensors may have their own power supply. Under [**Via USB**](/?screen=settings&section=updates&tab=usb), connect the Atom to your computer with a USB data cable. Select **Select node via USB** and allow access to the port. To switch devices, select **Change node**. If your browser does not support Web Serial, use Chrome or Edge on a computer. You can also update over the network if your permissions allow it.
+
+> **Important**
+>
+> Keep the USB cable connected and this tab open until the update finishes.
+
+Check the node identity and versions. If the base is incompatible, as with the ASR6501, stop and check its model number. For a compatible RAK radio, select **Update RAK radio** only if an update is needed and the action is available. Once the radio is accepted and a different node version is available, select **Start update** and check the result.
 
 ### Update over the network
 
@@ -528,13 +614,23 @@ For nodes, first download the firmware and open [**Update nodes**](/?screen=sett
 >
 > Before scheduling a network update, review its effects. The reservation affects the entire LoRa network, including nodes outside this update. Sampling will pause during the reservation. There will be a gap in the history. Pending samples will be kept.
 
-Under [**Over the network**](/?screen=settings&section=firmware&tab=mesh), select **New update**, choose nodes, schedule and options, review and select **Schedule**. The Gateway reports whether it can send firmware via direct LoRa, a relay or NB-IoT. Nodes with no available route remain pending. Check reception, verification and boot.
+Under [**Over the network**](/?screen=settings&section=updates&tab=mesh), select the nodes. The Gateway chooses a delivery path via direct LoRa, a LoRa repeater or NB-IoT. If the image is missing, check the package status on the overview page.
+
+Select **Set schedule**, choose a time window and select **Review update**. Check the reservation before selecting **Schedule**. To decide later, select **Save draft**.
+
+Open **View progress**. Only nodes that have confirmed startup count as updated. **Waiting for connection** means there is no communication path yet. If you see **Unconfirmed**, select **Check version** to retrieve the latest version reported to the Gateway before retrying.
 
 ### Gateway USB radio
 
-The Gateway USB radio is separate from the node RAK radio. The LoRa network will be interrupted during its update. With the radio connected to the Gateway USB port, open [**Gateway LoRa radio**](/?screen=settings&section=radio) and select **Update radio**. Check version and communication afterwards. If the result is uncertain, identify the equipment and its version before retrying.
+The Gateway LoRa radio is separate from the node’s RAK radio. Updating it interrupts the LoRa network. Leave it connected to the Gateway over USB. In the **LoRa radio** row, select [**View details**](/?screen=settings&section=updates&tab=radio). Check the versions and select **Update radio**. If the radio does not respond, use **Recover via software** to reinstall the firmware. To check the USB port and connection, open [**Gateway LoRa radio**](/?screen=settings&section=radio) under **ModuLinkr network**. If the outcome is unclear, verify the device identity and version before retrying.
 
-<!-- screen:manual-radio | Firmware version on the Gateway’s LoRa radio | Connected · USB port · /dev/ttyUSB0 · Radio firmware · Installed · 1.0.0 -->
+<!-- screen:manual-radio | Firmware version on the Gateway’s LoRa radio | Radio firmware · Installed · 1.0.0 -->
+
+### Check update history
+
+Select **All updates** to return to the overview. Under **History**, select **View all** and open [**Update history · Over the network**](/?screen=settings&section=updates&tab=history). Select **Archived** to review archived campaigns.
+
+The catalogue retains the latest result for each component and the current schedule. Recent USB attempts come from the Gateway log. The radio service keeps up to eight operations in memory. Restarting the service can clear that history.
 
 - [Inspect diagnostics and operations](#chapter-18)
 
@@ -552,6 +648,8 @@ When creating a manual Server backup, the screen shows **Backup recovery fingerp
 
 Before scheduling Server backups, create a manual one and retain the fingerprint in this way. It applies to automatic backups when the same signing key is used. If the key changes, verify the change with the responsible person through an independent channel, create a new manual backup to record the new fingerprint, and retain the old fingerprint to identify older backups.
 
+If you can create backups, you can download those you created in the current session. Administrators can view all saved backups. Only administrators can restore them.
+
 In **Saved backups**, check the equipment and date, then select **Download**.
 
 For automatic backups, configure [**Network storage**](/?screen=settings&section=backups&tab=schedule) for each component and save the details. In [**Schedule**](/?screen=settings&section=backups&tab=schedule), choose the component and select **Enable automatic backups**. Set the frequency, time, time zone and number of backups to retain. To include pending node changes in automatic Gateway backups, select **Encrypt backups** in the schedule, enter and confirm the password if requested and store it separately. Select **Save changes**. Check **Last backup created** and **Last backup delivered**, and verify that the backups are accessible.
@@ -564,7 +662,7 @@ For automatic backups, configure [**Network storage**](/?screen=settings&section
 
 > **Important**
 >
-> Before connecting the Atom by USB, disconnect the base’s power supply.
+> USB powers both the Atom and its base. Disconnect the external power supply from the base before connecting USB. Leave it disconnected while USB is in use.
 
 Connect the Atom by USB to the computer running the browser. In [**Settings**](/?screen=settings&section=home), [**Nodes**](/?screen=settings&section=nodes) and [**Edit node**](/?screen=settings&section=nodes&tab=edit), choose **Via USB** and select **Read settings**. A network read omits credentials. If there are differences or the backup is missing, check the node identity and which version you want to keep. When offered, **Save node configuration** sends the node’s current configuration to the Server and may remain pending synchronisation. **Apply Server backup** overwrites the node configuration over USB with the complete Server backup. Keep USB connected until you have checked the result and synchronisation.
 
@@ -586,7 +684,7 @@ If the identity provider does not respond and the sign-in screen offers [**Recov
 
 > **Important**
 >
-> Before restoring or reconnecting equipment, identify the Heltec and each node base. Check that their radios and antennas support the band in the backup. If they cannot be identified or the band does not match, stop recovery.
+> Before restoring or reconnecting equipment, identify the LoRa radio and each node base. Check that their radios and antennas support the band in the backup. If they cannot be identified or the band does not match, stop recovery.
 
 > **Important**
 >
@@ -606,6 +704,8 @@ After restoring the Server, check services, equipment and integrations. External
 
 ## 18. Inspect diagnostics and operations
 
+Running advanced diagnostics requires permission to view diagnostics and to run advanced checks.
+
 If [**Network summary**](/?screen=overview) reports an issue, select **View details** on the [**Gateway**](/?screen=settings&section=system&equipment=gateway) or [**Server**](/?screen=settings&section=system&equipment=server) card. In **System status**, locate the affected service. For a node, see [View readings and send commands](#chapter-9). The count separates failures and unknown states, excludes disabled optional services and counts disabled core services.
 
 In [**Settings**](/?screen=settings&section=home), open [**Logs**](/?screen=settings&section=logs). In [**Network events**](/?screen=settings&section=logs), look for the time in the timeline and compare the equipment, operation and result. If the date is outside the visible entries, select **Show earlier entries**.
@@ -620,7 +720,7 @@ To view live Gateway events, open [Diagnostics](/?screen=settings&section=diagno
 
 > **Important**
 >
-> Before connecting the Atom by USB, disconnect the base’s power supply.
+> USB powers both the Atom and its base. Disconnect the external power supply from the base before connecting USB. Leave it disconnected while USB is in use.
 
 To monitor a node in real time, connect the Atom by USB to the computer running the browser. In [**Settings**](/?screen=settings&section=home), open [**Diagnostics**](/?screen=settings&section=diagnostic), choose [**USB node**](/?screen=settings&section=diagnostic&tab=usb), select **Add node via USB** and authorise the port. If another application holds the port, close it. When finished, use **Stop monitoring**.
 
@@ -691,6 +791,8 @@ The console accepts Modbus addresses 1 to 247 and RAW frames up to 256 bytes inc
 ## 21. Lirki · Look up data or request a change
 
 Open **Lirki** to search the manual or check data you have permission to view.
+
+Lirki checks the same permissions as the viewer for every query and action.
 
 > **Important**
 >

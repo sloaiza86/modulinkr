@@ -9,7 +9,7 @@ Once the Gateway is installed, start setup to install a Server or link an existi
 | Device | Requirement |
 | --- | --- |
 | Gateway | Gateway powered on with the setup wizard open in your browser. |
-| Raspberry Pi | HDMI monitor to read the code and check the TLS fingerprint on the console. |
+| Raspberry Pi | Read the code on the LoRa radio display or an HDMI monitor. Use the HDMI console or another trusted, independent source to verify the TLS fingerprint. |
 | New Server | Access to the target host’s console to check its SSH identity. |
 
 [Install ModuLinkr on Raspberry Pi](../installation/en.md#chapter-3)
@@ -35,7 +35,7 @@ Once the Gateway is installed, start setup to install a Server or link an existi
 >
 > A restore replaces Gateway data if you select only that device, or Gateway and Server data if you select both. Check origin, date, version and destination before confirming. If a backup is encrypted, have its password ready. Restoring the Server also requires the recovery fingerprint saved separately. This fingerprint differs from the Gateway TLS certificate fingerprint and the Server SSH host-key fingerprint. If you use SFTP for storage, its SSH fingerprint identifies the storage destination and must be checked separately.
 
-Before restoring or reconnecting equipment, identify the Heltec and each node base. Check that their radios and antennas support the band in the backup. If they cannot be identified or the band does not match, stop recovery.
+Before restoring or reconnecting equipment, identify the LoRa radio and each node base. Check that their radios and antennas support the band in the backup. If they cannot be identified or the band does not match, stop recovery.
 
 The Server recovery fingerprint identifies its public signing key. It consists of 64 hexadecimal characters (SHA-256). For any backup, including an automatic one, use the fingerprint that was current when the backup was created. If you have no trustworthy reference, do not confirm the restore.
 
@@ -65,7 +65,7 @@ If equipment recovery appears, select **Verify device registry**. If it cannot b
 
 The setup wizard displays the platform, address and network status. If you use Docker Compose, check the host network and USB access.
 
-On Raspberry Pi, if the display on the Heltec radio board shows the recovery access point details, connect your computer to that Wi-Fi network using the key shown and open the address on the display. In **Restore Wi-Fi connection**, enter the destination network details in **Wi-Fi network name** and **Network password**, then select **Connect to the network**. The access point connection may drop. Reconnect the computer to the destination network, open the address shown by the Gateway and check its status.
+On Raspberry Pi, if the display on the LoRa radio shows the recovery access point details, connect your computer to that Wi-Fi network using the key shown and open the address on the display. In **Restore Wi-Fi connection**, enter the destination network details in **Wi-Fi network name** and **Network password**, then select **Connect to the network**. The access point connection may drop. Reconnect the computer to the destination network, open the address shown by the Gateway and check its status.
 
 <!-- screen:setup-gateway | Gateway address and network status in the wizard -->
 
@@ -77,9 +77,13 @@ The setup code has eight digits, lasts 15 minutes and is invalidated when used o
 
 ### Raspberry Pi
 
-Connect a monitor to the Raspberry Pi via HDMI. Read the address, setup code and TLS fingerprint on the console. If the Heltec radio board already runs ModuLinkr firmware, its display may show the IP address and code. Check the fingerprint on the console or through another trusted, independent channel.
+Read the IP address and setup code on the LoRa radio display. The Raspberry Pi’s HDMI console also shows both values and the TLS fingerprint. You need the radio for LoRa communication whichever display you use.
 
-<!-- figure:07 | IP address and eight-digit setup code on the radio OLED -->
+Find the Raspberry Pi in the router’s DHCP client list. Check the IPv4 address against its reservation or the address supplied by your network administrator. From a device on the same network, open that address over HTTPS with the path `/setup`.
+
+> The IP address helps you locate the Gateway. Before you approve a firmware installation or enter the code, check the TLS fingerprint against the HDMI console or another trusted, independent source for that Gateway. Stop if you cannot verify the fingerprint or it does not match.
+
+<!-- figure:07 | IP address and eight-digit setup code on the LoRa radio display -->
 
 ### Docker Compose
 
@@ -99,15 +103,34 @@ The `TLS SHA-256` value may correspond to a certificate authority. In that case,
 
 If you cannot verify the above, lack a trusted reference or the fingerprint does not match, stop and do not enter the code or other credentials.
 
+### Raspberry Pi · If the LoRa radio does not display a code
+
+If you can see the code, keep the installed firmware. If the radio is new or its display is blank, you can prepare it before entering the code. This option is only available during initial setup with the Raspberry Pi image.
+
+> Installing firmware overwrites the board’s contents. Stop if you cannot identify both the model and the USB port.
+
+<!-- screen:setup-first-radio | Model and firmware replacement confirmation before unlocking the Gateway | I confirm this is a Heltec WiFi LoRa 32 V3 and authorize replacing its firmware · Confirm and continue -->
+
+1. On the setup code screen, select **Prepare the LoRa radio**. Check that the board is marked **Heltec WiFi LoRa 32 V3**.
+2. Select **I confirm this is a Heltec WiFi LoRa 32 V3 and authorize replacing its firmware**, then select **Confirm and continue**. Leave the antenna connected.
+3. Wait for the prompt. From that moment, you have 90 seconds in total to disconnect the radio from the Raspberry Pi and reconnect the same board to the same USB port.
+4. Wait while the Gateway checks the port and compatibility. Keep the USB cable and power connected while the Gateway installs the bundled firmware. After the radio restarts, read the current code on its display.
+
+If more than one device matches, the board has changed or confirmation fails, check the connection before trying again. You can still read the code over HDMI.
+
+### Enter the setup code
+
 Enter the code in **Setup code** and select **Unlock Gateway**.
+
+After you verify the code, the Gateway performs its usual LoRa radio checks on Raspberry Pi, Linux and Docker Compose.
 
 ### Get a new code if yours has expired
 
 When no setup session is active, the following procedures can retrieve the current code or generate another if it has expired or been invalidated.
 
-On a native Linux PC, open a private terminal in the installation package directory and run `sudo bash ./install.sh --setup-code` without redirecting the output.
+On the native Linux host, run `sudo /usr/lib/modulinkr-gateway/install.sh --setup-code` from any directory in a private terminal. Do not redirect the output.
 
-For a Gateway installed from the package, run the following command on the host with all four Compose files. The fourth file keeps the Gateway connected to the update service.
+For Docker Compose, run this command on the host. The fourth file maintains the connection to the update service.
 
 ```bash
 cd /opt/modulinkr-compose/deploy/gateway &&
@@ -122,31 +145,31 @@ On Raspberry Pi you need administrative access to the Pi. Use a terminal with `s
 sudo systemctl restart modulinkr-setup-console.service
 ```
 
-### Prepare the Heltec radio board
+### Prepare the LoRa radio
 
-On the “Prepare the Heltec” screen, the Gateway checks the radio over USB. If it’s ready, the Gateway leaves its firmware unchanged. If it doesn’t respond, check the USB data cable and port, then select “Check again”. A missing response does not tell you which board is connected.
+On the “Prepare the LoRa radio” screen, the Gateway checks the radio over USB. If it’s ready, the Gateway leaves its firmware unchanged. If it doesn’t respond, check the USB data cable and port, then select “Check again”. A missing response does not tell you which board is connected.
 
-<!-- screen:setup-heltec | Heltec status and assigned USB port | The radio did not respond · /dev/ttyUSB0 · Check again -->
+<!-- screen:setup-heltec | LoRa radio status and assigned USB port | The radio did not respond · /dev/ttyUSB0 · Check again -->
 
 If the firmware needs to be installed or updated, check the model printed on the board and trace the USB cable to its port. Confirm the Heltec WiFi LoRa 32 V3 model and port only if you can identify both. Select “Install firmware” or “Update firmware” as appropriate. The Gateway uses the bundled image. Keep the power and USB cable connected until the Gateway confirms the radio is ready after it restarts.
 
 <!-- screen:setup-heltec-confirm | Model and port confirmation before firmware installation | Confirm that the board connected to /dev/ttyUSB0 is a Heltec WiFi LoRa 32 V3. The Gateway will replace its firmware with version 1.0.0 and restart the board. -->
 
-Once the Gateway confirms the Heltec is ready, select “Continue to LoRa network”. Before selecting, enrolling or recovering equipment, read the printed model on the Heltec V3 and the node’s LoRa base. Check the label or manufacturer’s data to confirm that each radio and antenna supports the selected band.
+Once the Gateway confirms the LoRa radio is ready, select “Continue to LoRa network”. Before selecting, enrolling or recovering equipment, read the printed model on the LoRa radio and the node’s LoRa base. Check the label or manufacturer’s data to confirm that each radio and antenna supports the selected band.
 
-<!-- screen:setup-heltec-ready | Heltec ready for LoRa network setup | Installed version 1.0.0 · Continue to LoRa network -->
+<!-- screen:setup-heltec-ready | LoRa radio ready for LoRa network setup | Installed version 1.0.0 · Continue to LoRa network -->
 
 ### Set up the LoRa network
 
 > **Important**
 >
-> EU868 requires a Heltec HF and CN470 a Heltec LF. For AS923, check the regional variant and base model. If the model is illegible or the band does not match, stop until the equipment and antenna are identified. The USB check cannot identify the antenna or frequency band. Profile confirmation only means the radio accepted the settings. A lost connection alone does not establish a hardware mismatch.
+> EU868 requires an HF LoRa radio and CN470 an LF LoRa radio. For AS923, check the regional variant and base model. If the model is illegible or the band does not match, stop until the equipment and antenna are identified. The USB check cannot identify the antenna or frequency band. Profile confirmation only means the radio accepted the settings. A lost connection alone does not establish a hardware mismatch.
 
 <!-- screen:setup-radio | Gateway LoRa radio region and variant settings -->
 
 ### Start a new installation
 
-The **LoRa network** screen appears next. For a new installation, select **Region** and **Installed Heltec V3 variant** to match the radio, antenna and place of use. Check frequency, bandwidth, spreading factor and power against the equipment and local regulations. Select **I have checked that the antenna supports this band.** and select **Continue to Server**. The wizard applies the profile and waits for the radio to confirm it. If this fails, check the USB connection, band and settings before retrying.
+The **LoRa network** screen appears next. For a new installation, select **Region** and **Installed LoRa radio variant** to match the radio, antenna and place of use. Check frequency, bandwidth, spreading factor and power against the equipment and local regulations. Select **I have checked that the antenna supports this band.** and select **Continue to Server**. The wizard applies the profile and waits for the radio to confirm it. If this fails, check the USB connection, band and settings before retrying.
 
 [Choose how to install the Server](#chapter-5)
 

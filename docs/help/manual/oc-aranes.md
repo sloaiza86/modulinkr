@@ -35,6 +35,8 @@ Eth nòde 8, Estacion meteorologica, mesure un vent de 6,4 m/s. Er istoric d’e
 
 En [**Resumit de hilat**](/?screen=overview) consulta er estat deth Gateway, des nòdes e des comunicacions. Entà revisar un equip cauca **Veir detalh** ena sua carta. Era deth [**Gateway**](/?screen=settings&section=system&equipment=gateway) o deth [**Servidor**](/?screen=settings&section=system&equipment=server) daurís **Estat deth sistèma**. Era deth nòde daurís eth detalh damb **Resumit**, **Activitat** e **Diagnostic**. Es compdadors son informatius.
 
+Ena targeta deth Gateway o deth Servidor, triga er indicador que vòs consultar. Tòca era linha o plaça-i eth puntèr entà consultar era ora, eth valor e era unitat. Se manquen mòstres, era linha s’interromp. Un punt isolat represente ua soleta lectura. Entà examinar un pic, amplia eth grafic e triga eth periòde.
+
 Ua comunicacion recenta non demòstre que totes es lectures siguen valides. Revisa-ne er estat en detalh deth nòde segontes eth apartat [Consultar lectures e hèr escritures](#chapter-9) e era data de captura en [**Donades istoriques**](/?screen=visualization), [Consultar donades istoriques](#chapter-10). Se encara non i a nòdes, hig-ne un segontes eth apartat [Híger e configurar nòdes](#chapter-6).
 
 ### Localizar un nòde
@@ -78,7 +80,23 @@ Eth [**Proxy**](/?screen=settings&section=proxy) se configure a despart. Triga *
 
 ## 5. Administrar eth Servidor
 
-En [**Resumit de hilat**](/?screen=overview), cauca **Veir detalh** ena carta deth [**Gateway**](/?screen=settings&section=system&equipment=gateway) o deth [**Servidor**](/?screen=settings&section=system&equipment=server) entà daurir **Estat deth sistèma**. En [**Configuracion**](/?screen=settings&section=home), [**Servidor**](/?screen=settings&section=server), [**MQTT intèrn**](/?screen=settings&section=mqtt) e [**API der istoriau**](/?screen=settings&section=database) son apartats independents a on pòs verificar es connexions. Ua lectura visibla localament non demòstre que ja s’age sauvat en istoric.
+En [**Configuracion**](/?screen=settings&section=home), daurís [**Servidor**](/?screen=settings&section=server). Verifica era destinacion e er estat de cada connexion. Eth Gateway envie es lectures per MQTT intèrn e consulte er istoriau per miei dera API. Ua lectura visibla en Gateway pòt demorar pendenta de sauvar-se en Servidor.
+
+### Provar era connexion MQTT
+
+Daurís [**MQTT intèrn**](/?screen=settings&section=mqtt). Verifica eth nòm der equip en **Servidor** e eth valor de **Pòrt**. Utiliza es donades deth servici intèrn dera installacion. Es accèssi a MQTT extèrn servissen entà connectar d’auti clients.
+
+Cauca **Provar era connexion**. Eth boton indique qu’era pròva ei en cors. Demora eth resultat. Era pròva non sauve es cambis. Se foncione e vòs conservar era naua destinacion, cauca **Sauvar era connexion**. Se falle, revisa era adreça e eth certificat abans de repetir era pròva.
+
+### Verificar er accès ar istoriau
+
+Daurís [**API der istoriau**](/?screen=settings&section=database). En **URL dera API**, verifica era adreça HTTPS deth Servidor. I pòdes includir eth camin `/api/v1`. Non i introdusisques ua adreça de PostgreSQL.
+
+Cauca **Provar era connexion**. Eth boton indique qu’era pròva ei en cors. Demora eth resultat. Era pròva non sauve es cambis. Se foncione e vòs conservar era naua destinacion, cauca **Sauvar era connexion**. Se falle, revisa era adreça e eth certificat abans de repetir era pròva.
+
+### Estat deth sistèma
+
+En [**Resumit de hilat**](/?screen=overview), cauca **Veir detalh** ena carta deth [**Gateway**](/?screen=settings&section=system&equipment=gateway) o deth [**Servidor**](/?screen=settings&section=system&equipment=server) entà daurir **Estat deth sistèma**.
 
 <!-- screen:manual-system | Usatge des recorsi deth Gateway e estat des servicis | Gateway · Recorsi · CPU · 24,5 % · Memòria · 29 % -->
 
@@ -93,9 +111,9 @@ Eth nòde emplegue Atom Lite e ua basa Atom DTU LoRaWAN. Triga era referéncia r
 
 > **Important**
 >
-> Abans de seleccionar, dar de nauta o recuperar un equip, lie era referéncia imprimida ena Heltec V3 e ena basa LoRa deth nòde. Verifica ena etiqueta o ena ficha deth fabricant que cada ràdio e era sua antena admeten era banda trigada.
+> Abans de seleccionar, dar de nauta o recuperar un equip, lie era referéncia imprimida ena ràdio LoRa e ena basa LoRa deth nòde. Verifica ena etiqueta o ena ficha deth fabricant que cada ràdio e era sua antena admeten era banda trigada.
 
-EU868 requerís ua Heltec HF e CN470 ua Heltec LF. Entà AS923, verifica era varianta regionau e era referéncia dera basa. Se era referéncia non se pòt liéger o era banda non coincidís, arrèsta eth procès enquia identificar er equip e era antena.
+EU868 requerís ua ràdio LoRa HF e CN470 ua ràdio LoRa LF. Entà AS923, verifica era varianta regionau e era referéncia dera basa. Se era referéncia non se pòt liéger o era banda non coincidís, arrèsta eth procès enquia identificar er equip e era antena.
 
 Era confirmacion sonque indique qu’era ràdio a acceptat es paramètres: non identifique era antena ne demòstre qu’era varianta fisica sigue corrècta. Ua pèrta d’enlaç en servici non demòstre per era soleta ua incompatibilitat.
 
@@ -114,7 +132,7 @@ Se ei un supernòde, premanís ara eth modèm deth apartat [Configurar LoRa e NB
 
 ### Registrar eth nòde per USB
 
-1. Daurís eth Gateway damb Chrome o Edge en ordenador. Se eth nòde a ua hònt connectada, desconnecta-la abans de connectar o tornar a connectar eth cable USB de donades. Connecta er Atom ar ordenador damb aguest cable. Pendent eth registre dera A152-EU868, er Atom recep alimentacion per USB e era hònt dera basa demore desconnectada. Era ràdio LoRa demore connectada ath Gateway.
+1. Daurís eth Gateway damb Chrome o Edge en ordenador. Er USB alimente er Atom e era sua basa. Desconnecta era hònt d’alimentacion extèrna dera basa abans de connectar er USB e manten-la desconnectada mentre l’utilizes. Connècta er Atom ar ordenador damb un cable USB de donades. Deisha era ràdio LoRa connectada ath Gateway.
 
 <!-- figure:14 | USB de donades der Atom connectat ar ordenador qu'execute eth navegador -->
 
@@ -128,11 +146,29 @@ Se ei un supernòde, premanís ara eth modèm deth apartat [Configurar LoRa e NB
 
 Se se pèrd era connexion o er enviament demore pendent de confirmacion, torna a connectar eth madeish nòde per USB e cauca **Liéger configuracion**. Compara era configuracion deth nòde damb era que volies sauvar. Torna-la a enviar sonque se verifiques que non s’an aplicat es cambis.
 
+Se eth nòde a aplicat es cambis e sonque manque confirmar era còpia, non les tornes a enviar. Eth Gateway torne a sajar de confirmar-la. Damb eth firmware 1.1.0 deth nòde e ua clau de recuperacion activa, pòt confirmar a distància era recepcion d’ua còpia que ja a enregistrat. Se demore pendenta, torna a connectar eth madeish nòde per USB e cauca **Liéger configuracion**. Enes versions anteriores pòt èster de besonh hèr aguest pas.
+
+Se eth nòde refuse un aute enviament per manca d’espaci entà protegir era còpia pendenta, resòlv prumèr era incidéncia per USB. Entà comparar tot eth contengut, includides es credenciaus, cau tanben liéger era configuracion per USB. Era confirmacion a distància sonque indique que s’a recebut era còpia.
+
 Dempús de confirmar eth sauvament, desconnecta eth cable USB de donades der ordenador. Alimenta eth nòde sonque pera via trigada en [Híger dispositius Modbus](#chapter-8). Ena A152-EU868, se emplegues eth pòrt USB-C der Atom Lite, connecta ua hònt de 5 V e non connectes cap auta hònt ara entrada d’alimentacion dera basa. Se emplegues era entrada dera basa, dèisha desconnectat er USB der Atom. Alimenta a despart eth dispositiu Modbus damb era tension e polaritat indicades peth fabricant. Daurís eth detalh deth nòde e verifica era lectura segontes eth apartat [Consultar lectures e hèr escritures](#chapter-9).
 
 Entà editar un nòde existent, daurís [**Configuracion**](/?screen=settings&section=home), [**Nòdes**](/?screen=settings&section=nodes) e [**Editar eth nòde**](/?screen=settings&section=nodes&tab=edit), selecciona **Per USB** e cauca **Liéger configuracion** abans de modificar-lo.
 
-Se barres eth quadre de dialòg pendent era lectura dera configuracion peth hilat LoRa, era lectura contunhe. En **Nòdes**, cauca **Veir auanç** entà seguir era lectura. Quan s’acabe, ModuLinkr cargue era configuracion en editor.
+### Liéger e enviar era configuracion peth hilat
+
+En **Via de connexion**, triga **Per hilat (LoRa o NB-IoT)**, selecciona eth nòde e cauca **Liéger configuracion**. Mentre se mòstre **En tot establir era comunicacion damb eth nòde**, eth Gateway trigue era via automaticament. Eth quadre d’auanç indique era tecnologia utilizada tanlèu se coneish.
+
+Cauca **Barrar** entà gésser der editor e seguir trabalhant. Era lectura contunhe en Gateway. Sonque pòdes caucar **Anullar** se era lectura per LoRa demore ena coa e se pòt anullar. Cauca **Veir auanç** ena ficha deth nòde o en editor entà repréner eth seguiment.
+
+Quan recebes er avís, daurís era campana e cauca **Veir nòde** e dempús **Daurir era configuracion liejuda**. Tanben pòdes recuperar eth resultat des de **Seleccionar nòde**, enquia e tot dempús de tornar a iniciar era session. Era consulta non inície ua auta lectura. Se i a cambis sense sauvar, se consèrve er esborranh. Sauva-lo o descarta-lo abans de daurir eth resultat. Era lectura peth hilat omet es credenciaus.
+
+Dempús der enviament, verifica ena ficha deth nòde era data, era ora, era via e er identificador dera operacion. **Pendent** indique qu’eth Gateway demore eth nòde e **En tot enviar**, qu’era transferéncia ei en cors. Sonque **Configuracion aplicada** confirme qu’eth nòde a aplicat es cambis. Se les refuse, consulta eth motiu e seguís era indicacion que se mòstre.
+
+Se apareish **Sense confirmar**, consulta era operacion originau ena ficha o en avís dera campana. Era consulta non repetís era orde. Se seguisses sense responsa, lieg era configuracion e compara es valors abans de decidir se cau tornar-la a enviar.
+
+En acabar era lectura, daurís **Comunicacions**. Se eth chifrat ei actiu, en camp **Clau de hilat** apareish **Sense cambis**. Entà cambiar era clau, daurís [**Hilat LoRa**](/?screen=settings&section=mesh) e triga **Programar cambi coordinat**.
+
+En **NB-IoT deth supernòde**, dèisha en blanc es camps **Usatgèr APN** e **Contrasenha APN** entà conservar es valors actuaus. Eth nòde les sauve, mès non les torne enes lectures per hilat. Ei normau qu’es camps apareishen en blanc. Entà enviar valors naui, te cau ua connexion protegida. Entà esfaçar-les, connècta eth nòde per USB.
 
 Ua configuracion sauvada en borrolhon encara non ei aplicada ath nòde. Verifica eth resultat e era sincronizacion damb eth Servidor. Revisa era destinacion abans de remplaçar-ne era identitat.
 
@@ -196,6 +232,10 @@ Damb eth modèm barrat e totes es hònts desconnectades, seguís eth cablejat de
 [Obtier eth còdi de configuracion](../setup/oc-aranes.md#chapter-4)
 
 Abans de dar de nauta eth nòde, verifica qu’era region e era freqüéncia coincidissen damb es deth Gateway.
+
+En [**Hilat LoRa**](/?screen=settings&section=mesh), dejós de **Paramètres compartidi**, verifica era region, era freqüéncia en MHz e eth nombre de nòdes. Introdusís era freqüéncia en Hz. Mentre edites es camps, **En usatge** seguís en tot mostrar es valors aplicadi.
+
+Lieg er avís abans de trigar **Sauvar solet en Gateway** o **Programar cambi coordinat**. Se sonque càmbies era configuracion deth Gateway, es nòdes pòden pèrder era connexion. Eth cambi coordinat sonque se pòt hèr laguens dera madeisha region.
 
 ### Configurar eth supernòde
 
@@ -343,6 +383,8 @@ Daurís [**Donades istoriques**](/?screen=visualization). Selecciona es mesures 
 
 Entar exemple de Vega Clara, selecciona eth vent dera Estacion meteorologica. En **Escuélher dates e ores**, indica deth 14 de deseme de 2026 as 00:00 ath 20 de deseme as 10:30 CET e cauca **Mostrar periòde**. Verifica er interval mostrat e era unitat m/s. Era darrèra mòstra der exemple ei 6,4 m/s.
 
+Entà exportar donades, te cau permís entà consultar es lectures e entà exportar-les.
+
 Es mesures apareishen en grafic e es escritures en ua taula. Damb sonque mesures, emplega **Descargar eth CSV**. Se selecciones mesures e escritures apareishen **CSV de mesures** e **CSV d’escritures**. Era descarga d’escritures requerís registres ena taula.
 
 Entà conservar era seleccion e eth periòde en aguest navegador, daurís **Vistes sauvades**, cauca **Sauvar era vista actuau**, escriu eth nòm e confirma damb **Sauvar era vista**. Pòs tornar a trigar era vista des d’aqueth menú.
@@ -358,6 +400,8 @@ Pòs demanar a **Lirki** es assagi de lectura d’un punt, era tendéncia o un f
 - [Resòlver problemes](#chapter-19)
 
 ## 11. Configurar alarmes e notificacions
+
+Entà gestionar es règles e es destinataris, te cau permís entà consultar es alarmes e gestionar-ne es règles. Sonque er administrador pòt configurar SMTP.
 
 Entà registrar alarmes non cau configurar eth corrèu, mès cada règla requerís athmens un destinatari damb adreça verificada. Entà recéber avisi per corrèu, introdusís es donades deth servidor en [**Configuracion SMTP**](/?screen=settings&section=smtp), cauca **Sauvar era configuracion**, indica eth destinatari de pròva e emplega **Enviar un corrèu de pròva**. Verifica qu’eth messatge arribe ara bóstia. Se cau verificar ua adreça, sauva-la en [**Eth mèn compde**](/?screen=settings&section=account). Se demore pendenta de verificacion e er enviament de corrèu ei disponible, cauca **Enviar eth ligam de verificacion** e emplega eth ligam deth messatge abans de trigar-la coma destinatària.
 
@@ -389,7 +433,13 @@ En exemple de Vega Clara, 6,4 m/s supere eth lindau de 6 m/s. Aguesta comparason
 
 ## 12. Connectar d'auti esturments
 
-Aguestes integracions requerissen permisi d’administracion. Ua escritura pòt modificar fisicament un dispositiu. Cada accès MQTT extèrn o MCP pòt includir enquia 256 lectures e 256 escritures. Cau athmens un punt en totau. Es cambis d’identitat o catalòg pòden requerir tornar a autorizar es punts. En revocar un accès MQTT, PostgreSQL o MCP, eth client pèrderà eth permís entà emplegar-lo. Entà revocar un accès MQTT, PostgreSQL o MCP, daurís-ne eth detalh, cauca **Revocar er accès** e confirma.
+Cada integracion a es sòns permisi. Entà qu’un compde pogue activar e desactivar MQTT extèrn sense crear clients ne modificar BACnet/IP, autreja-li sonque es permisi de consulta der estat e d’activacion de MQTT extèrn.
+
+Entà trigar punts quan crees un accès a MQTT extèrn o a MCP, te cau permís entà configurar eth servici e gestionar-ne es accèssi e es credenciaus. Sonque er administrador pòt autorizar escritures extèrnes o reactivar un servici que ne consèrve. Eth permís entà escríuer des deth visor ei independent.
+
+PostgreSQL extèrn ei sonque de lectura. S’active quan crees eth prumèr client. Te cau permís entà gestionar es accèssi e es credenciaus deth servici.
+
+Ua escritura pòt modificar fisicament un dispositiu. Cada accès MQTT extèrn o MCP pòt includir enquia 256 lectures e 256 escritures. Cau athmens un punt en totau. Es cambis d’identitat o catalòg pòden requerir tornar a autorizar es punts. En revocar un accès MQTT, PostgreSQL o MCP, eth client pèrderà eth permís entà emplegar-lo. Entà revocar un accès MQTT, PostgreSQL o MCP, daurís-ne eth detalh, cauca **Revocar er accès** e confirma.
 
 ### BACnet/IP
 
@@ -460,9 +510,25 @@ Per exemple, concedís ath client era lectura de temperatura de Sector A e verif
 
 ## 13. Administrar usatgèrs e permisi
 
-Damb un compde autorizat, daurís [**Usatgèrs e accès**](/?screen=settings&section=users) en [**Configuracion**](/?screen=settings&section=home) e selecciona **Crear usatgèr**. Introdusís es donades requerides, eth perfil e es excepcions de **Permisi**. Triga **Ligam per corrèu** se ei disponible o **Contrasenha temporau**. Revisa es donades e cauca **Crear usatgèr**.
+Damb un compde d’administrador, daurís [**Usatgèrs e accès**](/?screen=settings&section=users) en [**Configuracion**](/?screen=settings&section=home) e selecciona **Crear usatgèr**. Introdusís es donades requerides, eth perfil e es excepcions de **Permisi**. Triga **Ligam per corrèu** se ei disponible o **Contrasenha temporau**. Revisa es donades e cauca **Crear usatgèr**.
 
-Se as trigat **Ligam per corrèu**, eth nau usatgèr recep eth ligam, verifique era adreça e cree era sua contrasenha. Se er enviament falle, eth compde ja existís. Verifica era adreça e era configuracion SMTP, daurís era ficha deth compde e cauca **Reintentar enviament**. Se as trigat **Contrasenha temporau**, liura-la per un canau segur dempús de crear eth compde. Er usatgèr l’aurà de cambiar en iniciar session.
+En acabar, se daurís era ficha deth compde encara qu’eth nòm d’usatgèr apareishe en minuscules. Se as trigat **Contrasenha temporau**, verifica que se mòstre **S’a creat er usatgèr corrèctament.** Comunica era contrasenha per un canau segur. Er usatgèr l’aurà de cambiar quan inície era session.
+
+Se as trigat **Ligam per corrèu**, verifica eth resultat der enviament. Se apareish «S’a creat er usatgèr. S’a enviat eth ligam d’activacion», demana ar usatgèr que daurisque eth ligam, verifique era adreça e cree era contrasenha.
+
+Se apareish «S’a creat er usatgèr. Non s’a pogut enviar eth ligam d’activacion», eth compde ja existís. Verifica era adreça e era configuracion SMTP. Ena ficha deth compde, daurís **Seguretat** e cauca **Tornar a enviar eth ligam d’activacion**. Sonque se torne a enviar eth corrèu.
+
+Se era nauta demore pendenta de confirmacion, cauca **Consultar er estat** entà veir eth resultat sense tornar a enviar era sollicitud. Se apareish «Non s’a pogut crear er usatgèr», revisa eth motiu e corregís es donades abans de tornar-ac a sajar.
+
+### Comparar perfils e ajustar permisi
+
+Cauca **Comparar perfils**. En mobil, cauca **Perfils** e desplaça era taula en orizontau. Desplega cada integracion entà consultar-ne es permisi.
+
+Es compdes naui de **Consulta** pòden consultar lectures e istorics, exportar donades e veir es alarmes, es diagnostics e er estat de cada integracion. Es d’**Operacion** tanben pòden enviar escritures, reiniciar nòdes e confirmar avisi.
+
+Es compdes existenti consèrven es permisi anteriors per miei d’excepcions quan cau. Ena ficha, daurís **Permisi** e compara es permisi efectius damb es deth perfil. Entà cada accion que se pòt delegar, triga **Segontes eth perfil**, **Perméter** o **Denegar**. Non pòdes ampliar es tòns pròpris permisi.
+
+Eth padenaç identifique es accions reservades ar administrador, coma restaurar còpies, configurar SMTP, gestionar compdes, perfils e politiques de seguretat, restablir eth sistèma e autorizar escritures extèrnes.
 
 ### Recuperar o modificar er accès
 
@@ -510,17 +576,37 @@ En [**Hus orari**](/?screen=settings&section=timezone) revisa eth hus e emplega 
 
 ## 16. Actualizar eth sistèma e es dispositius
 
-En [**Actualizacions**](/?screen=settings&section=updates), cauca **Cercar actualizacions**. Revisa version, component, requisits e nòtes. Abans d’installar, conserva ua còpia adequada e planifica era interrupcion. Cauca **Descargar** e demora era verificacion deth paquet. Entath Gateway o Servidor triga **Installar** e seguís eth progrès. Eth Gateway pòt reiniciar eth visor e es comunicacions. Eth Servidor pòt arturar temporaument es servicis.
+> **Important**
+>
+> Eth visor dera version 1.0.0 non pòt installar dirèctament era 1.1.0. Non utilizes er installador de naues nautes entà actualizar un Gateway en usatge.
 
-<!-- screen:manual-updates | Estat d’actualizacion des components | Gateway · Installada · 1.0.0 · Disponible · 1.0.0 -->
+Ena ficha deth compde pòdes verificar se consèrves eth permís entà installar de seguida es actualizacions deth Gateway. Entà programar-les o actualizar eth Servidor te cau eth permís d’actualizacion corresponent.
+
+En [**Configuracion**](/?screen=settings&section=home), daurís **Operacion** e [**Actualizacions**](/?screen=settings&section=updates). Revisa prumèr es operacions en cors e es programades. Compara es versions installades e disponibles deth Servidor, deth Gateway, dera ràdio LoRa e des nòdes.
+
+Cauca **Cercar actualizacions** o activa **Cercar actualizacions cada dia**. Verifica eth component, era version, es requisits e es nòtes dera version. Hè ua còpia de seguretat e planifica era interrupcion deth servici. Quan cauques **Descargar**, se premanís eth paquet e se’n verifique era integritat. Entà actualizar eth Gateway o eth Servidor, cauca **Installar** e confirma era installacion per separat. Eth Gateway pòt reiniciar eth visor e es comunicacions. Eth Servidor pòt arturar temporaument es servicis.
+
+Abans de descargar eth paquet e abans d’arturar es servicis, eth Gateway verifique er espaci de cada volum. Ten en compde es fichèrs temporaus, era recuperacion e era resèrva entàs lectures. Damb Docker Compose tanben compde era imatge naua. Se manque espaci, libera era quantitat indicada en volum afectat sense esfaçar lectures pendentes e torna-ac a sajar.
+
+Eth Gateway verifique era signatura, era mida dera descarga e deth contengut extret e era emprenta SHA-256. Se era verificacion falle, artura era installacion e verifica era origina e era version deth paquet.
+
+<!-- screen:manual-updates | Estat d’actualizacion des components | Gateway · Installada · 1.1.0 · Disponible · 1.1.0 -->
+
+Ena linha **Nòdes**, cauca **Veir es nòdes** entà daurir **Actualizar es nòdes**. En mobil, tòca era sageta dera linha. Se pòs installar firmware mès non as permís de lectura deth hilat, emplega era pestanha **Per USB**.
 
 ### Actualizar nòdes per USB
 
 > **Important**
 >
-> Abans de connectar er Atom per USB, desconnecta era hònt d’alimentacion dera basa.
+> Se era basa a ua hònt d’alimentacion extèrna, desconnècta-la abans de connectar er USB.
 
-Entàs nòdes, descarga prumèr eth firmware e daurís [**Actualizar es nòdes**](/?screen=settings&section=firmware). En [**Per USB**](/?screen=settings&section=firmware&tab=usb) connecta er Atom ar ordenador damb eth navegador, cauca **Seleccionar nòde** e autoriza eth pòrt. Se era basa ei incompatibla, coma ASR6501, artura-te e verifica-ne era referéncia. En ua ràdio RAK compatibla, emplega **Actualizar era ràdio RAK** sonque se cau actualizar-la e era opcion ei abilitada. Demora que s’admeta era ràdio. **Iniciar actualizacion** s’abilite quan era ràdio ei aprovada e i a ua version de nòde diferenta disponibla. Manten er USB connectat pendent era actualizacion e verifica eth resultat.
+Er USB alimente er Atom e era sua basa. Es sondes pòden auer alimentacion pròpria. En [**Per USB**](/?screen=settings&section=updates&tab=usb), connècta er Atom ar ordenador damb un cable USB de donades. Cauca **Seleccionar eth nòde per USB** e autoriza er accès ath pòrt. Entà trigar un aute equip, cauca **Cambiar de nòde**. S’eth navegador non admet Web Serial, emplega Chrome o Edge en un ordenador. Tanben pòs actualizar peth hilat s’as permís entà hè’c.
+
+> **Important**
+>
+> Mantien eth cable USB connectat e aguesta pestanha dubèrta enquia que s’acabe era actualizacion.
+
+Verifica era identitat deth nòde e es versions. Se era basa ei incompatibla, coma era ASR6501, artura-te e revisa era referéncia. En ua ràdio RAK compatibla, cauca **Actualizar era ràdio RAK** sonque se cau e era opcion ei abilitada. Quan s’admete era ràdio e i age ua version diferenta entath nòde, cauca **Iniciar actualizacion** e verifica eth resultat.
 
 ### Actualizar per hilat
 
@@ -528,13 +614,23 @@ Entàs nòdes, descarga prumèr eth firmware e daurís [**Actualizar es nòdes**
 >
 > Abans de programar ua actualizacion per hilat, revisa-ne es efèctes. Era resèrva afècte tota era hilat LoRa, includidi es nòdes que non s’actualizen. Pendent era resèrva se pausaràn es lectures. Er istoriau demorarà sense donades d’aguest periòde. Se conservaràn es mòstres pendentes.
 
-En [**Per hilat**](/?screen=settings&section=firmware&tab=mesh) cauca **Naua actualizacion**, selecciona nòdes, orari e opcions, revisa e cauca **Programar**. Eth Gateway indique se pòt enviar eth firmware per LoRa dirècte, per repetidor o per NB-IoT. Es nòdes sense rota disponibla demoren pendents. Revisa recepcion, verificacion e arranc.
+En [**Per hilat**](/?screen=settings&section=updates&tab=mesh), selecciona es nòdes. Eth Gateway trigue era via d’enviament, per LoRa dirècte, a trauès d’un repetidor o per NB-IoT. Se manque era imatge, verifica er estat deth paquet en resum.
+
+Cauca **Definir er orari**, triga era franja orària e cauca **Revisar actualizacion**. Verifica era resèrva abans de caucar **Programar**. Se preferisses decidir-ac mès tard, cauca **Sauvar borrolhon**.
+
+Daurís **Veir eth progrès**. Sonque se compden coma actualizadi es nòdes qu’an confirmat era aviada. Er estat **En tot esperar connexion** indique qu’encara non i a cap via de comunicacion. Se ges **Sense confirmar**, cauca **Verificar era version** entà consultar era darrèra version que cònste en Gateway abans de repetir er enviament.
 
 ### Ràdio USB deth Gateway
 
-Era ràdio USB deth Gateway ei diferenta dera ràdio RAK deth nòde. Eth hilat LoRa s’interromperà pendent era sua actualizacion. Damb era ràdio connectada ar USB deth Gateway, daurís [**Ràdio LoRa deth Gateway**](/?screen=settings&section=radio) e cauca **Actualizar era ràdio**. Verifica era version e era comunicacion dempús. Se eth resultat ei incèrt, identifica er equip e era version abans de repetir.
+Era ràdio LoRa deth Gateway ei diferenta dera ràdio RAK deth nòde. Era actualizacion interromp eth hilat LoRa. Deisha era ràdio connectada per USB ath Gateway. Ena linha **Ràdio LoRa**, cauca [**Veir es detalhs**](/?screen=settings&section=updates&tab=radio). Verifica es versions e cauca **Actualizar era ràdio**. S’era ràdio non respon, emplega **Recuperar per logiciau** entà tornar a installar eth firmware. En **Hilat ModuLinkr**, daurís [**Ràdio LoRa deth Gateway**](/?screen=settings&section=radio) entà verificar eth pòrt USB e era connexion. S’eth resultat ei incèrt, identifica er equip e era version abans de tornar a provar.
 
-<!-- screen:manual-radio | Version installada ena ràdio LoRa deth Gateway | Connectat · Pòrt USB · /dev/ttyUSB0 · Firmware dera ràdio · Installat · 1.0.0 -->
+<!-- screen:manual-radio | Version installada ena ràdio LoRa deth Gateway | Firmware dera ràdio · Installat · 1.0.0 -->
+
+### Consultar er istoriau
+
+Cauca **Totes es actualizacions** entà tornar ath resum. En **Istoriau**, cauca **Veir-ho tot** e daurís [**Istoriau d’actualizacions · Per hilat**](/?screen=settings&section=updates&tab=history). En **Archivadas** tanben pòs consultar es campanhes archivades.
+
+Eth catalòg sauve eth darrèr resultat de cada component e era programacion en vigor. Es darrèrs intents per USB provien deth registre deth Gateway. Eth servici dera ràdio sauve en memòria enquia ueit operacions. Se se reinície, se pòt pèrder aguest istoriau.
 
 - [Consultar eth diagnostic e es operacions](#chapter-18)
 
@@ -552,6 +648,8 @@ En crear ua còpia manuau deth Servidor, era pantalla mòstre **Emprenta de recu
 
 Abans de programar còpies deth Servidor, se recomane crear-ne ua de manuau e sauvar atau era emprenta. Servís entàs còpies automatiques quan s’emplegue era madeisha clau de signatura. Se cambie era clau, verifica eth cambi damb era persona responsabla per un mejan independent, crèa ua naua còpia manuau entà registrar era naua emprenta e conserva tanben era anteriora entà identificar es còpies antigues.
 
+Damb eth permís entà crear còpies pòdes descargar es qu’as creat en aguesta session. Er administrador pòt consultar totes es còpies sauvades. Sonque er administrador les pòt restaurar.
+
 En **Còpies sauvades**, verifica er equip e era data e cauca **Descargar**.
 
 Entà còpies automatiques, configura [**Emmagazinatge en hilat**](/?screen=settings&section=backups&tab=schedule) entà cada equip e sauva es donades. En [**Programacion**](/?screen=settings&section=backups&tab=schedule), selecciona er equip e marca **Activar còpies automatiques**. Triga era frequéncia, era ora, era zòna orària e eth nombre de còpies que se conservaràn. Entà includir es cambis pendents de nòdes ena còpia automatica deth Gateway, marca **Chifrar es còpies de seguretat** ena programacion, introdusís e confirma era contrasenha se se sollicite e sauva-la a despart. Cauca **Sauvar es cambis**. Verifica **Darrèra còpia creada** e **Darrèra còpia enviada ara destinacion**, e comprova que pòs accedir as còpies.
@@ -564,7 +662,7 @@ Entà còpies automatiques, configura [**Emmagazinatge en hilat**](/?screen=sett
 
 > **Important**
 >
-> Abans de connectar er Atom per USB, desconnecta era hònt d’alimentacion dera basa.
+> Er USB alimente er Atom e era sua basa. Desconnecta era hònt d’alimentacion extèrna dera basa abans de connectar er USB e manten-la desconnectada mentre l’utilizes.
 
 Connecta er Atom per USB ar ordenador a on emplegues eth navegador. En [**Configuracion**](/?screen=settings&section=home), [**Nòdes**](/?screen=settings&section=nodes) e [**Editar eth nòde**](/?screen=settings&section=nodes&tab=edit), selecciona **Per USB** e cauca **Liéger configuracion**. Era lectura per hilat omitís credenciaus. Se i a diferéncies o manque era còpia, verifica era identitat deth nòde e quina version vòs conservar. Quan apareishen es opcions, **Sauvar era configuracion deth nòde** envie era configuracion actuau deth nòde ath Servidor e pòt demorar pendent de sincronizacion. **Aplicar còpia deth Servidor** sobrescriu per USB era configuracion deth nòde damb era còpia completa deth Servidor. Manten er USB connectat enquia verificar eth resultat e era sincronizacion.
 
@@ -586,7 +684,7 @@ Se eth provedidor d’identitat non respon e ena pantalla d’inici de session s
 
 > **Important**
 >
-> Abans de restaurar o recuperar era connexion des equips, identifica era Heltec e era basa de cada nòde. Verifica qu’es ràdios e antenes admeten era banda dera còpia. Se non les pòs identificar o era banda non coincidís, artura era recuperacion.
+> Abans de restaurar o recuperar era connexion des equips, identifica era ràdio LoRa e era basa de cada nòde. Verifica qu’es ràdios e antenes admeten era banda dera còpia. Se non les pòs identificar o era banda non coincidís, artura era recuperacion.
 
 > **Important**
 >
@@ -606,6 +704,8 @@ Dempús de restaurar eth Servidor, revisa servicis, equips e integracions. Es au
 
 ## 18. Consultar eth diagnostic e es operacions
 
+Entà executar diagnostics auançadi, te cau permís entà consultar es diagnostics e entà executar es verificacions auançades.
+
 Se [**Resumit de hilat**](/?screen=overview) mòstre ua incidéncia, cauca **Veir detalh** ena carta deth [**Gateway**](/?screen=settings&section=system&equipment=gateway) o deth [**Servidor**](/?screen=settings&section=system&equipment=server). En **Estat deth sistèma** tròba eth servici afectat. Entà un nòde consulta eth apartat [Consultar lectures e hèr escritures](#chapter-9). Eth recompde distinguís errors e estats desconeishudi, excludís es servicis opcionaus desactivadi e compde es principaus desactivadi.
 
 En [**Configuracion**](/?screen=settings&section=home), daurís [**Registres**](/?screen=settings&section=logs). En [**Eveniments deth hilat**](/?screen=settings&section=logs), cèrca era ora ena cronologia e compara er equip, era operacion e eth resultat. Se era data demore dehòra deth qu’ei visible, cauca **Mostrar es entrades anteriores**.
@@ -620,7 +720,7 @@ Entà veir es eveniments deth Gateway en dirècte, daurís [Diagnostic](/?screen
 
 > **Important**
 >
-> Abans de connectar er Atom per USB, desconnecta era hònt d’alimentacion dera basa.
+> Er USB alimente er Atom e era sua basa. Desconnecta era hònt d’alimentacion extèrna dera basa abans de connectar er USB e manten-la desconnectada mentre l’utilizes.
 
 Entà seguir un nòde en temps reau, connecta er Atom per USB ar ordenador a on emplegues eth navegador. En [**Configuracion**](/?screen=settings&section=home), daurís [**Diagnostic**](/?screen=settings&section=diagnostic), selecciona [**Nòde USB**](/?screen=settings&section=diagnostic&tab=usb), cauca **Híger nòde USB** e autoriza eth pòrt. Se ua auta aplicacion ocupe eth pòrt, barra-la. En acabar emplega **Detier seguiment**.
 
@@ -691,6 +791,8 @@ Era consòla admet adreces Modbus d'1 a 247 e trames RAW de 256 bytes coma maxim
 ## 21. Lirki · Consultar donades o demanar un cambi
 
 Daurís **Lirki** entà consultar eth manuau o es donades a qué as accès.
+
+Lirki aplique es madeishi permisi qu’eth visor en cada consulta e accion.
 
 > **Important**
 >

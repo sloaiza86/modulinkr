@@ -35,6 +35,8 @@ El node 8, Estació meteorològica, mesura un vent de 6,4 m/s. L’històric d�
 
 En [**Resum de xarxa**](/?screen=overview) consulta l’estat del Gateway, els nodes i les comunicacions. Per a revisar un equip prem **Mostra els detalls** en la seua targeta. La del [**Gateway**](/?screen=settings&section=system&equipment=gateway) o del [**Servidor**](/?screen=settings&section=system&equipment=server) obri **Estat del sistema**. La del node obri el detall amb **Resum**, **Activitat** i **Diagnòstic**. Els comptadors són informatius.
 
+En la targeta del Gateway o del Servidor, tria l’indicador que vols consultar. Toca la línia o posa-hi el punter per a consultar l’hora, el valor i la unitat. Si falten mostres, la línia s’interromp. Un punt aïllat indica una sola lectura. Per a examinar un pic, amplia la gràfica i tria el període.
+
 Una comunicació recent no demostra que totes les lectures siguen vàlides. Revisa’n l’estat al detall del node segons l’apartat [Consultar lectures i fer escriptures](#chapter-9) i la data de captura en [**Dades històriques**](/?screen=visualization), [Consultar dades històriques](#chapter-10). Si encara no hi ha nodes, afig-ne un segons l’apartat [Afegir i configurar nodes](#chapter-6).
 
 ### Localitzar un node
@@ -78,7 +80,23 @@ El [**Proxy**](/?screen=settings&section=proxy) es configura a banda. Tria **Mod
 
 ## 5. Administrar el Servidor
 
-En [**Resum de xarxa**](/?screen=overview), prem **Mostra els detalls** en la targeta del [**Gateway**](/?screen=settings&section=system&equipment=gateway) o del [**Servidor**](/?screen=settings&section=system&equipment=server) per a obrir **Estat del sistema**. En [**Configuració**](/?screen=settings&section=home), [**Servidor**](/?screen=settings&section=server), [**MQTT intern**](/?screen=settings&section=mqtt) i [**API de l’historial**](/?screen=settings&section=database) són apartats propis on pots comprovar les connexions. Una lectura visible localment no demostra que ja s’haja conservat en l’històric.
+En [**Configuració**](/?screen=settings&section=home), obri [**Servidor**](/?screen=settings&section=server). Comprova la destinació i l’estat de cada connexió. El Gateway envia les lectures per l’MQTT intern i consulta l’històric a través de l’API. Una lectura visible en el Gateway pot estar pendent de guardar-se en el Servidor.
+
+### Provar la connexió MQTT
+
+Obri [**MQTT intern**](/?screen=settings&section=mqtt). Comprova el nom de l’equip en **Servidor** i el valor de **Port**. Utilitza les dades del servici intern de la instal·lació. Els accessos a l’MQTT extern servixen per a connectar altres clients.
+
+Prem **Prova la connexió**. El botó indica que la prova està en curs. Espera el resultat. La prova no guarda els canvis. Si funciona i vols conservar la nova destinació, prem **Guarda la connexió**. Si falla, revisa l’adreça i el certificat abans de tornar-ho a provar.
+
+### Comprovar l’accés a l’històric
+
+Obri [**API de l’historial**](/?screen=settings&section=database). En **URL de l’API**, comprova l’adreça HTTPS del Servidor. Pots incloure-hi la ruta `/api/v1`. No hi introduïsques una adreça de PostgreSQL.
+
+Prem **Prova la connexió**. El botó indica que la prova està en curs. Espera el resultat. La prova no guarda els canvis. Si funciona i vols conservar la nova destinació, prem **Guarda la connexió**. Si falla, revisa l’adreça i el certificat abans de tornar-ho a provar.
+
+### Estat del sistema
+
+En [**Resum de xarxa**](/?screen=overview), prem **Mostra els detalls** en la targeta del [**Gateway**](/?screen=settings&section=system&equipment=gateway) o del [**Servidor**](/?screen=settings&section=system&equipment=server) per a obrir **Estat del sistema**.
 
 <!-- screen:manual-system | Ús de recursos del Gateway i estat dels servicis | Gateway · Recursos · CPU · 24,5 % · Memòria · 29 % -->
 
@@ -93,9 +111,9 @@ El node utilitza Atom Lite i una base Atom DTU LoRaWAN. Tria la referència regi
 
 > **Important**
 >
-> Abans de seleccionar, donar d’alta o recuperar un equip, llig la referència impresa en la Heltec V3 i en la base LoRa del node. Comprova en l’etiqueta o la fitxa del fabricant que cada ràdio i la seua antena admeten la banda triada.
+> Abans de seleccionar, donar d’alta o recuperar un equip, llig la referència impresa en la ràdio LoRa i en la base LoRa del node. Comprova en l’etiqueta o la fitxa del fabricant que cada ràdio i la seua antena admeten la banda triada.
 
-EU868 requerix una Heltec HF i CN470 una Heltec LF. Per a AS923, comprova la variant regional i la referència de la base. Si la referència és il·legible o la banda no coincidix, detín el procés fins a identificar l’equip i l’antena.
+EU868 requerix una ràdio LoRa HF i CN470 una ràdio LoRa LF. Per a AS923, comprova la variant regional i la referència de la base. Si la referència és il·legible o la banda no coincidix, detín el procés fins a identificar l’equip i l’antena.
 
 La confirmació només indica que la ràdio ha acceptat els paràmetres: no identifica l’antena ni demostra que la variant física siga correcta. Una pèrdua d’enllaç en servici no demostra per si sola una incompatibilitat.
 
@@ -114,7 +132,7 @@ Si és un supernode, prepara ara el mòdem de l’apartat [Configurar LoRa i NB-
 
 ### Donar d'alta per USB
 
-1. Obri el Gateway amb Chrome o Edge a l’ordinador. Si el node té una font connectada, desconnecta-la abans de connectar o tornar a connectar el cable USB de dades. Connecta l’Atom a l’ordinador amb este cable. Durant l’alta de l’A152-EU868, l’Atom rep alimentació per USB i la font de la base es manté desconnectada. La ràdio LoRa continua connectada al Gateway.
+1. Obri el Gateway amb Chrome o Edge a l’ordinador. L’USB alimenta l’Atom i la base. Desconnecta la font d’alimentació externa de la base abans de connectar el cable USB i mantín-la desconnectada mentre l’utilitzes. Connecta l’Atom a l’ordinador amb un cable USB de dades. Deixa la ràdio LoRa connectada en el Gateway.
 
 <!-- figure:14 | USB de dades de l'Atom connectat a l'ordinador que executa el navegador -->
 
@@ -128,11 +146,29 @@ Si és un supernode, prepara ara el mòdem de l’apartat [Configurar LoRa i NB-
 
 Si es perd la connexió o l’enviament queda pendent de confirmació, torna a connectar el mateix node per USB i prem **Llig la configuració**. Compara la configuració del node amb la que volies guardar. Torna-la a enviar només si comproves que els canvis no s’han aplicat.
 
+Si el node ha aplicat els canvis i només falta confirmar la còpia, no els tornes a enviar. El Gateway torna a provar de confirmar-la. Amb el firmware 1.1.0 del node i una clau de recuperació activa, pot confirmar a distància la recepció d’una còpia que ja té registrada. Si continua pendent, torna a connectar el mateix node per USB i prem **Llig la configuració**. Amb versions anteriors pot caldre este pas.
+
+Si el node rebutja un altre enviament perquè no té prou espai per a protegir la còpia pendent, resol primer la incidència per USB. Per comparar tot el contingut, incloses les credencials, també cal llegir la configuració per USB. La confirmació a distància només acredita que s’ha rebut la còpia.
+
 Una vegada confirmat el guardat, desconnecta el cable USB de dades de l’ordinador. Alimenta el node només per la via triada en l’apartat [Afegir dispositius Modbus](#chapter-8). En l’A152-EU868, si uses el port USB-C de l’Atom Lite, connecta una font de 5 V i no connectes cap altra font a l’entrada d’alimentació de la base. Si uses l’entrada de la base, deixa desconnectat l’USB de l’Atom. Alimenta per separat el dispositiu Modbus amb la tensió i polaritat indicades pel fabricant. Obri el detall del node i comprova la lectura segons l’apartat [Consultar lectures i fer escriptures](#chapter-9).
 
 Per a editar un node existent, obri [**Configuració**](/?screen=settings&section=home), [**Nodes**](/?screen=settings&section=nodes) i [**Edita el node**](/?screen=settings&section=nodes&tab=edit), selecciona **Per USB** i prem **Llig la configuració** abans de modificar-lo.
 
-Si tanques el quadre de diàleg mentres es llig la configuració per la xarxa LoRa, la lectura continua. En **Nodes**, prem **Mostra el progrés** per a seguir-la. Quan acaba la lectura, ModuLinkr carrega la configuració en l’editor.
+### Llegir i enviar la configuració per la xarxa
+
+En **Via de connexió**, tria **Per xarxa (LoRa o NB-IoT)**, selecciona el node i prem **Llig la configuració**. Mentres es mostra **S’està establint la comunicació amb el node**, el Gateway tria la via automàticament. El quadre de progrés indica la tecnologia emprada tan bon punt es coneix.
+
+Prem **Tanca** per a eixir de l’editor i continuar treballant. La lectura continua en el Gateway. Només pots prémer **Cancel·la** si la lectura per LoRa encara és a la cua i es pot cancel·lar. Prem **Mostra el progrés** en la fitxa del node o en l’editor per a reprendre el seguiment.
+
+Quan rebes l’avís, obri la campana i prem **Mostra el node** i després **Obri la configuració llegida**. També pots recuperar el resultat des de **Selecciona el node**, fins i tot si tornes a iniciar sessió. No s’inicia cap altra lectura. Si hi ha canvis sense guardar, es conserva l’esborrany. Guarda’l o descarta’l abans d’obrir el resultat. La lectura per xarxa omet les credencials.
+
+Després de l’enviament, comprova la data, l’hora, la via i l’identificador de l’operació en la fitxa del node. **Pendent** indica que el Gateway espera el node i **Enviant**, que la transferència és en curs. Només **Configuració aplicada** confirma que el node ha aplicat els canvis. Si els rebutja, consulta’n el motiu i segueix la indicació que es mostra.
+
+Si apareix **Sense confirmar**, consulta l’operació original en la fitxa o en l’avís de la campana. La consulta no repeteix l’ordre. Si encara no tens resposta, llegeix la configuració i compara els valors abans de decidir si cal tornar-la a enviar.
+
+Quan acabe la lectura, obri **Comunicacions**. Si el xifratge està activat, en el camp **Clau de xarxa** apareix **Sense canvis**. Per a canviar la clau, obri [**Xarxa LoRa**](/?screen=settings&section=mesh) i tria **Programa el canvi coordinat**.
+
+En **NB-IoT del supernode**, deixa en blanc els camps **Usuari APN** i **Contrasenya APN** per a conservar-ne els valors. El node els guarda, però no els torna en les lectures per xarxa. És normal que els camps apareguen buits. Per a enviar valors nous necessites una connexió protegida. Per a esborrar-los, connecta el node per USB.
 
 Una configuració guardada a l'esborrany encara no està aplicada al node. Comprova el resultat i la sincronització amb el Servidor. Revisa la destinació abans de substituir-ne la identitat.
 
@@ -196,6 +232,10 @@ Amb el mòdem tancat i totes les fonts desconnectades, seguix el cablejat de l�
 [Obtindre el codi de configuració](../setup/ca-valencia.md#chapter-4)
 
 Abans de donar d’alta el node, comprova que la regió i la freqüència coincidixen amb les del Gateway.
+
+En [**Xarxa LoRa**](/?screen=settings&section=mesh), davall de **Paràmetres compartits**, comprova la regió, la freqüència en MHz i el nombre de nodes. Introduïx la freqüència en Hz. Mentres edites els camps, **En ús** continua mostrant els valors aplicats.
+
+Llig l’avís abans de triar **Guarda només en el Gateway** o **Programa el canvi coordinat**. Si només canvies la configuració del Gateway, els nodes poden perdre la connexió. El canvi coordinat només es pot fer dins de la mateixa regió.
 
 ### Configurar el supernode
 
@@ -343,6 +383,8 @@ Obri [**Dades històriques**](/?screen=visualization). Selecciona les mesures o 
 
 Per a l’exemple de Vega Clara, selecciona el vent de l’Estació meteorològica. En **Tria dates i hores**, indica del 14 de desembre de 2026 a les 00:00 al 20 de desembre a les 10:30 CET i prem **Mostra el període**. Comprova l’interval mostrat i la unitat m/s. L’última mostra de l’exemple és 6,4 m/s.
 
+Per exportar dades necessites permís per a consultar les lectures i per a exportar-les.
+
 Les mesures apareixen en el gràfic i les escriptures en una taula. Amb només mesures, usa **Descarrega CSV**. Si selecciones mesures i escriptures apareixen **CSV de mesures** i **CSV d’escriptures**. La descàrrega d’escriptures requerix registres en la taula.
 
 Per a conservar la selecció i el període en este navegador, obri **Vistes guardades**, prem **Guarda la vista actual**, escriu el nom i confirma amb **Guarda la vista**. Pots tornar a triar la vista des d’eixe menú.
@@ -358,6 +400,8 @@ Pots demanar a **Lirki** els intents de lectura d’un punt, la tendència o un 
 - [Resoldre problemes](#chapter-19)
 
 ## 11. Configurar alarmes i notificacions
+
+Per gestionar les regles i els destinataris cal tenir permís per a consultar les alarmes i per a gestionar-ne les regles. Només l’administrador pot configurar l’SMTP.
 
 Per a registrar alarmes no cal configurar el correu, però cada regla exigix almenys un destinatari amb adreça verificada. Per a rebre avisos per correu, introduïx les dades del servidor en [**Configuració SMTP**](/?screen=settings&section=smtp), prem **Guarda la configuració**, indica el destinatari de prova i usa **Envia un correu de prova**. Comprova que el missatge arriba a la bústia. Si cal verificar una adreça, guarda-la en [**El meu compte**](/?screen=settings&section=account). Si està pendent de verificar i l’enviament de correu està disponible, prem **Envia l’enllaç de verificació** i usa l’enllaç del missatge abans de triar-la com a destinatària.
 
@@ -389,7 +433,13 @@ En l’exemple de Vega Clara, 6,4 m/s supera el llindar de 6 m/s. Esta comparaci
 
 ## 12. Connectar altres eines
 
-Estes integracions requerixen permisos d’administració. Una escriptura pot modificar físicament un dispositiu. Cada accés MQTT extern o MCP pot incloure fins a 256 lectures i 256 escriptures. Cal almenys un punt en total. Els canvis d’identitat o de catàleg poden exigir tornar a autoritzar els punts. En revocar un accés MQTT, PostgreSQL o MCP, el client perdrà el permís per a usar-lo. Per a revocar un accés MQTT, PostgreSQL o MCP, obri’n el detall, prem **Revoca l’accés** i confirma.
+Cada integració té permisos propis. Perquè un compte puga activar i desactivar l’MQTT extern sense crear clients ni modificar el BACnet/IP, concedeix-li només els permisos de consulta de l’estat i d’activació de l’MQTT extern.
+
+Per triar punts en crear un accés a l’MQTT extern o a l’MCP cal tenir permís per a configurar el servici i gestionar-ne els accessos i les credencials. Només l’administrador pot autoritzar escriptures externes o reactivar un servici que en conserve. El permís per escriure des del visor és independent.
+
+El PostgreSQL extern és només de lectura. S’activa en crear el primer client. Cal tenir permís per a gestionar-ne els accessos i les credencials.
+
+Una escriptura pot modificar físicament un dispositiu. Cada accés MQTT extern o MCP pot incloure fins a 256 lectures i 256 escriptures. Cal almenys un punt en total. Els canvis d’identitat o de catàleg poden exigir tornar a autoritzar els punts. En revocar un accés MQTT, PostgreSQL o MCP, el client perdrà el permís per a usar-lo. Per a revocar un accés MQTT, PostgreSQL o MCP, obri’n el detall, prem **Revoca l’accés** i confirma.
 
 ### BACnet/IP
 
@@ -460,9 +510,25 @@ Per exemple, concedix al client la lectura de temperatura de Sector A i comprova
 
 ## 13. Administrar usuaris i permisos
 
-Amb un compte autoritzat, obri [**Usuaris i accés**](/?screen=settings&section=users) en [**Configuració**](/?screen=settings&section=home) i selecciona **Crea un usuari**. Introduïx les dades requerides, el perfil i les excepcions de **Permisos**. Tria **Enllaç per correu** si està disponible o **Contrasenya temporal**. Revisa les dades i prem **Crea un usuari**.
+Amb un compte d’administrador, obri [**Usuaris i accés**](/?screen=settings&section=users) en [**Configuració**](/?screen=settings&section=home) i selecciona **Crea un usuari**. Introduïx les dades requerides, el perfil i les excepcions de **Permisos**. Tria **Enllaç per correu** si està disponible o **Contrasenya temporal**. Revisa les dades i prem **Crea un usuari**.
 
-Si has triat **Enllaç per correu**, el nou usuari rep l’enllaç, verifica l’adreça i crea la contrasenya. Si l’enviament falla, el compte ja existix. Comprova l’adreça i la configuració SMTP, obri la fitxa del compte i prem **Reintenta l’enviament**. Si has triat **Contrasenya temporal**, entrega-la per un canal protegit després de crear el compte. L’usuari l’haurà de canviar en iniciar la sessió.
+En acabar s’obre la fitxa del compte, encara que el nom d’usuari aparega en minúscules. Si has triat **Contrasenya temporal**, comprova que aparega **S’ha creat l’usuari correctament.** Comunica la contrasenya per un canal segur. L’usuari l’haurà de canviar quan inicie sessió.
+
+Si has triat **Enllaç per correu**, comprova el resultat de l’enviament. Si apareix «S’ha creat l’usuari. S’ha enviat l’enllaç d’activació», demana a l’usuari que òbriga l’enllaç, verifique l’adreça i cree la contrasenya.
+
+Si apareix «S’ha creat l’usuari. No s’ha pogut enviar l’enllaç d’activació», el compte ja existix. Comprova l’adreça i la configuració de l’SMTP. En la fitxa del compte, obri **Seguretat** i prem **Torna a enviar l’enllaç d’activació**. Només es torna a enviar el correu.
+
+Si l’alta està pendent de confirmació, prem **Consulta l’estat** per a vore el resultat sense tornar a enviar la sol·licitud. Si apareix «No s’ha pogut crear l’usuari», revisa’n el motiu i corregix les dades abans de tornar-ho a provar.
+
+### Comparar perfils i ajustar permisos
+
+Prem **Compara els perfils**. En el mòbil, prem **Perfils** i desplaça la taula horitzontalment. Desplega cada integració per veure’n els permisos.
+
+Els comptes nous de **Consulta** poden consultar lectures i històrics, exportar dades i veure les alarmes, els diagnòstics i l’estat de cada integració. Els d’**Operació** també poden enviar escriptures, reiniciar nodes i confirmar avisos.
+
+Els comptes existents mantenen els permisos que tenien mitjançant excepcions quan cal. En la fitxa, obri **Permisos** i compara els permisos efectius amb els del perfil. Per a cada acció delegable, tria **Segons el perfil**, **Permet** o **Denega**. No pots ampliar els teus permisos.
+
+El cadenat identifica les accions reservades a l’administrador, com ara restaurar còpies, configurar l’SMTP, gestionar comptes, perfils i polítiques de seguretat, restablir el sistema i autoritzar escriptures externes.
 
 ### Recuperar o modificar l’accés
 
@@ -510,17 +576,37 @@ En [**Zona horària**](/?screen=settings&section=timezone) revisa la zona i usa 
 
 ## 16. Actualitzar el sistema i els dispositius
 
-En [**Actualitzacions**](/?screen=settings&section=updates), prem **Busca actualitzacions**. Revisa versió, component, requisits i notes. Abans d’instal·lar, conserva una còpia adequada i planifica la interrupció. Prem **Descarrega** i espera que es verifique el paquet. Per al Gateway o el Servidor prem **Instal·la** i seguix el progrés. El Gateway pot reiniciar visor i comunicacions. El Servidor pot parar temporalment els serveis.
+> **Important**
+>
+> El visor de la versió 1.0.0 no pot instal·lar directament la 1.1.0. No utilitzes l’instal·lador d’altes noves per a actualitzar un Gateway en ús.
 
-<!-- screen:manual-updates | Estat d’actualització dels components | Gateway · Instal·lada · 1.0.0 · Disponible · 1.0.0 -->
+En la fitxa del compte pots comprovar si conserves el permís per a instal·lar actualitzacions del Gateway immediatament. Per programar-les o actualitzar el Servidor cal tenir el permís d’actualització corresponent.
+
+En [**Configuració**](/?screen=settings&section=home), obri **Operació** i [**Actualitzacions**](/?screen=settings&section=updates). Revisa primer les operacions en curs i les programades. Compara les versions instal·lades i disponibles del Servidor, el Gateway, la ràdio LoRa i els nodes.
+
+Prem **Busca actualitzacions** o activa **Busca actualitzacions cada dia**. Revisa el component, la versió, els requisits i les notes de la versió. Fes una còpia de seguretat i planifica la interrupció del servici. Amb **Descarrega** es prepara el paquet i se’n verifica la integritat. Per a actualitzar el Gateway o el Servidor, prem **Instal·la** i confirma la instal·lació a banda. El Gateway pot reiniciar visor i comunicacions. El Servidor pot parar temporalment els serveis.
+
+Abans de descarregar el paquet i abans d’parar els servicis, el Gateway comprova l’espai de cada volum. Té en compte els fitxers temporals, la recuperació i la reserva per a les lectures. Amb Docker Compose també hi compta la nova imatge. Si falta espai, allibera la quantitat indicada al volum afectat sense esborrar lectures pendents i torna-ho a provar.
+
+El Gateway comprova la signatura, les grandàries de la descàrrega i del contingut extret i l’empremta SHA-256. Si la verificació falla, para la instal·lació i comprova l’origen i la versió del paquet.
+
+<!-- screen:manual-updates | Estat d’actualització dels components | Gateway · Instal·lada · 1.1.0 · Disponible · 1.1.0 -->
+
+En la fila **Nodes**, prem **Mostra els nodes** per a obrir **Actualitza els nodes**. En el mòbil, toca la fletxa de la fila. Si pots instal·lar firmware però no tens permís de lectura de la xarxa, utilitza la pestanya **Per USB**.
 
 ### Actualitzar nodes per USB
 
 > **Important**
 >
-> Abans de connectar l’Atom per USB, desconnecta la font d’alimentació de la base.
+> Si la base té una font d’alimentació externa, desconnecta-la abans de connectar l’USB.
 
-Per als nodes, descarrega primer el firmware i obri [**Actualitza els nodes**](/?screen=settings&section=firmware). En [**Per USB**](/?screen=settings&section=firmware&tab=usb) connecta l’Atom a l’ordinador amb el navegador, prem **Selecciona el node** i autoritza el port. Si la base és incompatible, com l’ASR6501, para i comprova’n la referència. En una ràdio RAK compatible, usa **Actualitza RAK** només si necessita actualitzar-se i l’opció està habilitada. Espera que la ràdio siga admesa. **Inicia l’actualització** s’habilita quan la ràdio està aprovada i hi ha una versió de node diferent disponible. Mantín l’USB connectat durant l’actualització i comprova el resultat.
+L’USB alimenta l’Atom i la base. Les sondes poden tindre alimentació pròpia. En [**Per USB**](/?screen=settings&section=updates&tab=usb), connecta l’Atom a l’ordinador amb un cable USB de dades. Prem **Selecciona el node per USB** i autoritza l’accés al port. Per a triar un altre equip, prem **Canvia de node**. Si el navegador no admet Web Serial, utilitza Chrome o Edge en un ordinador. També pots actualitzar per xarxa si tens permís per a fer-ho.
+
+> **Important**
+>
+> Mantín el cable USB connectat i esta pestanya oberta fins que acabe l’actualització.
+
+Comprova la identitat del node i les versions. Si la base és incompatible, com ara l’ASR6501, para i revisa’n la referència. En una ràdio RAK compatible, prem **Actualitza RAK** només si cal i l’opció està habilitada. Quan s’admeta la ràdio i hi haja una versió de node diferent, prem **Inicia l’actualització** i comprova el resultat.
 
 ### Actualitzar per xarxa
 
@@ -528,13 +614,23 @@ Per als nodes, descarrega primer el firmware i obri [**Actualitza els nodes**](/
 >
 > Abans de programar una actualització per xarxa, revisa’n els efectes. La reserva afecta tota la xarxa LoRa, inclosos els nodes que no s’actualitzen. Durant la reserva es pausaran les lectures. L’historial quedarà sense dades d’este període. Es conservaran les mostres pendents.
 
-En [**Per xarxa**](/?screen=settings&section=firmware&tab=mesh) prem **Nova actualització**, selecciona nodes, horari i opcions, revisa i prem **Programa**. El Gateway indica si pot enviar el microprogramari per LoRa directe, per repetidor o per NB-IoT. Els nodes sense ruta disponible queden pendents. Revisa recepció, verificació i arrancada.
+En [**Per xarxa**](/?screen=settings&section=updates&tab=mesh), selecciona els nodes. El Gateway tria la via d’enviament, per LoRa directe, a través d’un repetidor o per NB-IoT. Si falta la imatge, comprova l’estat del paquet en el resum.
+
+Prem **Definix l’horari**, tria la franja horària i prem **Revisa l’actualització**. Comprova la reserva abans de prémer **Programa**. Si preferixes decidir-ho més avant, prem **Guarda l’esborrany**.
+
+Obri **Mostra el progrés**. Només es compten com a actualitzats els nodes que han confirmat l’arrancada. L’estat **S’està esperant la connexió** indica que encara no hi ha cap via de comunicació. Si apareix **Sense confirmar**, prem **Comprova la versió** per a consultar l’última versió que consta en el Gateway abans de tornar a enviar el firmware.
 
 ### Ràdio USB del Gateway
 
-La ràdio USB del Gateway és diferent de la ràdio RAK del node. La xarxa LoRa s’interromprà durant la seua actualització. Amb la ràdio connectada a l’USB del Gateway, obri [**Ràdio LoRa del Gateway**](/?screen=settings&section=radio) i prem **Actualitza la ràdio**. Comprova la versió i la comunicació després. Si el resultat és incert, identifica l’equip i la versió abans de repetir.
+La ràdio LoRa del Gateway és diferent de la ràdio RAK del node. L’actualització interromp la xarxa LoRa. Deixa la ràdio connectada per USB al Gateway. En la fila **Ràdio LoRa**, prem [**Mostra els detalls**](/?screen=settings&section=updates&tab=radio). Comprova les versions i prem **Actualitza la ràdio**. Si la ràdio no respon, utilitza **Recupera per programari** per a reinstal·lar el firmware. En **Xarxa ModuLinkr**, obri [**Ràdio LoRa del Gateway**](/?screen=settings&section=radio) per a comprovar el port USB i la connexió. Si el resultat és incert, identifica l’equip i la versió abans de tornar-ho a provar.
 
-<!-- screen:manual-radio | Versió instal·lada en la ràdio LoRa del Gateway | Connectat · Port USB · /dev/ttyUSB0 · Firmware de la ràdio · Instal·lat · 1.0.0 -->
+<!-- screen:manual-radio | Versió instal·lada en la ràdio LoRa del Gateway | Firmware de la ràdio · Instal·lat · 1.0.0 -->
+
+### Consultar l’historial
+
+Prem **Totes les actualitzacions** per a tornar al resum. En **Historial**, prem **Mostra-ho tot** i obri [**Historial d’actualitzacions · Per xarxa**](/?screen=settings&section=updates&tab=history). En **Arxivades** també pots consultar les campanyes arxivades.
+
+El catàleg conserva l’últim resultat de cada component i la programació vigent. Els intents recents per USB provenen del registre del Gateway. El servici de la ràdio guarda en memòria fins a huit operacions. Si es reinicia, es pot perdre este historial.
 
 - [Consultar el diagnòstic i les operacions](#chapter-18)
 
@@ -552,6 +648,8 @@ En crear una còpia manual del Servidor, la pantalla mostra **Empremta de recupe
 
 Abans de programar còpies del Servidor, es recomana crear-ne una de manual i guardar així l’empremta. Servix per a les còpies automàtiques quan s’usa la mateixa clau de signatura. Si canvia la clau, verifica el canvi amb la persona responsable per un mitjà independent, crea una nova còpia manual per a registrar la nova empremta i conserva també l’anterior per a identificar les còpies antigues.
 
+Amb el permís per a crear còpies pots descarregar les que hages creat durant la sessió actual. L’administrador pot consultar totes les còpies guardades. Només l’administrador les pot restaurar.
+
 En **Còpies guardades**, comprova l’equip i la data i prem **Descarrega**.
 
 Per a còpies automàtiques, configura [**Emmagatzematge de xarxa**](/?screen=settings&section=backups&tab=schedule) per a cada equip i guarda les dades. En [**Programació**](/?screen=settings&section=backups&tab=schedule), selecciona l’equip i marca **Activa les còpies automàtiques**. Tria la freqüència, l’hora, la zona horària i el nombre de còpies que es conservaran. Per a incloure els canvis pendents de nodes en la còpia automàtica del Gateway, marca **Xifra les còpies de seguretat** en la programació, introduïx i confirma la contrasenya si se sol·licita i guarda-la a banda. Prem **Guarda els canvis**. Comprova **Última còpia creada** i **Última còpia enviada a la destinació**, i verifica que pots accedir a les còpies.
@@ -564,7 +662,7 @@ Per a còpies automàtiques, configura [**Emmagatzematge de xarxa**](/?screen=se
 
 > **Important**
 >
-> Abans de connectar l’Atom per USB, desconnecta la font d’alimentació de la base.
+> L’USB alimenta l’Atom i la base. Desconnecta la font d’alimentació externa de la base abans de connectar el cable USB i mantín-la desconnectada mentre l’utilitzes.
 
 Connecta l’Atom per USB a l’ordinador on fas servir el navegador. En [**Configuració**](/?screen=settings&section=home), [**Nodes**](/?screen=settings&section=nodes) i [**Edita el node**](/?screen=settings&section=nodes&tab=edit), selecciona **Per USB** i prem **Llig la configuració**. La lectura per xarxa omet credencials. Si hi ha diferències o falta la còpia, comprova la identitat del node i quina versió vols conservar. Quan apareguen les opcions, **Guarda la configuració del node** envia la configuració actual del node al Servidor i pot quedar pendent de sincronització. **Aplica la còpia del Servidor** sobreescriu per USB la configuració del node amb la còpia completa del Servidor. Mantín l’USB connectat fins a comprovar el resultat i la sincronització.
 
@@ -586,7 +684,7 @@ Si el proveïdor d’identitat no respon i en la pantalla d’inici de sessió s
 
 > **Important**
 >
-> Abans de restaurar o recuperar la connexió dels equips, identifica la Heltec i la base de cada node. Comprova que les ràdios i les antenes admeten la banda de la còpia. Si no les pots identificar o la banda no coincidix, detín la recuperació.
+> Abans de restaurar o recuperar la connexió dels equips, identifica la ràdio LoRa i la base de cada node. Comprova que les ràdios i les antenes admeten la banda de la còpia. Si no les pots identificar o la banda no coincidix, detín la recuperació.
 
 > **Important**
 >
@@ -606,6 +704,8 @@ Després de restaurar el Servidor, revisa serveis, equips i integracions. Les au
 
 ## 18. Consultar el diagnòstic i les operacions
 
+Per executar diagnòstics avançats necessites permís per a consultar els diagnòstics i per a executar les comprovacions avançades.
+
 Si [**Resum de xarxa**](/?screen=overview) assenyala una incidència, prem **Mostra els detalls** en la targeta del [**Gateway**](/?screen=settings&section=system&equipment=gateway) o del [**Servidor**](/?screen=settings&section=system&equipment=server). En **Estat del sistema** localitza el servei afectat. Per a un node consulta l’apartat [Consultar lectures i fer escriptures](#chapter-9). El recompte distingix errors i estats desconeguts, omet els serveis opcionals desactivats i compta els principals desactivats.
 
 En [**Configuració**](/?screen=settings&section=home), obri [**Registres**](/?screen=settings&section=logs). En [**Esdeveniments de xarxa**](/?screen=settings&section=logs), busca per l’hora en la cronologia i contrasta l’equip, l’operació i el resultat. Si la data queda fora del que es veu, prem **Mostra les entrades anteriors**.
@@ -620,7 +720,7 @@ Per a vore els esdeveniments del Gateway en directe, obri [Diagnòstic](/?screen
 
 > **Important**
 >
-> Abans de connectar l’Atom per USB, desconnecta la font d’alimentació de la base.
+> L’USB alimenta l’Atom i la base. Desconnecta la font d’alimentació externa de la base abans de connectar el cable USB i mantín-la desconnectada mentre l’utilitzes.
 
 Per a seguir un node en temps real, connecta l’Atom per USB a l’ordinador on fas servir el navegador. En [**Configuració**](/?screen=settings&section=home), obri [**Diagnòstic**](/?screen=settings&section=diagnostic), selecciona [**Node USB**](/?screen=settings&section=diagnostic&tab=usb), prem **Afig un node per USB** i autoritza el port. Si una altra aplicació ocupa el port, tanca-la. En acabar usa **Atura el seguiment**.
 
@@ -691,6 +791,8 @@ La consola admet adreces Modbus d'1 a 247 i trames RAW de fins a 256 bytes amb e
 ## 21. Lirki · Consultar dades o demanar un canvi
 
 Obri **Lirki** per a consultar el manual o les dades a què tens accés.
+
+Lirki aplica els mateixos permisos que el visor a cada consulta i acció.
 
 > **Important**
 >

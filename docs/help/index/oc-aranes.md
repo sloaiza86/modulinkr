@@ -1,6 +1,6 @@
-# Indèx de prètzhèts
+# Indèx
 
-ModuLinkr 1.0.0
+ModuLinkr 1.1.0
 
 ## Prumèrs passi
 

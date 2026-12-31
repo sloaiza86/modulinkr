@@ -9,7 +9,7 @@ Amb el Gateway instal·lat, inicia la configuració per instal·lar un Servidor 
 | Equip | Requisit |
 | --- | --- |
 | Gateway | Gateway engegat i assistent obert al navegador. |
-| Raspberry Pi | Monitor HDMI per consultar el codi i comprovar l’empremta TLS a la consola. |
+| Raspberry Pi | Pantalla de la ràdio LoRa o monitor HDMI per llegir el codi. Per verificar l’empremta TLS, fes servir la consola HDMI o una altra referència independent i fiable. |
 | Servidor nou | Accés a la consola de l’equip de destinació per comprovar la identitat de l’amfitrió SSH. |
 
 [Instal·lar ModuLinkr en una Raspberry Pi](../installation/ca.md#chapter-3)
@@ -35,7 +35,7 @@ Amb el Gateway instal·lat, inicia la configuració per instal·lar un Servidor 
 >
 > La restauració substitueix les dades del Gateway si tries només aquest equip, o les del Gateway i del Servidor si tries tots dos. Comprova origen, data, versió i destinació abans de confirmar. Si la còpia està xifrada, prepara’n la contrasenya. Per restaurar el Servidor també cal l’empremta de recuperació desada a part. És diferent de l’empremta TLS del Gateway i de l’empremta de la clau SSH del Servidor. Si uses SFTP per a l’emmagatzematge, la seva empremta SSH identifica la destinació d’emmagatzematge i es comprova a part.
 
-Abans de restaurar o recuperar la connexió dels equips, identifica la Heltec i la base de cada node. Comprova que les ràdios i les antenes admeten la banda de la còpia. Si no les pots identificar o la banda no coincideix, atura la recuperació.
+Abans de restaurar o recuperar la connexió dels equips, identifica la ràdio LoRa i la base de cada node. Comprova que les ràdios i les antenes admeten la banda de la còpia. Si no les pots identificar o la banda no coincideix, atura la recuperació.
 
 L’empremta de recuperació del Servidor identifica la seva clau pública de signatura. Consta de 64 caràcters hexadecimals (SHA-256). Per a qualsevol còpia, també les automàtiques, usa l’empremta que estava vigent en crear-la. Si no tens una referència fiable, no confirmis la restauració.
 
@@ -65,7 +65,7 @@ Si apareix la recuperació d’equips, prem **Verifica el registre**. Si no el p
 
 L’assistent mostra la plataforma, l’adreça i l’estat de xarxa. Si uses Docker Compose, comprova la xarxa i l’accés USB a l’amfitrió.
 
-A la Raspberry Pi, si la pantalla de la placa de ràdio Heltec mostra les dades del punt d’accés de recuperació, connecta l’ordinador a aquesta xarxa Wi-Fi amb la clau indicada i obre l’adreça que apareix a la pantalla. A **Recupera la connexió Wi-Fi** introdueix les dades de la xarxa de destinació a **Nom de la xarxa Wi-Fi** i **Contrasenya de la xarxa**, i prem **Connecta’t a la xarxa**. La connexió amb el punt d’accés es pot tallar. Torna a connectar l’ordinador a la xarxa de destinació, obre l’adreça indicada pel Gateway i comprova l’estat.
+A la Raspberry Pi, si la pantalla de la ràdio LoRa mostra les dades del punt d’accés de recuperació, connecta l’ordinador a aquesta xarxa Wi-Fi amb la clau indicada i obre l’adreça que apareix a la pantalla. A **Recupera la connexió Wi-Fi** introdueix les dades de la xarxa de destinació a **Nom de la xarxa Wi-Fi** i **Contrasenya de la xarxa**, i prem **Connecta’t a la xarxa**. La connexió amb el punt d’accés es pot tallar. Torna a connectar l’ordinador a la xarxa de destinació, obre l’adreça indicada pel Gateway i comprova l’estat.
 
 <!-- screen:setup-gateway | Adreça i estat de xarxa del Gateway a l'assistent -->
 
@@ -77,9 +77,13 @@ El codi de configuració té vuit dígits, dura 15 minuts i s’invalida en util
 
 ### Raspberry Pi
 
-Connecta un monitor a la Raspberry Pi per HDMI. Consulta a la consola l’adreça, el codi i l’empremta TLS. Si la placa de ràdio Heltec ja té el firmware de ModuLinkr, la pantalla pot mostrar l’adreça IP i el codi. Comprova l’empremta a la consola o per un altre canal independent i de confiança.
+A la pantalla de la ràdio LoRa pots consultar l’adreça IP i el codi de configuració. També els pots llegir a la consola HDMI de la Raspberry Pi, que mostra, a més, l’empremta TLS. En tots dos casos cal la ràdio per a la comunicació LoRa.
 
-<!-- figure:07 | Adreça IP i codi de vuit dígits a l’OLED de la ràdio -->
+Cerca la Raspberry Pi a la llista de clients DHCP de l’encaminador. Comprova que l’adreça IPv4 coincideixi amb la de la reserva o amb la que t’ha indicat l’administrador de la xarxa. Des d’un equip de la mateixa xarxa, obre aquesta adreça per HTTPS amb el camí `/setup`.
+
+> L’adreça IP permet localitzar el Gateway. Abans d’autoritzar l’enregistrament del firmware o d’introduir el codi, contrasta l’empremta TLS amb la de la consola HDMI o amb una altra referència independent i fiable del mateix Gateway. Si no pots verificar-la o no coincideix, atura’t.
+
+<!-- figure:07 | Adreça IP i codi de configuració de vuit dígits a la pantalla de la ràdio LoRa -->
 
 ### Docker Compose
 
@@ -99,15 +103,34 @@ El valor `TLS SHA-256` pot correspondre a una autoritat certificadora. En aquest
 
 Si no pots comprovar això, no tens una referència fiable o l’empremta no coincideix, atura el procés i no introdueixis el codi ni altres credencials.
 
+### Raspberry Pi · Si la ràdio LoRa no mostra el codi
+
+Si ja veus el codi, conserva el firmware instal·lat. Si la ràdio és nova o la pantalla està en blanc, pots preparar-la abans d’introduir el codi. Aquesta opció només està disponible durant la configuració inicial amb la imatge de Raspberry Pi.
+
+> La instal·lació del firmware substitueix el contingut de la placa. Si no pots identificar el model i el port, atura’t.
+
+<!-- screen:setup-first-radio | Confirmació del model i de la substitució del microprogramari abans de desbloquejar el Gateway | Confirmo que és una Heltec WiFi LoRa 32 V3 i autoritzo la substitució del microprogramari · Confirma i continua -->
+
+1. A la pantalla del codi, prem **Prepara la ràdio LoRa**. Comprova que a la placa hi digui **Heltec WiFi LoRa 32 V3**.
+2. Marca **Confirmo que és una Heltec WiFi LoRa 32 V3 i autoritzo la substitució del microprogramari** i prem **Confirma i continua**. Deixa l’antena connectada.
+3. Espera que l’assistent t’ho indiqui. A partir d’aquell moment tens 90 segons en total per desconnectar la ràdio de la Raspberry Pi i tornar a connectar la mateixa placa al mateix port USB.
+4. Espera que el Gateway comprovi el port i la compatibilitat. Mantén connectats el cable USB i l’alimentació mentre s’instal·la el firmware inclòs. Quan la ràdio s’hagi reiniciat, llegeix el codi vigent a la pantalla.
+
+Si hi ha diversos dispositius possibles, la placa ha canviat o no s’ha completat la confirmació, revisa la connexió abans de tornar-ho a provar. També pots consultar el codi per HDMI.
+
+### Introduir el codi
+
 Escriu el codi a **Codi de configuració** i prem **Desbloqueja el Gateway**.
+
+Un cop verificat el codi, el Gateway segueix el procediment habitual de preparació de la ràdio LoRa tant a Raspberry Pi com a Linux i Docker Compose.
 
 ### Renovar el codi si ha caducat
 
 Sense una sessió de configuració activa, els procediments següents permeten obtenir el codi vigent o generar-ne un altre si ha caducat o s’ha invalidat.
 
-Amb Linux natiu, obre un terminal privat al directori del paquet d’instal·lació del PC i executa `sudo bash ./install.sh --setup-code` sense redirigir la sortida.
+A l’equip amb Linux natiu, executa `sudo /usr/lib/modulinkr-gateway/install.sh --setup-code` en un terminal privat, des de qualsevol directori i sense redirigir la sortida.
 
-Si has instal·lat el Gateway amb el paquet, executa aquesta ordre a l’amfitrió amb els quatre fitxers de Compose. El quart manté la connexió amb el servei d’actualitzacions.
+Si fas servir Docker Compose, executa aquesta ordre a l’amfitrió. El quart fitxer manté la connexió amb el servei d’actualitzacions.
 
 ```bash
 cd /opt/modulinkr-compose/deploy/gateway &&
@@ -122,31 +145,31 @@ A Raspberry Pi necessites accés administratiu a la Pi. Usa un terminal amb `sud
 sudo systemctl restart modulinkr-setup-console.service
 ```
 
-### Preparar la placa de ràdio Heltec
+### Prepara la ràdio LoRa
 
-A «Prepara la Heltec», el Gateway comprova la ràdio per USB. Si ja està a punt, no hi escriu res. Si no respon, revisa el cable USB de dades i el port i prem «Torna a comprovar». La manca de resposta no permet identificar la placa.
+A «Prepara la ràdio LoRa», el Gateway comprova la ràdio per USB. Si ja està a punt, no hi escriu res. Si no respon, revisa el cable USB de dades i el port i prem «Torna a comprovar». La manca de resposta no permet identificar la placa.
 
-<!-- screen:setup-heltec | Estat de la Heltec i port USB assignat | La ràdio no ha respost · /dev/ttyUSB0 · Torna a comprovar -->
+<!-- screen:setup-heltec | Estat de la ràdio LoRa i port USB assignat | La ràdio no ha respost · /dev/ttyUSB0 · Torna a comprovar -->
 
 Si cal instal·lar o actualitzar el firmware, comprova la referència impresa a la placa i el port USB on està connectada. Confirma el model Heltec WiFi LoRa 32 V3 i el port només si has identificat tots dos. Prem «Instal·la el firmware» o «Actualitza el firmware», segons el cas. El Gateway fa servir la imatge inclosa. Mantén l’alimentació i el cable USB connectats fins que el Gateway confirmi que la ràdio està a punt després de reiniciar-se.
 
 <!-- screen:setup-heltec-confirm | Confirmació del model i del port abans d’instal·lar el microprogramari | Confirma que la placa connectada a /dev/ttyUSB0 és una Heltec WiFi LoRa 32 V3. El Gateway substituirà el firmware de la placa per la versió 1.0.0 i la reiniciarà. -->
 
-Quan el Gateway confirmi que la Heltec està a punt, prem «Continua a la xarxa LoRa». Abans de seleccionar, donar d’alta o recuperar un equip, llegeix la referència impresa a la Heltec V3 i a la base LoRa del node. Comprova a l’etiqueta o a la fitxa del fabricant que cada ràdio i la seva antena admeten la banda triada.
+Quan el Gateway confirmi que la ràdio LoRa està a punt, prem «Continua a la xarxa LoRa». Abans de seleccionar, donar d’alta o recuperar un equip, llegeix la referència impresa a la ràdio LoRa i a la base LoRa del node. Comprova a l’etiqueta o a la fitxa del fabricant que cada ràdio i la seva antena admeten la banda triada.
 
-<!-- screen:setup-heltec-ready | Heltec a punt per configurar la xarxa LoRa | Versió instal·lada 1.0.0 · Continua a la xarxa LoRa -->
+<!-- screen:setup-heltec-ready | Ràdio LoRa a punt per configurar la xarxa LoRa | Versió instal·lada 1.0.0 · Continua a la xarxa LoRa -->
 
 ### Configurar la xarxa LoRa
 
 > **Important**
 >
-> EU868 requereix una Heltec HF i CN470 una Heltec LF. Per a AS923, comprova la variant regional i la referència de la base. Si la referència és il·legible o la banda no coincideix, atura el procés fins a identificar l’equip i l’antena. La comprovació per USB no identifica l’antena ni la banda. La confirmació del perfil només indica que la ràdio ha acceptat els paràmetres. La pèrdua de l’enllaç, per si sola, no demostra cap incompatibilitat.
+> EU868 requereix una ràdio LoRa HF i CN470 una ràdio LoRa LF. Per a AS923, comprova la variant regional i la referència de la base. Si la referència és il·legible o la banda no coincideix, atura el procés fins a identificar l’equip i l’antena. La comprovació per USB no identifica l’antena ni la banda. La confirmació del perfil només indica que la ràdio ha acceptat els paràmetres. La pèrdua de l’enllaç, per si sola, no demostra cap incompatibilitat.
 
 <!-- screen:setup-radio | Configuració de la regió i la variant de ràdio LoRa del Gateway -->
 
 ### Inicia una instal·lació nova
 
-A continuació apareix **Xarxa LoRa**. En una instal·lació nova, selecciona **Regió** i **Variant de Heltec V3 instal·lada** segons la ràdio, l’antena i el lloc d’ús. Revisa la freqüència, l’amplada de banda, el factor de dispersió i la potència segons els equips i la normativa local. Marca **He comprovat que l’antena correspon a aquesta banda.** i prem **Continua al Servidor**. L’assistent aplica el perfil i espera la confirmació de la ràdio. Si falla, revisa la connexió USB, la banda i els paràmetres abans de tornar-ho a provar.
+A continuació apareix **Xarxa LoRa**. En una instal·lació nova, selecciona **Regió** i **Variant de la ràdio LoRa** segons la ràdio, l’antena i el lloc d’ús. Revisa la freqüència, l’amplada de banda, el factor de dispersió i la potència segons els equips i la normativa local. Marca **He comprovat que l’antena correspon a aquesta banda.** i prem **Continua al Servidor**. L’assistent aplica el perfil i espera la confirmació de la ràdio. Si falla, revisa la connexió USB, la banda i els paràmetres abans de tornar-ho a provar.
 
 [Triar com instal·lar el Servidor](#chapter-5)
 

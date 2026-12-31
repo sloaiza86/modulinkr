@@ -2,7 +2,8 @@
   "es": {
     "name": "Español",
     "home": "Idiomas",
-    "index": "Índice de tareas",
+    "index": "Índice",
+    "legacyIndex": "Índice de tareas",
     "books": [
       "Instalación del Gateway",
       "Puesta en marcha",
@@ -31,7 +32,8 @@
   "en": {
     "name": "English",
     "home": "Languages",
-    "index": "Task index",
+    "index": "Contents",
+    "legacyIndex": "Task index",
     "books": [
       "Gateway installation",
       "Initial setup",
@@ -60,7 +62,8 @@
   "ca": {
     "name": "Català",
     "home": "Idiomes",
-    "index": "Índex de tasques",
+    "index": "Índex",
+    "legacyIndex": "Índex de tasques",
     "books": [
       "Instal·lació del Gateway",
       "Posada en marxa",
@@ -89,7 +92,8 @@
   "ca-valencia": {
     "name": "Valencià",
     "home": "Idiomes",
-    "index": "Índex de tasques",
+    "index": "Índex",
+    "legacyIndex": "Índex de tasques",
     "books": [
       "Instal·lació del Gateway",
       "Posada en marxa",
@@ -118,7 +122,8 @@
   "eu": {
     "name": "Euskara",
     "home": "Hizkuntzak",
-    "index": "Zereginen aurkibidea",
+    "index": "Aurkibidea",
+    "legacyIndex": "Zereginen aurkibidea",
     "books": [
       "Gatewaya instalatzea",
       "Abian jartzea",
@@ -147,7 +152,8 @@
   "gl": {
     "name": "Galego",
     "home": "Idiomas",
-    "index": "Índice de tarefas",
+    "index": "Índice",
+    "legacyIndex": "Índice de tarefas",
     "books": [
       "Instalación do Gateway",
       "Posta en marcha",
@@ -176,7 +182,8 @@
   "oc-aranes": {
     "name": "Aranés",
     "home": "Lengües",
-    "index": "Indèx de prètzhèts",
+    "index": "Indèx",
+    "legacyIndex": "Indèx de prètzhèts",
     "books": [
       "Installacion deth Gateway",
       "Mesa en marcha",

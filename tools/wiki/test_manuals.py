@@ -72,6 +72,54 @@ class Wiki(unittest.TestCase):
         self.assertIn(page_name("es", "manual"), pages)
         self.assertNotEqual(manifest["edition"], self.initial["edition"])
 
+    def test_linux_release_assets(self):
+        from edition import release_asset
+
+        legacy = RELEASES + "/download/v1.0.0/"
+        current = RELEASES + "/download/v1.1.0/"
+        self.assertTrue(release_asset(legacy + "gateway-linux.tar.gz"))
+        self.assertFalse(release_asset(current + "gateway-linux.tar.gz"))
+        for arch in ("amd64", "arm64"):
+            name = f"modulinkr-gateway_1.1.0_{arch}.deb"
+            self.assertTrue(release_asset(current + name))
+            for invalid in (
+                legacy + name, current + name.replace("1.1.0", "1.1.1"),
+                current + name.replace(arch, "armhf"), current + name + ".old",
+                current.replace("github.com", "example.org") + name,
+            ):
+                with self.subTest(url=invalid):
+                    self.assertFalse(release_asset(invalid))
+
+    def test_linux_guide_requires_both_packages_and_verification_before_sudo(self):
+        key = ("es", "installation.platform")
+        article = self.articles[key]
+        for arch in ("amd64", "arm64"):
+            links = [url for url in article["links"] if not url.endswith("_" + arch + ".deb")]
+            with self.subTest(arch=arch), self.assertRaisesRegex(ValueError, "Missing download"):
+                validate_tasks(self.articles | {key: article | {"links": links}}, VERSION)
+        for old, new, error in (
+            ("version=" + VERSION, "version=0.0.0", "Linux release command"),
+            (RELEASES + "/download/v$version/", "https://example.org/", "Linux release command"),
+            ("$arch.deb", "amd64.deb", "Linux release command"),
+            ("debian:arm64", "debian:armhf", "Linux release command"),
+            ('SHA256SUMS.sig "$file"; do', 'SHA256SUMS.sig; do', "Linux release command"),
+            ("sudo /usr/lib/modulinkr-gateway/install.sh", "", "Linux installation command"),
+            ("--no-remove ", "", "Linux installation command"),
+            ("set -eu", "set -u", "Linux release command"),
+            ("sha256sum --strict -c -", "sha256sum -c -", "Missing verification"),
+            ("openssl pkeyutl", "sudo apt-get update\n  openssl pkeyutl", "Linux installation command"),
+            ("set -eu", "set -eu\n" + chr(96) * 3 + "\n" + chr(96) * 3 + "bash", "Linux command block"),
+        ):
+            body = article["body"].replace(old, new, 1)
+            self.assertNotEqual(body, article["body"])
+            with self.subTest(change=old), self.assertRaisesRegex(ValueError, error):
+                validate_tasks(self.articles | {key: article | {"body": body}}, VERSION)
+
+        update = "sudo apt-get update"
+        body = article["body"].replace(update, "").replace("openssl pkeyutl", update + "\n  openssl pkeyutl")
+        with self.assertRaisesRegex(ValueError, "Linux verification order"):
+            validate_tasks(self.articles | {key: article | {"body": body}}, VERSION)
+
     def test_guide_navigation(self):
         _, pages, _ = edition(SOURCE, VERSION)
         menu = pages["_Sidebar.md"]
@@ -82,11 +130,64 @@ class Wiki(unittest.TestCase):
                 self.assertEqual(name[:-3].replace("-", " "), labels["name"] + " · " + title)
                 self.assertIn(name[:-3] + ")", menu)
                 self.assertIn(name[:-3] + ")", pages["Home.md"])
-                self.assertIn(index_name(locale)[:-3], pages[name])
+                self.assertIn(index_name(locale, VERSION)[:-3], pages[name])
                 for key in BOOKS[book]:
                     self.assertIn(chapter_link(self.articles, locale, book + "." + key)[:-3], pages[name])
         with substitute(self.wiki / "_Sidebar.md", "x"), self.assertRaises(ValueError):
             self.compare("bad-menu")
+
+    def test_short_indexes_and_version_placement(self):
+        titles = {
+            "es": "Índice", "en": "Contents", "ca": "Índex", "ca-valencia": "Índex",
+            "eu": "Aurkibidea", "gl": "Índice", "oc-aranes": "Indèx",
+        }
+        version_line = f"ModuLinkr {VERSION}"
+        self.assertTrue(self.pages["Home.md"].startswith(f"**{version_line}**\n"))
+        for lang, title in titles.items():
+            name = index_name(lang, VERSION)
+            self.assertEqual(name, f"{LABELS[lang]['name']}-·-{title}.md")
+            self.assertNotIn(index_name(lang, "1.0.0"), self.pages)
+            source = (SOURCE / "index" / f"{lang}.md").read_text("utf-8")
+            self.assertEqual(source.splitlines()[:3], ["# " + title, "", version_line])
+            destination = f"[{title}]({WIKI}{name[:-3]})"
+            for nav in ("Home.md", "_Sidebar.md"):
+                self.assertIn(destination, self.pages[nav])
+            for other in titles.keys() - {lang}:
+                target = index_name(other, VERSION)
+                self.assertIn(f"[{LABELS[other]['name']}]({WIKI}{target[:-3]})", self.pages[name])
+            guides = [page_name(lang, book) for book in BOOKS]
+            articles = [chapter_link(self.articles, lang, key) for key in ORDER]
+            for page in [*guides, *articles]:
+                self.assertEqual(self.pages[page].split("</details>\n\n", 1)[1].splitlines()[0], destination)
+        for name, page in self.pages.items():
+            with self.subTest(page=name):
+                self.assertNotRegex(page, r"(?m)^ModuLinkr \d+\.\d+\.\d+(?: · |$)")
+
+    def test_legacy_index_navigation(self):
+        from edition import render_article, render_cover, render_guide, render_index, sidebar
+
+        old = "1.0.0"
+        for lang, labels in LABELS.items():
+            name = index_name(lang, old)
+            index = render_index(old, lang, self.articles, False)
+            self.assertIn("</details>\n\nModuLinkr 1.0.0\n", index)
+            target = f"[{labels['legacyIndex']}]({name})"
+            self.assertIn(target, sidebar(old))
+            self.assertIn(target, render_cover(old, self.articles))
+            heading = "ModuLinkr 1.0.0 · " + target
+            self.assertIn(heading, render_guide(old, lang, "manual", self.articles))
+            key = "manual.lirki"
+            self.assertIn(heading, render_article(lang, key, self.articles[lang, key], self.articles, old))
+
+    def test_reject_edited_index_and_article_navigation(self):
+        name = index_name("es", VERSION)
+        for path in (self.wiki / name, self.entry):
+            text = path.read_text("utf-8")
+            edited = text.replace("</details>", f"</details>\n\nModuLinkr {VERSION}", 1)
+            self.assertNotEqual(text, edited)
+            with self.subTest(page=path.name), substitute(path, edited), self.assertRaises(ValueError):
+                self.compare("bad-header")
+        self.assertFalse((self.work / "bad-header").exists())
 
     def test_two_articles_one_source(self):
         def changed(key):

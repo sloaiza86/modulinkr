@@ -35,6 +35,8 @@ Adibideek Vega Clara izeneko ureztatze-instalazio fikziozko bat deskribatzen dut
 
 [**Sarearen laburpena**](/?screen=overview) atalean kontsultatu Gatewayaren, nodoen eta komunikazioen egoera. Ekipo bat aztertzeko, sakatu haren txarteleko **Ikusi xehetasunak**. [**Gatewayaren**](/?screen=settings&section=system&equipment=gateway) edo [**Zerbitzariaren**](/?screen=settings&section=system&equipment=server) txartelak **Sistemaren egoera** irekitzen du. Nodoarenak **Laburpena**, **Jarduera** eta **Diagnostikoa** dituen xehetasuna irekitzen du. Kontagailuak informaziozkoak dira.
 
+Hautatu ikusi nahi duzun adierazlea Gatewayaren edo Zerbitzariaren txartelean. Ukitu lerroa edo jarri erakuslea gainean ordua, balioa eta unitatea ikusteko. Laginak falta diren tarteetan lerroa eten egiten da. Puntu bakartu batek irakurketa bakarra adierazten du. Gailur bat xeheago aztertzeko, handitu grafikoa eta hautatu denbora-tartea.
+
 Komunikazio berriak ez du irakurketa guztiak baliozkoak direnik frogatzen. Aztertu haien egoera nodoaren xehetasunean, [Irakurketak kontsultatu eta idazketak egin](#chapter-9) atalaren arabera, eta harrapaketa-data [**Datu historikoak**](/?screen=visualization) atalean, [Datu historikoak kontsultatu](#chapter-10) atalean. Oraindik nodorik ez badago, gehitu bat [Nodoak gehitu eta konfiguratu](#chapter-6) atalaren arabera.
 
 ### Bilatu nodo bat
@@ -78,7 +80,23 @@ Eskatzen denean, ireki Gatewaya berriro adierazitako helbidean eta sakatu **Mant
 
 ## 5. Zerbitzaria administratu
 
-[**Sarearen laburpena**](/?screen=overview) atalean sakatu [**Gatewayaren**](/?screen=settings&section=system&equipment=gateway) edo [**Zerbitzariaren**](/?screen=settings&section=system&equipment=server) txarteleko **Ikusi xehetasunak**, **Sistemaren egoera** irekitzeko. [**Ezarpenak**](/?screen=settings&section=home) atalean, [**Zerbitzaria**](/?screen=settings&section=server), [**Barneko MQTT**](/?screen=settings&section=mqtt) eta [**Datu historikoen APIa**](/?screen=settings&section=database) atal bereiziak dira, eta horietan konexioak egiazta ditzakezu. Irakurketa bat lokalean ikusteak ez du historikoan gordeta dagoenik frogatzen.
+[**Ezarpenak**](/?screen=settings&section=home) atalean, ireki [**Zerbitzaria**](/?screen=settings&section=server). Egiaztatu konexio bakoitzaren helburua eta egoera. Gatewayak barneko MQTT bidez bidaltzen ditu irakurketak eta APIaren bidez kontsultatzen ditu datu historikoak. Baliteke Gatewayean ikusten duzun irakurketa bat oraindik Zerbitzarian gorde gabe egotea.
+
+### Irakurketak bidaltzeko konexioa probatu
+
+Ireki [**Barneko MQTT**](/?screen=settings&section=mqtt). Egiaztatu ordenagailuaren izena **Zerbitzaria** eremuan eta atakaren zenbakia **Ataka** eremuan. Erabili instalazioaren barneko zerbitzuaren datuak. Kanpoko MQTT sarbideak beste bezero batzuk konektatzeko dira.
+
+Sakatu **Probatu konexioa**. Botoiak proba abian dela adieraziko du. Itxaron emaitza agertu arte. Probak ez ditu aldaketak gordetzen. Proba ondo atera bada eta helburu berria gorde nahi baduzu, sakatu **Gorde konexioa**. Huts egin badu, egiaztatu helbidea eta ziurtagiria berriro saiatu aurretik.
+
+### Datu historikoen sarbidea egiaztatu
+
+Ireki [**Datu historikoen APIa**](/?screen=settings&section=database). Egiaztatu Zerbitzariaren HTTPS helbidea **APIaren URLa** eremuan. `/api/v1` bidea ere sar dezakezu. Ez sartu PostgreSQL helbiderik hemen.
+
+Sakatu **Probatu konexioa**. Botoiak proba abian dela adieraziko du. Itxaron emaitza agertu arte. Probak ez ditu aldaketak gordetzen. Proba ondo atera bada eta helburu berria gorde nahi baduzu, sakatu **Gorde konexioa**. Huts egin badu, egiaztatu helbidea eta ziurtagiria berriro saiatu aurretik.
+
+### Sistemaren egoera
+
+[**Sarearen laburpena**](/?screen=overview) atalean sakatu [**Gatewayaren**](/?screen=settings&section=system&equipment=gateway) edo [**Zerbitzariaren**](/?screen=settings&section=system&equipment=server) txarteleko **Ikusi xehetasunak**, **Sistemaren egoera** irekitzeko.
 
 <!-- screen:manual-system | Gatewayaren baliabideen erabilera eta zerbitzuen egoera | Gatewaya · Baliabideak · CPU · % 24,5 · Memoria · % 29 -->
 
@@ -93,9 +111,9 @@ Nodoak Atom Lite eta Atom DTU LoRaWAN oinarria erabiltzen ditu. Aukeratu erabile
 
 > **Garrantzitsua**
 >
-> Ekipo bat hautatu, alta eman edo berreskuratu aurretik, irakurri Heltec V3an eta nodoaren LoRa oinarrian inprimatutako erreferentzia. Egiaztatu etiketan edo fabrikatzailearen fitxan irrati bakoitzak eta haren antenak aukeratutako banda onartzen dutela.
+> Ekipo bat hautatu, alta eman edo berreskuratu aurretik, irakurri LoRa irratian eta nodoaren LoRa oinarrian inprimatutako erreferentzia. Egiaztatu etiketan edo fabrikatzailearen fitxan irrati bakoitzak eta haren antenak aukeratutako banda onartzen dutela.
 
-EU868rako Heltec HF behar da eta CN470erako Heltec LF. AS923rako, egiaztatu eskualdeko aldaera eta oinarriaren erreferentzia. Erreferentzia irakurgaitza bada edo banda bat ez badator, gelditu prozesua ekipoa eta antena identifikatu arte.
+EU868rako HF motako LoRa irratia behar da eta CN470erako LF motako LoRa irratia. AS923rako, egiaztatu eskualdeko aldaera eta oinarriaren erreferentzia. Erreferentzia irakurgaitza bada edo banda bat ez badator, gelditu prozesua ekipoa eta antena identifikatu arte.
 
 Berrespenak irratiak parametroak onartu dituela soilik adierazten du: ez du antena identifikatzen eta ez du frogatzen aldaera fisikoa zuzena denik. Zerbitzuko lotura-galera batek ez du berez bateraezintasuna frogatzen.
 
@@ -114,7 +132,7 @@ Supernodoa bada, prestatu orain [LoRa eta NB-IoT konfiguratu](#chapter-7) atalek
 
 ### USB bidez erregistratu
 
-1. Ireki Gatewaya ordenagailuan Chrome edo Edge erabiliz. Nodoak elikadura-iturri bat konektatuta badu, deskonektatu iturri hori USB datu-kablea konektatu edo berriro konektatu aurretik. Konektatu Atoma ordenagailura datu-kable horrekin. A152-EU868 erregistratzean, Atomak USB bidez jasotzen du elikadura eta oinarriaren elikadura-iturria deskonektatuta dago. LoRa irratiak Gatewayra konektatuta jarraitzen du.
+1. Ireki Gatewaya ordenagailuan Chrome edo Edge erabiliz. USBak elikatzen ditu bai Atoma bai haren oinarria. USBa konektatu aurretik, deskonektatu oinarriaren kanpoko elikatze-iturria. Utzi deskonektatuta USBa erabiltzen duzun bitartean. Konektatu Atoma ordenagailura USB datu-kable batekin. Utzi LoRa irratia Gatewayari konektatuta.
 
 <!-- figure:14 | Nabigatzailea exekutatzen duen ordenagailura konektatutako Atomaren USB datu-kablea -->
 
@@ -128,11 +146,29 @@ Supernodoa bada, prestatu orain [LoRa eta NB-IoT konfiguratu](#chapter-7) atalek
 
 Konexioa galtzen bada edo bidalketa baieztatu gabe geratzen bada, konektatu berriro nodo bera USB bidez eta sakatu **Irakurri konfigurazioa**. Alderatu nodoaren konfigurazioa gorde nahi zenuenarekin. Aldaketak ez direla aplikatu egiaztatzen baduzu soilik bidali berriro konfigurazioa.
 
+Nodoak aldaketak aplikatu baditu eta kopia baieztatzea besterik falta ez bada, ez bidali aldaketak berriro. Gatewaya berriro saiatuko da kopia baieztatzen. Nodoak 1.1.0 firmwarea eta berreskuratze-gako aktibo bat baditu, Gatewayak urrunetik baiezta dezake dagoeneko erregistratuta duen kopia jaso duela. Baieztatu gabe jarraitzen badu, konektatu berriro nodo bera USB bidez eta sakatu **Irakurri konfigurazioa**. Baliteke aurreko bertsioetan urrats hori behar izatea.
+
+Nodoak beste bidalketa bat baztertzen badu baieztatu gabeko kopia babesteko lekurik ez duelako, konpondu lehenik kopiarena USB bidez. Eduki osoa alderatzeko, kredentzialak barne, konfigurazioa USB bidez irakurri behar da. Urruneko baieztapenak kopia jaso dela baino ez du adierazten.
+
 Gordetzea baieztatu ondoren, deskonektatu USB datu-kablea ordenagailutik. Elikatu nodoa [Modbus gailuak gehitu](#chapter-8) atalean aukeratutako bide bakarretik. A152-EU868 oinarrian, Atom Litearen USB-C ataka erabiltzen baduzu, konektatu 5 V-eko elikadura-iturri bat eta ez konektatu beste elikadura-iturririk oinarriaren elikadura-sarrerara. Oinarriaren sarrera erabiltzen baduzu, utzi Atomaren USB ataka deskonektatuta. Elikatu Modbus gailua bereiz, fabrikatzaileak adierazitako tentsioarekin eta polaritatearekin. Ireki nodoaren xehetasuna eta egiaztatu irakurketa [Irakurketak kontsultatu eta idazketak egin](#chapter-9) atalaren arabera.
 
 Lehendik dagoen nodo bat editatzeko, ireki [**Ezarpenak**](/?screen=settings&section=home), [**Nodoak**](/?screen=settings&section=nodes) eta [**Editatu nodoa**](/?screen=settings&section=nodes&tab=edit), hautatu **USB bidez** eta sakatu **Irakurri konfigurazioa** aldatu aurretik.
 
-LoRa sarearen bidez konfigurazioa irakurri bitartean elkarrizketa-koadroa ixten baduzu, irakurketak aurrera jarraituko du. Sakatu **Ikusi aurrerapena** **Nodoak** atalean, irakurketaren egoera ikusteko. Irakurketa amaitzean, ModuLinkr-ek konfigurazioa editorean kargatuko du.
+### Konfigurazioa sare bidez irakurri eta bidali
+
+**Konexio-metodoa** eremuan, aukeratu **Sare bidez (LoRa edo NB-IoT)**, hautatu nodoa eta sakatu **Irakurri konfigurazioa**. Pantailan **Nodoarekin konektatzen** ageri den bitartean, Gatewayak automatikoki aukeratzen du konexioa. Zein teknologia erabiltzen ari den jakin bezain laster, aurrerapen-leihoan agertuko da.
+
+Sakatu **Itxi** editoretik irten eta lanean jarraitzeko. Gatewayak konfigurazioa irakurtzen jarraituko du. LoRa bidezko irakurketa ilaran badago eta bertan behera utz badaiteke soilik erabil dezakezu **Utzi**. Sakatu **Ikusi aurrerapena** nodoaren fitxan edo editorean, egoera berriro ikusteko.
+
+Abisua jasotzean, ireki jakinarazpenak kanpaiaren bidez. Sakatu **Ikusi nodoa** eta gero **Ireki irakurritako konfigurazioa**. **Hautatu nodoa** aukeratik ere berreskura dezakezu emaitza, baita saioa berriro hasi ondoren ere. Ez da beste irakurketa bat hasten. Gorde gabeko aldaketarik badago, zirriborroa mantenduko da. Gorde edo baztertu emaitza ireki aurretik. Sare bidezko irakurketak ez ditu kredentzialak jasotzen.
+
+Konfigurazioa bidali ondoren, egiaztatu eragiketaren data, ordua, konexio mota eta identifikatzailea nodoaren fitxan. **Zain** egoeran, Gatewaya nodoaren zain dago. **Bidaltzen** egoeran, transferentzia abian da. **Konfigurazioa aplikatu da** egoerak soilik baieztatzen du nodoak aldaketak aplikatu dituela. Baztertu baditu, begiratu arrazoia eta jarraitu pantailako argibideei.
+
+**Baieztatu gabe** agertzen bada, kontsultatu jatorrizko eragiketa fitxan edo jakinarazpenean. Kontsultatzeak ez du agindua errepikatzen. Oraindik erantzunik ez badago, irakurri konfigurazioa eta alderatu balioak berriro bidali behar den erabaki aurretik.
+
+Irakurketa amaitzean, ireki **Komunikazioak**. Zifratzea aktibatuta badago, **Aldaketarik ez** agertuko da **Sareko gakoa** eremuan. Gakoa aldatzeko, ireki [**LoRa sarea**](/?screen=settings&section=mesh) eta hautatu **Programatu aldaketa koordinatua**.
+
+**Supernodoaren NB-IoT konexioa** atalean, utzi **APN erabiltzaile-izena** eta **APN pasahitza** eremuak hutsik uneko balioei eusteko. Nodoak bi balioak gordetzen ditu, baina ez ditu sare bidezko irakurketan itzultzen. Normala da eremuak hutsik agertzea. Balio berriak bidaltzeko, konexio segurua behar da. Balioak ezabatzeko, konektatu nodoa USB bidez.
 
 Zirriborroan gordetako konfigurazioa ez dago oraindik nodoan aplikatuta. Egiaztatu emaitza eta Zerbitzariarekiko sinkronizazioa. Identitatea ordeztu aurretik egiaztatu helburua.
 
@@ -196,6 +232,10 @@ Modema itxita eta elikadura guztiak deskonektatuta daudela, jarraitu [Modbus gai
 [Konfigurazio-kodea eskuratu](../setup/eu.md#chapter-4)
 
 Nodoa erregistratu aurretik, egiaztatu eskualdea eta maiztasuna Gatewayaren berberak direla.
+
+Ireki [**LoRa sarea**](/?screen=settings&section=mesh) eta begiratu **Parametro partekatuak** atalean eskualdea, maiztasuna (MHz) eta nodo kopurua. Maiztasuna Hz-tan sartu behar da. Eremuak editatu bitartean, **Erabiltzen** atalak indarrean dauden balioak erakusten ditu.
+
+Irakurri abisua **Gorde Gatewayan bakarrik** edo **Programatu aldaketa koordinatua** aukeratu aurretik. Gatewayaren konfigurazioa bakarrik aldatuz gero, nodoek konexioa gal dezakete. Aldaketa koordinatua eskualde berean bakarrik egin daiteke.
 
 ### Konfiguratu supernodoa
 
@@ -343,6 +383,8 @@ Ireki [**Datu historikoak**](/?screen=visualization). Hautatu kontsultatu nahi d
 
 Vega Clararen adibiderako, hautatu Meteorologia-estazioko haizea. **Hautatu datak eta orduak** atalean, adierazi 2026ko abenduaren 14ko 00:00etatik abenduaren 20ko 10:30 CET arte eta sakatu **Erakutsi aldia**. Egiaztatu agertzen den tartea eta m/s unitatea. Adibideko azken lagina 6,4 m/s da.
 
+Datuak esportatzeko, irakurketak kontsultatzeko eta datuak esportatzeko baimenak behar dituzu.
+
 Neurketak grafikoan eta idazketak taula batean agertzen dira. Neurketak soilik hautatuta, erabili **Deskargatu CSV**. Neurketak eta idazketak hautatuz gero, **Neurketen CSV fitxategia** eta **Idazketen CSV fitxategia** agertzen dira. Idazketak deskargatzeko taulan erregistroak egon behar dira.
 
 Hautapena eta aldia nabigatzaile honetan gordetzeko, ireki **Gordetako ikuspegiak**, sakatu **Gorde uneko ikuspegia**, idatzi izena eta berretsi **Gorde ikuspegia** aukerarekin. Menu horretatik berriro hauta dezakezu ikuspegia.
@@ -358,6 +400,8 @@ Eskatu **Lirki** laguntzaileari puntu baten irakurketa-saiakerak, joera edo CSV 
 - [Arazoak konpondu](#chapter-19)
 
 ## 11. Alarmak eta jakinarazpenak konfiguratu
+
+Arauak eta hartzaileak kudeatzeko, alarmak kontsultatzeko eta arauak kudeatzeko baimenak behar dituzu. Administratzaileak soilik konfigura dezake SMTP.
 
 Alarmak erregistratzeko ez da posta konfiguratu behar, baina arau bakoitzak gutxienez helbide egiaztatua duen hartzaile bat behar du. Posta bidezko abisuak jasotzeko, sartu posta-zerbitzariaren datuak [**SMTP ezarpenak**](/?screen=settings&section=smtp) atalean, sakatu **Gorde konfigurazioa**, adierazi proba-hartzailea eta erabili **Bidali probako mezua**. Egiaztatu mezua postontzira iristen dela. Helbide bat egiaztatu behar baduzu, gorde [**Nire kontua**](/?screen=settings&section=account) atalean. Egiaztatzeko zain badago eta posta-bidalketa erabilgarri badago, sakatu **Bidali egiaztapen-esteka** eta erabili mezuaren esteka hartzaile gisa aukeratu aurretik.
 
@@ -389,7 +433,13 @@ Vega Clararen adibidean, 6,4 m/s balioak 6 m/s-ko atalasea gainditzen du. Konpar
 
 ## 12. Beste tresna batzuk konektatu
 
-Integrazio hauek administrazio-baimenak behar dituzte. Idazketa batek gailu fisiko bat alda dezake. Kanpoko MQTT edo MCP sarbide bakoitzean gehienez 256 irakurketa eta 256 idazketa hauta daitezke. Guztira puntu bat gutxienez behar da. Identitate edo katalogo aldaketek puntuak berriro baimentzea eska dezakete. MQTT, PostgreSQL edo MCP sarbidea kentzean, bezeroak hura erabiltzeko baimena galduko du. MQTT, PostgreSQL edo MCP sarbidea kentzeko, ireki haren xehetasuna, sakatu **Kendu sarbidea** eta berretsi.
+Integrazio bakoitzak bere baimenak ditu. Kontu batek kanpoko MQTT aktibatu eta desaktibatu ahal izateko, bezerorik sortu edo BACnet/IP aldatu gabe, eman kanpoko MQTTaren egoera kontsultatzeko eta zerbitzua aktibatzeko baimenak soilik.
+
+Kanpoko MQTTrako edo MCPrako sarbidea sortzean puntuak aukeratzeko, zerbitzua konfiguratzeko eta haren sarbideak eta kredentzialak kudeatzeko baimenak behar dituzu. Administratzaileak soilik baimendu ditzake kanpoko idazketak edo berraktibatu baimen horiek gordetzen dituen zerbitzu bat. Bisoretik idazteko baimena apartekoa da.
+
+Kanpoko PostgreSQL irakurtzeko soilik da. Lehen bezeroa sortzean aktibatzen da. Horretarako, zerbitzuaren sarbideak eta kredentzialak kudeatzeko baimena behar duzu.
+
+Idazketa batek gailu fisiko bat alda dezake. Kanpoko MQTT edo MCP sarbide bakoitzean gehienez 256 irakurketa eta 256 idazketa hauta daitezke. Guztira puntu bat gutxienez behar da. Identitate edo katalogo aldaketek puntuak berriro baimentzea eska dezakete. MQTT, PostgreSQL edo MCP sarbidea kentzean, bezeroak hura erabiltzeko baimena galduko du. MQTT, PostgreSQL edo MCP sarbidea kentzeko, ireki haren xehetasuna, sakatu **Kendu sarbidea** eta berretsi.
 
 ### BACnet/IP
 
@@ -460,9 +510,25 @@ Adibidez, baimendu bezeroari Sector Sector A nodoko tenperaturaren irakurketa et
 
 ## 13. Erabiltzaileak eta baimenak administratu
 
-Baimendutako kontu batekin, ireki [**Erabiltzaileak eta sarbidea**](/?screen=settings&section=users) [**Ezarpenak**](/?screen=settings&section=home) atalean eta hautatu **Sortu erabiltzailea**. Sartu beharrezko datuak, profila eta **Baimenak** salbuespenak. Aukeratu **Esteka posta elektronikoz** eskuragarri badago edo **Aldi baterako pasahitza**. Berrikusi datuak eta sakatu **Sortu erabiltzailea**.
+Administratzaile-kontu batekin, ireki [**Erabiltzaileak eta sarbidea**](/?screen=settings&section=users) [**Ezarpenak**](/?screen=settings&section=home) atalean eta hautatu **Sortu erabiltzailea**. Sartu beharrezko datuak, profila eta **Baimenak** salbuespenak. Aukeratu **Esteka posta elektronikoz** eskuragarri badago edo **Aldi baterako pasahitza**. Berrikusi datuak eta sakatu **Sortu erabiltzailea**.
 
-**Esteka posta elektronikoz** aukeratu baduzu, erabiltzaile berriak esteka jasotzen du, helbidea egiaztatzen du eta pasahitza sortzen du. Bidalketak huts egiten badu, kontua sortuta dago. Egiaztatu helbidea eta SMTP ezarpenak, ireki kontuaren fitxa eta sakatu **Saiatu berriro bidaltzen**. **Aldi baterako pasahitza** aukeratu baduzu, eman kanal seguru baten bidez kontua sortu ondoren. Erabiltzaileak lehen saioan aldatu beharko du.
+Amaitzean, kontuaren fitxa irekiko da, baita erabiltzaile-izena letra xehez agertzen bada ere. **Aldi baterako pasahitza** aukeratu baduzu, egiaztatu «Erabiltzailea behar bezala sortu da.» mezua agertzen dela. Eman pasahitza kanal seguru baten bidez. Erabiltzaileak aldatu egin beharko du saioa hastean.
+
+**Esteka posta elektronikoz** aukeratu baduzu, egiaztatu bidalketaren emaitza. «Erabiltzailea sortu da. Aktibazio-esteka bidali da.» agertzen bada, eskatu erabiltzaileari esteka irekitzeko, helbidea egiaztatzeko eta pasahitza sortzeko.
+
+«Erabiltzailea sortu da. Ezin izan da aktibazio-esteka bidali.» agertzen bada, kontua sortuta dago. Egiaztatu helbidea eta SMTP konfigurazioa. Kontuaren fitxan, ireki **Segurtasuna** eta sakatu **Bidali berriro aktibazio-esteka**. Mezua soilik bidaliko da berriro.
+
+Kontua sortu den baieztatzeke badago, sakatu **Kontsultatu egoera** emaitza ikusteko, eskaera berriro bidali gabe. «Ezin izan da erabiltzailea sortu.» agertzen bada, begiratu arrazoia eta zuzendu datuak berriro saiatu aurretik.
+
+### Profilak alderatu eta baimenak doitu
+
+Sakatu **Konparatu profilak**. Mugikorrean, sakatu **Profilak** eta mugitu taula horizontalean. Zabaldu integrazio bakoitza haren baimenak ikusteko.
+
+**Kontsulta** profileko kontu berriek irakurketak eta datu historikoak kontsulta ditzakete, datuak esportatu eta alarmak, diagnostikoak eta integrazio bakoitzaren egoera ikusi. **Eragiketa** profilekoek idazketa-aginduak bidali, nodoak berrabiarazi eta abisuak baieztatu ere egin dezakete.
+
+Lehendik dauden kontuek aurreko baimenei eusten diete, behar denean salbuespenak ezarrita. Ireki **Baimenak** kontuaren fitxan eta alderatu benetako baimenak profilekoekin. Eskuordetu daitekeen ekintza bakoitzerako, aukeratu **Profilaren arabera**, **Baimendu** edo **Ukatu**. Ezin dituzu zeure baimenak zabaldu.
+
+Giltzarrapoak administratzaileak bakarrik egin ditzakeen ekintzak adierazten ditu, hala nola babeskopiak leheneratzea, SMTP konfiguratzea, kontuak, profilak eta segurtasun-politikak kudeatzea, sistema berrezartzea eta kanpoko idazketak baimentzea.
 
 ### Berreskuratu edo aldatu sarbidea
 
@@ -510,17 +576,37 @@ Konfiguratzeko baimenarekin, ireki [**Ezarpenak**](/?screen=settings&section=hom
 
 ## 16. Sistema eta gailuak eguneratu
 
-[**Eguneratzeak**](/?screen=settings&section=updates) atalean sakatu **Bilatu eguneratzeak**. Aztertu bertsioa, osagaia, baldintzak eta oharrak. Instalatu aurretik, gorde babeskopia egokia eta planifikatu etenaldia. Sakatu **Deskargatu** eta itxaron paketea egiaztatu arte. Gateway edo Zerbitzarirako hautatu **Instalatu** eta jarraitu aurrerapena. Gatewayak ikuslea eta komunikazioak berrabiaraz ditzake. Zerbitzariak zerbitzuak aldi baterako geldi ditzake.
+> **Garrantzitsua**
+>
+> 1.0.0 bertsioko bisoreak ezin du 1.1.0 bertsioa zuzenean instalatu. Ez erabili instalazio berrietarako instalatzailea martxan dagoen Gateway bat eguneratzeko.
 
-<!-- screen:manual-updates | Osagaien eguneratze-egoera | Gatewaya · Instalatuta · 1.0.0 · Erabilgarri · 1.0.0 -->
+Kontuaren fitxan egiazta dezakezu Gatewayaren eguneraketak berehala instalatzeko baimena mantentzen duzun. Eguneraketak programatzeko edo Zerbitzaria eguneratzeko, dagokion eguneratze-baimena behar duzu.
+
+Ireki [**Ezarpenak**](/?screen=settings&section=home) atala, hautatu **Eragiketa** eta ireki [**Eguneratzeak**](/?screen=settings&section=updates). Berrikusi lehenik abian dauden eta programatutako eragiketak. Alderatu Zerbitzariaren, Gatewayaren, LoRa irratiaren eta nodoen bertsio instalatuak eta erabilgarriak.
+
+Sakatu **Bilatu eguneratzeak** edo aktibatu **Bilatu eguneratzeak egunero**. Egiaztatu osagaia, bertsioa, baldintzak eta bertsioaren oharrak. Egin babeskopia eta planifikatu zerbitzuaren etenaldia. **Deskargatu** sakatzean, paketea prestatu eta osorik dagoela egiaztatzen da. Gatewaya edo Zerbitzaria eguneratzeko, sakatu **Instalatu** eta berretsi instalazioa beste urrats batean. Gatewayak ikuslea eta komunikazioak berrabiaraz ditzake. Zerbitzariak zerbitzuak aldi baterako geldi ditzake.
+
+Paketea deskargatu aurretik eta zerbitzuak gelditu aurretik, Gatewayak bolumen bakoitzean dagoen leku librea egiaztatzen du. Aldi baterako fitxategiak, berreskuratzea eta irakurketetarako lekua hartzen ditu kontuan. Docker Compose erabiliz gero, irudi berria ere bai. Lekurik falta bada, askatu adierazitako tokia dagokion bolumenean, bidaltzeke dauden irakurketak ezabatu gabe, eta saiatu berriro.
+
+Gatewayak sinadura, deskargaren eta erauzitako edukiaren tamainak eta SHA-256 aztarna egiaztatzen ditu. Egiaztapenak huts egiten badu, gelditu instalazioa eta egiaztatu paketearen jatorria eta bertsioa.
+
+<!-- screen:manual-updates | Osagaien eguneratze-egoera | Gatewaya · Instalatuta · 1.1.0 · Erabilgarri · 1.1.0 -->
+
+Sakatu **Ikusi nodoak** aukera **Nodoak** errenkadan, **Eguneratu nodoak** irekitzeko. Mugikorrean, ukitu errenkadako gezia. Firmwarea instalatzeko baimena baduzu baina sareko datuak irakurtzekorik ez, erabili **USB bidez** fitxa.
 
 ### Eguneratu nodoak USB bidez
 
 > **Garrantzitsua**
 >
-> Atoma USB bidez konektatu aurretik, deskonektatu oinarriaren elikadura-iturria.
+> Oinarriak kanpoko elikatze-iturri bat badu, deskonektatu iturria USB kablea konektatu aurretik.
 
-Nodoetarako, deskargatu firmwarea lehenik eta ireki [**Eguneratu nodoak**](/?screen=settings&section=firmware). [**USB bidez**](/?screen=settings&section=firmware&tab=usb) atalean konektatu Atoma nabigatzailea duen ordenagailura, sakatu **Hautatu nodoa** eta baimendu ataka. Oinarria bateraezina bada, ASR6501 adibidez, gelditu eta egiaztatu erreferentzia. RAK irrati bateragarri batean, erabili **Eguneratu RAK** eguneratu behar bada eta aukera gaituta badago soilik. Itxaron irratia onartu arte. **Hasi eguneratzen** gaitzen da irratia onartuta dagoenean eta nodoaren beste bertsio bat eskuragarri dagoenean. Mantendu USBa konektatuta eguneratzean eta egiaztatu emaitza.
+USBak elikatzen ditu Atoma eta haren oinarria. Zundek beren elikatze-iturria izan dezakete. Ireki [**USB bidez**](/?screen=settings&section=updates&tab=usb) fitxa eta konektatu Atoma ordenagailura USB datu-kable batekin. Sakatu **Hautatu nodoa USB bidez** eta eman ataka erabiltzeko baimena. Beste gailu bat hautatzeko, sakatu **Aldatu nodoa**. Nabigatzaileak Web Serial onartzen ez badu, erabili Chrome edo Edge ordenagailu batean. Baimena baduzu, sare bidez ere egunera dezakezu.
+
+> **Garrantzitsua**
+>
+> Utzi USB kablea konektatuta eta fitxa hau irekita eguneratzea amaitu arte.
+
+Egiaztatu nodoaren identitatea eta bertsioak. Oinarria bateragarria ez bada, ASR6501 adibidez, gelditu eta egiaztatu erreferentzia. RAK irrati bateragarria baduzu, sakatu **Eguneratu RAK** beharrezkoa bada eta aukera gaituta badago soilik. Irratia onartu eta nodoarentzako beste bertsio bat erabilgarri dagoenean, sakatu **Hasi eguneratzen** eta egiaztatu emaitza.
 
 ### Eguneratu sarearen bidez
 
@@ -528,13 +614,23 @@ Nodoetarako, deskargatu firmwarea lehenik eta ireki [**Eguneratu nodoak**](/?scr
 >
 > Sare bidezko eguneratzea programatu aurretik, berrikusi haren ondorioak. Erreserbak LoRa sare osoari eragiten dio, eguneratzen ez diren nodoei ere bai. Irratia erreserbatuta dagoen bitartean ez da irakurketarik egingo. Tarte horretan ez da daturik egongo historian. Zain dauden laginak gordeko dira.
 
-[**Sare bidez**](/?screen=settings&section=firmware&tab=mesh) atalean sakatu **Eguneratze berria**, hautatu nodoak, ordutegia eta aukerak, berrikusi eta sakatu **Programatu**. Gatewayak adierazten du firmwarea zuzenean LoRa bidez, errepikagailu bidez edo NB-IoT bidez bidal dezakeen. Biderik gabeko nodoak zain geratuko dira. Egiaztatu harrera, egiaztapena eta abiaraztea.
+Hautatu nodoak [**Sare bidez**](/?screen=settings&section=updates&tab=mesh) fitxan. Gatewayak erabakitzen du firmwarea nola bidali, LoRa bidez zuzenean edo errepikagailu baten bitartez, edo NB-IoT bidez. Irudia falta bada, egiaztatu paketearen egoera laburpenean.
+
+Sakatu **Ezarri ordutegia**, hautatu ordutegia eta sakatu **Berrikusi eguneratzea**. Egiaztatu erreserba **Programatu** sakatu aurretik. Geroago erabaki nahi baduzu, sakatu **Gorde zirriborroa**.
+
+Ireki **Ikusi aurrerapena**. Abioa berretsi duten nodoak soilik zenbatzen dira eguneratutakoen artean. **Konexioaren zain** egoerak adierazten du oraindik ez dagoela komunikazio-biderik. **Baieztatu gabe** agertzen bada, sakatu **Egiaztatu bertsioa** Gatewayak jasotako azken bertsioa kontsultatzeko, firmwarea berriro bidali aurretik.
 
 ### Gatewayaren USB irratia
 
-Gatewayaren USB irratia nodoaren RAK irratiaz bestelakoa da. LoRa sarea eten egingo da eguneratzean. Irratia Gatewayaren USBra konektatuta dagoela, ireki [**Gatewayaren LoRa irratia**](/?screen=settings&section=radio) eta sakatu **Eguneratu irratia**. Egiaztatu bertsioa eta komunikazioa ondoren. Emaitza zalantzazkoa bada, identifikatu ekipoa eta bertsioa berriro saiatu aurretik.
+Gatewayaren LoRa irratia eta nodoaren RAK irratia gailu desberdinak dira. Eguneratzeak LoRa sarea eteten du. Utzi irratia Gatewayari USB bidez konektatuta. Sakatu [**Ikusi xehetasunak**](/?screen=settings&section=updates&tab=radio) aukera **LoRa irratia** errenkadan. Egiaztatu bertsioak eta sakatu **Eguneratu irratia**. Irratiak erantzuten ez badu, erabili **Berreskuratu software bidez** firmwarea berriro instalatzeko. USB ataka eta konexioa egiaztatzeko, ireki [**Gatewayaren LoRa irratia**](/?screen=settings&section=radio) orria **ModuLinkr sarea** atalean. Emaitza argi ez badago, egiaztatu gailuaren identitatea eta bertsioa berriro saiatu aurretik.
 
-<!-- screen:manual-radio | Gatewayaren LoRa irratian instalatutako bertsioa | Konektatuta · USB ataka · /dev/ttyUSB0 · Irratiaren firmwarea · Instalatuta · 1.0.0 -->
+<!-- screen:manual-radio | Gatewayaren LoRa irratian instalatutako bertsioa | Irratiaren firmwarea · Instalatuta · 1.0.0 -->
+
+### Eguneratzeen historia kontsultatzea
+
+Sakatu **Eguneratze guztiak** laburpenera itzultzeko. Sakatu **Ikusi dena** aukera **Historia** atalean eta ireki [**Eguneratzeen historia · Sare bidez**](/?screen=settings&section=updates&tab=history). Artxibatutako kanpainak ere ikus ditzakezu **Artxibatuak** fitxan.
+
+Katalogoak osagai bakoitzaren azken emaitza eta uneko programazioa gordetzen ditu. USB bidezko azken saiakerak Gatewayaren erregistrotik hartzen dira. Irratiaren zerbitzuak gehienez zortzi eragiketa gordetzen ditu memorian. Zerbitzua berrabiaraziz gero, historia hori gal daiteke.
 
 - [Diagnostikoa eta eragiketak kontsultatu](#chapter-18)
 
@@ -552,6 +648,8 @@ Zerbitzariaren eskuzko kopia bat sortzean, pantailak **Babeskopia berreskuratzek
 
 Zerbitzariaren kopiak programatu aurretik, eskuzko kopia bat sortzea eta hatz-marka horrela gordetzea gomendatzen da. Sinadura-gako bera erabiltzen den kopia automatikoetarako balio du. Gakoa aldatzen bada, egiaztatu aldaketa arduradunarekin bide independente baten bidez, sortu beste eskuzko kopia bat hatz-marka berria erregistratzeko eta gorde aurrekoa ere kopia zaharrak identifikatzeko.
 
+Babeskopiak sortzeko baimena baduzu, saio honetan sortutakoak deskarga ditzakezu. Administratzaileak gordetako babeskopia guztiak ikus ditzake. Administratzaileak soilik lehenera ditzake.
+
 **Gordetako babeskopiak** atalean egiaztatu ekipoa eta data, eta sakatu **Deskargatu**.
 
 Kopia automatikoetarako konfiguratu [**Sareko biltegiratzea**](/?screen=settings&section=backups&tab=schedule) ekipo bakoitzerako eta gorde datuak. [**Programazioa**](/?screen=settings&section=backups&tab=schedule) atalean aukeratu ekipoa eta markatu **Gaitu babeskopia automatikoak**. Hautatu maiztasuna, ordua, ordu-zona eta gordeko diren kopien kopurua. Gatewayaren kopia automatikoan sinkronizatzeko zain dauden nodoen aldaketak sartzeko, markatu **Zifratu babeskopiak** programazioan, eskatzen bada, sartu eta berretsi pasahitza, eta gorde bereizita. Sakatu **Gorde aldaketak**. Egiaztatu **Egindako azken babeskopia** eta **Helburura bidalitako azken babeskopia**, eta egiaztatu kopietara sar zaitezkeela.
@@ -564,7 +662,7 @@ Kopia automatikoetarako konfiguratu [**Sareko biltegiratzea**](/?screen=settings
 
 > **Garrantzitsua**
 >
-> Atoma USB bidez konektatu aurretik, deskonektatu oinarriaren elikadura-iturria.
+> USBak elikatzen ditu bai Atoma bai haren oinarria. USBa konektatu aurretik, deskonektatu oinarriaren kanpoko elikatze-iturria. Utzi deskonektatuta USBa erabiltzen duzun bitartean.
 
 Konektatu Atoma USB bidez nabigatzailea duen ordenagailura. [**Ezarpenak**](/?screen=settings&section=home), [**Nodoak**](/?screen=settings&section=nodes) eta [**Editatu nodoa**](/?screen=settings&section=nodes&tab=edit) atalean hautatu **USB bidez** eta sakatu **Irakurri konfigurazioa**. Sare bidezko irakurketak kredentzialak baztertzen ditu. Aldeak badaude edo kopia falta bada, egiaztatu nodoaren identitatea eta zein bertsio gorde nahi duzun. Aukerak agertzen direnean, **Gorde nodoaren konfigurazioa** aukerak nodoaren uneko konfigurazioa Zerbitzarira bidaltzen du eta sinkronizatzeko zain gera daiteke. **Aplikatu zerbitzariaren kopia** aukerak nodoaren konfigurazioa gainidazten du USB bidez, Zerbitzariaren kopia osoarekin. Mantendu USBa konektatuta emaitza eta sinkronizazioa egiaztatu arte.
 
@@ -586,7 +684,7 @@ Identitate-hornitzaileak ez badu erantzuten eta saioa hasteko pantailan [**Berre
 
 > **Garrantzitsua**
 >
-> Leheneratu edo ekipoen konexioa berreskuratu aurretik, identifikatu Heltec eta nodo bakoitzaren oinarria. Egiaztatu haien irratiek eta antenek kopiaren banda onartzen dutela. Ezin badituzu identifikatu edo banda bat ez badator, gelditu berreskuratzea.
+> Leheneratu edo ekipoen konexioa berreskuratu aurretik, identifikatu LoRa irratia eta nodo bakoitzaren oinarria. Egiaztatu haien irratiek eta antenek kopiaren banda onartzen dutela. Ezin badituzu identifikatu edo banda bat ez badator, gelditu berreskuratzea.
 
 > **Garrantzitsua**
 >
@@ -606,6 +704,8 @@ Zerbitzaria leheneratu ondoren berrikusi zerbitzuak, ekipoak eta integrazioak. K
 
 ## 18. Diagnostikoa eta eragiketak kontsultatu
 
+Diagnostiko aurreratuak egiteko, diagnostikoak kontsultatzeko eta egiaztapen aurreratuak egiteko baimenak behar dituzu.
+
 [**Sarearen laburpena**](/?screen=overview) atalean gorabehera bat agertzen bada, sakatu [**Gatewayaren**](/?screen=settings&section=system&equipment=gateway) edo [**Zerbitzariaren**](/?screen=settings&section=system&equipment=server) txarteleko **Ikusi xehetasunak**. **Sistemaren egoera** atalean bilatu eragindako zerbitzua. Nodoetarako ikusi [Irakurketak kontsultatu eta idazketak egin](#chapter-9) atala. Zenbaketak bereizten ditu akatsak eta egoera ezezagunak, desgaitutako aukerako zerbitzuak baztertzen ditu eta desgaitutako zerbitzu nagusiak zenbatzen ditu.
 
 [**Ezarpenak**](/?screen=settings&section=home) atalean ireki [**Erregistroak**](/?screen=settings&section=logs). [**Sarearen gertaerak**](/?screen=settings&section=logs) atalean bilatu ordua kronologian eta alderatu ekipoa, eragiketa eta emaitza. Data ikusgai dauden sarreretatik kanpo badago, sakatu **Erakutsi aurreko sarrerak**.
@@ -620,7 +720,7 @@ Gatewayaren gertaerak zuzenean ikusteko, ireki [diagnostikoa](/?screen=settings&
 
 > **Garrantzitsua**
 >
-> Atoma USB bidez konektatu aurretik, deskonektatu oinarriaren elikadura-iturria.
+> USBak elikatzen ditu bai Atoma bai haren oinarria. USBa konektatu aurretik, deskonektatu oinarriaren kanpoko elikatze-iturria. Utzi deskonektatuta USBa erabiltzen duzun bitartean.
 
 Nodo baten jarraipena denbora errealean egiteko, konektatu Atoma USB bidez nabigatzailea duen ordenagailura. [**Ezarpenak**](/?screen=settings&section=home) atalean ireki [**Diagnostikoa**](/?screen=settings&section=diagnostic), hautatu [**USB nodoa**](/?screen=settings&section=diagnostic&tab=usb), sakatu **Gehitu nodoa USB bidez** eta baimendu ataka. Beste aplikazio batek ataka erabiltzen badu, itxi aplikazioa. Amaitzean erabili **Gelditu jarraipena**.
 
@@ -691,6 +791,8 @@ Kontsolak 1etik 247ra bitarteko Modbus helbideak eta gehienez 256 byteko RAW tra
 ## 21. Lirki · Kontsultatu datuak edo eskatu aldaketa bat
 
 Ireki **Lirki** eskuliburua eta zure baimenekin ikus ditzakezun datuak kontsultatzeko.
+
+Lirkik bisorearen baimen berak aplikatzen ditu kontsulta eta ekintza bakoitzean.
 
 > **Garrantzitsua**
 >
