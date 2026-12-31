@@ -183,11 +183,6 @@ gw_install_packages() {
     fi
     export DEBIAN_FRONTEND=noninteractive
     run apt-get update
-    if [ "${MODULINKR_NATIVE_PC:-0}" = 1 ]; then
-        run apt-get install --no-install-recommends -y python3 python3-venv python3-serial python3-cryptography \
-            network-manager dnsmasq-base nftables iw iproute2 python3-dbus ca-certificates openssh-client sudo curl unzip
-        return
-    fi
     run apt-get install -y python3 python3-venv python3-pip \
                            python3-serial python3-cryptography network-manager dnsmasq-base nftables
     ok "Paquetes base instalados (python3, venv, pyserial, cryptography)"
