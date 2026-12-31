@@ -53,7 +53,8 @@ cleanup() {
     if [ -n "$loop" ]; then losetup -d "$loop"; fi
     if [ -e "$staging" ]; then rm -- "$staging"; fi
     if [ -d "$work/install-material" ]; then
-        rm -f -- "$work/install-material/server-install.tar.gz" "$work/install-material/server-install.sig"
+        rm -f -- "$work/install-material/server-install.tar.gz" "$work/install-material/server-install.sig" \
+            "$work/install-material/update-catalog.pub"
         rmdir "$work/install-material"
     fi
     rmdir "$work/root" "$work"
@@ -62,9 +63,10 @@ trap cleanup EXIT
 mkdir "$work/root"
 if [ -n "$materials" ]; then
     mkdir "$work/install-material"
-    install -m 0644 "$materials/server-install.tar.gz" "$materials/server-install.sig" "$work/install-material/"
+    install -m 0644 "$materials/server-install.tar.gz" "$materials/server-install.sig" \
+        "$source/gateway/pi-service/update-catalog.pub" "$work/install-material/"
     python3 -IB "$source/tools/build_install_bundle.py" verify "$work/install-material" \
-        "$source/gateway/pi-service/update-catalog.pub"
+        "$work/install-material/update-catalog.pub"
 fi
 cp --sparse=always -- "$base" "$staging"
 truncate -s +3G "$staging"
