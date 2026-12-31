@@ -1,3 +1,4 @@
+import { useOperationAccess } from '@/hooks/use-operation-access'
 import {
   ArrowLeft as ArrowLeftIcon,
   ArrowRight as ArrowRightIcon,
@@ -264,6 +265,7 @@ function WriteDetails({ record: e, values: t }) {
   )
 }
 function WriteTable({ page: e }) {
+  const { exportData } = useOperationAccess()
   let [t, n] = React.useState(0)
   let [r, i] = React.useState(false)
   let a = e.data ?? []
@@ -284,12 +286,12 @@ function WriteTable({ page: e }) {
     <WorkspaceCard size="sm" className="shrink-0 gap-3" aria-label={settingsLabels.node.writes}>
       <WorkspaceCardHeader className="flex flex-wrap items-center justify-between gap-2">
         <WorkspaceCardTitle>{settingsLabels.node.writes}</WorkspaceCardTitle>
-        <CardAction className="self-center">
+        {exportData && <CardAction className="self-center">
           <WorkspaceButton size="sm" variant="outline" disabled={!o.length} onClick={c}>
             <DownloadIcon data-icon="inline-start" />
             {visualLabels.writesCsv}
           </WorkspaceButton>
-        </CardAction>
+        </CardAction>}
       </WorkspaceCardHeader>
       <WorkspaceCardContent className="flex min-w-0 flex-col gap-3">
         {r && (

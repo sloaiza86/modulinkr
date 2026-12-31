@@ -140,6 +140,7 @@ class AccountCleanupTests(unittest.TestCase):
 class ManagementApiTests(unittest.TestCase):
     def setUp(self):
         self.manager = Manager()
+        self.manager.item.access = dict(canManage=True)
         self.app = FastAPI()
         self.app.include_router(router_for(lambda: self.manager))
         self.app.include_router(security_router(lambda: self.manager))
@@ -151,6 +152,15 @@ class ManagementApiTests(unittest.TestCase):
     def test_session_authorization_uses_access_without_account_directory(self):
         current_access(self.manager.item)
         self.cloud.assert_called_once_with('GET', 'identity/access', bearer='synthetic-human-token')
+
+    def test_profile_and_creation_receipts_require_management_even_with_forged_grants(self):
+        self.manager.item.access = dict(canManage=False, permissions=['users.manage'])
+        self.assertEqual(self.client.get('/api/identity/users').status_code,403)
+        for action in ('edit', 'create', 'create_status', 'profile_update', 'policy', 'invitation', 'delete'):
+            with self.subTest(action=action):
+                result = self.client.post('/api/identity/operations/'+action,json={},headers=self.headers)
+                self.assertEqual(result.status_code,403)
+        self.cloud.assert_not_called()
 
     def test_account_cleanup_is_internal_and_wakes_only_after_delete(self):
         self.app.state.account_cleanup_wake = Mock()

@@ -311,7 +311,7 @@ def remote_services(token, change):
 def services(request, change=None):
     import netstatus
     token = getattr(request.state, 'diagnostic_bearer', None)
-    if not token or not getattr(request.state, 'identity_can_manage', False):
+    if not token or not getattr(request.state, 'diagnostics_advanced', getattr(request.state, 'identity_can_manage', False)):
         raise HTTPException(403, 'diagnostic_administrator_required')
     local = bool(change and change.service in operational_events.DETAIL_FIELDS)
     changed = False
@@ -542,7 +542,7 @@ def _snapshot(connection, params, wait_for_startup, prepared=None):
 def lines(request: Request, search: str = Query('', max_length=200)):
     if not DB_PATH.is_file():
         return JSONResponse(status_code=503, content={'error': 'diagnostics_unavailable'})
-    admin = bool(getattr(request.state, 'identity_can_manage', False))
+    admin = bool(getattr(request.state, 'diagnostics_advanced', getattr(request.state, 'identity_can_manage', False)))
     uri = DB_PATH.absolute().as_uri() + '?mode=ro'
     for attempt in range(len(_READ_RETRIES) + 1):
         try:

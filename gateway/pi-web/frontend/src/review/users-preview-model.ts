@@ -18,6 +18,7 @@ export type PreviewProfile = {
 }
 export type PreviewAccount = {
   id: string
+  effectivePermissions?: string[]
   deletionProtection?: 'initial' | 'last' | 'self' | 'unavailable' | null
   username: string
   name: string
@@ -40,16 +41,36 @@ export type AccountDraft = Pick<PreviewAccount, 'username' | 'name' | 'email' | 
 export type DraftError = 'required' | 'duplicate' | 'invalidEmail' | 'invalidMobile' | 'mismatch' | 'passwordTooShort' | 'passwordTooLong' | 'passwordCharacters' | 'lastAdministrator' | 'unknownProfile'
 export type DraftErrors = Partial<Record<keyof AccountDraft | 'password' | 'confirmation', DraftError>>
 
+const exclusive = ['backups.restore', 'smtp.configure', 'users.manage', 'security.manage', 'system.reset']
+const integration = (id: string, actions: string[]) => ({
+  id, integration: true, permissions: actions.map(action => 'integrations.' + id + '.' + action),
+})
+const clientActions = ['view', 'toggle', 'configure', 'credentials', 'writes']
 export const previewPermissionGroups = [
-  { id: 'monitoring', permissions: ['readings.view', 'controls.write'] },
+  { id: 'monitoring', permissions: ['readings.view', 'data.export', 'controls.write', 'notifications.confirm'] },
   { id: 'equipment', permissions: ['nodes.configure', 'nodes.restart', 'firmware.install'] },
-  { id: 'network', permissions: ['lora.configure', 'gateway.configure'] },
-  { id: 'administration', permissions: ['gateway.restart', 'data.manage', 'notifications.confirm', 'users.manage'] },
-] as const
+  { id: 'network', permissions: ['lora.configure', 'gateway.configure', 'gateway.restart'] },
+  integration('bacnet', ['view', 'toggle', 'configure', 'writes']),
+  integration('mqtt', clientActions),
+  integration('database', ['view', 'credentials']),
+  integration('mcp', clientActions),
+  { id: 'alarms', permissions: ['alarms.view', 'alarms.manage'] },
+  { id: 'maintenance', permissions: ['diagnostics.view', 'diagnostics.run', 'data.manage', 'updates.install', 'backups.create'] },
+  { id: 'administration', permissions: exclusive },
+]
+const catalog = new Set(previewPermissionGroups.flatMap(group => group.permissions))
+export const permissionLocked = (key: string) => exclusive.includes(key) || key.endsWith('.writes')
+export function permissionDependency(key: string) {
+  if (key.startsWith('integrations.') && !key.endsWith('.view')) return key.slice(0, key.lastIndexOf('.')) + '.view'
+  return ({'data.export': 'readings.view', 'diagnostics.run': 'diagnostics.view', 'alarms.manage': 'alarms.view'} as Record<string, string>)[key]
+}
 
-export function permissionAllowed(profile: PreviewProfile, operation: string, override: PermissionOverride = 'inherit'): boolean {
+export function permissionAllowed(profile: PreviewProfile, operation: string, override: PermissionOverride = 'inherit', overrides: AccountDraft['overrides'] = {}): boolean {
+  if (!catalog.has(operation)) return false
   if (profile.administrator) return true
-  if (operation === 'users.manage') return false
+  if (permissionLocked(operation)) return false
+  const required = permissionDependency(operation)
+  if (required && !permissionAllowed(profile, required, overrides[required])) return false
   return override === 'inherit' ? profile.permissions.includes(operation) : override === 'allow'
 }
 
@@ -136,7 +157,7 @@ export function canRemoveProfile(profile: PreviewProfile, accounts: PreviewAccou
 
 export function profileImpact(before: PreviewProfile, after: PreviewProfile, accounts: PreviewAccount[], installationRequired = false) {
   const operations = previewPermissionGroups.flatMap(group => [...group.permissions]).filter(operation => permissionAllowed(before, operation) !== permissionAllowed(after, operation))
-  const affected = accounts.filter(account => account.profileId === before.id && (operations.some(operation => permissionAllowed(before, operation, account.overrides[operation]) !== permissionAllowed(after, operation, account.overrides[operation])) || !!factorSources(before, account.factorRequirement, installationRequired).length !== !!factorSources(after, account.factorRequirement, installationRequired).length))
+  const affected = accounts.filter(account => account.profileId === before.id && ([...catalog].some(operation => permissionAllowed(before, operation, account.overrides[operation], account.overrides) !== permissionAllowed(after, operation, account.overrides[operation], account.overrides)) || !!factorSources(before, account.factorRequirement, installationRequired).length !== !!factorSources(after, account.factorRequirement, installationRequired).length))
   return {operations, affected}
 }
 

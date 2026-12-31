@@ -10,7 +10,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 import phonenumbers
 
 from .errors import ApiError
-from .user_policy import PERMISSIONS
+from .user_policy import LOCKED, PERMISSIONS
 
 _PHOTO_LOCK = threading.Lock()
 Image.MAX_IMAGE_PIXELS = 16_000_000
@@ -68,12 +68,12 @@ def access(draft, profiles):
     if (not isinstance(overrides,dict) or set(overrides)-PERMISSIONS
             or any(value not in ('inherit','allow','deny') for value in overrides.values())):
         raise ApiError(400,'user_permissions_invalid')
-    if not profile['administrator'] and overrides.get('users.manage')=='allow':
+    if any(key in LOCKED and value != 'inherit' for key, value in overrides.items()):
         raise ApiError(403,'user_administration_exclusive')
     requirement = draft.get('factorRequirement','inherit')
     if requirement not in ('inherit','required'):
         raise ApiError(400,'user_factor_policy_invalid')
-    return dict(profileId=profile['id'],overrides={key:value for key,value in overrides.items() if value!='inherit'},factorRequirement=requirement)
+    return dict(profileId=profile['id'],overrides={} if profile['administrator'] else {key:value for key,value in overrides.items() if value!='inherit'},factorRequirement=requirement)
 
 
 def photo(value, previous='', previous_url=''):
@@ -127,7 +127,7 @@ def profile(value, existing):
         raise ApiError(403,'user_administrator_profile_protected')
     label = text(value['label'],80,'user_profile_name_required')
     if (not isinstance(value['permissions'],list) or any(not isinstance(p,str) or p not in PERMISSIONS for p in value['permissions'])
-            or len(set(value['permissions']))!=len(value['permissions']) or 'users.manage' in value['permissions']
+            or len(set(value['permissions']))!=len(value['permissions']) or LOCKED.intersection(value['permissions'])
             or type(value['twoFactorRequired']) is not bool):
         raise ApiError(400,'user_permissions_invalid')
     if any(p['id']!=value.get('id') and p['label'].casefold()==label.casefold() for p in existing):

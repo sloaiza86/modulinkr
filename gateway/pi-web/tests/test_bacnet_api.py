@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from test_user_management_api import Manager
 
@@ -41,6 +41,24 @@ class BacnetApiTests(unittest.TestCase):
         self.client.cookies.set('modulinkr_s', 'synthetic-session')
         self.read = self.enterContext(patch.object(bacnet_api, 'snapshot', return_value={'revision': 0}))
         self.save = self.enterContext(patch.object(bacnet_api, 'save', return_value={'revision': 1}))
+
+    def test_bacnet_toggle_never_changes_points_peers_or_reactivates_writes(self):
+        view = 'integrations.bacnet.view'
+        access = dict(canManage=False,permissions=[view,'integrations.bacnet.toggle'])
+        params = dict(enabled=False, name='Vega', write_peers=[], restrict_write_peers=False)
+        points = dict(r=dict(direction='read'),w=dict(direction='write'))
+        check = bacnet_api._authorize_changes
+        check(access,params,dict(params,enabled=True),points,{'r'},{'r'})
+        check(access,dict(params,enabled=True),params,points,{'w'},{'w'})
+        for change,old,new in [(dict(enabled=True),{'w'},{'w'}),(dict(enabled=True,name='Other'),set(),set()),
+                               (dict(enabled=True),set(),{'r'}),(dict(enabled=True),set(),{'w'})]:
+            with self.assertRaises(HTTPException):
+                check(access,params,params|change,points,old,new)
+        access['permissions'] = [view,'integrations.bacnet.configure']
+        check(access,params,params,points,set(),{'r'})
+        for change,selected in [(dict(enabled=True),set()),(dict(write_peers=['192.0.2.1']),set()),({}, {'w'})]:
+            with self.assertRaises(HTTPException):
+                check(access,params,params|change,points,set(),selected)
 
     def test_only_current_admin_same_origin_can_read_or_change(self):
         self.manager.item.access = {'canManage': False}

@@ -171,8 +171,18 @@ se obtiene de las clases, sin registrar equipos ni revocar certificados.
 
 En ``server/api/user_policy.py`` se calculan los permisos efectivos del
 perfil y sus excepciones. El perfil administrador recibe el catálogo
-completo. Una excepción individual no puede conceder ``users.manage``.
-El resultado es una lista ordenada de permisos conocidos.
+completo. ``LOCKED`` agrupa las cinco funciones de administración exclusiva
+y las autorizaciones de escritura externa. Se excluyen de los demás
+perfiles y de las excepciones individuales. ``effective_permissions``
+devuelve los permisos en orden alfabético. Aplica la dependencia de
+consulta para exportar datos, gestionar alarmas, ejecutar diagnósticos
+avanzados y operar en cada integración.
+
+Al actualizar el catálogo se conservan los permisos efectivos anteriores.
+Si ya se podía instalar de inmediato una actualización del Gateway,
+``UserManagement.grants`` conserva ese alcance mediante ``updates.gateway``.
+Este permiso de transición no permite programar la instalación ni
+actualizar el Servidor. No se puede asignar a otra cuenta.
 
 .. automodule:: api.user_policy
    :members:

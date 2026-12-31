@@ -132,6 +132,10 @@ def router_for(get_manager):
                 raise AuthenticationError('identity_session_expired')
             if method != 'GET':
                 manager.verify_csrf(item, csrf)
+            personal = {'account', 'preferences', 'security', 'verify_email'}
+            if (path == 'identity/users' or method == 'POST' and path.rsplit('/',1)[-1] not in personal):
+                if not (item.access or {}).get('canManage'):
+                    raise HTTPException(403, 'user_administration_required')
             result = cloud_runtime.request(method, path, body=body, bearer=item.adapter.tokens['access_token'])
             clear = bool(result.get('requiresLogin'))
             if clear:

@@ -71,7 +71,7 @@ class DiagnosticServiceTests(unittest.TestCase):
         manager = self.manager
         args = (manager, 'synthetic-session', 'GET', '/api/debug/gateway')
         self.assertTrue(asyncio.run(web_service._stream_access_ok(*args, require_admin=True)))
-        manager.item.access = dict(canManage=False, permissions=['readings.view'])
+        manager.item.access = dict(canManage=False, permissions=['readings.view', 'diagnostics.view'])
         self.assertTrue(asyncio.run(web_service._stream_access_ok(*args)))
         self.assertFalse(asyncio.run(web_service._stream_access_ok(*args, require_admin=True)))
 
@@ -180,7 +180,7 @@ class DiagnosticServiceTests(unittest.TestCase):
         self.assertEqual(entry(record)[4], 7)
         store.ingest(record)
         self.assertEqual(len(self.client.get('/api/logs/diagnostico').json()['lines']), 1)
-        self.manager.item.access = dict(canManage=False, permissions=['readings.view'])
+        self.manager.item.access = dict(canManage=False, permissions=['readings.view', 'diagnostics.view'])
         self.assertEqual(self.client.get('/api/logs/diagnostico').json()['lines'], [])
 
     def test_reader_can_search_operations_without_searching_actor_references(self):
@@ -200,7 +200,7 @@ class DiagnosticServiceTests(unittest.TestCase):
             return [row['message'] for row in response.json()['lines']]
 
         self.assertCountEqual(search('synthetic'), messages)
-        self.manager.item.access = dict(canManage=False, permissions=['readings.view'])
+        self.manager.item.access = dict(canManage=False, permissions=['readings.view', 'diagnostics.view'])
         self.assertCountEqual(search(''), operations)
         self.assertEqual(search('restart'), operations[:1])
         self.assertEqual(search('synthetic'), [])
@@ -219,6 +219,6 @@ class DiagnosticServiceTests(unittest.TestCase):
                           '_SYSTEMD_UNIT':'modulinkr-web.service', 'MESSAGE':message})
         path = '/api/logs/diagnostico'
         self.assertEqual(len(self.client.get(path).json()['lines']), 4)
-        self.manager.item.access = dict(canManage=False, permissions=['readings.view'])
+        self.manager.item.access = dict(canManage=False, permissions=['readings.view', 'diagnostics.view'])
         self.assertEqual([row['message'] for row in self.client.get(path).json()['lines']], ['event=web.ready'])
         self.assertEqual(self.client.get(path, params={'search':'synthetic-operator'}).json()['lines'], [])
