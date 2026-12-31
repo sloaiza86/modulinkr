@@ -69,6 +69,17 @@ jobs:
             echo 'installers=true' >> "$GITHUB_OUTPUT"
           fi
           printf 'components=%s\n' "${components[*]-}" >> "$GITHUB_OUTPUT"
+      - name: Require the editorial guide and the manual checks before integration
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          test -s docs/development/documentation.md
+          grep -Fq '(docs/development/documentation.md)' CONTRIBUTING.md
+          if grep -Eq '^(VERSION$|docs/help/|docs/development/documentation\.md$|tools/wiki/|gateway/pi-web/frontend/.*help[./-]|\.github/workflows/)' "$RUNNER_TEMP/paths"; then
+            test -s tools/wiki/test_manuals.py
+            python3 -B -m unittest discover -s tools/wiki
+            python3 -B tools/wiki/manuals.py export --version "$(cat VERSION)" --source docs/help --out "$RUNNER_TEMP/checked-manuals"
+          fi
 
   contracts:
     needs: scope
