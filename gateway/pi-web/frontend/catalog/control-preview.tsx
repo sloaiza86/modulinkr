@@ -32,8 +32,6 @@ import { NumberInput } from '@/components/vibra/number-input'
 import { NodeConfigurationSteps } from '@/review/node-configuration-steps'
 import { ReviewLoading } from '@/review/review-state'
 import demoQr from '../../tests/fixtures/totp-qr.base64?raw'
-import progressLight from '@/assets/welcome/setup-progress-light.svg'
-import progressDark from '@/assets/welcome/setup-progress-dark.svg'
 import { brandLogo } from '@/lib/brand'
 import { brandSymbol as symbol } from '@/lib/brand'
 import institutions from '@/assets/us-posgrado.png'
@@ -164,17 +162,14 @@ function PreviewBody({ id, kind, sample }: { id: string; kind: string; sample: P
   if (kind === 'img') {
     if (id === 'interface/settings/About46.jsx#img.1') return <img alt={label} className="size-14 object-contain" src={symbol} />
     if (id === 'interface/settings/About46.jsx#img.2') return <img alt={label} className="w-56 max-w-full" src={institutions} />
-    if (id.startsWith('setup/setup-workspace.')) return <div className="w-32 max-w-full">
-      <img alt="" className="block dark:hidden" src={progressLight} />
-      <img alt="" className="hidden dark:block" src={progressDark} />
-    </div>
     if (label === 'QR') return <img alt="" className="size-28" src={'data:image/png;base64,' + demoQr.trim()} />
     if (id.includes('network-icons')) return <TechnologyStatus technology={label === 'LoRa' ? 'lora' : 'nbiot'} state="connected" />
-    const crop = id.includes('navigation-header') && id.endsWith('.2')
-    const header = id.includes('navigation-header') || id.includes('wifi-recovery')
-    return <div className={crop ? 'w-[38px] overflow-hidden' : 'max-w-full'}>
-      {[false,true].map(dark => <img key={String(dark)} alt="" src={brandLogo(dark)}
-        className={cn(dark ? 'hidden dark:block' : 'block dark:hidden', crop ? 'h-11 max-w-none' : header ? 'h-14' : 'h-24', 'w-auto object-contain')} />)}
+    const header = id.includes('navigation-header') && id.endsWith('.1')
+    const recovery = id.includes('wifi-recovery') || id.includes('server-recovery')
+    const width = header ? 160 : recovery ? 185 : id.startsWith('interface/access/') ? 178 : 158
+    return <div className="max-w-full">
+      {[false,true].map(dark => <img key={String(dark)} alt="" src={brandLogo(dark)} width={width}
+        className={cn(dark ? 'hidden dark:block' : 'block dark:hidden', 'h-auto max-w-full')} />)}
     </div>
   }
   if (kind.includes('Dialog')) {

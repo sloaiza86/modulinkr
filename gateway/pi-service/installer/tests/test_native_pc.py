@@ -3,6 +3,7 @@
 from hashlib import sha256
 import io
 from pathlib import Path
+import shutil
 import tarfile
 import subprocess
 import sys
@@ -63,6 +64,106 @@ class NativePcTests(unittest.TestCase):
         for port in (other, stable, self.root / 'ttyUSB8', str(second) + '\nBAD=1'):
             self.assertNotEqual(self.invoke('select_radio', str(port)).returncode, 0)
 
+    def test_radio_prompt_accepts_only_a_valid_port(self):
+        self.shell = self.shell.replace('/dev/', str(self.root) + '/').replace('-c "', '-f "')
+        self.assertIn('sudo /usr/lib/modulinkr-gateway/install.sh', self.invoke('select_radio', '').stderr)
+        ports = [self.root / name for name in ('ttyUSB0', 'ttyACM1')]
+        for port in ports:
+            port.touch()
+        for answer in (*ports, self.root / 'ttyS0', ''):
+            command = self.shell.replace('[[ -t 0 ]]', 'true') + '\nselect_radio ""'
+            result = subprocess.run(['/bin/bash', '-c', command], input=f'{answer}\n',
+                                    text=True, capture_output=True)
+            self.assertEqual(result.returncode == 0, answer in ports, result.stderr)
+            self.assertEqual(result.stderr.splitlines()[:2], [str(port) for port in ports])
+            if answer in ports:
+                self.assertEqual(result.stdout.strip(), str(answer))
+
+    @unittest.skipUnless(shutil.which('dpkg-deb'), 'requires dpkg-deb')
+    def test_debian_packages_have_identical_contents_and_native_dependencies(self):
+        output = self.root / 'packages'
+        files = {'install.sh': b'#!/bin/bash\n', 'VERSION': b'1.1.0\n',
+                 'install-material/server-install.sig': b'test'}
+        package.build_packages(output, '1.1.0', files)
+        self.assertEqual(len(list(output.iterdir())), 2)
+        for arch in ('amd64', 'arm64'):
+            deb = output / f'modulinkr-gateway_1.1.0_{arch}.deb'
+            def field(name):
+                return subprocess.check_output(['dpkg-deb', '-f', deb, name], text=True).strip()
+
+            self.assertEqual(field('Package'), 'modulinkr-gateway')
+            self.assertEqual(field('Architecture'), arch)
+            self.assertEqual(field('Version'), '1.1.0')
+            depends = field('Depends')
+            for item in ('network-manager', 'python3 (>= 3.11)', 'python3-venv', 'python3-serial', 'iw'):
+                self.assertIn(item, depends)
+            target = self.root / arch
+            subprocess.run(['dpkg-deb', '-R', deb, target], check=True)
+            self.assertFalse((target / 'DEBIAN/postinst').exists())
+            root = target / 'usr/lib/modulinkr-gateway'
+            self.assertEqual((root / 'install.sh').stat().st_mode & 0o777, 0o755)
+            for name, data in files.items():
+                self.assertEqual((root / name).read_bytes(), data)
+            self.assertEqual((root / 'SHA256SUMS').read_text(),
+                             ''.join(f'{sha256(data).hexdigest()}  {name}\n' for name, data in sorted(files.items())))
+
+    @unittest.skipUnless(shutil.which('openssl') and shutil.which('sha256sum'), 'requires openssl and sha256sum')
+    def test_guide_rejects_bad_downloads_before_sudo(self):
+        guide = (ROOT / 'gateway/pi-service/installer/README.md').read_text()
+        block = guide.split('### Instalación inicial', 1)[1].split('```bash\n')[1].split('```')[0]
+        block = block.replace('. /etc/os-release', 'ID=debian')
+        subprocess.run(['openssl', 'genpkey', '-algorithm', 'ED25519', '-out', 'test.pem'],
+                       cwd=self.root, check=True)
+        subprocess.run(['openssl', 'pkey', '-in', 'test.pem', '-pubout', '-out', 'update-catalog.pub'],
+                       cwd=self.root, check=True)
+        stub = """base="$PWD"
+dpkg() { echo amd64; }
+curl() { local url="${!#}"; cp "$base/${url##*/}" .; }
+sudo() { echo "$*" >>"$base/calls"; }
+"""
+        payload = self.root / 'modulinkr-gateway_1.1.0_amd64.deb'
+        sums = self.root / 'SHA256SUMS'
+        signature = self.root / 'SHA256SUMS.sig'
+        calls = self.root / 'calls'
+        payload.write_bytes(b'package')
+        sums.write_text(f'{sha256(payload.read_bytes()).hexdigest()}  {payload.name}\n')
+        subprocess.run(['openssl', 'pkeyutl', '-sign', '-rawin', '-inkey', 'test.pem',
+                        '-in', sums, '-out', signature], cwd=self.root, check=True)
+        for target in (signature, sums, payload, None):
+            if target:
+                original = target.read_bytes()
+                target.write_bytes(original + b'!')
+            result = subprocess.run(['/bin/bash', '-c', stub + block], cwd=self.root, capture_output=True)
+            if target:
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(calls.exists())
+                target.write_bytes(original)
+            else:
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(calls.read_text().splitlines(), [
+                    'apt-get update',
+                    f'apt-get install --no-install-recommends --no-remove --reinstall ./{payload.name}',
+                    '/usr/lib/modulinkr-gateway/install.sh',
+                ])
+
+    def test_diagnostics_backup_preserves_paths_from_an_unrelated_directory(self):
+        script = (ROOT / 'gateway/pi-service/install_gateway_diagnostics.sh').read_text()
+        backup = script[script.index('for ml_file in '):script.index('ml_done=0')]
+        unit = self.root / 'etc/systemd/system/modulinkr-diagnostics.service'
+        program = self.root / 'opt/modulinkr/pi-service/gateway_diagnostics.py'
+        target = self.root / 'backup'
+        target.mkdir()
+        for source in (unit, program):
+            source.parent.mkdir(parents=True)
+            source.write_text(source.name)
+            source.chmod(0o640)
+        subprocess.run(['/bin/bash', '-eu', '-c', 'ml_unit=$1; ml_program=$2; ml_backup=$3\n' + backup,
+                        'test', unit, program, target], cwd=self.root, check=True)
+        for source in (unit, program):
+            saved = target / source.relative_to('/')
+            self.assertEqual(saved.read_bytes(), source.read_bytes())
+            self.assertEqual(saved.stat().st_mode & 0o777, 0o640)
+
     def test_code_is_not_printed_to_a_pipe(self):
         result = self.invoke('setup_code')
         self.assertNotEqual(result.returncode, 0)
@@ -106,7 +207,7 @@ class NativePcTests(unittest.TestCase):
                                   'nodo-app.bin.version': b'1.0.0'})
 
     def test_bad_firmware_stops_packaging_before_output(self):
-        destination = self.root / 'candidate.tar.gz'
+        destination = self.root / 'packages'
         nodes = self.root / 'nodes.tar.gz'
         with tarfile.open(nodes, mode='w:gz'):
             pass

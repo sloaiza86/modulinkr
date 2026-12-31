@@ -466,10 +466,15 @@ export function verify(current, review, runs, exists) {
       for (const page of ['menu','login','forgot','wifi','recovery','setup','reset']) {
         const id = [width,theme,page].join('-')
         const mark = runs.brand?.[id]
-        const expected = page === 'menu' && width >= 768 ? 172 : ['menu','setup'].includes(page) ? 142 : width < 768 ? 224 : 256
+        const mobile = width <= 850
+        const expected = page === 'menu' ? 158 : page === 'setup' ? (mobile ? 152 : 160)
+          : ['wifi','recovery'].includes(page) ? 185 : mobile ? 148 : 178
+        // La cabecera del asistente centra T1 en 34 px. El menú carga el SVG a escala.
+        const height = page === 'setup' ? 34 : expected * 256 / 1471
+        const [sourceWidth, sourceHeight] = page === 'menu' ? [158, 27] : [1471, 256]
         check(mark?.visible === 1 && mark.theme === theme && mark.clipped === false && mark.overflow === 0 &&
-          mark.position?.[2] === expected && Math.abs(mark.position[3] - expected*531/1342) <= 1 &&
-          mark.logo?.[0] === 1342 && mark.logo[1] === 531 && exists(mark.artifact),'brand '+id)
+          mark.position?.[2] === expected && Math.abs(mark.position[3] - height) <= 1 &&
+          mark.logo?.[0] === sourceWidth && mark.logo[1] === sourceHeight && exists(mark.artifact),'brand '+id)
       }
     }
   }

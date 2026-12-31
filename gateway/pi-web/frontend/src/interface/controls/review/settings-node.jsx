@@ -20,7 +20,8 @@ import { NodeConfigurationSteps } from "@/interface/controls/review/node-configu
 import { SettingsCategoryList } from "@/interface/controls/review/settings-category-list.jsx";
 import { toast } from "@/interface/context.js";
 import { Button } from "@/components/ui/button.tsx";
-import { FieldGroup } from "@/components/ui/field.tsx";
+import fieldsCatalog from "@/review/admin-fields.catalog";
+import { FieldDescription, FieldGroup } from "@/components/ui/field.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { CodeBlock, CodeBlockContent, CodeBlockHeader, CodeBlockTitle } from "@/interface/controls/components/ui/code-block.jsx";
 import { Tabs, TabsTrigger, TabsContent } from "@/interface/controls/components/ui/tabs.jsx";
@@ -116,8 +117,8 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
     const connectedBackup = usbSelected && source !== 'lora' && !identityWarning;
     const backupCanRestore = backupState === 'different' || backupState === 'replacementReady';
     const backupAction = resumeReplacement ? 'resume' : 'restore';
-    const showBackup = backupState && backupState !== 'match' && backupState !== 'device_mismatch'
-        && (source === 'lora' ? backupState === 'partial' : backupState !== 'partial');
+    const networkRead = source === 'lora';
+    const showBackup = !networkRead && backupState && !['match', 'device_mismatch', 'partial'].includes(backupState);
     const confirmReplacement = connectedBackup && backupState === 'replacementReady' && !!backup?.revision?.credentials_complete;
     const restoreBackup = async () => {
         const restored = await nodeBackup?.[backupAction]();
@@ -261,14 +262,17 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
           <AdminSection title={copy.node.shared}>
             <Alert>
               <InfoIcon />
-              <AlertDescription>{copy.node.sharedHelp} <Button nativeButton={false} variant="link" className="h-auto self-start p-0" render={<a href="/?screen=settings&section=mesh" onClick={event => { event.preventDefault(); onNetwork(); }}/>}>{copy.node.sharedNetwork}</Button>.</AlertDescription>
+              <AlertDescription>{copy.node.sharedHelp} <Button nativeButton={false} variant="link" className="h-auto self-start p-0" render={<a href="/?screen=settings&section=mesh" onClick={event => { event.preventDefault(); onNetwork(); }}/>}>{copy.node.sharedNetwork}</Button>.
+                {networkRead && <> {nodeBackupCopy.changeKey.replace('{action}', copy.mesh.schedule)}</>}
+              </AlertDescription>
             </Alert>
             <AdminFields names={shared.slice(0, 6)} values={values} set={set} disabled={shared}/>
             <FieldGroup className="grid grid-cols-1 items-end gap-5 sm:grid-cols-2">
               <FieldGroup className="min-h-8 justify-center">
                 <AdminField name="f-sec" values={values} set={set} disabled/>
               </FieldGroup>
-              <AdminField name="f-seckey" values={values} set={set} disabled/>
+              <AdminField name="f-seckey" values={values} set={set} disabled
+                placeholder={networkRead && values["f-sec"] ? fieldsCatalog.fields["r-seckey"].placeholder : undefined}/>
             </FieldGroup>
             {values["f-type"] === "super_node" && <AdminSection title={copy.node.mqttShared}>
               {fs(['f-mbroker', 'f-mport'], ['f-mbroker', 'f-mport'])}
@@ -292,13 +296,14 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
         </AdminSection>
           {values["f-type"] === "super_node" && (<><Separator className="node-rule40"/><AdminSection title={copy.node.cellular}>
               {fs(["f-apn"])}
-                {fs([
-                    "f-apnuser",
-                    "f-apnpass",
-                    "f-mdebug",
-                    "f-nbrelay",
-                    "f-relayqueue",
-                ])}
+              {networkRead ? <>
+                <FieldGroup className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+                  <AdminField name="f-apnuser" values={values} set={set} describedBy="apn-credentials-help"/>
+                  <AdminField name="f-apnpass" values={values} set={set} description={false} describedBy="apn-credentials-help"/>
+                  <FieldDescription id="apn-credentials-help" className="col-span-full">{nodeBackupCopy.apnCredentials}</FieldDescription>
+                </FieldGroup>
+                {fs(["f-mdebug", "f-nbrelay", "f-relayqueue"])}
+              </> : fs(["f-apnuser", "f-apnpass", "f-mdebug", "f-nbrelay", "f-relayqueue"])}
             </AdminSection></>)}
         </>)}
       {step === 2 && (<>

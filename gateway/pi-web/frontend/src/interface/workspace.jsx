@@ -63,7 +63,6 @@ import { useOperationAccess } from '@/hooks/use-operation-access'
 import { ReadingAccess } from '@/hooks/operation-access'
 import { useNetwork } from './network'
 import { Manual } from './access/help/manual.jsx'
-import { manualTopic } from '@/lib/help-destinations'
 import { routes, updateRoute, sectionFromUrl, pageFromUrl, equipmentFromUrl } from './destinations'
 import { workspaceNavigationEvent } from '@/lib/workspace-navigation'
 function WorkspaceRoot() {
@@ -101,6 +100,7 @@ function WorkspaceRoot() {
     })
     return true
   }
+  const [manualVisit, resetManual] = React.useReducer(visit => visit + 1, 0)
   let [section, setSection] = React.useState(() => sectionFromUrl(sections39)),
     [overviewMounted, keepOverview] = React.useState(() => first37 || pageFromUrl() === 0),
     [page, setActivePage] = React.useState(() => (first37 ? 0 : pageFromUrl())),
@@ -291,15 +291,7 @@ function WorkspaceRoot() {
   }
   function navigate(e, n = null) {
     if (routes[e] && e !== 5 && protect39(() => navigate(e, n))) return
-    if (e === 7 && !n && page !== 7) {
-      const group = new URLSearchParams(location.search).get('group')
-      n =
-        manualTopic(
-          systemHost ? 'settings' : routes[page],
-          systemHost ? 'system' : section || 'home',
-          group,
-        ) ?? null
-    }
+    if (e === 7 && page === 7 && !n) resetManual()
     if (e === 6 && typeof n === 'string') {
       if (n === 'network') return navigate(0)
       if (openNotificationNode(n)) return
@@ -488,7 +480,7 @@ function WorkspaceRoot() {
                             )}
                           </AnimatePresence>
                         )}
-                        {page === 7 && !systemHost && <Manual key={section || 0} topic={section} />}
+                        {page === 7 && !systemHost && <Manual key={section || manualVisit} topic={section} />}
                         <ConnectionProvider page={page === 6 && !systemHost ? section || 'home' : ''}>
                           {(systemHost || [1, 2, 3, 4, 6].includes(page)) && (
                             <RouteContent

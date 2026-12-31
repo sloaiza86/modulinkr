@@ -25,7 +25,7 @@ import { Collapsible, CollapsibleTrigger, CollapsibleContent, } from "@/componen
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, } from "@/interface/controls/components/ui/alert-dialog.jsx";
 import { Item, ItemContent, ItemTitle, ItemDescription, ItemActions, ItemGroup, ItemMedia, } from "@/components/ui/item.tsx";
 const fields = fieldsCatalog.fields;
-export function AdminField({ name, label, idPrefix = "admin-", values, set, readonly = false, disabled = false, options, description, }) {
+export function AdminField({ name, label, idPrefix = "admin-", values, set, readonly = false, disabled = false, options, description, placeholder, describedBy, }) {
     disabled = disabled || name === 'f-relayqueue' && !values['f-nbrelay'] || name === 'r-seckey' && !values['r-sec'];
     const errors = useContext(ReviewValidationContext);
     const liveChoices = useContext(AdminChoicesContext);
@@ -78,7 +78,7 @@ export function AdminField({ name, label, idPrefix = "admin-", values, set, read
                     ? "search"
                     : field.type === "url"
                         ? "url"
-                        : "text"} value={value} onChange={(e) => set(name, e.target.value)} readOnly={readonly} disabled={disabled} min={field.min} max={field.max} step={field.step ?? "1"} maxLength={field.maxlength ? Number(field.maxlength) : undefined} required={field.required} placeholder={field.placeholder} autoComplete={field.type === "password" ? "new-password" : "off"} aria-describedby={help ? `${id}-help` : undefined} aria-invalid={!!error || undefined} aria-errormessage={error ? `${id}-error` : undefined}/>)}
+                        : "text"} value={value} onChange={(e) => set(name, e.target.value)} readOnly={readonly} disabled={disabled} min={field.min} max={field.max} step={field.step ?? "1"} maxLength={field.maxlength ? Number(field.maxlength) : undefined} required={field.required} placeholder={placeholder ?? field.placeholder} autoComplete={field.type === "password" ? "new-password" : "off"} aria-describedby={help ? `${id}-help` : describedBy} aria-invalid={!!error || undefined} aria-errormessage={error ? `${id}-error` : undefined}/>)}
       {help && <FieldDescription id={`${id}-help`}>{help}</FieldDescription>}
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </Field>);

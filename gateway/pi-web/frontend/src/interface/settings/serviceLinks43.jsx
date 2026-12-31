@@ -1,11 +1,9 @@
 import { gatewayRequest, gatewayPost, gatewayErrorLabel, GatewayRequestError } from '@/lib/workspace-api';
 import { SessionExpired } from '@/lib/api-session';
-import { useState } from 'react';
 import { Database, MessagesSquare, RefreshCw, Save, RotateCcw, Fingerprint, CalendarClock, FileCheck2 } from 'lucide-react';
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
-import { Glyph43 } from "@/interface/context.js";
 import { serviceStatus } from "@/review/settings-status";
 import admin from "@/review/admin-copy.catalog";
 import catalog from "@/review/admin-fields.catalog";
@@ -36,16 +34,8 @@ function Signal43({ kind, sources }) {
     });
     return <Badge variant={info.variant}>{admin.statuses.labels[info.label]}</Badge>;
 }
-function Flow43({ testing = false, revision = 0 }) {
-    return <div className={'compactFlow flow43' + (testing ? ' test' : '')}>
-   <div className="flowEnd43"><Glyph43 type={0}/><span>{l.gateway}</span></div>
-   <div className="connector direct6" aria-hidden="true"><span><i key={revision} className="flowDot23"/></span></div>
-   <div className="flowEnd43"><span>{l.server}</span><Glyph43 type={1}/></div>
- </div>;
-}
 export function Server43({ go, sources }) {
     return <div className="services43"><Card className="svcPage43">
-  <CardContent><Flow43 /></CardContent>
   <Header title={admin.serverSettings.services}/>
   <CardContent className="svcList43">
    {Object.entries(options).map(([kind, Icon]) => {
@@ -64,14 +54,11 @@ export function Link43({ kind, onDirty, sources }) {
     const mqtt = kind === 'mqtt', resource = sources[kind];
     const t = useTask(() => draftFrom(kind, resource.data.config), onDirty);
     const { draft, dirty, busy } = t;
-    const [rev, bump] = useState(0);
     const id = resource.data.identity ?? {};
     const identity = mqtt ? mqttIdentityRows(id) : cloudIdentityRows(id);
     const run = task => {
         const normalized = mqtt ? { host: draft.host.trim(), port: draft.port } : { url: draft.url.trim() };
         const issues = mqtt ? { 'admin-mqtt-host': !hostname(normalized.host) && l.hostHint, 'admin-mqtt-port': badPort(normalized.port) && l.portHint } : { 'admin-api-url': !apiUrl(normalized.url) && cloudCopy.errors.api_url_invalid };
-        if (!Object.values(issues).some(Boolean) && task === 'test')
-            bump(x => x + 1);
         t.run(task, issues, async () => {
             const save = task === 'save';
             const url = mqtt ? (save ? '/api/mqtt/guardar' : '/api/mqtt/probar')
@@ -99,7 +86,6 @@ export function Link43({ kind, onDirty, sources }) {
     };
     return <div className="services43">
   <Card className="svcPage43">
-   <CardContent><Flow43 testing={busy === 'test'} revision={rev}/></CardContent>
    <div className="svcGrid43">
     <form noValidate onSubmit={e => { e.preventDefault(); run('save'); }} className="svcArea43">
      <Header title={mqtt ? l.messageService : l.apiService}><Signal43 kind={kind} sources={sources}/></Header>
