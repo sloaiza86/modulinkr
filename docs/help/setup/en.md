@@ -4,7 +4,7 @@ This guide starts with the Gateway powered on and the setup wizard open. The Ser
 
 ## 1. Start a new installation
 
-Choose the language and select **Start a new installation** or **Restore from a backup**. Read the information in **ModuLinkr license** and select **Continue**. Follow chapters 3 and 4 to check the connection and unlock the Gateway. For a restore, then continue in chapter 2.
+Choose the language and select **Start a new installation** or **Restore from a backup**. Read the information in **ModuLinkr license** and select **Continue**. Follow chapters 3 and 4 to check the connection, unlock the Gateway and prepare the Heltec. If you’re restoring a backup, complete the LoRa network step in chapter 4 before returning to chapter 2.
 
 <!-- screen:setup-entry | Language choice and options to start or restore an installation -->
 
@@ -16,7 +16,7 @@ Before restoring or reconnecting equipment, identify the Heltec and each node ba
 
 The Server recovery fingerprint identifies its public signing key. It consists of 64 hexadecimal characters (SHA-256). For any backup, including an automatic one, use the fingerprint that was current when the backup was created. If you have no trustworthy reference, do not confirm the restore.
 
-1. After checking the connection and unlocking the Gateway as described in chapters 3 and 4, choose **Gateway only** or **Gateway and Server**.
+1. Once you’ve completed chapters 3 and 4, select **Gateway only** or **Gateway and Server**.
 2. Prepare the Gateway backup and, if restoring both devices, the Server backup as well. For each backup, select **File** or **Network storage**.
    - For network storage, if the destination is saved, choose a backup from the list. Otherwise enter its connection details, select **Find backups** and choose the backup.
    - Select **Check backup**. If asked for the password, enter it and select **Check backup** again.
@@ -36,7 +36,7 @@ If equipment recovery appears, select **Verify device registry**. If it cannot b
 
 The setup wizard displays the platform, address and network status. If you use Docker Compose, check the host network and USB access.
 
-On Raspberry Pi, if the recovery access point appears, connect the computer to the Wi-Fi network identified on the OLED using the key it displays. Open the address shown there. In **Restore Wi-Fi connection**, enter the destination network details in **Wi-Fi network name** and **Network password**, then select **Connect to the network**. The access point connection may drop. Reconnect the computer to the destination network, open the address shown by the Gateway and check its status.
+On Raspberry Pi, if the OLED shows the recovery access point details, connect your computer to that Wi-Fi network using the key shown and open the address on the display. In **Restore Wi-Fi connection**, enter the destination network details in **Wi-Fi network name** and **Network password**, then select **Connect to the network**. The access point connection may drop. Reconnect the computer to the destination network, open the address shown by the Gateway and check its status.
 
 <!-- screen:setup-gateway | Gateway address and network status in the wizard -->
 
@@ -44,7 +44,7 @@ On Raspberry Pi, if the recovery access point appears, connect the computer to t
 
 The setup code has eight digits, lasts 15 minutes and is invalidated when used or after six failed attempts. It is neither the two-step verification code nor the password.
 
-On the Pi, find the code on the HDMI console or on the OLED if shown. The OLED does not show the TLS fingerprint.
+On Raspberry Pi, read the code on the HDMI console. If the Heltec is not yet running ModuLinkr firmware, don’t wait for the code to appear on the OLED. Even when the OLED shows the code, you need a separate trusted source for the TLS fingerprint.
 
 If you use Docker Compose, find the code and `TLS SHA-256` in the host command output.
 
@@ -75,13 +75,13 @@ On Raspberry Pi you need administrative access to the Pi. Use a terminal with `s
 sudo systemctl restart modulinkr-setup-console.service
 ```
 
-Enter the code in **Setup code** and select **Unlock Gateway**.
+Enter the code in **Setup code** and select **Unlock Gateway**. On the “Prepare the Heltec” screen, the Gateway checks the radio over USB. If it’s ready, the Gateway leaves its firmware unchanged. If it doesn’t respond, check the USB data cable and port, then select “Check again”. A missing response does not tell you which board is connected.
 
-Before selecting, enrolling or recovering equipment, read the printed model on the Heltec V3 and the node’s LoRa base. Check the label or manufacturer’s data to confirm that each radio and antenna supports the selected band.
+If the firmware needs to be installed or updated, check the model printed on the board and trace the USB cable to its port. Confirm the Heltec WiFi LoRa 32 V3 model and port only if you can identify both. Select “Install firmware” or “Update firmware” as appropriate. The Gateway uses the bundled image. Keep the power and USB cable connected until the Gateway confirms the radio is ready after it restarts.
 
-EU868 requires a Heltec HF and CN470 a Heltec LF. For AS923, check the regional variant and base model. If the model is illegible or the band does not match, stop until the equipment and antenna are identified.
+Once the Gateway confirms the Heltec is ready, select “Continue to LoRa network”. Before selecting, enrolling or recovering equipment, read the printed model on the Heltec V3 and the node’s LoRa base. Check the label or manufacturer’s data to confirm that each radio and antenna supports the selected band.
 
-Confirmation only means that the radio accepted the settings: it does not identify the antenna or prove the physical variant is correct. A lost link during operation does not by itself prove incompatibility.
+EU868 requires a Heltec HF and CN470 a Heltec LF. For AS923, check the regional variant and base model. If the model is illegible or the band does not match, stop until the equipment and antenna are identified. The USB check cannot identify the antenna or frequency band. Profile confirmation only means the radio accepted the settings. A lost connection alone does not establish a hardware mismatch.
 
 The **LoRa network** screen appears next. For a new installation, select **Region** and **Installed Heltec V3 variant** to match the radio, antenna and place of use. Check frequency, bandwidth, spreading factor and power against the equipment and local regulations. Select **I have checked that the antenna supports this band.** and select **Continue to Server**. The wizard applies the profile and waits for the radio to confirm it. If this fails, check the USB connection, band and settings before retrying.
 

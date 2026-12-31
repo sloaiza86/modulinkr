@@ -4,7 +4,7 @@ Aguesta guida comence damb eth Gateway alugat e er assistent dubèrt. Eth Servid
 
 ## 1. Iniciar ua installacion naua
 
-Selecciona era lengua e triga **Iniciar ua installacion naua** o **Restaurar des d’ua còpia de seguretat**. Lieg era informacion de **Licéncia de ModuLinkr** e cauca **Contunhar**. Seguís es capítols 3 e 4 entà verificar era connexion e desblocar eth Gateway. Se restaures, contunha dempús en capítol 2.
+Selecciona era lengua e triga **Iniciar ua installacion naua** o **Restaurar des d’ua còpia de seguretat**. Lieg era informacion de **Licéncia de ModuLinkr** e cauca **Contunhar**. Seguís es capítols 3 e 4 entà verificar era connexion, desblocar eth Gateway e premanir era Heltec. Se restaures ua còpia, completa eth pas deth hilat LoRa deth capítol 4 abans de tornar ath capítol 2.
 
 <!-- screen:setup-entry | Seleccion de lengua e opcions entà iniciar o restaurar ua installacion -->
 
@@ -16,7 +16,7 @@ Abans de restaurar o recuperar era connexion des equips, identifica era Heltec e
 
 Era emprenta de recuperacion deth Servidor identifique era sua clau publica de signatura. A 64 caractèrs hexadecimaus (SHA-256). Entà quinsevolh còpia, tanben automatica, emplega era emprenta qu’èra vigenta en crear-la. Se non as ua referéncia fisabla, non confirmes era restauracion.
 
-1. Dempús de verificar era connexion e desblocar eth Gateway segontes es capítols 3 e 4, triga **Solet eth Gateway** o **Gateway e Servidor**.
+1. Un còp completadi es capítols 3 e 4, triga **Solet eth Gateway** o **Gateway e Servidor**.
 2. Premanís era còpia deth Gateway e, se restaures toti dus equips, tanben era deth Servidor. Entà cada còpia, selecciona **Fichèr** o **Emmagazinatge en hilat**.
    - En emmagazinatge en hilat, se era destinacion ei sauvada triga ua còpia dera lista. Se non ei sauvada, introdusís es sues donades, cauca **Cercar còpies** e triga era còpia.
    - Cauca **Verificar còpia**. Se demane era contrasenha, introdusís-la e torna a caucar **Verificar còpia**.
@@ -36,7 +36,7 @@ Se apareish era recuperacion d’equips, cauca **Verificar registre**. Se non lo
 
 Er assistent mòstre era plataforma, era adreça e er estat deth hilat. Se emplegues Docker Compose, verifica eth hilat e er accès USB en òste.
 
-Ena Raspberry Pi, se apareish eth punt d’accès de recuperacion, connecta er ordenador ath hilat Wi-Fi identificat ena pantalla OLED damb era clau que mòstre. Daurís era adreça que i apareish. En **Recuperar era connexion Wi-Fi** introdusís es donades deth hilat de destinacion en **Nòm deth hilat Wi-Fi** e **Contrasenha deth hilat**, e cauca **Connectar ath hilat**. Era connexion damb eth punt d’accès se pòt talhar. Torna a connectar er ordenador ath hilat de destinacion, daurís era adreça indicada peth Gateway e verifica er estat.
+Ena Raspberry Pi, se era OLED mòstre es donades deth punt d’accès de recuperacion, connecta er ordenador ad aguest hilat Wi-Fi damb era clau indicada e daurís era adreça que apareish ena pantalla. En **Recuperar era connexion Wi-Fi** introdusís es donades deth hilat de destinacion en **Nòm deth hilat Wi-Fi** e **Contrasenha deth hilat**, e cauca **Connectar ath hilat**. Era connexion damb eth punt d’accès se pòt talhar. Torna a connectar er ordenador ath hilat de destinacion, daurís era adreça indicada peth Gateway e verifica er estat.
 
 <!-- screen:setup-gateway | Adreça e estat deth hilat deth Gateway en assistent -->
 
@@ -44,7 +44,7 @@ Ena Raspberry Pi, se apareish eth punt d’accès de recuperacion, connecta er o
 
 Eth còdi de configuracion a ueit chifres, dure 15 minutes e s’invalide en utilizar-lo o dempús de sies assagi fallidi. Non ei eth còdi de verificacion en dus passi ne era contrasenha.
 
-Ena Pi consulta eth còdi ena consòla HDMI o ena OLED se apareish. Era OLED non mòstre era emprenta TLS.
+Ena Raspberry Pi, consulta eth còdi ena consòla HDMI. Se era Heltec non a encara eth firmware de ModuLinkr, non demores qu’eth còdi apareishe ena OLED. Encara qu’era OLED mòstre eth còdi, te cau ua auta hònt fidabla entà verificar era emprenta TLS.
 
 Se emplegues Docker Compose, consulta eth còdi e `TLS SHA-256` ena sortida dera comanda der òste.
 
@@ -75,13 +75,13 @@ Ena Raspberry Pi as de besonh accès administratiu ara Pi. Emplega un terminau d
 sudo systemctl restart modulinkr-setup-console.service
 ```
 
-Escriu eth còdi en **Còdi de configuracion** e cauca **Desblocar eth Gateway**.
+Escriu eth còdi en **Còdi de configuracion** e cauca **Desblocar eth Gateway**. En «Premanir era Heltec», eth Gateway verifique era ràdio per USB. Se ja ei prèsta, non i escriu arren. Se non respon, revisa eth cable USB de donades e eth pòrt e cauca «Tornar a verificar». Era manca de responsa non permet identificar era placa.
 
-Abans de seleccionar, dar de nauta o recuperar un equip, lie era referéncia imprimida ena Heltec V3 e ena basa LoRa deth nòde. Verifica ena etiqueta o ena ficha deth fabricant que cada ràdio e era sua antena admeten era banda trigada.
+Se cau installar o actualizar eth firmware, verifica era referéncia imprimida ena placa e eth pòrt USB a on ei connectada. Confirma eth modèl Heltec WiFi LoRa 32 V3 e eth pòrt sonque s’as identificat es dus. Cauca «Installar eth firmware» o «Actualizar eth firmware», segontes eth cas. Eth Gateway emplegue era imatge includida. Manten era alimentacion e eth cable USB connectadi enquia qu’eth Gateway confirme qu’era ràdio ei prèsta dempús de reiniciar-se.
 
-EU868 requerís ua Heltec HF e CN470 ua Heltec LF. Entà AS923, verifica era varianta regionau e era referéncia dera basa. Se era referéncia non se pòt liéger o era banda non coincidís, arrèsta eth procès enquia identificar er equip e era antena.
+Quan eth Gateway confirme qu’era Heltec ei prèsta, cauca «Contunhar tath hilat LoRa». Abans de seleccionar, dar de nauta o recuperar un equip, lie era referéncia imprimida ena Heltec V3 e ena basa LoRa deth nòde. Verifica ena etiqueta o ena ficha deth fabricant que cada ràdio e era sua antena admeten era banda trigada.
 
-Era confirmacion sonque indique qu’era ràdio a acceptat es paramètres: non identifique era antena ne demòstre qu’era varianta fisica sigue corrècta. Ua pèrta d’enlaç en servici non demòstre per era soleta ua incompatibilitat.
+EU868 requerís ua Heltec HF e CN470 ua Heltec LF. Entà AS923, verifica era varianta regionau e era referéncia dera basa. Se era referéncia non se pòt liéger o era banda non coincidís, arrèsta eth procès enquia identificar er equip e era antena. Era verificacion per USB non identifique era antena ne era banda. Era confirmacion deth perfil sonque indique qu’era ràdio a acceptat es paramètres. Era pèrta der enlaç, per era soleta, non demòstre cap incompatibilitat.
 
 Dempús apareish **Hilat LoRa**. En ua installacion naua, selecciona **Region** e **Varianta de Heltec V3 installada** segontes era ràdio, era antena e eth lòc d’usatge. Revisa era frequéncia, er ample de banda, eth factor de dispersion e era poténcia segontes es equips e era normativa locau. Marca **È verificat qu’era antena correspon ad aguesta banda.** e cauca **Contunhar tath Servidor**. Er assistent aplique eth perfil e demore era confirmacion dera ràdio. Se falle, revisa era connexion USB, era banda e es paramètres abans de tornar a sajar.
 

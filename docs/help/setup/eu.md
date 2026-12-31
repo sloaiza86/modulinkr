@@ -4,7 +4,7 @@ Gida hau Gatewaya piztuta eta laguntzailea irekita daudenean hasten da. Baliteke
 
 ## 1. Instalazio berria hasi
 
-Hautatu hizkuntza eta aukeratu **Hasi instalazio berria** edo **Leheneratu babeskopia batetik**. Irakurri **ModuLinkr-en lizentzia** ataleko informazioa eta sakatu **Jarraitu**. Jarraitu 3. eta 4. kapituluetako urratsei konexioa egiaztatu eta Gatewaya desblokeatzeko. Leheneratuz gero, jarraitu ondoren 2. kapituluan.
+Hautatu hizkuntza eta aukeratu **Hasi instalazio berria** edo **Leheneratu babeskopia batetik**. Irakurri **ModuLinkr-en lizentzia** ataleko informazioa eta sakatu **Jarraitu**. Jarraitu 3. eta 4. kapituluetako urratsei konexioa egiaztatzeko, Gatewaya desblokeatzeko eta Heltec plaka prestatzeko. Babeskopia bat leheneratzeko, osatu 4. kapituluko LoRa sarearen urratsa 2. kapitulura itzuli aurretik.
 
 <!-- screen:setup-entry | Hizkuntza aukeratzea eta instalazio bat hasteko edo leheneratzeko aukerak -->
 
@@ -16,7 +16,7 @@ Leheneratu edo ekipoen konexioa berreskuratu aurretik, identifikatu Heltec eta n
 
 Zerbitzariaren berreskuratze-hatz-markak haren sinadura-gako publikoa identifikatzen du. 64 karaktere hamaseitar ditu (SHA-256). Edozein kopiarako, automatikoa barne, erabili hura sortzean indarrean zegoen hatz-marka. Erreferentzia fidagarririk ez baduzu, ez berretsi leheneratzea.
 
-1. Konexioa egiaztatu eta Gatewaya 3. eta 4. kapituluen arabera desblokeatu ondoren, aukeratu **Gatewaya soilik** edo **Gatewaya eta zerbitzaria**.
+1. 3. eta 4. kapituluetako urratsak amaitutakoan, aukeratu **Gatewaya soilik** edo **Gatewaya eta zerbitzaria**.
 2. Prestatu Gatewayaren kopia eta, bi ekipoak leheneratzen badituzu, Zerbitzariarena ere bai. Kopia bakoitzerako hautatu **Fitxategia** edo **Sareko biltegiratzea**.
    - Sareko biltegiratzean, helburua gordeta badago, aukeratu kopia bat zerrendatik. Gordeta ez badago, sartu haren datuak, sakatu **Bilatu babeskopiak** eta aukeratu kopia.
    - Sakatu **Egiaztatu babeskopia**. Pasahitza eskatzen badu, sartu eta sakatu berriro **Egiaztatu babeskopia**.
@@ -36,7 +36,7 @@ Ekipoak berreskuratzeko pantaila agertzen bada, sakatu **Egiaztatu erregistroa**
 
 Laguntzaileak plataforma, helbidea eta sarearen egoera erakusten ditu. Docker Compose erabiltzen baduzu, egiaztatu sarea eta USB sarbidea ostalarian.
 
-Raspberry Pian, berreskuratzeko sarbide-puntua agertzen bada, konektatu ordenagailua OLED pantailan identifikatutako Wi-Fi sarera, bertan agertzen den gakoarekin. Ireki bertan adierazitako helbidea. **Berreskuratu Wi-Fi konexioa** atalean sartu helburuko sarearen datuak **Wi-Fi sarearen izena** eta **Sarearen pasahitza** eremuetan eta sakatu **Konektatu sarera**. Sarbide-puntuko konexioa eten daiteke. Konektatu berriro ordenagailua helburuko sarera, ireki Gatewayak adierazitako helbidea eta egiaztatu egoera.
+Raspberry Pian, OLED pantailak berreskuratzeko sarbide-puntuaren datuak erakusten baditu, konektatu ordenagailua Wi-Fi sare horretara adierazitako gakoarekin eta ireki pantailan ageri den helbidea. **Berreskuratu Wi-Fi konexioa** atalean sartu helburuko sarearen datuak **Wi-Fi sarearen izena** eta **Sarearen pasahitza** eremuetan eta sakatu **Konektatu sarera**. Sarbide-puntuko konexioa eten daiteke. Konektatu berriro ordenagailua helburuko sarera, ireki Gatewayak adierazitako helbidea eta egiaztatu egoera.
 
 <!-- screen:setup-gateway | Gatewayaren helbidea eta sarearen egoera laguntzailean -->
 
@@ -44,7 +44,7 @@ Raspberry Pian, berreskuratzeko sarbide-puntua agertzen bada, konektatu ordenaga
 
 Konfigurazio-kodeak zortzi digitu ditu, 15 minutu irauten du eta erabiltzean edo sei saiakera okerren ondoren baliogabetzen da. Ez da bi urratseko egiaztapen-kodea edo pasahitza.
 
-Pian kontsultatu kodea HDMI kontsolan edo OLED pantailan, agertzen bada. OLEDak ez du TLS hatz-marka erakusten.
+Raspberry Pian, irakurri kodea HDMI kontsolan. Heltec plakak oraindik ModuLinkr-en firmwarea ez badu, ez itxaron kodea OLED pantailan agertu arte. Kodea bertan ikusita ere, beste iturri fidagarri bat behar duzu TLS hatz-marka egiaztatzeko.
 
 Docker Compose erabiltzen baduzu, kontsultatu kodea eta `TLS SHA-256` ostalariaren komandoaren irteeran.
 
@@ -75,13 +75,13 @@ Raspberry Pian Piara administrazio-sarbidea behar duzu. Erabili terminal bat `su
 sudo systemctl restart modulinkr-setup-console.service
 ```
 
-Sartu kodea **Konfigurazio-kodea** eremuan eta sakatu **Desblokeatu Gatewaya**.
+Sartu kodea **Konfigurazio-kodea** eremuan eta sakatu **Desblokeatu Gatewaya**. «Prestatu Heltec plaka» urratsean, Gatewayak irratia USB bidez egiaztatzen du. Prest badago, ez du ezer idazten plakan. Erantzuten ez badu, aztertu USB datu-kablea eta ataka, eta sakatu «Egiaztatu berriro». Erantzunik ez jasotzeak ez du adierazten zer plaka dagoen konektatuta.
 
-Ekipo bat hautatu, alta eman edo berreskuratu aurretik, irakurri Heltec V3an eta nodoaren LoRa oinarrian inprimatutako erreferentzia. Egiaztatu etiketan edo fabrikatzailearen fitxan irrati bakoitzak eta haren antenak aukeratutako banda onartzen dutela.
+Firmwarea instalatu edo eguneratu behar bada, egiaztatu plakan inprimatutako erreferentzia eta plaka zein USB atakatara konektatuta dagoen. Biak identifikatu badituzu bakarrik berretsi Heltec WiFi LoRa 32 V3 modeloa eta ataka. Sakatu «Instalatu firmwarea» edo «Eguneratu firmwarea», dagokiona. Gatewayak berekin dakarren irudia erabiliko du. Ez eten elikadura eta ez deskonektatu USB kablea irratia berrabiarazi eta Gatewayak prest dagoela baieztatu arte.
 
-EU868rako Heltec HF behar da eta CN470erako Heltec LF. AS923rako, egiaztatu eskualdeko aldaera eta oinarriaren erreferentzia. Erreferentzia irakurgaitza bada edo banda bat ez badator, gelditu prozesua ekipoa eta antena identifikatu arte.
+Gatewayak Heltec plaka prest dagoela baieztatzen duenean, sakatu «Jarraitu LoRa sarera». Ekipo bat hautatu, alta eman edo berreskuratu aurretik, irakurri Heltec V3an eta nodoaren LoRa oinarrian inprimatutako erreferentzia. Egiaztatu etiketan edo fabrikatzailearen fitxan irrati bakoitzak eta haren antenak aukeratutako banda onartzen dutela.
 
-Berrespenak irratiak parametroak onartu dituela soilik adierazten du: ez du antena identifikatzen eta ez du frogatzen aldaera fisikoa zuzena denik. Zerbitzuko lotura-galera batek ez du berez bateraezintasuna frogatzen.
+EU868rako Heltec HF behar da eta CN470erako Heltec LF. AS923rako, egiaztatu eskualdeko aldaera eta oinarriaren erreferentzia. Erreferentzia irakurgaitza bada edo banda bat ez badator, gelditu prozesua ekipoa eta antena identifikatu arte. USB bidezko egiaztapenak ez ditu antena eta banda identifikatzen. Profila berresteak irratiak parametroak onartu dituela baino ez du adierazten. Lotura galtzeak berez ez du frogatzen ekipoak bateraezinak direnik.
 
 Ondoren, **LoRa sarea** agertzen da. Instalazio berri batean, hautatu **Eskualdea** eta **Instalatutako Heltec V3 aldaera**, irratiaren, antenaren eta erabilera-lekuaren arabera. Berrikusi maiztasuna, banda-zabalera, hedapen-faktorea eta potentzia, ekipoen eta tokiko araudiaren arabera. Markatu **Antenak banda hori onartzen duela egiaztatu dut.** eta sakatu **Jarraitu zerbitzarira**. Laguntzaileak profila aplikatzen du eta irratiaren berrespena itxaroten du. Huts eginez gero, egiaztatu USB konexioa, banda eta parametroak berriro saiatu aurretik.
 
