@@ -309,7 +309,7 @@ def validate_selected(conn, point_key):
     raise BacnetError('bacnet_point_unavailable', 409)
 
 
-def save(db_path, body, now):
+def save(db_path, body, now, *, authorize=None):
     if type(body) is not dict or set(body) != {'revision', 'settings', 'selected'} or type(body['revision']) is not int:
         raise BacnetError('bacnet_request_invalid', 422)
     settings, selected = _validated(body['settings']), body['selected']
@@ -331,6 +331,8 @@ def save(db_path, body, now):
                     and any(inventory[k]['direction'] == 'write' for k in selected)):
                 raise BacnetError('bacnet_write_peers_required', 422)
             existing = {k for k, p in inventory.items() if p['selected']}
+            if authorize is not None:
+                authorize(previous, settings, inventory, existing, selected)
             if selected != existing or settings != previous:
                 for statement in SCHEMA:
                     conn.execute(statement)

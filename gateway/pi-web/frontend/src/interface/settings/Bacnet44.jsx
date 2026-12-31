@@ -1,3 +1,4 @@
+import { useSession } from '@/interface/session';
 import { LoadingPanel } from '@/components/ui/workspace-loading'
 import { Fragment, useMemo, useState } from 'react';
 import { Save, TriangleAlert } from 'lucide-react';
@@ -44,7 +45,7 @@ function Interfaces({ data, task, network, runtime }) {
             !adapter || runtime === 'unknown' || runtime === 'starting' ? t.unknown : t.noService;
         return { name, label, address, eligible, status };
     });
-    const notice = network.error ? t.unavailable : !network.data ? t.loading : lan.length ? '' : t.empty;
+    const notice = network.error ? t.unavailable : network.loading ? t.loading : lan.length ? '' : t.empty;
     const selected = draft.interfaces ?? lan.filter(row => row.eligible).map(row => row.name).sort();
     const error = task.errors['bacnet-interfaces'];
     return <section className="bac44-lan" aria-labelledby="bacnet-interfaces-title">
@@ -60,7 +61,7 @@ function Interfaces({ data, task, network, runtime }) {
         </TableRow></TableHeader>
         <TableBody>{lan.map(({name, label, address, status}) => {
             return <TableRow key={name}>
-            <TableCell><Choice id={'bacnet-use-' + name} label={label} accessible={t.useNamed.replace('{name}', label)} checked={selected.includes(name)} disabled={!!task.busy} select={value => task.change('interfaces', value ? [...selected, name].sort() : selected.filter(key => key !== name))}/></TableCell>
+            <TableCell><Choice id={'bacnet-use-' + name} label={label} accessible={t.useNamed.replace('{name}', label)} checked={selected.includes(name)} disabled={!task.configure || !!task.busy} select={value => task.change('interfaces', value ? [...selected, name].sort() : selected.filter(key => key !== name))}/></TableCell>
             <TableCell><span className="bac44-label">{c.access.address}</span>{address || c.access.emptyValue}</TableCell>
             <TableCell><span className="bac44-label">{f.udp_port}</span>{address ? data.settings.udp_port : c.access.emptyValue}</TableCell>
             <TableCell><Badge variant={address ? 'success' : 'secondary'}>{status}</Badge></TableCell>
@@ -76,7 +77,7 @@ function Parameters({ task }) {
     function input(key, help) {
         const id = 'bacnet-' + key;
         const issue = errors[id];
-        const common = { id, value: draft[key], disabled: !!busy, 'aria-invalid': issue ? true : undefined,
+        const common = { id, value: draft[key], disabled: !!busy || !(key === 'write_peers' ? task.admin : task.configure), 'aria-invalid': issue ? true : undefined,
             'aria-describedby': issue ? id + '-error' : help ? id + '-help' : undefined };
         return <Field data-invalid={!!issue || undefined} className="svcField43">
       <FieldLabel htmlFor={id}>{f[key]}</FieldLabel>
@@ -88,11 +89,11 @@ function Parameters({ task }) {
     }
     return <section className="bac44-settings" aria-labelledby="bacnet-device-title">
     <CardTitle role="heading" aria-level={2} id="bacnet-device-title">{labels.device}</CardTitle>
-    <Choice label={f.enabled} id="bacnet-enabled" checked={draft.enabled} disabled={!!busy} select={value => change('enabled', value)}/>
+    <Choice label={f.enabled} id="bacnet-enabled" checked={draft.enabled} disabled={!task.toggle || !!busy} select={value => change('enabled', value)}/>
     {input('name')}
     <div className="bac44-ports">{input('instance', c.instanceHelp)}{input('udp_port')}</div>
     <div className="bac44-write">
-      <Choice id="bacnet-restrict-writes" label={f.restrict_write_peers} checked={draft.restrict_write_peers} disabled={!!busy} select={value => change('restrict_write_peers', value, value ? {} : { write_peers: base.write_peers })}/>
+      <Choice id="bacnet-restrict-writes" label={f.restrict_write_peers} checked={draft.restrict_write_peers} disabled={!task.admin || !!busy} select={value => change('restrict_write_peers', value, value ? {} : { write_peers: base.write_peers })}/>
       {draft.restrict_write_peers ? input('write_peers', c.peersHelp) :
             <Alert><TriangleAlert aria-hidden="true"/><AlertDescription>{c.unrestrictedWrites}</AlertDescription></Alert>}
     </div>
@@ -146,7 +147,7 @@ function PointRows({ data, task, direction }) {
                         return <Fragment key={point.key}>
               <TableRow className="bac44-point" data-status={point.state}>
                 <TableCell>
-                  <Choice label={point.name} id={'bacnet-point-' + point.key} accessible={(reading ? t.publishNamed : t.allowNamed).replace('{name}', point.name).replace('{source}', name)} checked={checked} reason={reason} select={value => update(point.key, value)} disabled={!!task.busy || !available}/>
+                  <Choice label={point.name} id={'bacnet-point-' + point.key} accessible={(reading ? t.publishNamed : t.allowNamed).replace('{name}', point.name).replace('{source}', name)} checked={checked} reason={reason} select={value => update(point.key, value)} disabled={!!task.busy || !available || !(reading ? task.configure : task.admin)}/>
                 </TableCell>
                 <TableCell>{point.unit ?? t.unitless}</TableCell>
                 <TableCell>
@@ -178,7 +179,14 @@ function BacnetForm({ resource, onDirty, network }) {
     const [saved, setSaved] = useState(resource.data);
     const data = saved.revision > resource.data.revision ? saved : resource.data;
     const [tab, setTab] = useState('service');
-    const task = useTask(bacnetDraft(data), onDirty, changed);
+    const { access } = useSession();
+    const writes = data.points.some(point => point.direction === 'write' && point.selected);
+    const task = {
+        ...useTask(bacnetDraft(data), onDirty, changed),
+        admin: access.admin,
+        configure: access.allowed('integrations.bacnet.configure') && (access.admin || !data.settings.enabled || !writes),
+        toggle: access.allowed('integrations.bacnet.toggle') && (access.admin || data.settings.enabled || !writes),
+    };
     const { busy, dirty } = task;
     const runtime = resource.error || data.runtime.reason === 'bacnet_runtime_stale' ? 'unknown' : data.runtime.state;
     const reason = tab === 'service' ? resource.error ? 'bacnet_runtime_stale' : data.runtime.reason : null;

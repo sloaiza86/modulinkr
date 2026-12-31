@@ -18,6 +18,7 @@ from .external_mqtt_routes import ResultInput, gateway, service_installed
 from . import mcp_commands, mcp_directory
 from .mcp_identity import Endpoint
 from .smtp_settings import authorized
+from .user_policy import integration_status
 
 LOG = logging.getLogger('modulinkr.api')
 router = APIRouter(prefix='/external-mcp')
@@ -80,7 +81,15 @@ def revoke_account_access(database, deployment, issuer, subject):
 
 @contextmanager
 def session(request, *, write=False, delivery=False, grant=None):
-    deployment, actor = (gateway(), None) if delivery else authorized(request)
+    actions = ['view']
+    if grant is not None:
+        actions.extend(('credentials', 'configure'))
+        if grant.write_points:
+            actions.append('writes')
+    elif write:
+        actions.append('toggle' if request.method == 'PUT' else 'credentials')
+    deployment, actor = ((gateway(), None) if delivery else
+                         authorized(request, *(f'integrations.mcp.{action}' for action in actions)))
     try:
         if grant is not None:
             endpoint = service_endpoint(request, deployment)
@@ -168,7 +177,7 @@ def service_endpoint(request, deployment):
 
 @router.get('/directory')
 def external_mcp_directory(request: Request):
-    deployment, _ = authorized(request)
+    deployment, _ = authorized(request, 'integrations.mcp.credentials', 'integrations.mcp.configure')
     endpoint = service_endpoint(request, deployment)
     return mcp_directory.directory(request.app.state.user_management.provider, endpoint)
 
@@ -194,18 +203,23 @@ def external_mcp_status(request: Request):
         if not provisioned:
             return dict(configured=False, enabled=False, resource=None, issuer=None, clients=[], points=[],
                         installed=service_installed('mcp'), available=False)
-        return snapshot(cursor, deployment)
+        return integration_status(request, 'mcp', snapshot(cursor, deployment))
 
 
 @router.put('/settings')
 def configure_external_mcp(request: Request, body: SettingsInput):
     with session(request, write=True) as (cursor, deployment, actor, _):
+        if body.enabled and not request.state.integration_admin:
+            cursor.execute("""SELECT 1 FROM modulinkr_mcp.clients WHERE deployment=%s
+                              AND cardinality(write_points)>0 LIMIT 1""", (deployment,))
+            if cursor.fetchone():
+                raise ApiError(403, 'user_operation_forbidden')
         cursor.execute('UPDATE modulinkr_mcp.service SET enabled=%s WHERE deployment=%s', (body.enabled, deployment))
         if not body.enabled:
             cursor.execute("""UPDATE modulinkr_mcp.commands SET state='rejected',updated_at=floor(extract(epoch FROM now()))
                 WHERE state='pending' AND client_id IN
                 (SELECT client_id FROM modulinkr_mcp.clients WHERE deployment=%s)""", (deployment,))
-        result = snapshot(cursor, deployment)
+        result = integration_status(request, 'mcp', snapshot(cursor, deployment))
     LOG.info('event=external_mcp.configured deployment=%s actor=%s enabled=%s', deployment, actor, body.enabled)
     return result
 
@@ -232,7 +246,7 @@ def create_external_mcp_client(request: Request, body: ClientInput):
                           VALUES(%s,%s,%s,%s,%s,%s,%s,%s,extract(epoch FROM now())::bigint)""",
                        (client, deployment, name, body.oauth_client_id, body.subject, body.read_points,
                         body.write_points, body.allow_history))
-        result = snapshot(cursor, deployment)
+        result = integration_status(request, 'mcp', snapshot(cursor, deployment))
     LOG.info('event=external_mcp.created deployment=%s actor=%s client=%s', deployment, actor, client)
     return dict(client_id=client, status=result)
 
@@ -243,7 +257,7 @@ def revoke_external_mcp_client(request: Request, client_id: str):
         cursor.execute('DELETE FROM modulinkr_mcp.clients WHERE deployment=%s AND client_id=%s', (deployment, client_id))
         if not cursor.rowcount:
             raise ApiError(404, 'external_mcp_not_found')
-        result = snapshot(cursor, deployment)
+        result = integration_status(request, 'mcp', snapshot(cursor, deployment))
     LOG.info('event=external_mcp.revoked deployment=%s actor=%s client=%s', deployment, actor, client_id)
     return result
 

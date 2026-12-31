@@ -14,6 +14,7 @@ from .external_mqtt_store import ExternalStore
 from .identities import authoritative_gateway
 from .mqtt_routes import broker_endpoint
 from .smtp_settings import authorized
+from .user_policy import integration_status
 
 LOG = logging.getLogger('modulinkr.api')
 router = APIRouter(prefix='/external-mqtt')
@@ -47,9 +48,9 @@ def gateway():
     return identity.deployment_id
 
 
-def administrator(request):
+def authorize(request, *actions):
     principal().require('mqtt.manage')
-    return authorized(request)
+    return authorized(request, *(f'integrations.mqtt.{action}' for action in ('view', *actions)))
 
 
 def store_path(settings):
@@ -66,31 +67,31 @@ def snapshot(request, deployment, points=None):
     if points is None:
         points = catalog(state.database, deployment)
     status = state.external_mqtt.status(deployment)
-    return dict(status, installed=status['available'] or service_installed('mqtt'), host=endpoint['host'], port=PORT,
-                server_ca=endpoint['server_ca'], points=[{name: p[name] for name in PUBLIC} for p in points.values()])
+    return integration_status(request, 'mqtt', dict(status, installed=status['available'] or service_installed('mqtt'), host=endpoint['host'], port=PORT,
+                server_ca=endpoint['server_ca'], points=[{name: p[name] for name in PUBLIC} for p in points.values()]))
 
 
 @router.get('/status')
 def external_mqtt_status(request: Request):
-    deployment, _ = administrator(request)
+    deployment, _ = authorize(request)
     return snapshot(request, deployment)
 
 
 @router.put('/settings')
 def configure_external_mqtt(request: Request, body: SettingsInput):
-    deployment, actor = administrator(request)
+    deployment, actor = authorize(request, 'toggle')
     if body.enabled:
         broker_endpoint(request)
         if not request.app.state.external_mqtt.status(deployment)['available']:
             raise ApiError(503, 'external_mqtt_unavailable')
-    request.app.state.external_mqtt.configure(deployment, body.enabled)
+    request.app.state.external_mqtt.configure(deployment, body.enabled, allow_writes=request.state.integration_admin)
     LOG.info('event=external_mqtt.configured deployment=%s actor=%s enabled=%s', deployment, actor, body.enabled)
     return snapshot(request, deployment)
 
 
 @router.post('/clients')
 def create_external_mqtt_client(request: Request, response: Response, body: ClientInput):
-    deployment, actor = administrator(request)
+    deployment, actor = authorize(request, 'credentials', 'configure', *(['writes'] if body.write_points else []))
     state = request.app.state
     broker_endpoint(request)
     points = catalog(state.database, deployment)
@@ -103,7 +104,7 @@ def create_external_mqtt_client(request: Request, response: Response, body: Clie
 
 @router.delete('/clients/{client_id}')
 def revoke_external_mqtt_client(request: Request, client_id: str):
-    deployment, actor = administrator(request)
+    deployment, actor = authorize(request, 'credentials')
     request.app.state.external_mqtt.revoke(deployment, client_id)
     LOG.info('event=external_mqtt.revoked deployment=%s actor=%s client=%s', deployment, actor, client_id)
     return snapshot(request, deployment)

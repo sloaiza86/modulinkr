@@ -24,7 +24,17 @@ class ServiceDiagnosticsTests(unittest.TestCase):
         return self.client.post(URL, headers=self.headers if headers is None else headers,
                                 json=dict(service=name, enabled=enabled))
 
-    def test_requires_an_administrator_and_restricts_services_and_inputs(self):
+    def test_advanced_diagnostics_are_independent_of_gateway_settings(self):
+        operator = self.headers | {'authorization':'Bearer fixture-operator'}
+        store = self.client.app.state.user_management.store
+        for decision,expected in [('allow',200),('deny',403)]:
+            with store.connection(write=True) as conn:
+                data = store.metadata(conn,'fixture-operator')
+                store.save(conn,'fixture-operator',dict(data,overrides={'diagnostics.run':decision}))
+            self.assertEqual(self.client.get(URL,headers=operator).status_code,expected)
+            self.assertEqual(self.change('api', True, operator).status_code,expected)
+
+    def test_requires_permission_and_restricts_services_and_inputs(self):
         self.assertEqual(self.client.get(URL).status_code, 401)
         operator = self.headers | {'authorization': 'Bearer ' + fixtures.RECIPIENT}
         self.assertEqual(self.client.get(URL, headers=operator).status_code, 403)

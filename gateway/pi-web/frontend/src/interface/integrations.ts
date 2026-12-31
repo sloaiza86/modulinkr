@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useSession } from '@/interface/session'
+import { useCallback, useState } from 'react'
 import { useGatewayResource } from '@/hooks/use-gateway-resource'
 import { accessSession, identityCsrf } from '@/lib/login-api'
 import { gatewayRequest, gatewayPost, GatewayRequestError } from '@/lib/workspace-api'
@@ -38,11 +39,11 @@ export function integrationError(reason: unknown) {
   return code && Object.hasOwn(errors, code) ? errors[code as keyof typeof errors] : t.error
 }
 
-async function readIntegration(path: string, signal: AbortSignal) {
+async function readIntegration(path: string, signal: AbortSignal, canSelect: boolean) {
   const request = {signal: AbortSignal.any([signal, AbortSignal.timeout(25000)])}
   const status = await gatewayRequest<Status>(path, request)
   let directory: McpDirectory | null = null
-  if ('configured' in status && status.configured) {
+  if (canSelect && 'configured' in status && status.configured) {
     try {
       directory = await gatewayRequest<McpDirectory>(path + '/directory', request)
     } catch (reason) {
@@ -69,7 +70,10 @@ export function integrationStatus(status: Status) {
 
 export function useIntegration(service: Service) {
   const path = '/api/integrations/' + service
-  return useGatewayResource(path, 0, readIntegration)
+  const { access } = useSession()
+  const canSelect = access.allowed('integrations.mcp.configure') && access.allowed('integrations.mcp.credentials')
+  const load = useCallback((url: string, signal: AbortSignal) => readIntegration(url, signal, canSelect), [canSelect])
+  return useGatewayResource(path, 0, load, {clearOnDenied: true})
 }
 
 async function headers() {

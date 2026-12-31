@@ -34,14 +34,14 @@ function showAccountResult(account, editing) {
     if (editing)
         return toast.add({ type: 'success', title: copy.saved });
     if (account.initialDelivery === 'failed') {
-        return toast.add({ type: 'warning', title: copy.wizard.emailFailed, timeout: 6000 });
+        return; // La ficha conserva el aviso junto a la acción de reenvío.
     }
     const sent = copy.wizard.emailSent;
     return toast.add({ type: 'success', title: account.initialDelivery === 'sent' ? sent : copy.created });
 }
 const pageSize = 20;
 const format = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''));
-const operationLabel = (operation) => copy.operations[operation];
+const operationLabel = (operation) => operation.startsWith('integrations.') ? [copy.groups[operation.split('.')[1]], copy.operations[operation]].join(' · ') : copy.operations[operation];
 const errorSection = (errors) => errors.username || errors.email || errors.mobile ? 'data' : errors.profileId ? 'permissions' : 'security';
 const errorField = (errors) => ['username', 'email', 'mobile', 'profileId', 'password', 'confirmation'].find(field => errors[field]);
 export function UsersSettings(props) {
@@ -94,6 +94,12 @@ function UserDirectory({ navigationRef, accounts, profiles, policy }) {
     const remote = useIdentityConnection();
     const actorId = remote.snapshot.actorId;
     const requestId = useRef(operationUuid());
+    const [pendingCreation, setPendingCreation] = useState(false);
+    const [creationError, setCreationError] = useState('');
+    const outcome = useRef(null);
+    useEffect(() => {
+        if (creationError || pendingCreation) outcome.current?.scrollIntoView({ block: 'center' });
+    }, [creationError, pendingCreation]);
     const [query, setQuery] = useState(''), [page, setPage] = useState(0);
     const [editor, setEditor] = useState(null);
     const [draft, setDraft] = useState(() => accountDraft());
@@ -122,7 +128,7 @@ function UserDirectory({ navigationRef, accounts, profiles, policy }) {
     const rows = matches.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
     const sources = profile ? factorSources(profile, draft.factorRequirement, policy.twoFactorRequired) : [];
     const clearSecrets = () => { setPassword(''); setPasswordConfirmation(''); setModalPassword(''); setModalConfirmation(''); };
-    const resetEditor = () => { clearSecrets(); setErrors({}); setEditor(null); setDraft(accountDraft()); setTab('data'); setStep(0); setPhotoBusy(false); setDelivery('manual'); };
+    const resetEditor = () => { setPendingCreation(false); setCreationError(''); clearSecrets(); setErrors({}); setEditor(null); setDraft(accountDraft()); setTab('data'); setStep(0); setPhotoBusy(false); setDelivery('manual'); };
     const returnToList = () => { resetEditor(); requestAnimationFrame(() => (editorOrigin.current?.isConnected ? editorOrigin.current : document.getElementById(editorOrigin.current?.id || "") ?? createButton.current)?.focus()); };
     const requestLeave = (proceed) => {
         if (remote?.busy)
@@ -168,7 +174,8 @@ function UserDirectory({ navigationRef, accounts, profiles, policy }) {
         event.preventDefault();
         if (!editable || !editor || photoBusy)
             return;
-        const invalid = validateAccountDraft(draft, accounts, profiles, editing, password, passwordConfirmation, delivery);
+        setCreationError('');
+        const invalid = pendingCreation ? {} : validateAccountDraft(draft, accounts, profiles, editing, password, passwordConfirmation, delivery);
         const fields = step === 0 ? ['username', 'email', 'mobile'] : step === 1 ? ['profileId'] : step === 2 ? ['password', 'confirmation'] : Object.keys(invalid);
         const relevant = editing ? invalid : Object.fromEntries(Object.entries(invalid).filter(([field]) => fields.includes(field)));
         if (Object.keys(relevant).length) {
@@ -190,16 +197,28 @@ function UserDirectory({ navigationRef, accounts, profiles, policy }) {
             setStep(errorSection(invalid) === 'data' ? 0 : errorSection(invalid) === 'permissions' ? 1 : 2);
             return;
         }
-        const result = await remote.mutate(editing ? 'edit' : 'create', editing ? draft : { ...draft, delivery, ...(delivery === 'manual' ? { password } : {}) }, editing?.id, requestId.current);
-        if (!result)
+        const result = editing ? await remote.mutate('edit', draft, editing.id, requestId.current)
+            : await remote.mutate(pendingCreation ? 'create_status' : 'create',
+                pendingCreation ? {} : { ...draft, delivery, ...(delivery === 'manual' ? { password } : {}) },
+                undefined, requestId.current, setCreationError);
+        if (!result) return;
+        const saved = result.accounts.find(item => item.id === (editing?.id ?? result.createdAccountId));
+        if (!saved || result.creationPending) {
+            if (!editing) {
+                clearSecrets();
+                setPendingCreation(true);
+            }
             return;
-        const saved = result.accounts.find(item => editing ? item.id === editing.id : item.username === draft.username.trim());
-        if (!saved)
-            return;
+        }
+        setPendingCreation(false);
         clearSecrets();
         setErrors({});
         setDraft(accountDraft(saved));
         setEditor({ accountId: saved.id, baseline: accountDraft(saved) });
+        if (!editing) {
+            setTab(saved.initialDelivery === 'failed' ? 'security' : 'data');
+            requestAnimationFrame(() => heading.current?.focus());
+        }
         showAccountResult(saved, Boolean(editing));
     };
     const openAction = (kind, account) => {
@@ -329,7 +348,8 @@ function UserDirectory({ navigationRef, accounts, profiles, policy }) {
             update('profileId', value); }} disabled={!editable} items={profiles.map(item => ({ value: item.id, label: item.label }))}><SelectTrigger id="users-profileId" className="w-full" aria-invalid={!!errors.profileId || undefined} aria-describedby={errors.profileId ? 'users-profile-error users-profile-help' : 'users-profile-help'}><SelectValue placeholder={copy.selectProfile}/></SelectTrigger><SelectContent><SelectGroup>{profiles.map(item => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectGroup></SelectContent></Select>
               <FieldDescription id="users-profile-help">{copy.profileHelp}</FieldDescription>{errors.profileId && <FieldError id="users-profile-error">{copy.errors[errors.profileId]}</FieldError>}
             </Field>
-            {profile?.administrator ? <Alert><InfoIcon /><AlertTitle>{copy.administratorTitle}</AlertTitle><AlertDescription>{copy.administratorHelp}</AlertDescription></Alert> : profile && <Exceptions46 {...{ profile, draft, update, editable }}/>}
+            {profile?.administrator && <Alert><InfoIcon /><AlertTitle>{copy.administratorTitle}</AlertTitle><AlertDescription>{copy.administratorHelp}</AlertDescription></Alert>}
+            {profile && <Exceptions46 {...{ profile, draft, update, editable }} account={editing}/>}
 
 
 
@@ -371,7 +391,7 @@ function UserDirectory({ navigationRef, accounts, profiles, policy }) {
               </Field>}
             </FieldSet>
             {!editing ? <><DeliveryChoice method={delivery} onChange={value => { setDelivery(value); clearSecrets(); setErrors({}); }} available={policy.emailDelivery !== 'unavailable'} disabled={!editable}/>{delivery === 'manual' && <FieldSet className="gap-4"><FieldLegend variant="label">{copy.fields.password}</FieldLegend><FieldDescription>{copy.passwordHelp}</FieldDescription><fieldset disabled={!editable} className="border-0 p-0"><FieldGroup className="grid gap-5 sm:grid-cols-2">{input('password', copy.fields.password, password, value => { setPassword(value); setErrors(previous => ({ ...previous, password: undefined })); })}{input('confirmation', copy.fields.confirmation, passwordConfirmation, value => { setPasswordConfirmation(value); setErrors(previous => ({ ...previous, confirmation: undefined })); })}</FieldGroup></fieldset></FieldSet>}</> : <>
-              {editing.initialDelivery && <Alert><InfoIcon /><AlertTitle>{copy.wizard.delivery}</AlertTitle><AlertDescription>{editing.initialDelivery === 'manual' ? copy.wizard.deliveryManual : editing.initialDelivery === 'sent' ? invitationSent : copy.wizard.deliveryFailed}{editing.initialDelivery === 'failed' && <Button type="button" variant="outline" disabled={!editable || dirty || policy.emailDelivery === 'unavailable'} onClick={async () => {
+              {editing.initialDelivery && <Alert><InfoIcon /><AlertTitle>{editing.initialDelivery === 'failed' ? copy.wizard.emailFailed : copy.wizard.delivery}</AlertTitle><AlertDescription>{editing.initialDelivery === 'manual' ? copy.wizard.deliveryManual : editing.initialDelivery === 'sent' ? invitationSent : null}{editing.initialDelivery === 'failed' && <Button type="button" className="h-auto min-h-9 max-w-full whitespace-normal text-start"  variant="outline" disabled={!editable || dirty || policy.emailDelivery === 'unavailable'} onClick={async () => {
                             const result = await remote.mutate('invitation', {}, editing.id);
                             if (!result)
                                 return;
@@ -405,7 +425,9 @@ function UserDirectory({ navigationRef, accounts, profiles, policy }) {
                 [copy.fields.username, draft.username], [copy.fields.name, draft.name], [copy.fields.email, draft.email], [copy.fields.mobile, draft.mobile], [copy.photo.title, draft.photo ? copy.wizard.photoReady : copy.wizard.noPhoto], [copy.fields.profile, profile?.label], [copy.columns.factor, sources.length ? copy.required : copy.optional], [copy.wizard.delivery, delivery === 'email' ? copy.wizard.email : copy.wizard.manual],
             ].map(([label, value]) => <div key={label} className="grid gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)]"><dt className="text-muted-foreground">{label}</dt><dd className="break-words">{value || '—'}</dd></div>)}</dl><FieldSet><FieldLegend variant="label">{copy.columns.exception}</FieldLegend>{Object.entries(draft.overrides).filter(([, value]) => value !== 'inherit').map(([operation, value]) => <p key={operation}>{operationLabel(operation)}: {copy[value]}</p>)}{!Object.values(draft.overrides).some(value => value !== 'inherit') && <FieldDescription>{copy.wizard.noExceptions}</FieldDescription>}</FieldSet>{sources.length > 0 && <p className="text-sm text-muted-foreground">{copy.wizard.pendingFactor}</p>}</TabsContent>
         </Tabs>
-        <Separator /><div className="editorFoot46"><Button type="button" variant="outline" onClick={() => requestLeave(returnToList)}>{copy.cancel}</Button><Button type="button" variant="outline" disabled={!!editing || step === 0} className={editing ? 'hidden' : undefined} onClick={() => { setStep(step - 1); setErrors({}); }}><Prev46 data-icon="inline-start"/>{copy.wizard.back}</Button><Button type="submit" disabled={!editable || photoBusy || !!editing && !dirty}>{editing ? <><Save46 data-icon="inline-start" aria-hidden="true"/>{copy.save}</> : step < 3 ? <>{copy.wizard.next}<Next46 data-icon="inline-end"/></> : <><New46 data-icon="inline-start" aria-hidden="true"/>{copy.create}</>}</Button></div>
+        {creationError && <Alert ref={outcome} variant="destructive" role="alert"><AlertTitle>{copy.wizard.rejected}</AlertTitle><AlertDescription>{creationError}</AlertDescription></Alert>}
+        {pendingCreation && <Alert ref={outcome} role="status"><InfoIcon/><AlertTitle>{copy.wizard.pendingCreation}</AlertTitle></Alert>}
+        <Separator /><div className="editorFoot46"><Button type="button" variant="outline" onClick={() => requestLeave(returnToList)}>{copy.cancel}</Button><Button type="button" variant="outline" disabled={!!editing || step === 0 || pendingCreation || !editable} className={editing ? 'hidden' : undefined} onClick={() => { setStep(step - 1); setErrors({}); setCreationError(''); }}><Prev46 data-icon="inline-start"/>{copy.wizard.back}</Button><Button type="submit" className="h-auto min-h-9 whitespace-normal" disabled={!editable || photoBusy || !!editing && !dirty}>{editing ? <><Save46 data-icon="inline-start" aria-hidden="true"/>{copy.save}</> : pendingCreation ? copy.wizard.checkCreation : step < 3 ? <>{copy.wizard.next}<Next46 data-icon="inline-end"/></> : <><New46 data-icon="inline-start" aria-hidden="true"/>{copy.create}</>}</Button></div>
       </form>
     </>}
     {confirmation?.kind === 'password' ? (<Dialog {...dialogProps}>

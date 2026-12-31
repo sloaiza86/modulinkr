@@ -1,3 +1,4 @@
+import { useOperationAccess } from '@/hooks/use-operation-access'
 import {
   BookmarkCheck as BookmarkCheckIcon,
   Bookmark as BookmarkIcon,
@@ -253,6 +254,7 @@ function HistoricalData({ initial: n }) {
   const [previousColors, setColors] = React.useState(() => new Map())
   const colors = historySelectionColors(i.filter(id => !isWriteRecord(id)), previousColors)
   if (colors !== previousColors) setColors(colors)
+  const { exportData } = useOperationAccess()
   const { history, samples: N, timeline, download, exportFailed, exporting } = useHistorySeries(i, s)
   const P = timeline.data ?? []
   const failed = catalog.error || history.error
@@ -406,7 +408,7 @@ function HistoricalData({ initial: n }) {
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          {(!j.length || A.length > 0) && (
+          {exportData && (!j.length || A.length > 0) && (
             <WorkspaceButton
               size="sm"
               variant="outline"

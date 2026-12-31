@@ -11,7 +11,10 @@ WRITE_RULES = (
     (r'/api/updates/check', ('readings.view',)),
     (r'/api/updates/preferences', ('gateway.configure',)),
     (r'/api/updates/prepare/(nodes|radio)', ('firmware.install',)),
-    (r'/api/updates/(prepare|install)/(gateway|server)', ('firmware.install', 'gateway.configure')),
+    (r'/api/updates/(?:(?:prepare|install)/(?:gateway|server)|schedules)', ('updates.install',)),
+    (r'/api/logs/diagnostico/services', ('diagnostics.run',)),
+    (r'/api/alarms/(?:preview|rules|rules/remove)', ('alarms.manage',)),
+    (r'/api/backups/(?:create|access/source)', ('backups.create',)),
     (r'/api/certificates/operations(?:/[0-9a-f]{32}/candidate)?', ('gateway.configure',)),
     (r'/api/modbus/raw/nodes/\d+/requests', ('readings.view',)),
     (r'/api/mqtt/devices/(enrollments|identity-installations|identity-checks)', ('nodes.configure',)),
@@ -42,7 +45,49 @@ WRITE_RULES = (
 )
 
 
+def permits(access, *permissions):
+    return bool(access and (access.get('canManage') is True or
+                            set(permissions).issubset(access.get('permissions', ()))))
+
+
+def integration_permissions(service, operation):
+    prefix = f'integrations.{service}.'
+    actions = ['view']
+    if operation == 'settings':
+        actions.append('toggle')
+    if operation in ('directory', 'clients', 'revoke'):
+        actions.append('credentials')
+        if operation != 'revoke' and service != 'database':
+            actions.append('configure')
+    return tuple(prefix + key for key in actions)
+
+
 def required_permissions(method, path):
+    route = re.fullmatch(r'/api/integrations/(mqtt|mcp|database)(?:/(directory|settings|clients|clients/[a-z0-9_]+/revoke))?', path)
+    if route:
+        service, operation = route.groups()
+        if operation and operation.endswith('/revoke'):
+            operation = 'revoke'
+        if ((method == 'GET' and (not operation or operation == 'directory' and service == 'mcp')) or
+                (method == 'POST' and (operation in ('clients', 'revoke') or
+                                       operation == 'settings' and service != 'database'))):
+            return integration_permissions(service, operation)
+        return None
+    if path == '/api/bacnet' and method == 'GET':
+        return ('integrations.bacnet.view',)
+    if method == 'GET':
+        if path in ('/api/backups', '/api/backups/access/source') or re.fullmatch(r'/api/backups/[a-zA-Z0-9_-]+/download', path):
+            return ('backups.create',)
+        if path == '/api/alarms' or re.fullmatch(r'/api/alarms/episodes/[a-f0-9]{32}', path):
+            return ('alarms.view',)
+        if path == '/api/alarms/options':
+            return ('alarms.view',)
+        if path == '/api/datos/csv':
+            return ('readings.view', 'data.export')
+        if path == '/api/logs/diagnostico/services':
+            return ('diagnostics.run',)
+        if path.startswith(('/api/logs/', '/api/debug/')):
+            return ('diagnostics.view',)
     if path == '/':
         return ()
     if method == 'GET':
@@ -79,6 +124,13 @@ def authorize(method, path, access):
     permissions = set(access.get('permissions', ()))
     if method == 'GET' and path == '/api/config/rak' and 'firmware.install' in permissions:
         return
+    if (method == 'POST' and path in ('/api/updates/prepare/gateway', '/api/updates/install/gateway')
+            and 'updates.gateway' in permissions):
+        return
+    if method == 'POST' and path == '/api/bacnet':
+        if ('integrations.bacnet.view' in permissions and
+                permissions.intersection({'integrations.bacnet.toggle', 'integrations.bacnet.configure'})):
+            return
     required = required_permissions(method,path)
     if required is None or not set(required).issubset(permissions):
         raise HTTPException(403,'user_operation_forbidden')

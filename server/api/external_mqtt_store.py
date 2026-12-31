@@ -94,8 +94,13 @@ class ExternalStore:
                 clients=[client_json(row) for row in conn.execute(
                     'SELECT * FROM clients WHERE deployment=? AND revoked_at IS NULL ORDER BY created_at', (deployment,))])
 
-    def configure(self, deployment, enabled):
+    def configure(self, deployment, enabled, *, allow_writes=True):
         with self.connection(True) as conn:
+            # La comprobación y el cambio comparten la transacción que serializa las altas.
+            if enabled and not allow_writes and conn.execute("""
+                    SELECT 1 FROM clients WHERE deployment=? AND revoked_at IS NULL
+                    AND write_points!='[]' LIMIT 1""", (deployment,)).fetchone():
+                raise ApiError(403, 'user_operation_forbidden')
             changed = conn.execute("""INSERT INTO deployments(deployment,enabled,enabled_at) VALUES(?,?,?)
                 ON CONFLICT(deployment) DO UPDATE SET enabled=excluded.enabled,enabled_at=excluded.enabled_at
                 WHERE deployments.enabled!=excluded.enabled""", (deployment, enabled, time.time())).rowcount

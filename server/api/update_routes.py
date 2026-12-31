@@ -104,7 +104,7 @@ def update_schedule_submit(request: Request, response: Response, body: dict):
         management = service(request)
         if action != 'execute':
             with management.store.connection() as connection:
-                actor = management.actor(bearer(request), gateway, connection, admin=True)
+                actor = management.actor(bearer(request), gateway, connection, permissions=('updates.install',))
                 actor_id = actor['user']['id']
         with schedules.transaction(path) as db:
             state = schedules.change(db, gateway, body, actor, management, time.time)
@@ -148,7 +148,8 @@ def server_update_status():
 @router.post('/server-management')
 def server_update_submit(request: Request, body: dict):
     gateway = current_gateway()
-    if not service(request).access(bearer(request), gateway).get('canManage'):
+    access = service(request).access(bearer(request), gateway)
+    if not access.get('canManage') and 'updates.install' not in access.get('permissions', ()):
         raise ApiError(403, 'update_server_administrator_required')
     action = body.get('action')
     digest = body.get('sha256')

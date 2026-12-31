@@ -51,7 +51,7 @@ def admin_api(case, database):
     factory = CertificateFactory()
     management = Mock()
     management.store.connection.side_effect = lambda: nullcontext(None)
-    management.actor.return_value = {'user': {'id': 'admin'}}
+    management.actor.return_value = {'profile': {'administrator': True}, 'user': {'id': 'admin'}}
     app = create_app(settings, database, registry, LocalIssuer(factory), user_management=management)
     case.admin = case.enterContext(TestClient(app))
     case.management = management
@@ -77,7 +77,7 @@ class AdminBoundaryTests(unittest.TestCase):
 
         def status(bound):
             with patch.object(external_mcp, 'session', return_value=nullcontext((cursor, DEPLOYMENT, None, bound))):
-                result = external_mcp.external_mcp_status(None)
+                result = external_mcp.external_mcp_status(Mock(state=Mock(integration_admin=True)))
                 self.assertEqual(set(result), {'configured', 'installed', 'enabled', 'available', 'resource',
                                                 'issuer', 'clients', 'points'})
                 self.assertEqual(result['clients'], [])
@@ -92,6 +92,17 @@ class AdminBoundaryTests(unittest.TestCase):
         cursor.fetchone.return_value = (True, RESOURCE, ISSUER)
         self.assertEqual(status(True), (True, True, True, True))
 
+    def test_delegated_reactivation_refuses_stored_write_grants_before_update(self):
+        cursor = Mock()
+        cursor.fetchone.return_value = (1,)
+        request = Mock(state=Mock(integration_admin=False))
+        with patch.object(external_mcp, 'session',return_value=nullcontext((cursor, DEPLOYMENT, 'vega', True))):
+            with self.assertRaises(ApiError) as error:
+                external_mcp.configure_external_mcp(request, external_mcp.SettingsInput(enabled=True))
+        self.assertEqual(error.exception.status_code,403)
+        self.assertEqual(cursor.execute.call_count,1)
+        self.assertIn('cardinality(write_points)',cursor.execute.call_args.args[0])
+
     def test_no_arbitrary_discovery_or_deployment(self):
         for values in [('0'*12, ISSUER, RESOURCE), (DEPLOYMENT, 'http://auth.example.test/realms/a', RESOURCE),
                        (DEPLOYMENT, ISSUER, 'https://other@host.test/mcp'), (DEPLOYMENT, ISSUER, RESOURCE + '?key=1'),
@@ -99,7 +110,7 @@ class AdminBoundaryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Endpoint(*values)
 
-    def test_gateway_certificate_and_administrator_are_both_required(self):
+    def test_gateway_certificate_and_mcp_view_are_both_required(self):
         admin_api(self, NoDatabase())
         self.admin.headers.clear()
         for headers, status in (({}, 401), (self.headers[1], 403),
@@ -107,7 +118,7 @@ class AdminBoundaryTests(unittest.TestCase):
             self.assertEqual(self.admin.get(BASE + '/status', headers=headers).status_code, status)
         self.management.actor.side_effect = ApiError(403, 'permission_denied')
         self.assertEqual(self.admin.get(BASE + '/status', headers=self.headers[0]).status_code, 403)
-        self.assertTrue(self.management.actor.call_args.kwargs['admin'])
+        self.assertEqual(self.management.actor.call_args.kwargs['permissions'], ('integrations.mcp.view',))
         self.assertEqual(self.admin.get(BASE + '/directory', headers=self.headers[0]).status_code, 403)
         self.management.provider.users.assert_not_called()
 
@@ -198,6 +209,21 @@ class McpPostgresTests(PostgresFixture):
         self.write, self.coils, self.other = actions['setpt'], actions['lights'], actions['other']
         self.grant = dict(name='Lab', oauth_client_id=CLIENT, subject=SUBJECT, read_points=[self.temp],
                           allow_history=True)
+
+    def test_existing_mcp_writer_prevents_delegated_reactivation(self):
+        self.grant.update(write_points=[self.write])
+        self.enable()
+        self.assertFalse(self.admin.put(BASE+'/settings', json=dict(enabled=False)).json()['enabled'])
+        self.management.actor.return_value = dict(profile=dict(administrator=False),user=dict(id='vega'),
+            permissions=['integrations.mcp.view','integrations.mcp.toggle'])
+        status = self.admin.get(BASE+'/status').json()
+        self.assertEqual(status['clients'], [])
+        self.assertEqual(status['points'], [])
+        self.assertTrue(status['has_writes'])
+        self.assertEqual(self.admin.put(BASE+'/settings',json=dict(enabled=True)).status_code,403)
+        self.assertEqual(self.management.actor.call_args.kwargs['permissions'],
+                         ('integrations.mcp.view','integrations.mcp.toggle'))
+        self.assertFalse(self.admin.get(BASE+'/status').json()['enabled'])
 
     def register_application(self, **changes):
         app = self.application_metadata | changes

@@ -712,7 +712,7 @@ def admin_router(get_identity, activate_identity=None, *, protected_registry_loa
     access = BackupAccess()
     registry_sources = BackupRegistrySources(protected_loader=protected_registry_loader)
 
-    async def owner_for(request, *, continuation=False, session=False):
+    async def owner_for(request, *, continuation=False, session=False, capture=False):
         manager = get_identity()
         if manager is None:
             raise HTTPException(503, 'identity_configuration_required', headers=NO_STORE)
@@ -721,7 +721,8 @@ def admin_router(get_identity, activate_identity=None, *, protected_registry_loa
             ensure_origin(request, manager)
         try:
             item = await manager.require_async(sid)
-            if not item.access or not item.access.get('canManage'):
+            if not item.access or not (item.access.get('canManage') or
+                    capture and 'backups.create' in item.access.get('permissions', ())):
                 raise HTTPException(403, 'backup_administrator_required', headers=NO_STORE)
             if request.method == 'POST':
                 manager.verify_csrf(item, request.headers.get('x-modulinkr-csrf'))
@@ -747,9 +748,13 @@ def admin_router(get_identity, activate_identity=None, *, protected_registry_loa
 
     @router.get('')
     async def list_backups(request: Request):
-        await owner_for(request)
+        _, _, item = await owner_for(request, capture=True, session=True)
         backup = await _call(store)
-        return JSONResponse({'backups': await _call(backup.list), 'server': await _call(_server_defaults),
+        rows = await _call(backup.list)
+        # El permiso de creación no da acceso a los archivos de otras sesiones.
+        if not item.access.get('canManage'):
+            rows = [row for row in rows if row['backup_id'] in item.created_backups]
+        return JSONResponse({'backups': rows, 'server': await _call(_server_defaults),
                              'gateway_has_pending_node_configurations': await _call(_gateway_has_pending_node_configurations)},
                             headers=NO_STORE)
 
@@ -770,20 +775,21 @@ def admin_router(get_identity, activate_identity=None, *, protected_registry_loa
 
     @router.get('/access/source')
     async def probe_source(request: Request):
-        await owner_for(request)
+        await owner_for(request, capture=True)
         settings = await _call(cloud_runtime.settings)
         result = await _call(scheduled_server_backup.probe_source, urlsplit(settings.url).hostname)
         return JSONResponse(result, headers=NO_STORE)
 
     @router.post('/access/source')
     async def check_source(request: Request):
-        owner = await owner_for(request)
+        owner = await owner_for(request, capture=True)
         values = await _body(request, {'address', 'ssh_user', 'ssh_fingerprint', 'sudo_password'})
         return JSONResponse(await _call(access.check_source, owner, values), headers=NO_STORE)
 
     @router.post('/create')
     async def create(request: Request):
-        owner = await owner_for(request)
+        _, sid, item = await owner_for(request, capture=True, session=True)
+        delegated = not item.access.get('canManage')
         values = await _body(request, {'component', 'passphrase', 'access_id'})
         if values['component'] == 'gateway' and values['access_id'] is None:
             result = await _call(_capture_gateway, values['passphrase'])
@@ -798,11 +804,13 @@ def admin_router(get_identity, activate_identity=None, *, protected_registry_loa
                 passphrase = archive_passphrase(values['passphrase'])
             except BackupStoreError as error:
                 raise _failure(str(error)) from None
-            remote, mode = await _call(access.take, owner, values['access_id'])
+            remote, mode = await _call(access.take, 'administrator:' + sid, values['access_id'])
             backup = await _call(store)
             result = await _call(backup.create_server, passphrase, remote, mode)
         else:
             raise _failure('backup_component_mismatch')
+        if delegated:
+            item.created_backups.add(result['backup_id'])
         return JSONResponse(result, headers=NO_STORE)
 
     @router.get('/schedule/{component}')
@@ -818,7 +826,9 @@ def admin_router(get_identity, activate_identity=None, *, protected_registry_loa
 
     @router.get('/{backup_id}/download')
     async def download(backup_id: str, request: Request):
-        await owner_for(request)
+        _, _, item = await owner_for(request, capture=True, session=True)
+        if not item.access.get('canManage') and backup_id not in item.created_backups:
+            raise _failure('backup_unknown')
         backup = await _call(store)
         return BackupDownload(backup, backup_id)
 

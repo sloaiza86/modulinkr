@@ -1,7 +1,7 @@
 import test from 'node:test'
 import { toE164, fromE164, countryOptions } from '../src/components/identity/phone.ts'
 import assert from 'node:assert/strict'
-import { accountDraft, draftChanged, factorSources, filteredAccounts, lastAdministrator, permissionAllowed, savedPreviewAccount, validateAccountDraft, normalizeMobile, validateContactDraft, updatedOwnContact, resetPreviewPassword, emailResult, canRemoveProfile, profileImpact, validAccessPolicy } from '../src/review/users-preview-model.ts'
+import { accountDraft, draftChanged, factorSources, filteredAccounts, lastAdministrator, permissionAllowed, permissionLocked, permissionDependency, previewPermissionGroups, savedPreviewAccount, validateAccountDraft, normalizeMobile, validateContactDraft, updatedOwnContact, resetPreviewPassword, emailResult, canRemoveProfile, profileImpact, validAccessPolicy } from '../src/review/users-preview-model.ts'
 
 const profiles = [
   {id:'admin',label:'Admin',administrator:true,permissions:[],twoFactorRequired:true},
@@ -22,6 +22,43 @@ test('la excepción de firmware conserva las lecturas y no concede reinicios ni 
 test('Administrador conserva sus permisos frente a una denegación individual', () => {
   for (const permission of ['readings.view','firmware.install','users.manage']) assert.equal(permissionAllowed(profiles[0],permission,'deny'),true)
 })
+test('la matriz limita cada integración a sus operaciones y reserva ocho acciones a Administración', () => {
+  const keys = previewPermissionGroups.flatMap(group => group.permissions)
+  assert.equal(keys.length, 38)
+  assert.equal(new Set(keys).size, keys.length)
+  const services = Object.fromEntries(previewPermissionGroups.filter(group => group.integration)
+    .map(group => [group.id, group.permissions.map(key => key.split('.')[2])]))
+  assert.deepEqual(services, {
+    bacnet: ['view', 'toggle', 'configure', 'writes'],
+    mqtt: ['view', 'toggle', 'configure', 'credentials', 'writes'],
+    database: ['view', 'credentials'],
+    mcp: ['view', 'toggle', 'configure', 'credentials', 'writes'],
+  })
+  const locked = ['backups.restore', 'smtp.configure', 'users.manage', 'security.manage', 'system.reset',
+    'integrations.bacnet.writes', 'integrations.mqtt.writes', 'integrations.mcp.writes']
+  assert.deepEqual(keys.filter(permissionLocked).sort(), locked.sort())
+  const delegate = {...profiles[1], permissions: keys}
+  for (const key of keys) {
+    assert.equal(permissionAllowed(profiles[0], key, 'deny'), true, key)
+    assert.equal(permissionAllowed(delegate, key, 'deny'), false, key)
+    assert.equal(permissionAllowed(delegate, key, 'allow'), !locked.includes(key), key)
+    assert.equal(permissionAllowed(delegate, key), !locked.includes(key), key)
+    const prerequisite = permissionDependency(key)
+    if (prerequisite) assert.equal(permissionAllowed(delegate, key, 'allow', {[prerequisite]: 'deny'}), false, key)
+  }
+  assert.equal(permissionAllowed(delegate, 'integrations.database.writes', 'allow'), false)
+})
+
+test('delegar la activación de MQTT externo respeta la consulta y las demás integraciones', () => {
+  const mqtt = 'integrations.mqtt.toggle'
+  const overrides = {'integrations.mqtt.view': 'allow', [mqtt]: 'allow'}
+  assert.equal(permissionAllowed(profiles[1], mqtt, 'allow'), false)
+  assert.equal(permissionAllowed(profiles[1], mqtt, 'allow', overrides), true)
+  for (const key of ['integrations.mqtt.configure', 'integrations.mqtt.credentials', 'integrations.bacnet.toggle', 'integrations.mcp.view']) {
+    assert.equal(permissionAllowed(profiles[1], key, 'inherit', overrides), false, key)
+  }
+})
+
 test('heredar 2FA no reduce los requisitos de instalación, perfil o Administrador', () => {
   assert.deepEqual(factorSources(profiles[1],'inherit',false),[])
   assert.deepEqual(factorSources(profiles[1],'inherit',true),['installation'])

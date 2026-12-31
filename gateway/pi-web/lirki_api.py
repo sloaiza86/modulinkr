@@ -219,14 +219,15 @@ def answer(request, body, previous, gateway, level, access, store):
             return agent.help_result(plan, message), 0, None
         if intent in ('other', 'missing'):
             return {'kind': intent}, 0, None
-        if not level or (intent == 'alarms' and level < 2):
+        required = {'alarms': 'alarms.view', 'export': 'data.export'}.get(intent)
+        if not level or (required and level < 2 and required not in request.state.ai_permissions):
             return {'kind': 'forbidden'}, 0, None
         if intent == 'resources':
             state, now = gateway.resources(), time.time()
             return dict(kind=intent, values=data.resources(state['local'], now),
                         server_values=data.resources(state['cloud'], now, server=True)), 1, None
         if intent == 'alarms':
-            return dict(kind=intent, alarms=data.alarms(request, gateway)), 2, None
+            return dict(kind=intent, alarms=data.alarms(request, gateway)), level, None
         ids = list(dict.fromkeys(plan['targets']))
         literal = plan['literal']
         if intent in REGISTRY or intent == 'propose':
@@ -301,6 +302,8 @@ def answer(request, body, previous, gateway, level, access, store):
         if before and result.get('channels') != prior.get('channels'):
             raise SessionError('chat_changed')
     elif intent == 'export':
+        if level < 2 and 'data.export' not in request.state.ai_permissions:
+            return {'kind': 'forbidden'}, 0, None
         result = dict(kind='export', channels=data.channels_for(gateway, chosen),
                       rows=[p['label'] for p in chosen], period=period)
     elif intent in ('statistics', 'compare'):
@@ -309,7 +312,7 @@ def answer(request, body, previous, gateway, level, access, store):
     elif intent == 'latest':
         rows = [data.reading(p, time.time()) for p in chosen]
         active = data.alarms(request, gateway, chosen) if any(r['stale'] for r in rows) else []
-        required = 2 if active else 1
+        required = level if active else 1
         result = dict(kind='latest', rows=rows, alarms=active)
     else:
         result, target = controls.prepare(gateway, chosen[0], body.question, '', False, False)

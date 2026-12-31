@@ -90,6 +90,21 @@ class WorkspaceTests(WorkflowCase):
         self.assertEqual(self.execute(review, cancel=True)['turn']['answer']['kind'], 'cancelled')
         self.execute(review, status=409)
 
+    def test_effective_mqtt_toggle_does_not_allow_other_services_or_clients(self):
+        permissions = {'readings.view', 'integrations.mqtt.view','integrations.mqtt.toggle'}
+        _, operator = self.connect('vega',admin=False,permissions=permissions)
+        request = 'Activa el MQTT externo'
+        self.assert_reader_denied(request)
+        selected = self.ask(request,client=operator)
+        self.assertEqual([o['value'] for o in self.fields(selected)['integration']['options']], ['mqtt'])
+        toggle = self.prepare(selected,client=operator,integration='mqtt')
+        review = self.prepare(toggle,client=operator,enabled=True)
+        self.assertEqual(self.execute(review,client=operator)['turn']['answer']['kind'],'completed')
+        for action, question in [('integration_settings', 'Activa BACnet'), ('access_create', 'Crea un acceso MQTT')]:
+            self.plan(action)
+            result = operator.post(BASE+'/ask',json=dict(ASK,question=question))
+            self.assertEqual(result.status_code,403, result.text)
+
     def test_external_mqtt_and_updates_after_cancellation(self):
         def mqtt():
             return self.client.get('/api/integrations/mqtt').json()['enabled']
@@ -840,6 +855,7 @@ class ManagementTests(WorkflowCase):
             if path.endswith('/create'):
                 self.assertEqual(body['data'].pop('password'),password)
                 state['accounts'].append(dict(id='person',enabled=True,**body['data']))
+                return dict(state, createdAccountId='person')
             else:
                 self.assertEqual(body['subject'],'person')
                 state['accounts'][0].update(body['data'])
@@ -875,7 +891,7 @@ class ManagementTests(WorkflowCase):
                 self.assertNotIn('password', body['data'])
                 state['revision'] += 1
                 state['accounts'].append(dict(id=delivery, enabled=True, initialDelivery=delivery, **body['data']))
-                return state
+                return dict(state, createdAccountId=delivery)
             self.accept = create
             reply = self.execute(account)['turn']['answer']
             self.assertEqual((reply['kind'],reply['invitation']), ('completed',delivery))

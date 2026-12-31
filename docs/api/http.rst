@@ -47,6 +47,30 @@ sesión. Una respuesta 403 puede indicar falta de permiso o un origen de
 solicitud no admitido. Se consulta el campo ``detail`` y el contrato de la
 operación. El equipo no ofrece una ruta pública para descargar el esquema.
 
+Alta y confirmación de cuentas
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Se exige una sesión de administración y la protección CSRF del visor.
+La ruta ``POST /api/identity/operations/create`` recibe ``revision``, ``requestId``
+y ``data``. Se genera un UUID por solicitud de alta. En ``data.delivery``
+se indica ``manual`` para la contraseña temporal o ``email`` para el enlace.
+La respuesta identifica la cuenta mediante ``createdAccountId``. Se busca ese
+valor en ``accounts[].id``. El campo ``initialDelivery`` de la cuenta indica
+``manual``, ``sent`` o ``failed``. El último valor indica que la cuenta existe y
+que falló el envío.
+
+Si falta la respuesta o la cuenta todavía no aparece en el directorio,
+se llama a ``POST /api/identity/operations/create_status`` con la misma
+revisión, el mismo identificador de solicitud y un objeto ``data`` vacío.
+Se comprueban el emisor, la instalación y la cuenta que solicitó el alta.
+El valor ``creationPending`` igual a ``true`` indica que todavía no se dispone
+del resultado. Si se devuelve el identificador de cuenta sin la ficha,
+se vuelve a consultar el estado. La consulta no repite el alta ni el envío.
+
+Para reenviar el enlace se llama a ``POST /api/identity/operations/invitation``
+con la revisión vigente, el identificador de la cuenta en ``subject`` y
+un objeto ``data`` vacío.
+
 Servidor
 --------
 
