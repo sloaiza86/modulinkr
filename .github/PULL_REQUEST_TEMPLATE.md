@@ -13,3 +13,10 @@ Indica el efecto sobre los datos, los permisos, los contratos y las versiones. E
 ## Documentación y revisión
 
 Indica qué documentación, traducciones, licencias y avisos se revisaron. Confirma la revisión del contenido y del historial de la rama antes de enviarla.
+
+Si cambia el uso del producto, sigue la [guía editorial](https://github.com/sloaiza86/modulinkr/blob/main/docs/development/documentation.md) e incluye la evidencia correspondiente. Si no cambia, indica por qué.
+
+- [ ] Se puede completar la tarea con la versión documentada. Los avisos preceden a la acción y el resultado se puede comprobar.
+- [ ] Se han revisado los siete idiomas, las imágenes y los destinos afectados en la web, la Wiki, la ayuda sin conexión, Lirki y los PDF.
+
+Señala qué puntos no corresponden y qué comprobaciones siguen pendientes.

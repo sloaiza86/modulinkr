@@ -2,6 +2,10 @@
 
 La Wiki contiene los manuales de instalación, puesta en marcha y uso en español, inglés, catalán, valenciano, euskera, gallego y aranés. La ayuda del Gateway y los PDF se preparan con la [copia aprobada de los manuales](../../docs/help/README.md). Cada Gateway conserva esa edición hasta que se actualiza.
 
+Antes de redactar o reorganizar la ayuda se aplica la [guía editorial](../../docs/development/documentation.md). Allí se definen la navegación por tareas, los ejemplos de formato y redacción, las convenciones por idioma y los criterios de aceptación. Este documento describe cómo conservar y verificar una edición.
+
+En cada solicitud de incorporación, el [control de integración](../../.github/workflows/ci.yml) comprueba que la guía existe y que se enlaza desde las normas de contribución. Si cambia la ayuda, el lector, la guía, el generador, la versión o un flujo de trabajo, también se ejecutan las pruebas de los manuales y se exporta la edición. Un fallo impide que se supere el control obligatorio `verified`. El [flujo de documentación](../../.github/workflows/documentation.yml) conserva el manifiesto para revisar la propuesta. La comprobación de la redacción y del recorrido corresponde a quien revisa el cambio.
+
 ## Editar un capítulo
 
 Al guardar un cambio en la Wiki, el texto queda publicado de inmediato. Se revisan antes los datos del ejemplo y se usan capturas de una instalación ficticia. Se excluyen capturas de equipos en servicio, aunque se hayan retocado.

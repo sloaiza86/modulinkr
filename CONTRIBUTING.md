@@ -44,7 +44,9 @@ La [guía de compilación](docs/development/build.md) permite preparar una copia
 | Interfaz | Comprobar escritorio y móvil, teclado, foco, mensajes, temas e idiomas afectados. |
 | Protocolos | Cotejar emisor, receptor, versión y rechazo de entradas incompatibles. |
 | Instalación o actualizaciones | Utilizar un entorno vacío y otro con datos. Verificar el paquete, la interrupción, el arranque y el retorno aplicable. |
-| Manuales | Editar la Wiki, revisar el cambio en la [copia de distribución](docs/help/README.md) y comprobar navegación, traducciones y PDF según el [procedimiento editorial](tools/wiki/README.md). |
+| Manuales | Aplicar la [guía editorial](docs/development/documentation.md), cotejar la Wiki y la [edición de distribución](docs/help/README.md) y comprobar el recorrido en los idiomas y formatos afectados según el [procedimiento de sincronización](tools/wiki/README.md). |
+
+Si un cambio modifica una tarea, un control, un permiso, un instalador o una descarga, se consulta la [guía editorial de ModuLinkr](docs/development/documentation.md) antes de redactar. Se actualizan las instrucciones en los siete idiomas y se revisan los destinos de la ayuda contextual, los enlaces, las imágenes y los PDF afectados. Se conserva la correspondencia con la versión instalada. La solicitud de incorporación indica qué recorrido se ha seguido, cómo se ha comprobado el resultado y qué queda pendiente. Si el cambio no afecta al uso, basta con explicar el motivo.
 
 Se documentan las reglas de producto en el [diseño funcional](docs/functional-design/README.md), las decisiones que cambian la arquitectura en un [ADR](docs/adr/README.md) y los contratos compartidos en [protocolos](shared/protocol/README.md). Para el código se escribe el contrato junto al elemento que se modifica y se genera la [referencia](docs/api/README.md). Los textos y nombres accesibles del visor se mantienen en los siete idiomas.
 
