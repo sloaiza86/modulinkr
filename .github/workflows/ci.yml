@@ -1,0 +1,149 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      images:
+        description: Check Docker images on both architectures
+        type: boolean
+        default: false
+      raspberry:
+        description: Prepare an isolated Raspberry Pi image
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      components: ${{ steps.changes.outputs.components }}
+      installers: ${{ steps.changes.outputs.installers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Identify the affected components
+        id: changes
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ ! -f VERSION ]]; then
+            test -z "$(git ls-files -- . ':!.github/workflows/*')"
+            echo 'Workflows only'
+            exit 0
+          fi
+          changes="$RUNNER_TEMP/paths"
+          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BEFORE^{commit}"; then
+            git diff --name-only "$BEFORE" HEAD > "$changes"
+          else
+            printf 'VERSION\n' > "$changes"
+          fi
+          components=()
+          if grep -Eq '^(shared/|nodo/|gateway/pi-service/(rak_firmware\.py|rak_policy\.json)$|tools/|\.github/workflows/|VERSION$)' "$changes"; then
+            components+=(nodes)
+          fi
+          if grep -Eq '^(shared/|gateway/lora-radio/|tools/|\.github/workflows/|VERSION$)' "$changes"; then
+            components+=(radio)
+          fi
+          if grep -Eq '^(shared/|gateway/pi-|deploy/gateway/|docs/help/|server/api/node_replacement_ticket\.py$|server/consumer/durable_queue\.py$|tools/|\.github/workflows/|VERSION$|LICENSE$|LICENSING\.md$|THIRD_PARTY_NOTICES\.md$|licensing/)' "$changes"; then
+            components+=(gateway)
+          fi
+          if grep -Eq '^(shared/|server/|deploy/server/|gateway/pi-service/(node_locations|modbus_command|update_catalog|update_install|verify_viewer_build|compose_update|compose_update_worker|certificate_root_transition|setup_tls)\.py|gateway/pi-web/host_resources\.py|tools/|\.github/workflows/|VERSION$)' "$changes"; then
+            components+=(server)
+          fi
+          if grep -Eq '^(VERSION$|deploy/|\.dockerignore$|gateway/pi-service/installer/|tools/build_|\.github/workflows/(build|installers|release|ci)\.yml)' "$changes"; then
+            components=(nodes radio gateway server)
+            echo 'installers=true' >> "$GITHUB_OUTPUT"
+          fi
+          printf 'components=%s\n' "${components[*]-}" >> "$GITHUB_OUTPUT"
+
+  contracts:
+    needs: scope
+    if: needs.scope.outputs.components != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify the installation and update contracts
+        run: |
+          set -euo pipefail
+          python -m pip install -r server/requirements-mcp.txt -r docs/api/requirements.txt 'esptool==5.6.0'
+          python -m pip install --no-deps --require-hashes -r gateway/pi-service/bacnet-requirements.txt
+          export PYTHONPATH="$PWD:$PWD/server:$PWD/server/consumer:$PWD/gateway/pi-service:$PWD/gateway/pi-web"
+          for file in tools/tests/test_*.py; do
+            if [[ "$file" != */test_update_radio.py ]]; then
+              python -m unittest discover -s tools/tests -p "${file##*/}"
+            fi
+          done
+          for script in deploy/raspberry-pi/*.sh deploy/gateway/install-native.sh gateway/pi-service/installer/install.sh server/install_api.sh tools/*.sh; do
+            bash -n "$script"
+          done
+      - name: Check setup, USB, radio, permissions and device management
+        if: contains(needs.scope.outputs.components, 'gateway') || contains(needs.scope.outputs.components, 'nodes') || contains(needs.scope.outputs.components, 'radio')
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$PWD:$PWD/server:$PWD/gateway/pi-web:$PWD/gateway/pi-service"
+          python -m unittest discover -s gateway/pi-web/tests -p 'test_setup*.py'
+          python -m unittest discover -s gateway/pi-service/tests -p 'test_bacnet*.py'
+          python -m unittest discover -s gateway/pi-web/tests -p 'test_bacnet*.py'
+          python -m unittest discover -s gateway/lora-radio/tests -p 'test_wifi_controls.py'
+          export PYTHONPATH="$PWD/gateway/pi-web/tests:$PWD/gateway/pi-service/tests:$PYTHONPATH"
+          python -m unittest test_user_permissions test_firmware_schedule test_firmware_campaigns test_firmware_install_check
+      - name: Verify the Server API and broker
+        if: contains(needs.scope.outputs.components, 'server')
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$PWD:$PWD/server:$PWD/server/consumer:$PWD/gateway/pi-service"
+          python -m unittest discover -s server/consumer/tests -p 'test_server_installer_security.py' -k test_broker_certificate_chain_passes_strict_tls_verification
+          python -m unittest discover -s server/api/tests
+
+  build:
+    needs: scope
+    if: needs.scope.outputs.components != ''
+    uses: ./.github/workflows/build.yml
+    with:
+      components: ${{ needs.scope.outputs.components }}
+      installers: ${{ needs.scope.outputs.installers == 'true' }}
+
+  installers:
+    needs: [scope, build, contracts]
+    if: needs.scope.outputs.installers == 'true'
+    uses: ./.github/workflows/installers.yml
+    with:
+      images: ${{ inputs.images == true }}
+      raspberry: ${{ inputs.raspberry == true }}
+
+  verified:
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    needs: [scope, contracts, build, installers]
+    steps:
+      - name: Check required results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e '.scope.result == "success" and
+            ((.scope.outputs.components // "") == "" or
+             (.contracts.result == "success" and .build.result == "success")) and
+            (.scope.outputs.installers != "true" or .installers.result == "success")' <<<"$RESULTS"

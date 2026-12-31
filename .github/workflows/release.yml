@@ -1,0 +1,251 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing annotated stable tag at the approved main commit
+        required: true
+        type: string
+      packages:
+        description: Components with requires and notes, or an empty object to renew a signed catalogue
+        required: true
+        type: string
+      installers:
+        description: Include new Linux, Raspberry Pi and Docker installers with a complete build
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publication
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'sloaiza86/modulinkr' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      components: ${{ steps.source.outputs.components }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Require the approved annotated tag and exact version
+        id: source
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          APPROVED_TAG: ${{ vars.MODULINKR_APPROVED_RELEASE }}
+          PACKAGE_METADATA: ${{ inputs.packages }}
+          INSTALLERS: ${{ inputs.installers }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          test "$APPROVED_TAG" = "$RELEASE_TAG"
+          test "v$(cat VERSION)" = "$RELEASE_TAG"
+          test "$(git cat-file -t "refs/tags/$RELEASE_TAG")" = tag
+          test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$GITHUB_SHA"
+          test "$(git rev-parse refs/remotes/origin/main)" = "$GITHUB_SHA"
+          python -IB - <<'PY'
+          import json, os
+          data = json.loads(os.environ['PACKAGE_METADATA'])
+          names = {'gateway', 'server', 'nodes', 'radio'}
+          if not isinstance(data, dict) or not data.keys() <= names:
+              raise SystemExit('invalid_components')
+          for item in data.values():
+              if not isinstance(item, dict) or not {'requires', 'notes'} <= item.keys() <= {'requires', 'notes', 'version'}:
+                  raise SystemExit('invalid_package_metadata')
+          if os.environ['INSTALLERS'] == 'true' and data.keys() != names:
+              raise SystemExit('all_components_required_for_installation')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('components=' + ' '.join(sorted(data)), file=output)
+          PY
+      - name: Verify the recorded SQLite audit and recovery checks
+        env:
+          SQLITE_AUDIT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          python -m pip install -r server/requirements-mcp.txt 'pyserial==3.5'
+          python tools/check_sqlite_recovery.py --tag "$SQLITE_AUDIT_TAG"
+
+  build:
+    needs: verify
+    uses: ./.github/workflows/build.yml
+    with:
+      production: true
+      installers: ${{ inputs.installers }}
+      components: ${{ needs.verify.outputs.components }}
+
+  sign:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: release-signing
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-build
+          path: ${{ runner.temp }}/update-build
+      - name: Prepare the verification tools
+        run: python -m pip install 'cryptography==50.0.2' 'esptool==5.6.0'
+      - name: Sign only the verified revision
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          PACKAGE_METADATA: ${{ inputs.packages }}
+          INSTALLERS: ${{ inputs.installers }}
+          GH_TOKEN: ${{ github.token }}
+          CATALOG_SIGNING_PEM: ${{ secrets.MODULINKR_CATALOG_SIGNING_PEM }}
+          NODE_SIGNING_PEM: ${{ secrets.MODULINKR_NODE_SIGNING_PEM }}
+          NODE_PUBLIC_PEM: ${{ vars.MODULINKR_NODE_PUBLIC_PEM }}
+        run: |
+          set -euo pipefail
+          umask 077
+          source="$RUNNER_TEMP/update-build"
+          test "$(cat "$source/source-commit.txt")" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_TAG" --jq .sha)" = "$GITHUB_SHA"
+          keys="$(mktemp -d "$RUNNER_TEMP/keys.XXXXXXXX")"
+          trap 'rm -rf -- "$keys"' EXIT
+          printf '%s' "$CATALOG_SIGNING_PEM" > "$keys/catalog.pem"
+          printf '%s' "$NODE_SIGNING_PEM" > "$keys/node.pem"
+          unset CATALOG_SIGNING_PEM NODE_SIGNING_PEM
+          metadata="$RUNNER_TEMP/metadata.json"
+          printf '%s' "$PACKAGE_METADATA" > "$metadata"
+          destination="$RUNNER_TEMP/signed"
+          mkdir "$destination"
+          for pair in gateway:gateway.tar.gz server:server.tar.gz radio:lora-radio.bin; do
+            if jq -e --arg component "${pair%:*}" 'has($component)' "$metadata" > /dev/null; then
+              install -m 0644 "$source/${pair#*:}" "$destination/"
+            fi
+          done
+          if jq -e 'has("nodes")' "$metadata" >/dev/null; then
+            export MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY="$source/firmware-release.pem"
+            printf '%s\n' "$NODE_PUBLIC_PEM" | cmp "$MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY" -
+            bash tools/sign_node_update.sh "$source/atom-build" "$destination" "$keys/node.pem" "$GITHUB_SHA"
+          fi
+          python tools/release_packages.py sign "$destination" "$RELEASE_TAG" "$GITHUB_SHA" \
+            "$metadata" gateway/pi-service/update-catalog.pub "$keys/catalog.pem" \
+            --radio-record "$RUNNER_TEMP/update-build/radio-distribution.json"
+          if [[ "$INSTALLERS" == true ]]; then
+            install -m 0644 "$source"/{source-commit.txt,radio-distribution.json,firmware-release.pem,server-install.tar.gz} "$destination/"
+            python -IB tools/build_install_bundle.py sign "$destination/server-install.tar.gz" "$keys/catalog.pem" "$destination/server-install.sig"
+            python -IB tools/build_install_bundle.py verify "$destination" gateway/pi-service/update-catalog.pub
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-material
+          path: ${{ runner.temp }}/signed
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  installers:
+    if: inputs.installers
+    needs: sign
+    uses: ./.github/workflows/installers.yml
+    with:
+      production: true
+      images: true
+      raspberry: true
+
+  seal:
+    needs: [sign, installers]
+    if: always() && !cancelled() && needs.sign.result == 'success' && (!inputs.installers || needs.installers.result == 'success')
+    runs-on: ubuntu-24.04
+    environment: release-signing
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-material
+          path: ${{ runner.temp }}/signed
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.installers
+        with:
+          pattern: delivery-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/installs
+      - name: Select deliverables and sign their checksums
+        env:
+          INSTALLERS: ${{ inputs.installers }}
+          CATALOG_SIGNING_PEM: ${{ secrets.MODULINKR_CATALOG_SIGNING_PEM }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f -- "$RUNNER_TEMP/checksums.pem"' EXIT
+          printf '%s' "$CATALOG_SIGNING_PEM" > "$RUNNER_TEMP/checksums.pem"
+          unset CATALOG_SIGNING_PEM
+          mkdir "$RUNNER_TEMP/publish"
+          cd "$RUNNER_TEMP/publish"
+          for file in gateway.tar.gz server.tar.gz nodes.tar.gz lora-radio.bin; do
+            if [[ -f "../signed/$file" ]]; then install -m 0644 "../signed/$file" .; fi
+          done
+          install -m 0644 ../signed/modulinkr-updates.json .
+          git -C "$GITHUB_WORKSPACE" archive --format=tar.gz "$GITHUB_SHA" -- \
+            LICENSE LICENSING.md THIRD_PARTY_NOTICES.md licensing/ \
+            'gateway/pi-web/frontend/*LICENSE.txt' 'gateway/pi-web/frontend/*NOTICE.txt' \
+            'gateway/pi-web/frontend/*-notices.txt' > licenses.tar.gz
+          if [[ "$INSTALLERS" == true ]]; then
+            install -m 0644 ../signed/{server-install.tar.gz,server-install.sig,firmware-release.pem} .
+            mv ../installs/{gateway-linux.tar.gz,compose-amd64.tar.gz,compose-arm64.tar.gz,modulinkr-gateway.img.xz,imager.json} .
+          fi
+          for file in *; do test "$(stat -c %s "$file")" -lt 2147483648; done
+          sha256sum -- * > SHA256SUMS
+          openssl pkeyutl -sign -rawin -inkey ../checksums.pem -in SHA256SUMS -out SHA256SUMS.sig
+          openssl pkeyutl -verify -rawin -pubin -inkey "$GITHUB_WORKSPACE/gateway/pi-service/update-catalog.pub" \
+            -in SHA256SUMS -sigfile SHA256SUMS.sig
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: public-assets
+          path: ${{ runner.temp }}/publish
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: seal
+    if: "!cancelled() && needs.seal.result == 'success'"
+    environment: release-publication
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: public-assets
+          path: ${{ runner.temp }}/assets
+      - name: Verify and publish without replacing an existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          APPROVED_TAG: ${{ vars.MODULINKR_APPROVED_RELEASE }}
+        run: |
+          set -euo pipefail
+          test "$RELEASE_TAG" = "$APPROVED_TAG"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_TAG" --jq .sha)" = "$GITHUB_SHA"
+          cd "$RUNNER_TEMP/assets"
+          openssl pkeyutl -verify -rawin -pubin -inkey "$GITHUB_WORKSPACE/gateway/pi-service/update-catalog.pub" \
+            -in SHA256SUMS -sigfile SHA256SUMS.sig
+          sha256sum --check --strict SHA256SUMS
+          cut -c67- SHA256SUMS | sort > "$RUNNER_TEMP/inventory"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name SHA256SUMS.sig -printf '%f\n' | sort | diff -u "$RUNNER_TEMP/inventory" -
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$RELEASE_TAG" --generate-notes ./*
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false

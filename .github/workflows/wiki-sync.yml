@@ -1,0 +1,124 @@
+name: Wiki
+on:
+  gollum:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: Review scope for this edition
+        type: choice
+        options: [procedure, language]
+        default: procedure
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-sync
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    if: github.repository == 'sloaiza86/modulinkr' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      status: ${{ steps.review.outputs.status }}
+      revision: ${{ steps.review.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Compare the public Wiki with the approved edition
+        id: review
+        env:
+          KIND: ${{ inputs.kind || 'procedure' }}
+        run: |
+          set -euo pipefail
+          version="$(cat VERSION)"
+          base="$RUNNER_TEMP/approved"
+          incoming="$RUNNER_TEMP/wiki"
+          result="$RUNNER_TEMP/review"
+          python -B tools/wiki/manuals.py export --version "$version" --source docs/help --out "$base"
+          git -c core.hooksPath=/dev/null clone --depth=1 --no-tags --quiet \
+            "https://github.com/$GITHUB_REPOSITORY.wiki.git" "$incoming"
+          revision="$(git -C "$incoming" rev-parse --verify 'HEAD^{commit}')"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          python -B tools/wiki/manuals.py review --version "$version" --source docs/help \
+            --base "$base/manifest.json" --wiki "$incoming" --revision "$revision" --kind "$KIND" --out "$result"
+          test "$(git -C "$incoming" rev-parse HEAD)" = "$revision"
+          test -z "$(git -C "$incoming" status --porcelain)"
+          status="$(jq -er '.status' "$result/report.json")"
+          [[ "$status" == unchanged || "$status" == pending-review ]]
+          printf 'status=%s\nrevision=%s\n' "$status" "$revision" >> "$GITHUB_OUTPUT"
+          if [[ "$status" == pending-review ]]; then
+            curl --proto '=https' -fsSL --retry 2 -o "$RUNNER_TEMP/scan.tgz" 'https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz'
+            echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/scan.tgz" | sha256sum --check
+            tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/scan.tgz" gitleaks
+            "$RUNNER_TEMP/gitleaks" dir --no-banner --redact=100 "$result/docs/help"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.review.outputs.status == 'pending-review'
+        with:
+          name: wiki-review
+          path: |
+            ${{ runner.temp }}/review/report.json
+            ${{ runner.temp }}/review/changes.diff
+          if-no-files-found: error
+          retention-days: 3
+
+  propose:
+    needs: compare
+    if: needs.compare.outputs.status == 'pending-review'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wiki-review
+          path: ${{ runner.temp }}/proposal
+      - name: Prepare only the reviewed manual text
+        env:
+          REVISION: ${{ needs.compare.outputs.revision }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/proposal"
+          jq -e --arg sha "$REVISION" '.revision == $sha and .status == "pending-review" and (.files | length > 0)' report.json
+          jq -r '.files[] | "docs/help/" + .' report.json | sort > expected
+          jq -r '"Revisión de la Wiki " + .revision, "", (.changes[] |
+            "### " + .id + " (" + .locale + ")", "Traducciones pendientes", (.translations[] | "- " + .),
+            "Temas relacionados", (.related[] | "- " + .), "Recursos que se deben revisar", (.resources[] | "- " + .))' \
+            report.json > message.md
+          cd "$GITHUB_WORKSPACE"
+          git apply --index --include='docs/help/*' "$RUNNER_TEMP/proposal/changes.diff"
+          git diff --cached --name-only | sort | diff -u "$RUNNER_TEMP/proposal/expected" -
+          git diff --cached --name-only | grep -Ex 'docs/help/(installation|setup|manual)/(es|en|ca|ca-valencia|eu|gl|oc-aranes)\.md' | sort | diff -u "$RUNNER_TEMP/proposal/expected" -
+          git -c user.name='sloaiza86' -c user.email='42628434+sloaiza86@users.noreply.github.com' \
+            commit -m "docs(help): import Wiki revision $REVISION"
+      - name: Open a proposal without changing main or the Wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.compare.outputs.revision }}
+        run: |
+          set -euo pipefail
+          branch="docs/wiki-$REVISION"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.wiki.git" HEAD | cut -f1)" = "$REVISION"
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            git fetch --no-tags origin "refs/heads/$branch"
+            git diff --quiet FETCH_HEAD HEAD
+          else
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/$branch"
+          fi
+          if [[ "$(gh pr list --state all --head "$branch" --base main --json number --jq length)" == 0 ]]; then
+            gh pr create --base main --head "$branch" --title "docs(help): import Wiki revision ${REVISION:0:12}" \
+              --body-file "$RUNNER_TEMP/proposal/message.md"
+          fi

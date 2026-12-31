@@ -1,0 +1,107 @@
+name: Build
+on:
+  workflow_call:
+    inputs:
+      components:
+        required: true
+        type: string
+      installers:
+        type: boolean
+        default: false
+      production:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      MODULINKR_NODE_SOURCE_REVISION: ${{ github.sha }}
+      VITE_MODULINKR_SOURCE_REVISION: ${{ github.sha }}
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: contains(inputs.components, 'gateway')
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Compile the requested components without publication credentials
+        env:
+          COMPONENTS: ${{ inputs.components }}
+          PRODUCTION: ${{ inputs.production }}
+          OUTPUT: ${{ runner.temp }}/update-build
+          INSTALLERS: ${{ inputs.installers }}
+          NODE_PUBLIC_PEM: ${{ vars.MODULINKR_NODE_PUBLIC_PEM }}
+        run: |
+          set -euo pipefail
+          python -m pip install -r server/api/requirements.txt 'pyserial==3.5' 'esptool==5.6.0'
+          read -r -a targets <<< "$COMPONENTS"
+          if (( ${#targets[@]} == 0 )); then
+            [[ "$PRODUCTION" == true && "$INSTALLERS" == false ]]
+          fi
+          for component in "${targets[@]}"; do
+            [[ "$component" =~ ^(gateway|nodes|radio|server)$ ]]
+          done
+          if [[ " $COMPONENTS " == *' nodes '* ]]; then
+            export MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY="$RUNNER_TEMP/node.pub"
+            if [[ "$PRODUCTION" == true ]]; then
+              test -n "$NODE_PUBLIC_PEM"
+              printf '%s\n' "$NODE_PUBLIC_PEM" > "$MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY"
+            else
+              (umask 077 && openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out "$RUNNER_TEMP/test-node.pem")
+              openssl pkey -in "$RUNNER_TEMP/test-node.pem" -pubout -out "$MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY"
+            fi
+          fi
+          if [[ "$INSTALLERS" == true && "$PRODUCTION" != true ]]; then
+            (umask 077 && openssl genpkey -algorithm ED25519 -out "$RUNNER_TEMP/test-catalog.pem")
+            openssl pkey -in "$RUNNER_TEMP/test-catalog.pem" -pubout -out gateway/pi-service/update-catalog.pub
+          fi
+          bash tools/build_update_candidates.sh release "$OUTPUT" "${targets[@]}"
+          if [[ " $COMPONENTS " == *' radio '* ]]; then
+            python -m unittest discover -s tools/tests -p test_update_radio.py
+          fi
+          if [[ " $COMPONENTS " == *' nodes '* ]]; then
+            install -m 0644 "$MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY" "$OUTPUT/firmware-release.pem"
+          fi
+          if [[ "$INSTALLERS" == true ]]; then
+            python -IB tools/build_install_bundle.py build "$OUTPUT/server-install.tar.gz" --version "$(cat VERSION)"
+            tar -xOzf "$OUTPUT/server-install.tar.gz" gateway/pi-service/update-catalog.pub | cmp gateway/pi-service/update-catalog.pub -
+            if [[ "$PRODUCTION" != true ]]; then
+              install -m 0644 gateway/pi-service/update-catalog.pub "$OUTPUT/test-catalog.pub"
+            fi
+          fi
+          git rev-parse HEAD > "$OUTPUT/source-commit.txt"
+      - name: Verify the test packages with disposable keys
+        if: '!inputs.production'
+        env:
+          OUTPUT: ${{ runner.temp }}/update-build
+          INSTALLERS: ${{ inputs.installers }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -d "$OUTPUT/atom-build" ]]; then
+            export MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY="$OUTPUT/firmware-release.pem"
+            bash tools/sign_node_update.sh "$OUTPUT/atom-build" "$OUTPUT" "$RUNNER_TEMP/test-node.pem" "$GITHUB_SHA"
+            mv "$OUTPUT/atom-build" "$RUNNER_TEMP/unsigned"
+          fi
+          if [[ "$INSTALLERS" == true ]]; then
+            python -IB tools/build_install_bundle.py sign "$OUTPUT/server-install.tar.gz" "$RUNNER_TEMP/test-catalog.pem" "$OUTPUT/server-install.sig"
+            python -IB tools/build_install_bundle.py verify "$OUTPUT" "$OUTPUT/test-catalog.pub"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.production && 'unsigned-build' || 'test-build' }}
+          path: ${{ runner.temp }}/update-build
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
