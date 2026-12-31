@@ -29,6 +29,7 @@ from api import configure_proxy, update_distribution, update_routes
 import update_catalog
 import update_gateway
 import update_install
+import update_space
 import verify_viewer_build
 sys.path[:0] = [str(ROOT / 'tools/tests'), str(ROOT / 'tools')]
 import release_packages
@@ -199,6 +200,26 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaisesRegex(update_catalog.UpdateError, 'catalog_invalid'):
             self.verify(dict(current, repository='sloaiza86/other'))
 
+    def test_gateway_sizes_are_signed_and_preserve_other_component_limits(self):
+        catalog = copy.deepcopy(self.catalog)
+        catalog['schema'] = 2
+        package = catalog['packages']['gateway']
+        package.update(size=129 * 1024**2, unpacked_size=257 * 1024**2, file_count=256)
+        self.verify(catalog)
+        for field in ('size', 'unpacked_size', 'file_count'):
+            for value in (True, 0, -1, 2**53, '1', None):
+                with self.subTest(field=field, value=value), self.assertRaisesRegex(update_catalog.UpdateError, 'package_invalid'):
+                    self.verify(dict(catalog, packages={'gateway': dict(package, **{field: value})}))
+        with self.assertRaisesRegex(update_catalog.UpdateError, 'package_invalid'):
+            self.verify(dict(catalog, schema=1))
+        with self.assertRaisesRegex(update_catalog.UpdateError, 'package_invalid'):
+            self.verify(dict(catalog, packages={'gateway': asset('gateway', b'x')}))
+        for name in ('server', 'nodes', 'radio'):
+            other = asset(name, b'x')
+            other['size'] = update_catalog.COMPONENTS[name][1] + 1
+            with self.subTest(component=name), self.assertRaisesRegex(update_catalog.UpdateError, 'package_invalid'):
+                self.verify(dict(catalog, packages={name: other}))
+
     def test_release_tool_reads_stable_predecessor_and_checks_its_tag(self):
         release = dict(draft=False, prerelease=False, tag_name='v1.0.0', assets=[dict(name=update_catalog.CATALOG_NAME)])
         catalog = dict(self.catalog, tag='v1.0.0')
@@ -226,7 +247,11 @@ class CatalogTests(unittest.TestCase):
         previous = dict(self.catalog, sequence=self.now + 30, packages={
             'gateway': asset('gateway', b'old', version='0.65.14'),
             'radio': asset('radio', b'radio', version='0.5.13')})
-        (self.directory / 'gateway.tar.gz').write_bytes(b'new')
+        with tarfile.open(self.directory / 'gateway.tar.gz', 'w:gz') as archive:
+            for name, body in (('update-runtime.json', b'{}'), ('pi-web/web_service.py', b'new')):
+                info = tarfile.TarInfo(name)
+                info.size = len(body)
+                archive.addfile(info, io.BytesIO(body))
         metadata = {'gateway': {'requires': {}, 'notes': []}}
         with (patch.object(release_packages, 'load_pem_private_key', return_value=key),
               patch.object(release_packages, 'previous_release', return_value=previous)):
@@ -239,6 +264,9 @@ class CatalogTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'stop_before_signing'):
                 release_packages.sign(self.directory, 'v1.0.0', 'a' * 40, metadata, self.public, placeholder)
         candidate = json.loads(key.sign.call_args.args[0])
+        self.assertEqual(candidate['schema'], 2)
+        self.assertEqual(candidate['packages']['gateway']['unpacked_size'], 5)
+        self.assertEqual(candidate['packages']['gateway']['file_count'], 2)
         self.assertEqual(candidate['sequence'], previous['sequence'] + 1)
         self.assertEqual(candidate['packages']['gateway']['version'], '1.0.0')
         self.assertEqual(candidate['packages']['gateway']['tag'], 'v1.0.0')
@@ -804,7 +832,36 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(self.app.read_text(), 'version = 1\n')
         self.assertEqual(self.unrelated.read_bytes(), b'measurements')
 
+    def test_signed_extraction_rejects_excess_before_writing_and_incomplete_total(self):
+        with tarfile.open(self.published) as archive:
+            total = sum(entry.size for entry in archive)
+        staging = self.state / 'short'
+        with self.assertRaisesRegex(update_catalog.UpdateError, 'archive_invalid'):
+            update_install.extract('gateway', self.published, staging, unpacked_size=1)
+        self.assertFalse(staging.exists())
+        with self.assertRaisesRegex(update_catalog.UpdateError, 'archive_incomplete'):
+            update_install.extract('gateway', self.published, self.state / 'long', unpacked_size=total + 1)
+        with self.assertRaisesRegex(update_catalog.UpdateError, 'archive_invalid'):
+            update_install.extract('gateway', self.published, self.state / 'count', unpacked_size=total, file_count=1)
+
+    def test_space_loss_after_backup_keeps_services_active(self):
+        item = self.catalog.data['packages']['gateway']
+        with tarfile.open(self.published) as archive:
+            item['unpacked_size'] = sum(entry.size for entry in archive)
+            item['file_count'] = len(archive.getmembers())
+        with (patch.object(update_install, 'check_activation', side_effect=update_space.SpaceRequired('/opt', 411)),
+              self.assertRaises(update_space.SpaceRequired) as caught):
+            update_install.apply('gateway', self.catalog, self.published, self.digest)
+        self.assertEqual(caught.exception.space, {'volume': '/opt', 'missing_bytes': 411})
+        self.assertFalse(any('stop' in cmd for cmd in self.commands))
+        self.assertFalse((self.state / 'pending-gateway').exists())
+        self.assertEqual(self.app.read_text(), 'version = 1\n')
+        self.assertEqual(self.unrelated.read_bytes(), b'measurements')
+
     def test_success_keeps_previous_files_and_preserves_buffer(self):
+        with tarfile.open(self.published) as archive:
+            self.catalog.data['packages']['gateway']['unpacked_size'] = sum(entry.size for entry in archive)
+            self.catalog.data['packages']['gateway']['file_count'] = len(archive.getmembers())
         with (patch.object(update_install, 'healthy') as health,
               patch.object(verify_viewer_build, 'viewer_connection', side_effect=self.viewer_connection)):
             update_install.apply('gateway', self.catalog, self.published, self.digest)
@@ -866,8 +923,8 @@ class InstallationTests(unittest.TestCase):
         legacy_override.parent.mkdir(parents=True)
         legacy_override.write_text(legacy_contents)
 
-        def archive_with_runner(component, artifact, staging):
-            files = extraction(component, artifact, staging)
+        def archive_with_runner(component, artifact, staging, **sizes):
+            files = extraction(component, artifact, staging, **sizes)
             (staging / 'pi-web/container_viewer.py').write_text('version = 2\n')
             return files | {'pi-web/container_viewer.py'}
 
@@ -1065,8 +1122,8 @@ class InstallationTests(unittest.TestCase):
             'web-user' if '--property=User' in cmd else self.systemctl(*cmd)))
         extract = update_install.extract
 
-        def with_network(component, source, staging):
-            files = extract(component, source, staging)
+        def with_network(component, source, staging, **sizes):
+            files = extract(component, source, staging, **sizes)
             for name in update_install.NETWORK_MODULES:
                 (staging / name).write_bytes((ROOT / 'gateway' / name).read_bytes())
             return files | update_install.NETWORK_MODULES

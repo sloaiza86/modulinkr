@@ -49,7 +49,7 @@ def contents():
         'gateway/pi-service/install_package_updates.sh',
         'gateway/pi-service/set_lora_port.sh',
         'gateway/pi-service/update_catalog.py', 'gateway/pi-service/update_install.py',
-        'gateway/pi-service/verify_viewer_build.py',
+        'gateway/pi-service/update_space.py', 'gateway/pi-service/verify_viewer_build.py',
         'gateway/pi-service/node_locations.py', 'gateway/pi-service/modbus_command.py',
         'gateway/pi-service/setup_tls.py', 'gateway/pi-service/certificate_root_transition.py',
         '.dockerignore', 'gateway/pi-service/update-catalog.pub', 'gateway/pi-web/host_resources.py',

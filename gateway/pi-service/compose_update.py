@@ -14,6 +14,7 @@ import tempfile
 
 from update_catalog import UpdateError, atomic_output, canonical, require_runtime, version_number, write_bytes
 from update_install import SERVER_BACKUP_CAPTURE, enrolled_backup_capture, extract, input_file, locked_server_backup, safe_target
+from update_space import reading_reserve, require_space
 
 
 IMAGE_ID = re.compile(r'sha256:[0-9a-f]{64}\Z')
@@ -305,9 +306,35 @@ class ComposeUpdate:
             if name in transaction:
                 self.publish_backup_file(path, transaction[name], rollback=rollback)
 
+    def check_gateway_space(self, package, *, download=None, activating=False):
+        if self.component != 'gateway' or 'unpacked_size' not in package:
+            return
+        container = self.run_compose('ps', '--quiet', 'gateway').decode().strip()
+        if not CONTAINER_ID.fullmatch(container):
+            raise UpdateError('update_compose_layout_unsupported')
+        mounts = json.loads(self.run([self.docker, 'container', 'inspect', '--format', '{{json .Mounts}}', container]))
+        data = [Path(m['Source']) for m in mounts if m.get('Type') == 'volume'
+                and m.get('Destination') == '/var/lib/modulinkr-data']
+        if len(data) != 1 or not data[0].is_absolute() or data[0].resolve(strict=True) != data[0]:
+            raise UpdateError('update_compose_layout_unsupported')
+        database = data[0] / 'modulinkr_buffer.db'
+        reserve = (database, reading_reserve(database))
+        if activating:
+            # La nueva imagen y la anterior ya coexisten en el almacenamiento de Docker.
+            require_space(reserve)
+            return
+        docker = Path(self.run([self.docker, 'info', '--format', '{{.DockerRootDir}}']).decode().strip())
+        if not docker.is_absolute() or not docker.is_dir():
+            raise UpdateError('update_space_unavailable')
+        size, count = package['unpacked_size'], package['file_count']
+        # La capa de escritura del contenedor y la nueva capa de la imagen coinciden al confirmar.
+        require_space((download, package['size'] if download else 0),
+                      (self.state, package['size'] + size, count + 1), (docker, 2 * size, 2 * count), reserve)
+
     def build(self, source, package, base, stage):
         runtime = stage / 'runtime'
-        extract(self.component, source, runtime)
+        extract(self.component, source, runtime, unpacked_size=package.get('unpacked_size'),
+                file_count=package.get('file_count'))
         require_runtime(self.component, 'compose', runtime)
         capture = runtime / SERVER_BACKUP_CAPTURE
         if self.component == 'server' and capture.is_file():
@@ -467,6 +494,7 @@ class ComposeUpdate:
             blueprint = self.store_blueprint(workspace / 'compose')
             runner = runner_record(workspace / 'runtime' / BACKUP_RUNNER_MEMBER) if self.component == 'server' else None
             new_services = self.candidate_services(blueprint, services)
+            self.check_gateway_space(package, activating=True)
             transaction = dict(tag=tag, image=base, services=new_services, previous_services=services,
                                migration_started=False, replacement=replacement, previous_version=current,
                                blueprint=blueprint, previous_blueprint=previous_blueprint)

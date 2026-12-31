@@ -270,6 +270,8 @@ Se consulta el catálogo, se comprueba la compatibilidad, se verifica el paquete
 
 Rechazar paquetes con destino equivocado, firma incorrecta o contenido alterado. Una descarga completa no acredita que el firmware esté en ejecución. Comprobar la versión después del arranque.
 
+Antes de descargar la actualización del Gateway y antes de detener los servicios, comprobar que haya espacio para instalar, recuperar la versión anterior y conservar las lecturas. Si falta espacio, indicar el volumen y la cantidad que se debe liberar. Mantener activos los servicios y conservar las lecturas pendientes. Se comprueba con [volúmenes y datos de ensayo](../../tools/tests/test_update_space.py).
+
 **Pruebas relacionadas**
 
 [test_update_nodes.py](../../tools/tests/test_update_nodes.py), [test_update_radio.py](../../tools/tests/test_update_radio.py), [test_update_distribution.py](../../tools/tests/test_update_distribution.py), [test_firmware_flash_guards.py](../../gateway/pi-web/tests/test_firmware_flash_guards.py), [test_rollback_recovery.py](../../gateway/pi-service/tests/test_rollback_recovery.py).

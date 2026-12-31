@@ -61,7 +61,7 @@ jobs:
           if grep -Eq '^(shared/|gateway/pi-|deploy/gateway/|docs/help/|server/api/node_replacement_ticket\.py$|server/consumer/durable_queue\.py$|tools/|\.github/workflows/|VERSION$|LICENSE$|LICENSING\.md$|THIRD_PARTY_NOTICES\.md$|licensing/)' "$changes"; then
             components+=(gateway)
           fi
-          if grep -Eq '^(shared/|server/|deploy/server/|gateway/pi-service/(node_locations|modbus_command|update_catalog|update_install|verify_viewer_build|compose_update|compose_update_worker|certificate_root_transition|setup_tls)\.py|gateway/pi-web/host_resources\.py|tools/|\.github/workflows/|VERSION$)' "$changes"; then
+          if grep -Eq '^(shared/|server/|deploy/server/|gateway/pi-service/(node_locations|modbus_command|update_catalog|update_install|update_space|verify_viewer_build|compose_update|compose_update_worker|certificate_root_transition|setup_tls)\.py|gateway/pi-web/host_resources\.py|tools/|\.github/workflows/|VERSION$)' "$changes"; then
             components+=(server)
           fi
           if grep -Eq '^(VERSION$|deploy/|\.dockerignore$|gateway/pi-service/installer/|tools/build_|\.github/workflows/(build|installers|release|ci)\.yml)' "$changes"; then

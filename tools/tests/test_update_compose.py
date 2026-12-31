@@ -27,6 +27,7 @@ import compose_update
 import install_compose_updates
 import update_install
 import update_catalog
+import update_space
 from compose_update import ComposeUpdate
 from compose_update_worker import Operations, Packages
 from update_catalog import CATALOG_NAME, REPOSITORY, UpdateError, canonical, package_stamp, verify_catalog
@@ -592,6 +593,22 @@ class ComposeTransactionTests(unittest.TestCase):
         self.assertTrue(runner.is_symlink())
         self.assertEqual(target.read_bytes(), old)
         operation.run.assert_not_called()
+
+    def test_gateway_space_includes_the_writable_layer_and_preserves_the_previous_image(self):
+        operation, _ = self.controller('gateway', ['gateway'])
+        database = self.root / 'modulinkr_buffer.db'
+        mounts = [{'Type': 'volume', 'Destination': '/var/lib/modulinkr-data', 'Source': str(self.root.resolve())}]
+        operation.run.side_effect = [canonical(mounts), str(self.root).encode(), canonical(mounts)]
+        package = {'size': 100, 'unpacked_size': 300, 'file_count': 4}
+        with (patch.object(operation, 'run_compose', return_value=b'a' * 64),
+              patch.object(compose_update, 'reading_reserve', return_value=80) as reserve,
+              patch.object(update_space, 'volume_at', return_value=(1, '/var', 1179, 1))):
+            with self.assertRaises(update_space.SpaceRequired) as caught:
+                operation.check_gateway_space(package, download=self.root)
+            self.assertEqual(caught.exception.space, {'volume': '/var', 'missing_bytes': 1})
+            operation.check_gateway_space(package, activating=True)
+            reserve.assert_called_with(database.resolve())
+            operation.up.assert_not_called()
 
     def test_gateway_marks_installation_after_the_new_image_and_viewer_pass_checks(self):
         services = ['gateway', 'communications', 'bacnet']

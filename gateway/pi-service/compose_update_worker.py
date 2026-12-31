@@ -19,6 +19,7 @@ from compose_update import ComposeUpdate
 from update_catalog import (CATALOG_LIMIT, CATALOG_NAME, DIGEST, UpdateError, canonical, download_verified,
                             check_install_minute, matched, package_stamp, valid_worker_request, verify_catalog, write_bytes)
 from update_install import safe_target
+from update_space import SpaceRequired
 
 
 MAX_REQUEST = 256
@@ -88,7 +89,7 @@ class Packages:
             with regular_file(directory, CATALOG_NAME, CATALOG_LIMIT) as stream:
                 return self.package(stream.read(CATALOG_LIMIT + 1), digest)
 
-    def verify_existing(self, root, digest, target, *, gateway=False):
+    def verify_existing(self, root, digest, target, *, gateway=False, check_space=None):
         _, package = self.publication(root, digest)
         if gateway:
             folders = ('packages', digest)
@@ -98,8 +99,10 @@ class Packages:
             if gateway:
                 with regular_file(directory, CATALOG_NAME, CATALOG_LIMIT) as stream:
                     _, staged = self.package(stream.read(CATALOG_LIMIT + 1), digest)
-                if any(staged[field] != package[field] for field in ('asset', 'size', 'version', 'target', 'requires')):
+                if staged != package:
                     raise UpdateError('update_package_changed')
+                if check_space is not None:
+                    check_space(package)
             with regular_file(directory, package['asset'], package['size']) as stream:
                 download_verified(iter(lambda: stream.read(128 * 1024), b''), package, target)
         return package
@@ -178,9 +181,22 @@ class Operations:
         return {'managed': managed, 'separate_operations': managed, 'installed': self.version(),
                 'prepared_sha256': prepared, 'busy': busy, 'progress': progress}
 
-    def publish(self, action, digest, phase, *, version=None, code=None):
+    def publish(self, action, digest, phase, *, version=None, code=None, space=None):
         write_bytes(self.progress_file, canonical({'component': self.packages.component, 'action': action,
-                    'sha256': digest, 'phase': phase, 'version': version, 'code': code, 'updated_at': time.time()}))
+                    'sha256': digest, 'phase': phase, 'version': version, 'code': code, 'updated_at': time.time(),
+                    **({'space': space} if space else {})}))
+
+    def check_download(self, digest):
+        if self.packages.component != 'gateway' or not matched(DIGEST, digest):
+            return {'error': 'update_request_invalid'}
+        try:
+            _, package = self.packages.publication(self.packages.source, digest)
+            self.controller.check_gateway_space(package, download=self.packages.source)
+            return {'accepted': True}
+        except SpaceRequired as error:
+            return {'error': str(error), 'space': error.space}
+        except (OSError, ValueError, UpdateError, KeyError, subprocess.SubprocessError):
+            return {'error': 'update_space_unavailable'}
 
     def submit(self, action, digest, scheduled_at=None):
         if action not in ('download', 'install') or not matched(DIGEST, digest):
@@ -228,7 +244,8 @@ class Operations:
             if phase == 'completed':
                 version = self.controller.stored_version()
                 code = None
-            self.publish(action, digest, phase, version=version, code=code)
+            self.publish(action, digest, phase, version=version, code=code,
+                         space=error.space if isinstance(error, SpaceRequired) else None)
         finally:
             self.lock.release()
 
@@ -253,7 +270,8 @@ class Operations:
 
     def install_input(self, digest, target):
         if self.packages.component == 'gateway':
-            return self.packages.verify_existing(self.packages.source, digest, target, gateway=True)
+            return self.packages.verify_existing(self.packages.source, digest, target, gateway=True,
+                                                 check_space=self.controller.check_gateway_space)
         return self.packages.verify_existing(self.prepared_package(digest), digest, target)
 
 
@@ -268,6 +286,8 @@ class Handler(socketserver.StreamRequestHandler):
             operations = self.server.operations
             if message == {'action': 'status'}:
                 result = operations.status()
+            elif isinstance(message, dict) and message.keys() == {'action', 'sha256'} and message['action'] == 'space':
+                result = operations.check_download(message['sha256'])
             elif valid_worker_request(message):
                 result = operations.submit(message['action'], message['sha256'], message.get('scheduled_at'))
             else:

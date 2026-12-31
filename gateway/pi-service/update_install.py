@@ -23,8 +23,9 @@ import httpx
 
 from update_catalog import (CATALOG_LIMIT, CATALOG_NAME, COMPONENTS, DIGEST, UpdateError, atomic_output, canonical,
                             check_install_minute, download_verified, matched, package_matches, package_stamp,
-                            RUNTIME_MANIFEST, require_runtime, unsatisfied, verify_catalog, version_number, write_bytes)
+                            MAX_ARCHIVE_FILES, RUNTIME_MANIFEST, require_runtime, unsatisfied, verify_catalog, version_number, write_bytes)
 from verify_viewer_build import ViewerBuildError, validate_viewer_dist, verify_viewer_build
+from update_space import SpaceRequired, check_activation, check_native
 
 ROOT = Path('/opt/modulinkr')
 STATE = Path('/var/lib/modulinkr-package-update')
@@ -80,7 +81,7 @@ SERVER_BACKUP_MIGRATIONS = {
     'db/migrations/021_node_activation.sql',
 }
 SERVER_RECOVERY = b'[Unit]\nRequires=modulinkr-server-package-recovery.service\nAfter=modulinkr-server-package-recovery.service\n[Service]\nExecCondition=/usr/bin/test ! -e /var/lib/modulinkr-package-update/postgres-review\n'
-MAX_UNPACKED = 256 * 1024 * 1024
+SERVER_UNPACKED_LIMIT = 256 * 1024 * 1024
 
 
 def protected_directory(path, *, create=False):
@@ -185,14 +186,17 @@ def permitted_file(component, name):
                 or re.fullmatch(r'db/migrations/[0-9]{3}_[a-z0-9_]+\.sql', name))
 
 
-def extract(component, artifact, staging):
+def extract(component, artifact, staging, *, unpacked_size=None, file_count=None):
+    # El Servidor y las publicaciones con esquema 1 conservan su límite de extracción.
+    expected = unpacked_size if component == 'gateway' else None
+    limit = expected if expected is not None else SERVER_UNPACKED_LIMIT
     files = set()
     total = 0
     with tarfile.open(artifact, 'r:gz') as archive:
         for entry in archive:
             name = entry.name
-            if (name in files or len(files) >= 4096 or not permitted_file(component, name)
-                    or not entry.isfile() or entry.size > MAX_UNPACKED - total):
+            if (name in files or len(files) >= (file_count or MAX_ARCHIVE_FILES) or not permitted_file(component, name)
+                    or not entry.isfile() or entry.sparse is not None or entry.size < 0 or entry.size > limit - total):
                 raise UpdateError('update_archive_invalid')
             path = staging / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -204,7 +208,8 @@ def extract(component, artifact, staging):
             total += entry.size
     required = ({'pi-service/gateway_service.py', 'pi-web/web_service.py', 'pi-web/frontend/dist/index.html'}
                 if component == 'gateway' else {'api/app.py', 'consumer/consumer_service.py', 'db/apply_migrations.sh'})
-    if not required <= files:
+    if (not required <= files or expected is not None and total != expected
+            or file_count is not None and len(files) != file_count):
         raise UpdateError('update_archive_incomplete')
     if component == 'gateway':
         try:
@@ -331,9 +336,10 @@ class Transaction:
         self.journal = self.directory / 'journal.json'
         self.status_path = STATE / ('status.json' if component == 'gateway' else 'server-status.json')
 
-    def status(self, phase, version=None, code=None, *, digest=None):
+    def status(self, phase, version=None, code=None, *, digest=None, space=None):
         write_bytes(self.status_path, canonical({'component': self.component, 'phase': phase,
                                                  'version': version, 'code': code, 'action': self.action,
+                                                 **({'space': space} if space else {}),
                                                  'sha256': digest or self.digest, 'updated_at': time.time()}), 0o644)
         print(f'event=updates.{phase} component={self.component} version={version or "-"} code={code or "-"}', flush=True)
 
@@ -837,11 +843,14 @@ def _apply(component, catalog, source, digest):
         shutil.rmtree(transaction.directory)
     transaction.directory.mkdir(mode=0o700)
     transaction.status('preparing', package['version'])
+    if component == 'gateway':
+        check_native(package, ROOT, STATE, GATEWAY_BUFFER)
     artifact = transaction.directory / package['asset']
     with input_file(source, package['size']) as stream:
         download_verified(iter(lambda: stream.read(128 * 1024), b''), package, artifact)
     staging = transaction.directory / 'new'
-    files = extract(component, artifact, staging)
+    files = extract(component, artifact, staging, unpacked_size=package.get('unpacked_size'),
+                    file_count=package.get('file_count'))
     require_runtime(component, 'native', staging)
     files.remove(RUNTIME_MANIFEST)
     if component == 'server' and SERVER_BACKUP_CAPTURE in files and not enrolled_backup_capture(staging / SERVER_BACKUP_CAPTURE):
@@ -923,6 +932,13 @@ def _apply(component, catalog, source, digest):
     transaction.backup(set(runtime_files.values()) | {installed}, units, package['version'],
                        systemd_files=systemd_files, start_on_install=start_on_install,
                        enable_on_install=enable_on_install, host_files=host_files)
+    if component == 'gateway' and 'unpacked_size' in package:
+        try:
+            check_activation(ROOT, staging, runtime_files, GATEWAY_BUFFER)
+        except (OSError, UpdateError):
+            # Aún no se ha detenido ningún servicio ni modificado la instalación.
+            shutil.rmtree(transaction.directory)
+            raise
     try:
         transaction.status('installing', package['version'])
         systemctl('stop', *units)
@@ -1088,7 +1104,8 @@ def main():
             else:
                 status = json.loads(transaction.status_path.read_bytes()) if transaction.status_path.is_file() else {}
                 if status.get('updated_at', 0) < started or status.get('phase') not in {'rolled_back', 'recovery_required'}:
-                    transaction.status('failed', code=str(error) if isinstance(error, UpdateError) else 'update_install_failed')
+                    transaction.status('failed', code=str(error) if isinstance(error, UpdateError) else 'update_install_failed',
+                                       space=error.space if isinstance(error, SpaceRequired) else None)
             raise SystemExit(1) from None
 
 
