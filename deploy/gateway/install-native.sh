@@ -23,13 +23,13 @@ select_radio() {
     done
     if [[ -z "$requested" ]]; then
         (( ${#devices[@]} )) ||
-            fail "Conecta la antena a la Heltec y la placa por USB. Reanuda con sudo /usr/lib/modulinkr-gateway/install.sh."
+            fail "Conecta la antena a la radio LoRa y la radio al equipo por USB. Reanuda con sudo /usr/lib/modulinkr-gateway/install.sh."
         if (( ${#devices[@]} == 1 )); then
             requested="${devices[0]}"
         else
             printf '%s\n' "${devices[@]}" >&2
             [[ -t 0 ]] || fail "Hay varios puertos USB. Indica el de la radio con --radio."
-            read -r -p "Escribe la ruta del puerto de la Heltec: " requested || fail "Falta el puerto de la radio."
+            read -r -p "Escribe la ruta del puerto de la radio LoRa: " requested || fail "Falta el puerto de la radio."
         fi
     fi
     [[ "$requested" =~ ^/dev/(tty(USB|ACM)[0-9]+|serial/by-id/[A-Za-z0-9#+.:=@_-]{1,255})$ &&

@@ -65,7 +65,7 @@ def image_parts(data):
     return [(0, data[:0x9000]), (0xE000, data[0xE000:])]
 
 
-def read_version(port, timeout=12):
+def read_version(port, timeout=12, *, on_version=None):
     deadline = time.monotonic() + timeout
     contacted = False
     while time.monotonic() < deadline:
@@ -80,7 +80,13 @@ def read_version(port, timeout=12):
                     contacted = True
                     line = connection.readline().decode('ascii', errors='replace').strip()
                     if line.startswith('[fw] version='):
-                        return line.removeprefix('[fw] version=')
+                        version = line.removeprefix('[fw] version=')
+                        if on_version:
+                            try:
+                                on_version(connection, version)
+                            except OSError as error:
+                                raise RadioUpdateError('radio_gateway_usb_unavailable') from error
+                        return version
         except (serial.SerialException, OSError):
             time.sleep(0.2)
     if not contacted:

@@ -10,6 +10,8 @@ En el [esquema 2](shared/protocol/software-updates.md#publicación), la firma cu
 
 Para la [instalación inicial en Debian y Ubuntu](gateway/pi-service/installer/README.md#instalación-nativa-en-pc) se prepara un paquete `.deb` para amd64 y otro para arm64. El bloque de instalación detecta el sistema y la arquitectura y comprueba la firma y la suma SHA-256 antes de solicitar permisos de administración. APT instala el paquete local y sus dependencias. Si se interrumpe el alta, se puede reanudar con el mismo paquete verificado. Este procedimiento no sirve para actualizar una instalación existente.
 
+En la primera configuración de Raspberry Pi se puede preparar la radio LoRa antes de introducir el código de configuración. Si la pantalla de la radio ya muestra el código, se conserva su firmware. Cuando hace falta programarla, se exige confirmar el modelo y volver a conectar físicamente la misma placa al mismo puerto USB.
+
 ### Actualizaciones
 
 En **Configuración**, dentro de **Operación**, la pantalla **Actualizaciones** reúne el Servidor, el Gateway, la radio LoRa y los nodos. Desde allí se puede programar una actualización por red, actualizar un nodo por USB y consultar el progreso y el historial. El resultado de cada nodo distingue la espera de conexión de la falta de confirmación tras el envío.

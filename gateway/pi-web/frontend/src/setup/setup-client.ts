@@ -19,6 +19,7 @@ export type ServerMode = 'existing' | 'native' | 'container' | 'cohosted'
 export type SetupSession = {
   platform: Platform
   nativePc?: boolean
+  firstRadio?: boolean
   locale: Locale | null
   startupFailure?: string
   welcome?: { locale: Locale; gatewayAuthority: boolean }
@@ -79,6 +80,10 @@ export type SetupJob = {
   recovery?: SetupRecovery
   confirmed?: SetupService[]
 }
+export type FirstRadio = {
+  phase: 'idle' | 'checking' | 'confirm' | 'disconnect' | 'reconnect' | 'writing' | 'verifying' | 'ready' | 'failed'
+  error?: 'missing' | 'ambiguous' | 'identity' | 'changed' | 'timeout' | 'interrupted' | 'failed' | 'boot'
+}
 export type SetupClient = {
   status: () => Promise<SetupSession>
   unlock: (code: string, locale: Locale) => Promise<SetupSession>
@@ -138,6 +143,9 @@ async function setupRequest<Response>(path = '', body?: object, timeout = 12_000
 
 export const setupClient = {
   status: () => setupRequest(),
+  firstRadio: action => setupRequest<FirstRadio>('/first-radio', action === 'confirm'
+    ? { action, model: 'Heltec WiFi LoRa 32 V3', replace: true }
+    : action ? { action } : undefined),
   unlock: (code, locale) => setupRequest('/unlock', { code, locale }),
   locale: (locale) => setupRequest('/locale', { locale }),
   prepareRadio: (action, confirmation) => setupRequest<RadioPreparation>('/radio-preparation',
@@ -158,6 +166,7 @@ export const setupClient = {
   activate: (fields: Record<string, string | boolean>, start = false) =>
     setupRequest<ActivationResult>(start ? '/activation/start' : '/activation/step', {fields}, 45_000),
 } satisfies SetupClient & {
+  firstRadio: (action?: 'check' | 'confirm' | 'cancel') => Promise<FirstRadio>
   activation: () => Promise<AccessState>
   activate: (fields: Record<string, string | boolean>, start?: boolean) => Promise<ActivationResult>
 }

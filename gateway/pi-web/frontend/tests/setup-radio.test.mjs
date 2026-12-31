@@ -56,6 +56,28 @@ test('network and transmission parameters are bounded integers', () => {
   }
 })
 
+test('first access sends only the selected action and explicit model confirmation', async t => {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, '/api/setup/first-radio')
+    assert.equal(options.credentials, 'same-origin')
+    assert.equal(options.cache, 'no-store')
+    assert.equal(options.redirect, 'error')
+    calls.push([options.method, options.body && JSON.parse(options.body)])
+    return Response.json({ phase: 'checking' })
+  })
+  await setupClient.firstRadio('check')
+  await setupClient.firstRadio()
+  await setupClient.firstRadio('confirm')
+  await setupClient.firstRadio('cancel')
+  assert.deepEqual(calls, [
+    ['POST', { action: 'check' }],
+    ['GET', undefined],
+    ['POST', { action: 'confirm', model: 'Heltec WiFi LoRa 32 V3', replace: true }],
+    ['POST', { action: 'cancel' }],
+  ])
+})
+
 test('preparation checks first, polls without writing and confirms only the selected operation', async t => {
   const calls = []
   t.mock.method(globalThis, 'fetch', async (url, options) => {
@@ -134,7 +156,15 @@ test('each setup language has the radio controls, failure reasons and variable s
   const source = catalog('es')
   for (const locale of Object.keys(locales)) {
     const copy = catalog(locale)
-    for (const group of ['radio', 'heltec', 'errors']) {
+    assert.match(copy.flowReview.oledCode, /HDMI/)
+    assert.match(copy.firstRadio.approve, /Heltec WiFi LoRa 32 V3/)
+    assert.match(copy.firstRadio.window, /90/)
+    for (const section of [copy.heltec, copy.firstRadio, copy.radio, copy.errors]) {
+      for (const text of Object.values(section)) {
+        assert.doesNotMatch(text.replaceAll('Heltec WiFi LoRa 32 V3', ''), /Heltec/i)
+      }
+    }
+    for (const group of ['radio', 'heltec', 'firstRadio', 'errors']) {
       for (const [key, text] of Object.entries(source[group])) {
         if (group === 'errors' && !key.startsWith('setup_radio_')) continue
         assert.ok(copy[group][key].length, locale + ' ' + key)

@@ -1,4 +1,4 @@
-"""Preparación de la Heltec por el servicio propietario del USB durante el alta."""
+"""Preparación de la radio LoRa por el servicio propietario del USB durante el alta."""
 
 from contextlib import closing
 import fcntl
@@ -96,6 +96,9 @@ def _claim(state):
 
 def process(state, port, release):
     """Se ejecuta entre lecturas serie, únicamente antes de instalar la identidad."""
+    if os.environ.get('MODULINKR_SETUP_AUTO_PORT') == '1':
+        import setup_first_radio
+        setup_first_radio.process(state, port, release)
     claimed = _claim(state)
     if not claimed:
         return

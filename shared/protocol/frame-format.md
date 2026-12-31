@@ -1005,11 +1005,11 @@ RADIO <id> <network_id> <frequency_hz> <sf> <bw_khz> <tx_dbm> <band>
 [radio] id=<id> net_id=<network_id> freq_hz=<frequency_hz> sf=<sf> bw_khz=<bw_khz> status=<codigo> rx=<codigo> valid=<0|1> tx_dbm=<tx_dbm> band=<LF|HF|NONE>
 ```
 
-Se indica el identificador de red de 1 a 254, la frecuencia central en hercios, el factor de dispersión de 7 a 12, el ancho de banda de 125, 250 o 500 kHz, la potencia de 2 a 22 dBm y la banda declarada. La Heltec comprueba que el canal completo quede entre 470 y 510 MHz para `LF` o entre 863 y 928 MHz para `HF`. El Gateway aplica además los límites de la región seleccionada. La palabra de sincronización y la tasa de codificación quedan fuera de la orden.
+Se indica el identificador de red de 1 a 254, la frecuencia central en hercios, el factor de dispersión de 7 a 12, el ancho de banda de 125, 250 o 500 kHz, la potencia de 2 a 22 dBm y la banda declarada. La radio LoRa comprueba que el canal completo quede entre 470 y 510 MHz para `LF` o entre 863 y 928 MHz para `HF`. El Gateway aplica además los límites de la región seleccionada. La palabra de sincronización y la tasa de codificación quedan fuera de la orden.
 
 Al arrancar se mantiene el transceptor en reinicio hasta recibir un perfil válido. Si falla el cambio, se intenta restablecer el último perfil comprobado. Con `valid=0` se devuelven ceros y `band=NONE`. El Gateway exige el identificador de la solicitud vigente, los seis parámetros solicitados y `status=0 valid=1`. Solo se permite transmitir tras confirmar la recepción con `rx=0` o con una recuperación posterior mediante `[radio-rx] status=0`. Si falta el acuse, se solicita de nuevo el perfil.
 
-El acuse acredita la configuración aplicada por el firmware. Para identificar la variante física se comprueba la referencia impresa en la Heltec y en la base de cada nodo. También se comprueba la banda de cada antena. El acuse no identifica la antena ni mide la potencia radiada.
+El acuse acredita la configuración aplicada por el firmware. Para identificar la variante física se comprueba la referencia impresa en la placa de radio LoRa y en la base de cada nodo. También se comprueba la banda de cada antena. El acuse no identifica la antena ni mide la potencia radiada.
 
 `FW?` conserva la respuesta `[fw] version=<version>`. La fecha de observación se actualiza al recibir una respuesta válida o el banner de arranque. El arranque de la radio LoRa requiere confirmar el perfil de nuevo. El actualizador admite hasta 32 segundos para comprobar la versión por USB, antes y después de escribir el firmware. El sondeo termina al recibir una respuesta y cubre la pausa configurable de hasta 20 segundos si la apertura del puerto reinicia la radio LoRa.
 

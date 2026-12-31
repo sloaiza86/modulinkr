@@ -2,15 +2,17 @@
 
 El visor combina una API FastAPI con una interfaz React. Lee el estado del Gateway mediante SQLite y consulta los históricos en la API HTTPS del Servidor. El [manual](../../docs/help/manual/es.md) describe las tareas del operador.
 
+**Ayuda** abre el índice con el buscador. El asistente de puesta en marcha conserva los enlaces a los pasos correspondientes. Los manuales se incluyen en el visor y se pueden consultar sin conexión.
+
 ## Funciones y fuentes
 
 | Función | Fuente y alcance |
 | --- | --- |
 | Red y topología | Actividad, catálogo y recorridos de la Red ModuLinkr observados en SQLite |
 | Medidas e histórico | Últimas lecturas locales y API HTTPS del histórico |
-| Configuración | Ajustes del Gateway, alta por USB y edición «Por USB» o «Por red» |
+| Configuración | Ajustes del Gateway, alta del nodo por USB y edición mediante **Por USB** o **Por red (LoRa o NB-IoT)**. |
 | Control | Escrituras declaradas en el catálogo y operaciones persistidas |
-| Firmware | Nodos mediante «Por USB» en el navegador o «Por red». La Radio LoRa se actualiza por el USB del Gateway. |
+| Actualizaciones | Versiones, progreso e historial del Servidor, el Gateway, la radio LoRa y los nodos. |
 | Diagnóstico y actividad | Salud, incidencias, recursos y eventos operativos |
 
 El backend se organiza por módulos de API: [`netstatus.py`](netstatus.py), [`dataapi.py`](dataapi.py), [`configapi.py`](configapi.py), [`commandapi.py`](commandapi.py), [`otaapi.py`](otaapi.py) y los módulos de ajustes y supervisión. [`web_service.py`](web_service.py) reúne las rutas, autenticación y archivos estáticos.
@@ -68,15 +70,25 @@ La [guía de compilación](frontend/README.md) detalla las dependencias y las pr
 Los contratos de [configuración](../../shared/protocol/mesh-configuration.md), [control](../../shared/protocol/commands-format.md), [identidad](../../shared/protocol/identity-safety.md) y [tramas](../../shared/protocol/frame-format.md) delimitan las capacidades del visor. Las [pruebas locales](tests/) se complementan con la comprobación de cada dispositivo.
 
 
-## Alta de la Heltec
+## Alta de la radio LoRa
 
-En Raspberry Pi, Linux nativo y Docker Compose se desbloquea el Gateway con el código local. En **Preparar la Heltec** se consulta la versión que responde por USB. Si se necesita instalar o actualizar el firmware, se comprueban el modelo y el puerto antes de confirmar la escritura. La falta de respuesta también puede deberse al cable o a la alimentación. En ese caso se corrige la conexión y se pulsa **Comprobar de nuevo**.
+En la primera configuración de la imagen de Raspberry Pi se puede consultar el código en la pantalla de la radio LoRa o en la consola HDMI. La pantalla de la radio no muestra la huella del certificado. Antes de continuar se comprueba la huella por HDMI o con una referencia independiente de confianza.
 
-La [API de puesta en marcha](setup_api.py) exige la sesión local. En `POST /api/setup/radio-preparation` se envían solo `action` y `confirmation`. Para consultar la placa se usa `check` con `null`. Para escribir se usa la acción propuesta, `install` o `update`, y el identificador de esa comprobación. La confirmación caduca a los cinco minutos. Con `GET` se consulta el estado de la operación sin volver a iniciarla.
+Si la pantalla de la radio no muestra el código, **Preparar la radio LoRa** comprueba la placa. Se conserva el firmware de una radio que responde. Si hace falta instalarlo, se confirma el modelo Heltec WiFi LoRa 32 V3 y se autoriza la sustitución. Solo cuando lo indique el asistente se desconecta y se vuelve a conectar la misma placa en el mismo puerto USB. Se dispone de 90 segundos para ambas acciones. Se mantiene la antena conectada. Al terminar se lee el código en la pantalla de la radio y se pulsa **Desbloquear Gateway** después de introducirlo.
+
+En Raspberry Pi, Linux nativo y Docker Compose se prepara la radio una vez desbloqueado el Gateway. En **Preparar la radio LoRa** se consulta la versión que responde por USB. Si se necesita instalar o actualizar el firmware, se comprueban el modelo y el puerto antes de confirmar la escritura. La falta de respuesta también puede deberse al cable o a la alimentación. En ese caso se corrige la conexión y se pulsa **Comprobar de nuevo**.
+
+La [API de puesta en marcha](setup_api.py) exige la sesión local para las operaciones posteriores al desbloqueo. En `POST /api/setup/radio-preparation` se envían solo `action` y `confirmation`. Para consultar la placa se usa `check` con `null`. Para escribir se usa la acción propuesta, `install` o `update`, y el identificador de esa comprobación. La confirmación caduca a los cinco minutos. Con `GET` se consulta el estado de la operación sin volver a iniciarla.
 
 Cuando la radio está lista se continúa a **Red LoRa**. En una instalación nueva se elige el perfil. En una restauración se confirma la variante física antes de seleccionar la copia. La [decisión de arquitectura](../../docs/adr/015-heltec-setup.md) describe quién controla el puerto.
 
-## Actualización de la radio desde el Gateway
+## Actualizaciones
+
+En **Configuración**, dentro de **Operación**, se abre **Actualizaciones**. Se muestran primero las operaciones activas y programadas. Descargar un paquete lo prepara para su instalación. La instalación requiere una confirmación aparte.
+
+En **Nodos** se puede programar una actualización por red o conectar un nodo por USB al equipo donde se abre el visor. Por red se consulta el resultado de cada nodo. Un equipo sin conexión se distingue de otro que todavía no ha confirmado el arranque. Por USB se comprueban la identidad y las versiones antes de instalar. El historial permite recuperar los resultados al volver a la pantalla. Las operaciones de radio se conservan en la memoria del servicio hasta un máximo de ocho.
+
+### Actualización de la radio desde el Gateway
 
 Para actualizar la radio LoRa se mantiene su conexión USB con el Gateway. Se comprueba la versión disponible y se confirma la operación. El Gateway programa la imagen verificada, vuelve a iniciar el servicio de comunicaciones y comprueba la versión de la radio. El navegador no abre ese puerto USB.
 

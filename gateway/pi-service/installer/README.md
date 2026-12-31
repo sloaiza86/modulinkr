@@ -6,7 +6,7 @@ El Gateway y el visor se instalan con APT, Python y systemd. La imagen para Rasp
 
 Se necesita un PC dedicado con Debian o Ubuntu de 64 bits, arquitectura amd64 o arm64, Python del sistema 3.11 o posterior, systemd, acceso administrativo, IPv4 estable y el puerto TCP 443 libre. Se requiere acceso a los repositorios de la distribución y a PyPI. Se instala NetworkManager. No se añade un repositorio APT de ModuLinkr. Se recomienda conectar Ethernet antes de empezar. La recuperación por Wi-Fi requiere un adaptador compatible con el modo de punto de acceso.
 
-Con el PC apagado se conecta la antena a la Heltec WiFi LoRa 32 V3 y después la placa a un puerto USB de datos del PC. Se enciende el equipo. Se puede utilizar una placa nueva. El paquete del Gateway incluye el firmware de la radio y el material firmado para instalar el Servidor.
+Con el PC apagado se conecta la antena a la radio LoRa (Heltec WiFi LoRa 32 V3) y después la radio a un puerto USB de datos del PC. Se enciende el equipo. Se puede utilizar una placa nueva. El paquete del Gateway incluye el firmware de la radio y el material firmado para instalar el Servidor.
 
 ### Instalación inicial
 
@@ -37,11 +37,11 @@ En una terminal privada del PC se ejecuta el bloque completo. Antes de solicitar
 )
 ```
 
-APT instala el paquete y sus dependencias. Si hay varios puertos, se escribe la ruta de la Heltec que aparece en la lista. Se da preferencia al enlace estable de `/dev/serial/by-id/`. Si falta la placa, se conecta y se reanuda con `sudo /usr/lib/modulinkr-gateway/install.sh`.
+APT instala el paquete y sus dependencias. Si hay varios puertos, se elige en la lista la ruta del puerto de la radio LoRa. Se da preferencia al enlace estable de `/dev/serial/by-id/`. Si falta la placa, se conecta y se reanuda con `sudo /usr/lib/modulinkr-gateway/install.sh`.
 
 Tras el arranque de los servicios, la terminal muestra la dirección de acceso, la huella TLS y el código de configuración. Antes de introducirlo se comprueban la dirección y la huella del certificado del Gateway o de su autoridad de confianza. El código caduca a los 15 minutos. Para consultarlo desde una terminal privada se ejecuta `sudo /usr/lib/modulinkr-gateway/install.sh --setup-code`. La salida no admite redirección. Si ya hay una sesión abierta, se continúa en ella.
 
-Tras desbloquear el Gateway se sigue el [mismo procedimiento de alta](../../pi-web/README.md#alta-de-la-heltec) que en Raspberry Pi y Docker Compose. Con la radio preparada se confirma la banda, se configura la red LoRa y se vincula el Servidor. Se comprueban la identidad del Gateway, la recepción de tramas y la llegada de medidas al Servidor.
+Tras desbloquear el Gateway se sigue el [mismo procedimiento de alta](../../pi-web/README.md#alta-de-la-radio-lora) que en Raspberry Pi y Docker Compose. Con la radio preparada se confirma la banda, se configura la red LoRa y se vincula el Servidor. Se comprueban la identidad del Gateway, la recepción de tramas y la llegada de medidas al Servidor.
 
 ### Reanudación
 

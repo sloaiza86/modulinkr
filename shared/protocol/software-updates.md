@@ -6,7 +6,7 @@ El [índice de versiones](https://github.com/sloaiza86/modulinkr/releases) reún
 
 El flujo de [integración continua](../../.github/workflows/ci.yml) selecciona los componentes afectados por cada cambio. La [compilación](../../.github/workflows/build.yml) y el [montaje de instaladores](../../.github/workflows/installers.yml) utilizan claves de prueba para los ensayos. El material descargable de esos ensayos no se utiliza para actualizar equipos.
 
-El [constructor de la radio](../../tools/radio_package.py) contrasta la imagen de la Heltec con el modelo, la versión y las fuentes de la revisión. Al partir de un árbol limpio genera la imagen USB y el archivo de correspondencia `distribution.json` después de compilar. Si se aporta una distribución existente se verifican sus dos archivos antes de usarlos. La imagen para USB y la aplicación para la actualización por radio del nodo se obtienen de la misma compilación firmada del Atom.
+El [constructor de la radio](../../tools/radio_package.py) contrasta la imagen de la radio LoRa con el modelo, la versión y las fuentes de la revisión. Al partir de un árbol limpio genera la imagen USB y el archivo de correspondencia `distribution.json` después de compilar. Si se aporta una distribución existente se verifican sus dos archivos antes de usarlos. La imagen para USB y la aplicación para la actualización por radio del nodo se obtienen de la misma compilación firmada del Atom.
 
 ## Publicación
 

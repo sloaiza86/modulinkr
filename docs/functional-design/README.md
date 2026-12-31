@@ -40,11 +40,15 @@ Se parte de un Gateway nuevo o de una copia. Se acredita la posesión del códig
 
 En la [instalación inicial en Debian o Ubuntu](../../gateway/pi-service/installer/README.md#instalación-nativa-en-pc) se selecciona el paquete `.deb` para la arquitectura detectada, amd64 o arm64. Se verifica la firma de la lista de sumas con una clave pública obtenida por un canal independiente y se compara la suma SHA-256 del paquete antes de solicitar permisos de administración. APT instala el paquete y sus dependencias. Si se detectan varios puertos USB, se pide identificar el de la radio LoRa. Tras el arranque de los servicios se muestran en la terminal privada la dirección de acceso, la huella TLS y el código de configuración.
 
+Antes de desbloquear una Raspberry Pi nueva, la opción **Preparar la radio LoRa** permite utilizar la imagen incluida en la instalación. Se comprueba el modelo y se pide confirmar que se puede sustituir el contenido de la placa. Una vez comprobado el arranque, el código se puede consultar en la pantalla de la radio LoRa o por HDMI. La huella TLS se comprueba en la consola o por un canal de confianza independiente. El código y las credenciales se mantienen fuera de las respuestas de red.
+
 En Raspberry Pi, Linux nativo y Docker Compose se [prepara la radio LoRa](../adr/015-heltec-setup.md) después de desbloquear el Gateway y antes de configurar la red LoRa. Se admite una placa nueva o una que ya tenga el firmware. Si se necesita programar la placa, se exige confirmar el modelo y el puerto. El Gateway aporta la imagen.
 
 **Criterio de aceptación**
 
 En Linux nativo, alterar la firma y el paquete por separado y comprobar que el proceso se detiene antes de solicitar permisos. Probar la detección sin placa y con varios puertos. Interrumpir el alta y reanudarla con el mismo paquete verificado. Comprobar que se rechaza otro paquete durante la reanudación y que se conservan la identidad, las claves, los datos y la configuración de una instalación existente.
+
+Comprobar que se conserva el firmware de una radio LoRa operativa y que una solicitud de red sin intervención física, una identificación dudosa, un cambio de placa o varios dispositivos posibles impiden la escritura. Comprobar que la opción de preparación previa deja de estar disponible al desbloquear el asistente. Mantener el paso posterior de comprobación de la radio LoRa en las tres modalidades.
 
 Comprobar que una radio LoRa sin respuesta no se programa por el mero hecho de conectarla. Cancelar la confirmación y comprobar que se conserva el firmware. Tras confirmar una escritura, solo se permite continuar cuando la radio LoRa responde con la versión esperada. Si la versión instalada ya coincide o es posterior, se conserva. La restauración también requiere preparar la radio LoRa y confirmar la variante física.
 
@@ -52,7 +56,7 @@ Interrumpir la puesta en marcha antes de la activación. Al volver, el equipo si
 
 **Pruebas relacionadas**
 
-[test_native_pc.py](../../gateway/pi-service/installer/tests/test_native_pc.py), [test_setup_api.py](../../gateway/pi-web/tests/test_setup_api.py), [test_radio_gateway_update.py](../../gateway/pi-web/tests/test_radio_gateway_update.py), [test_setup_installation.py](../../gateway/pi-web/tests/test_setup_installation.py), [test_initial_admin.py](../../server/api/tests/test_initial_admin.py).
+[test_native_pc.py](../../gateway/pi-service/installer/tests/test_native_pc.py), [test_setup_api.py](../../gateway/pi-web/tests/test_setup_api.py), [test_setup_first_radio.py](../../gateway/pi-web/tests/test_setup_first_radio.py), [test_radio_gateway_update.py](../../gateway/pi-web/tests/test_radio_gateway_update.py), [test_setup_installation.py](../../gateway/pi-web/tests/test_setup_installation.py), [test_initial_admin.py](../../server/api/tests/test_initial_admin.py).
 
 **Pendiente de validación integral**
 
