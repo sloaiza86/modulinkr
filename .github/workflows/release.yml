@@ -232,7 +232,7 @@ jobs:
               gateway/pi-service/{update_install.py,update_catalog.py,update_space.py,verify_viewer_build.py,set_lora_port.sh} \
               > update-tools.tar.gz
             install -m 0644 ../signed/{server-install.tar.gz,server-install.sig,firmware-release.pem} .
-            mv ../installs/{gateway-linux.tar.gz,compose-amd64.tar.gz,compose-arm64.tar.gz,modulinkr-gateway.img.xz,imager.json} .
+            mv ../installs/{modulinkr-gateway_"${RELEASE_TAG#v}"_{amd64,arm64}.deb,compose-amd64.tar.gz,compose-arm64.tar.gz,modulinkr-gateway.img.xz,imager.json} .
           fi
           for file in *; do test "$(stat -c %s "$file")" -lt 2147483648; done
           sha256sum -- * > SHA256SUMS

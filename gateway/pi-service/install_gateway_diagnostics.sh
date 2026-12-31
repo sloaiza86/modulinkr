@@ -22,7 +22,10 @@ ml_enabled=0
 systemctl is-active --quiet modulinkr-diagnostics.service && ml_active=1
 systemctl is-enabled --quiet modulinkr-diagnostics.service && ml_enabled=1
 for ml_file in "$ml_unit" "$ml_program"; do
-    if [ -f "$ml_file" ]; then cp -a --parents "$ml_file" "$ml_backup"; fi
+    if [ -f "$ml_file" ]; then
+        mkdir -p -- "$ml_backup${ml_file%/*}"
+        cp -a -- "$ml_file" "$ml_backup$ml_file"
+    fi
 done
 ml_done=0
 restore() {

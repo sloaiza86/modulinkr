@@ -6,32 +6,64 @@ El Gateway y el visor se instalan con APT, Python y systemd. La imagen para Rasp
 
 Se necesita un PC dedicado con Debian o Ubuntu de 64 bits, arquitectura amd64 o arm64, Python del sistema 3.11 o posterior, systemd, acceso administrativo, IPv4 estable y el puerto TCP 443 libre. Se requiere acceso a los repositorios de la distribución y a PyPI. Se instala NetworkManager. No se añade un repositorio APT de ModuLinkr. Se recomienda conectar Ethernet antes de empezar. La recuperación por Wi-Fi requiere un adaptador compatible con el modo de punto de acceso.
 
-Se conecta la antena a la Heltec WiFi LoRa 32 V3 y después la placa al PC por USB. El instalador comprueba el puerto y los permisos de la cuenta del servicio. Se puede utilizar una placa nueva. El paquete del Gateway incluye el firmware de la radio.
+Con el PC apagado se conecta la antena a la Heltec WiFi LoRa 32 V3 y después la placa a un puerto USB de datos del PC. Se enciende el equipo. Se puede utilizar una placa nueva. El paquete del Gateway incluye el firmware de la radio y el material firmado para instalar el Servidor.
 
-1. Se elige el paquete para vincular un Servidor existente o el que incluye además el material firmado para instalar un Servidor nuevo. Se comprueban la firma externa con una clave pública obtenida por un canal de confianza y la huella SHA-256 publicada. Si faltan o no coinciden, se detiene la instalación. El inventario interno solo detecta cambios tras la extracción.
-2. Se extrae el paquete en un directorio vacío bajo control del administrador. Desde ese directorio se ejecuta en la terminal del PC `sudo bash ./install.sh`. Si se detectan varios puertos, se identifica el de la radio y se repite con `--radio` seguido de su ruta. Se da preferencia al enlace estable de `/dev/serial/by-id/`.
-3. La terminal privada muestra la URL de puesta en marcha, la huella TLS y el código. Antes de introducirlo se comprueba la huella del certificado del Gateway o de su autoridad de confianza y la dirección de acceso. El código caduca a los 15 minutos. Para consultarlo desde el directorio del paquete se ejecuta `sudo bash ./install.sh --setup-code`. La salida no admite redirección. Si se ha abierto una sesión, se continúa en ella.
-4. Tras desbloquear el Gateway se sigue el [mismo procedimiento de alta](../../pi-web/README.md#alta-de-la-heltec) que en Raspberry Pi y Docker Compose. Con la radio preparada se confirma la banda, se configura la red LoRa y se vincula el Servidor. Se comprueban la identidad del Gateway, la recepción de tramas y la llegada de medidas al Servidor.
+### Instalación inicial
 
-Una interrupción antes del alta deja una marca en `/var/lib/modulinkr-native.pending`. Se corrige el fallo y se repite el comando con el mismo paquete verificado. Si se ha alterado el contenido, se extrae de nuevo en un directorio vacío. No se elimina la marca ni se sustituyen los datos, las claves o la identidad. El instalador de PC rechaza otra instalación sobre un Gateway ya preparado. Se registra la versión instalada en `/opt/modulinkr/update-versions/gateway`. Las actualizaciones posteriores utilizan el mecanismo de paquetes y su servicio de recuperación.
+Se necesita Bash, curl, OpenSSL 3 y la clave pública de confianza de ModuLinkr. Se obtiene la clave por un canal independiente y se guarda como `update-catalog.pub` en el directorio desde el que se va a ejecutar el bloque. Se comprueba que la guía corresponde a la versión publicada.
+
+En una terminal privada del PC se ejecuta el bloque completo. Antes de solicitar permisos de administración se comprueban la firma de la lista de sumas y la suma SHA-256 del paquete elegido para el equipo. Si falla una comprobación, se detiene el proceso.
+
+```bash
+(
+  set -eu
+  . /etc/os-release
+  arch=$(dpkg --print-architecture)
+  case "$ID:$arch" in debian:amd64|debian:arm64|ubuntu:amd64|ubuntu:arm64) ;; *) echo "$ID $arch" >&2; exit 1 ;; esac
+  key="$PWD/update-catalog.pub"
+  version=1.1.0
+  file="modulinkr-gateway_${version}_$arch.deb"
+  dir=$(mktemp -d)
+  trap 'rm -rf -- "$dir"' EXIT
+  cd "$dir"
+  for f in SHA256SUMS SHA256SUMS.sig "$file"; do
+    curl -q -fsSLO --proto '=https' "https://github.com/sloaiza86/modulinkr/releases/download/v$version/$f"
+  done
+  openssl pkeyutl -verify -rawin -pubin -inkey "$key" -in SHA256SUMS -sigfile SHA256SUMS.sig
+  awk -v f="$file" '$2 == f {print $1 "  " f}' SHA256SUMS | sha256sum --strict -c -
+  sudo apt-get update
+  sudo apt-get install --no-install-recommends --no-remove --reinstall "./$file"
+  sudo /usr/lib/modulinkr-gateway/install.sh
+)
+```
+
+APT instala el paquete y sus dependencias. Si hay varios puertos, se escribe la ruta de la Heltec que aparece en la lista. Se da preferencia al enlace estable de `/dev/serial/by-id/`. Si falta la placa, se conecta y se reanuda con `sudo /usr/lib/modulinkr-gateway/install.sh`.
+
+Tras el arranque de los servicios, la terminal muestra la dirección de acceso, la huella TLS y el código de configuración. Antes de introducirlo se comprueban la dirección y la huella del certificado del Gateway o de su autoridad de confianza. El código caduca a los 15 minutos. Para consultarlo desde una terminal privada se ejecuta `sudo /usr/lib/modulinkr-gateway/install.sh --setup-code`. La salida no admite redirección. Si ya hay una sesión abierta, se continúa en ella.
+
+Tras desbloquear el Gateway se sigue el [mismo procedimiento de alta](../../pi-web/README.md#alta-de-la-heltec) que en Raspberry Pi y Docker Compose. Con la radio preparada se confirma la banda, se configura la red LoRa y se vincula el Servidor. Se comprueban la identidad del Gateway, la recepción de tramas y la llegada de medidas al Servidor.
+
+### Reanudación
+
+Si se interrumpe el alta, se corrige el fallo y se repite el bloque con la misma versión. La marca en `/var/lib/modulinkr-native.pending` identifica el contenido verificado. Se conserva junto con las claves, los datos y la configuración. El instalador rechaza otra instalación sobre un Gateway ya preparado. La versión instalada queda en `/opt/modulinkr/update-versions/gateway`. Las actualizaciones posteriores se gestionan desde el visor.
 
 ## Preparación del paquete
 
 En el entorno de compilación de Linux se parte del visor compilado en `gateway/pi-web/frontend/dist`, de los recursos de `gateway/pi-web/get_vendor.sh` y de la imagen de radio verificada y del archivo firmado `nodes.tar.gz` de la misma revisión. Se verifica la firma del nodo y su correspondencia con el código fuente antes de incluir las dos imágenes en el instalador. Se indica en `MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY` la ruta a la clave pública de publicación del nodo. Desde la raíz de la revisión se genera el paquete para un Servidor existente con Python 3.12 y las dependencias de verificación instaladas.
 
 ```bash
-python3 -IB tools/build_gateway_install.py "$RUNNER_TEMP/gateway-linux.tar.gz" --version "$VERSION" \
+python3 -IB tools/build_gateway_install.py "$RUNNER_TEMP/packages" --version "$VERSION" \
     --nodes "$RUNNER_TEMP/nodes.tar.gz" --revision "$GITHUB_SHA" --gateway-only
 ```
 
 Para incluir el instalador del Servidor se usa en su lugar el directorio con `server-install.tar.gz` y `server-install.sig` de la misma versión.
 
 ```bash
-python3 -IB tools/build_gateway_install.py "$RUNNER_TEMP/gateway-linux.tar.gz" --version "$VERSION" \
+python3 -IB tools/build_gateway_install.py "$RUNNER_TEMP/packages" --version "$VERSION" \
     --nodes "$RUNNER_TEMP/nodes.tar.gz" --revision "$GITHUB_SHA" --server-material "$RUNNER_TEMP/server-material"
 ```
 
-`VERSION` contiene la versión numérica sin prefijo. La salida es un archivo común para las dos arquitecturas y su huella SHA-256. La firma de la entrega y su publicación se realizan por separado. El comando de preparación no acredita que el paquete esté publicado.
+`VERSION` contiene la versión numérica sin prefijo. Se usa `dpkg-deb` para crear un paquete por arquitectura en `$RUNNER_TEMP/packages`. Se muestra la suma SHA-256 de cada paquete. La firma de la entrega y su publicación se realizan por separado. El comando de preparación no acredita que el paquete esté publicado.
 
 ## Instalador interno
 

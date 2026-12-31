@@ -22,12 +22,15 @@ select_radio() {
         [[ -c "$port" ]] && devices+=("$port")
     done
     if [[ -z "$requested" ]]; then
-        (( ${#devices[@]} )) || fail "Conecta la radio Heltec por USB."
-        if (( ${#devices[@]} != 1 )); then
+        (( ${#devices[@]} )) ||
+            fail "Conecta la antena a la Heltec y la placa por USB. Reanuda con sudo /usr/lib/modulinkr-gateway/install.sh."
+        if (( ${#devices[@]} == 1 )); then
+            requested="${devices[0]}"
+        else
             printf '%s\n' "${devices[@]}" >&2
-            fail "Hay varios puertos USB. Indica el de la radio con --radio."
+            [[ -t 0 ]] || fail "Hay varios puertos USB. Indica el de la radio con --radio."
+            read -r -p "Escribe la ruta del puerto de la Heltec: " requested || fail "Falta el puerto de la radio."
         fi
-        requested="${devices[0]}"
     fi
     [[ "$requested" =~ ^/dev/(tty(USB|ACM)[0-9]+|serial/by-id/[A-Za-z0-9#+.:=@_-]{1,255})$ &&
        -c "$requested" ]] || fail "El puerto USB seleccionado no está disponible."
@@ -57,7 +60,7 @@ main() {
         return
     fi
     [[ $# == 0 || ( $# == 2 && "$1" == --radio && -n "$2" ) ]] ||
-        fail "Uso: sudo bash install.sh [--radio PUERTO | --setup-code]"
+        fail "Uso: sudo /usr/lib/modulinkr-gateway/install.sh [--radio PUERTO | --setup-code]"
     local model="" port key stamp pending unit
     if [[ -r /proc/device-tree/model ]]; then model=$(tr -d '\0' </proc/device-tree/model); fi
     . /etc/os-release
@@ -65,10 +68,10 @@ main() {
     [[ -d /run/systemd/system ]] || fail "Se requiere un sistema arrancado con systemd."
     port=$(select_radio "${2:-}") || exit 1
     cd "$(dirname "${BASH_SOURCE[0]}")"
-    # Se rechazan archivos añadidos al extraer el paquete sobre un árbol anterior.
+    # Se comprueba el inventario completo instalado por APT.
     [[ -z "$(find . ! -type d ! -type f -print -quit)" ]] &&
         cmp -s <(cut -c67- SHA256SUMS) <(find . -type f ! -path ./SHA256SUMS -printf '%P\n' | LC_ALL=C sort) ||
-        fail "Extrae el paquete verificado en un directorio vacío."
+        fail "El contenido del paquete ha cambiado. Repite la instalación con el mismo paquete verificado."
     sha256sum --strict --quiet -c SHA256SUMS
     stamp=$(sha256sum SHA256SUMS)
     pending=/var/lib/modulinkr-native.pending
