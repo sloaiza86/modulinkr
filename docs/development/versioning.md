@@ -1,18 +1,26 @@
 # Versiones y publicación
 
-El archivo [VERSION](../../VERSION) identifica la versión general del código. La primera referencia pública de esta serie es 1.0.0. Se aplica [versionado semántico](https://semver.org/lang/es/) sobre los contratos públicos del producto.
+El archivo [VERSION](../../VERSION) identifica la versión general del código. El [historial de cambios](../../CHANGELOG.md) distingue la edición en preparación de las versiones publicadas.
 
-| Naturaleza del cambio | Ejemplo a partir de 1.0.0 |
+## Consolidación inicial
+
+La [1.0.0](https://github.com/sloaiza86/modulinkr/releases/tag/v1.0.0) es la primera versión publicada. Durante la consolidación se admiten cambios incompatibles en los mecanismos internos de instalación, actualización y mantenimiento mediante un incremento de la versión menor. Se mantienen los requisitos de firma, integridad, protección de datos y recuperación. **La publicación de la 1.1.0 cierra esta etapa.**
+
+El visor de la 1.0.0 rechaza el [esquema 2 del catálogo](../../shared/protocol/software-updates.md#publicación) y no puede aplicar directamente la 1.1.0. Los [paquetes de instalación nativa en Linux](../../gateway/pi-service/installer/README.md#instalación-nativa-en-pc) se destinan al alta inicial. No se utilizan para migrar un Gateway en servicio.
+
+## Estabilidad
+
+A partir de la publicación de la 1.1.0 se aplica estrictamente el [versionado semántico](https://semver.org/lang/es/) a los contratos públicos. El cambio de mayor impacto para quien utiliza el producto determina el incremento de versión.
+
+| Cambio | Ejemplo a partir de 1.1.0 |
 |---|---|
-| Corrección compatible | 1.0.1 |
-| Función compatible con la versión anterior | 1.1.0 |
+| Corrección compatible | 1.1.1 |
+| Funcionalidad nueva compatible | 1.2.0 |
 | Cambio incompatible que exige adaptar una instalación o un cliente | 2.0.0 |
-
-Una edición puede reunir varias correcciones. Determina el incremento el cambio de mayor impacto para quien utiliza el producto. Mientras la edición no se haya publicado se conserva su número durante la preparación.
 
 ## Qué se identifica
 
-La versión general identifica la entrega. El manifiesto de distribución identifica la revisión y las versiones de Gateway, Servidor, firmware de nodo y radio. En el punto de partida se alinean en 1.0.0. En las entregas siguientes un componente sin cambios conserva su versión. El visor y sus manuales se preparan para la edición con la que se instalan.
+La versión general identifica la entrega. El manifiesto de distribución identifica la revisión y las versiones de Gateway, Servidor, firmware del nodo y firmware de la radio LoRa. Un componente sin cambios conserva su versión. Para reutilizar la imagen de la radio LoRa se comprueban las fuentes, la firma del catálogo de origen, el tamaño, la huella y la versión de la imagen. Se conserva la referencia a la publicación original. El visor, la ayuda instalada y la Wiki se preparan para la misma edición en los siete idiomas.
 
 Cada trama, esquema, API, formato persistente y dependencia mantiene su numeración propia. Se modifica cuando cambia su contrato. Se registra la compatibilidad de las combinaciones que se ofrecen y se contrastan tanto la actualización como el retorno admitido por sus datos. La secuencia de un catálogo y la versión de un paquete son datos distintos.
 
@@ -22,7 +30,7 @@ Cada trama, esquema, API, formato persistente y dependencia mantiene su numeraci
 2. Actualizar las versiones que correspondan, el [historial](../../CHANGELOG.md), los requisitos de instalación y la ayuda. Verificar que la identificación del material compilado coincide con sus fuentes.
 3. [Compilar desde una revisión identificada](build.md) y preparar los paquetes por plataforma. Comprobar licencias, privacidad, firmas de prueba, integridad, compatibilidad y recuperación. Los candidatos y las claves de prueba se mantienen separados del material que se publicará.
 4. Revisar los criterios de aceptación y los resultados de la validación completa de la distribución. Una prueba sobre una plataforma no acredita las demás.
-5. Revisar la [selección de paquetes](../../.github/release-packages.json) y los [requisitos de firma y publicación](../../shared/protocol/software-updates.md#publicación). Tras autorizar la entrega, registrar la etiqueta aprobada en `MODULINKR_APPROVED_RELEASE`. Para la primera versión estable corresponde `v1.0.0`.
+5. Revisar la [selección de paquetes](../../.github/release-packages.json) y los [requisitos de firma y publicación](../../shared/protocol/software-updates.md#publicación). Tras autorizar la entrega, registrar la etiqueta aprobada en `MODULINKR_APPROVED_RELEASE`. El nombre de la etiqueta se forma con el prefijo `v` y el número de [VERSION](../../VERSION).
 6. Crear la etiqueta anotada sobre la revisión aprobada de `main` con la evidencia de recuperación de SQLite. Al subirla a GitHub se inicia automáticamente [Release](../../.github/workflows/release.yml). Si se superan los controles y las aprobaciones de los entornos protegidos, se firman y publican los archivos de la entrega.
 7. Descargar el material publicado, verificarlo de forma independiente y contrastar el catálogo y los enlaces de cada modalidad. Registrar el resultado antes de anunciar la disponibilidad.
 

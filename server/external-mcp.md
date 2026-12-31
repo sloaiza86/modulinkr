@@ -44,7 +44,7 @@ El Gateway utiliza las rutas privadas `POST /api/v1/external-mcp/commands/claim`
 
 ## Administración desde el Gateway
 
-Se exige una sesión de administrador. Las modificaciones comprueban el origen y la protección CSRF. La API privada del Servidor comprueba el certificado del Gateway vigente y la autorización humana. Ninguna de sus rutas se publica en el proceso MCP.
+Se necesita una sesión con permiso de consulta de MCP. Para activar o desactivar el servicio se requiere además el permiso de activación. Para registrar una aplicación y elegir sus puntos se necesitan los permisos de configuración y gestión de accesos y credenciales. Para revocarla basta con la consulta y la gestión de accesos y credenciales. Solo el administrador puede autorizar escrituras o reactivar MCP si conserva puntos de escritura. Las modificaciones comprueban el origen y la protección CSRF. La API privada del Servidor comprueba el certificado del Gateway vigente y la autorización humana. Ninguna de sus rutas se publica en el proceso MCP.
 
 | Gateway | API privada del Servidor | Operación |
 | --- | --- | --- |
