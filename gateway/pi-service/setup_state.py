@@ -320,12 +320,16 @@ class SetupState:
                 raise SetupError('setup_session_active')
             if not renew and self._code_active(row, now):
                 return row['code']
-            code = f'{secrets.randbelow(100_000_000):08d}'
-            connection.execute("""
-                UPDATE setup_access SET code = ?, code_issued = ?, code_expires = ?, attempts = 0,
-                token_hash = NULL, session_issued = NULL, session_expires = NULL WHERE id = 1
-            """, (code, now, now + CODE_LIFETIME))
-            return code
+            return self._issue_code(connection, now)
+
+    @staticmethod
+    def _issue_code(connection, now):
+        code = f'{secrets.randbelow(100_000_000):08d}'
+        connection.execute("""
+            UPDATE setup_access SET code = ?, code_issued = ?, code_expires = ?, attempts = 0,
+            token_hash = NULL, session_issued = NULL, session_expires = NULL WHERE id = 1
+        """, (code, now, now + CODE_LIFETIME))
+        return code
 
     def display(self):
         return self.display_status()[0]

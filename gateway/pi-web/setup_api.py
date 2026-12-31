@@ -1,8 +1,10 @@
 """Acceso al asistente de puesta en marcha mediante el código local."""
 
 from functools import lru_cache, partial
+from hashlib import sha256
 import json
 import os
+import secrets
 from pathlib import Path
 import sqlite3
 from urllib.parse import urlsplit
@@ -15,6 +17,7 @@ from starlette.concurrency import run_in_threadpool
 import settingsapi
 import setup_state
 import setup_radio
+import setup_first_radio
 import setup_deployment
 import setup_tls
 from setup_ssh import FINGERPRINT, InstallAccess, discover_host, host_address, matching_key, scan_host
@@ -22,6 +25,7 @@ from setup_ssh import FINGERPRINT, InstallAccess, discover_host, host_address, m
 PAGE = '/setup'
 PREFIX = '/api/setup'
 COOKIE = '__Secure-modulinkr-setup'
+RADIO_COOKIE = '__Secure-modulinkr-first-radio'
 STARTUP_FAILURE = Path('/run/modulinkr-first-boot-failure')
 HEADERS = {
     'Cache-Control': 'no-store',
@@ -68,7 +72,7 @@ async def _json(request, keys, limit=1024):
         payload = json.loads(data)
     except (ValueError, UnicodeDecodeError):
         raise setup_state.SetupError('setup_request_invalid') from None
-    if not isinstance(payload, dict) or payload.keys() != keys:
+    if not isinstance(payload, dict) or (keys is not None and payload.keys() != keys):
         raise setup_state.SetupError('setup_request_invalid')
     return payload
 
@@ -105,10 +109,53 @@ def router_for(identity_configured, activate_identity=lambda _settings: None, re
         result = {'platform': platform, 'locale': locale}
         if platform == 'native' and os.environ.get('MODULINKR_NATIVE_PC') == '1':
             result['nativePc'] = True
+        if locale is None and await run_in_threadpool(setup_first_radio.available, state):
+            result['firstRadio'] = True
         stage = startup_failure(platform)
         if stage:
             result['startupFailure'] = stage
         return JSONResponse(result, headers=HEADERS)
+
+    @router.get('/first-radio')
+    @router.post('/first-radio')
+    async def first_radio(request: Request):
+        current = authorized_context(request)
+        if current is None or not setup_first_radio.enabled():
+            return _error(404, 'setup_closed')
+        state, origin, _ = current
+        if (request.query_params or request.headers.get('sec-fetch-site') not in (None, 'same-origin')
+                or request.method == 'POST' and request.headers.getlist('origin') != [origin]):
+            return _error(403, 'setup_origin_invalid')
+        try:
+            action = None
+            if request.method == 'POST':
+                payload = await _json(request, None, limit=256)
+                action = payload.get('action')
+                if action == 'confirm':
+                    if (payload.keys() != {'action', 'model', 'replace'} or payload['replace'] is not True
+                            or payload['model'] != setup_first_radio.MODEL):
+                        return _error(400, 'setup_request_invalid')
+                elif action not in ('check', 'cancel') or payload.keys() != {'action'}:
+                    return _error(400, 'setup_request_invalid')
+            # Esta cookie identifica la espera del navegador. No permite canjear el código.
+            token = request.cookies.get(RADIO_COOKIE)
+            if not isinstance(token, str) or not setup_state.TOKEN_PATTERN.fullmatch(token):
+                token = secrets.token_urlsafe(32) if action == 'check' else None
+            owner = sha256(token.encode('ascii')).hexdigest() if token else None
+            result = await run_in_threadpool(setup_first_radio.request, state, owner, action)
+        except setup_state.SetupError as error:
+            if str(error) == 'setup_radio_retry':
+                return _error(409, 'setup_radio_retry')
+            if str(error) == 'setup_request_invalid':
+                return _error(400, 'setup_request_invalid')
+            return _error(404, 'setup_closed')
+        except (OSError, sqlite3.Error):
+            return _error(503, 'setup_storage_unavailable')
+        response = JSONResponse(result, headers=HEADERS)
+        if action == 'check':
+            response.set_cookie(RADIO_COOKIE, token, secure=True, httponly=True, samesite='strict',
+                                path=PREFIX + '/first-radio', max_age=900)
+        return response
 
     async def update(request, keys, action):
         current = authorized_context(request)

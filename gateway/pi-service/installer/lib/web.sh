@@ -270,6 +270,8 @@ PYCONFIG
             echo "MODULINKR_SETUP_PLATFORM=native"
             if [ "${MODULINKR_NATIVE_PC:-0}" = 1 ]; then
                 echo "MODULINKR_NATIVE_PC=1"
+            else
+                echo "MODULINKR_SETUP_AUTO_PORT=1"
             fi
         fi
         echo "MODULINKR_GUI_V2_DIST=$WEB_GUI_DIST"

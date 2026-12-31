@@ -1,5 +1,6 @@
 import { getBackupCopy } from "@/setup/backup-copy";
 import { activeLocale } from "@/lib/locale.ts";
+import { FirstRadio } from "@/interface/access/setup/first-radio.jsx";
 import { WelcomeFilm } from "@/interface/access/setup/welcome-film.jsx";
 import { AccountPasswordInput } from "@/interface/access/components/identity/account-password-input.jsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -80,6 +81,7 @@ export default function SetupWorkspace({ dark, openLogin }) {
     const [restoreSelection, setRestoreSelection] = useState(null);
     const [stage, setStage] = useState('gateway');
     const [scenario, setScenario] = useState('ethernet');
+    const [firstRadio, setFirstRadio] = useState(false);
     const [unlocked, setUnlocked] = useState(false);
     const [locale, setLocale] = useState('');
     const [code, setCode] = useState('');
@@ -146,6 +148,7 @@ export default function SetupWorkspace({ dark, openLogin }) {
                 if (!active)
                     return;
                 setScenario(current.platform === 'container' ? 'container' : current.nativePc ? 'linux' : 'ethernet');
+                setFirstRadio(current.firstRadio === true && current.platform === 'native' && !current.nativePc && !current.locale);
                 if (current.welcome) {
                     setLocale(current.welcome.locale);
                     setIntent('new');
@@ -723,6 +726,7 @@ export default function SetupWorkspace({ dark, openLogin }) {
                     <Input id="review-code" value={code} required disabled={busy} inputMode="numeric" maxLength={8} autoComplete="one-time-code" className="tabular-nums" aria-describedby="review-code-help" aria-invalid={error === 'setup_code_invalid' || undefined} onChange={event => { setCode(event.target.value.replace(/\D/g, '')); setError(''); }}/>
                     <FieldDescription id="review-code-help">{scenario === 'container' ? labels.consoleCode : scenario === 'linux' ? radioText.terminalCode : labels.oledCode}</FieldDescription>
                   </Field>)}
+                  {firstRadio && !unlocked && scenario === 'ethernet' && <FirstRadio copy={copy} busy={busy}/>}
                 </>}
 
                 {stage === 'heltec' && !visibleError && <Item variant="outline" role="status" aria-atomic="true">
