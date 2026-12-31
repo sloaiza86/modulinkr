@@ -1,6 +1,7 @@
 {
   "es": {
     "name": "Español",
+    "contents": "Índice del manual",
     "home": "Idiomas",
     "index": "Índice de tareas",
     "books": [
@@ -41,6 +42,7 @@
   },
   "en": {
     "name": "English",
+    "contents": "Guide contents",
     "home": "Languages",
     "index": "Task index",
     "books": [
@@ -81,6 +83,7 @@
   },
   "ca": {
     "name": "Català",
+    "contents": "Índex del manual",
     "home": "Idiomes",
     "index": "Índex de tasques",
     "books": [
@@ -121,6 +124,7 @@
   },
   "ca-valencia": {
     "name": "Valencià",
+    "contents": "Índex del manual",
     "home": "Idiomes",
     "index": "Índex de tasques",
     "books": [
@@ -161,6 +165,7 @@
   },
   "eu": {
     "name": "Euskara",
+    "contents": "Eskuliburuaren aurkibidea",
     "home": "Hizkuntzak",
     "index": "Zereginen aurkibidea",
     "books": [
@@ -201,6 +206,7 @@
   },
   "gl": {
     "name": "Galego",
+    "contents": "Índice do manual",
     "home": "Idiomas",
     "index": "Índice de tarefas",
     "books": [
@@ -241,6 +247,7 @@
   },
   "oc-aranes": {
     "name": "Aranés",
+    "contents": "Indèx deth manuau",
     "home": "Lengües",
     "index": "Indèx de prètzhèts",
     "books": [

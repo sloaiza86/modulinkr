@@ -6,7 +6,9 @@ La Wiki contiene los manuales de instalación, puesta en marcha y uso en españo
 
 Al guardar un cambio en la Wiki, el texto queda publicado de inmediato. Se revisan antes los datos del ejemplo y se usan capturas de una instalación ficticia. Se excluyen capturas de equipos en servicio, aunque se hayan retocado.
 
-Desde **Home** se elige el idioma y se abre la tarea. Cada capítulo incluye su versión, sus temas relacionados y los enlaces a las demás traducciones. Los nombres de los archivos identifican la versión, el idioma, el libro y el tema. Se mantienen al corregir la prosa.
+Desde la [portada de la Wiki](https://github.com/sloaiza86/modulinkr/wiki) se elige el idioma y se abre la guía o el índice de tareas. El menú lateral agrupa las tres guías de cada idioma. En la parte superior de cada guía se indica la versión y se puede desplegar el índice de capítulos. Al final de cada capítulo se puede volver al índice, consultar los temas relacionados o abrir el mismo apartado en otro idioma.
+
+Para corregir un capítulo se abre la guía y se pulsa **Edit**. Se localiza el encabezado del capítulo por su número y su título. Se conserva el nombre de la página porque GitHub lo usa para formar la dirección. El índice y los enlaces a capítulos dependen de los encabezados.
 
 Se puede corregir el texto de un párrafo o de un paso en su línea original. Se conservan la numeración, las líneas en blanco, los títulos, los controles destacados, los enlaces, los bloques de código, las imágenes y sus pies. Por ejemplo, al corregir una frase junto a **Asistente de IA**, se mantiene el rótulo. El lector recupera el enlace a la pantalla a partir de la edición incorporada. La Wiki no conoce la dirección del Gateway de cada instalación.
 
@@ -14,7 +16,7 @@ Una modificación de estructura, una imagen nueva, un cambio de nombre o una baj
 
 ## Revisar la propuesta en GitHub
 
-Al guardar un artículo, el [flujo de la Wiki](../../.github/workflows/wiki-sync.yml) compara la edición completa con los manuales de la rama principal. Si hay cambios de texto admisibles, abre una solicitud de incorporación. En ella se indican los capítulos, las traducciones y las imágenes que se deben revisar. Se mantiene una sola vía de edición. Un cambio directo en `docs/help/` alteraría la referencia de la próxima comparación.
+Al guardar una guía, el [flujo de la Wiki](../../.github/workflows/wiki-sync.yml) compara la edición completa con los manuales de la rama principal. Si hay cambios de texto admisibles, abre una solicitud de incorporación. En ella se indican los capítulos, las traducciones y las imágenes que se deben revisar. Se mantiene una sola vía de edición. Un cambio directo en `docs/help/` alteraría la referencia de la próxima comparación.
 
 Antes de la primera edición se restringe la escritura de la Wiki a colaboradores. En la [configuración de Actions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#setting-the-permissions-of-the-github_token-for-your-repository) se conserva la lectura como permiso predeterminado y se habilita **Allow GitHub Actions to create and approve pull requests**. El flujo usa ese permiso para abrir la propuesta. La revisión y la integración corresponden a una persona.
 
@@ -24,7 +26,7 @@ Al integrar la propuesta, el [flujo de documentación](../../.github/workflows/d
 
 ## Preparar el entorno
 
-Se utiliza Python 3.12 en Linux o macOS. Los ejemplos se ejecutan en Bash desde la raíz de la revisión de confianza del código. En GitHub Actions se usa la rama principal para ejecutar las herramientas. La versión se toma de la portada aprobada en formato `x.y.z`. Los siete índices y la portada de la Wiki se generan para esa versión. La exportación y la comparación utilizan solo la biblioteca estándar.
+Se utiliza Python 3.12 en Linux o macOS. Los ejemplos se ejecutan en Bash desde la raíz de la revisión de confianza del código. En GitHub Actions se usa la rama principal para ejecutar las herramientas. La versión se toma de la portada aprobada en formato `x.y.z`. Se generan la portada con los siete índices de tareas, las 21 guías y el menú lateral de esa versión. La exportación y la comparación utilizan solo la biblioteca estándar.
 
 ```bash
 set -euo pipefail
@@ -42,7 +44,7 @@ Cada salida debe ser nueva, estar fuera de los árboles de entrada y tener una r
 python3 -B tools/wiki/manuals.py export --version "$VERSION" --source docs/help --out "$WORK/export"
 ```
 
-Se prepara únicamente el contenido de `$WORK/export/wiki/` para el repositorio de la Wiki. En `$WORK/export/manifest.json` quedan la versión, la huella de edición y las huellas SHA-256 de los originales y de la Wiki. Se conserva ese manifiesto con la revisión aprobada, fuera de la Wiki. Las siguientes ediciones parten de la Wiki. Una exportación automática sobre ella podría borrar cambios en revisión.
+Se prepara únicamente el contenido de `$WORK/export/wiki/` para el repositorio de la Wiki. La portada y las guías suman 22 páginas. GitHub utiliza `_Sidebar.md` para el menú lateral. En `$WORK/export/manifest.json` quedan la versión, la huella de edición y las huellas SHA-256 de los originales y de la Wiki. Se conserva ese manifiesto con la revisión aprobada, fuera de la Wiki. Las siguientes ediciones parten de la Wiki. Una exportación automática sobre ella podría borrar cambios en revisión.
 
 ## Comparar una revisión
 
