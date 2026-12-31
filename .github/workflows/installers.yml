@@ -105,14 +105,10 @@ jobs:
           for path in setup api/setup; do
             curl -fsS --cacert "$RUNNER_TEMP/gateway-ca.pem" "https://127.0.0.1:8443/$path" --output /dev/null
           done
+          # El ejecutor de GitHub permite escribir en /opt a cualquier usuario.
+          sudo chmod go-w /opt
           export PYTHONPATH="$PWD/gateway/pi-web:$PWD/gateway/pi-service:$PWD/server"
-          if ! python tools/check_server_container.py; then
-            sudo namei -l /opt/modulinkr-container-source/deploy/server/compose.yml /var/lib/modulinkr-bootstrap/compose.env \
-              /usr/local/libexec/modulinkr-compose-updates/server/{compose_update_worker.py,dependencies-ready,catalog.pub} \
-              /var/lib/modulinkr-compose-updates/server/installed-version /etc/tmpfiles.d/modulinkr-compose-updates-server.conf || true
-            systemctl is-active modulinkr-compose-updates-server modulinkr-compose-update-distribution || true
-            exit 1
-          fi
+          python tools/check_server_container.py
           for image in gateway server; do
             test "$(docker image inspect --format '{{.Architecture}}' "modulinkr/$image:local")" = "$ARCH"
           done
