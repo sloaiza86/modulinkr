@@ -21,7 +21,6 @@ import { WorkspaceHeading } from './heading.jsx'
 import { RouteContent } from './routes.jsx'
 const sections39 = [
   'nodes',
-  'firmware',
   'radio',
   'mesh',
   'wifi',
@@ -304,7 +303,7 @@ function WorkspaceRoot() {
     if (e === 6 && typeof n === 'string') {
       if (n === 'network') return navigate(0)
       if (openNotificationNode(n)) return
-      if (n.startsWith('firmware:')) {
+      if (n === 'firmware' || n.startsWith('firmware:')) {
         history.pushState(null, '', settingsDestinationPath(n))
         window.dispatchEvent(new Event(workspaceNavigationEvent))
         return
@@ -332,6 +331,7 @@ function WorkspaceRoot() {
       if (page !== e) playCue('tap')
       if (e === 3) refreshHistoryView()
       updateRoute(e, n)
+      if (e === 6 && n === 'updates' && section === n) window.dispatchEvent(new Event(workspaceNavigationEvent))
       setSection(e === 3 || e === 6 || e === 7 ? n : null)
       setPage(e)
       cancel()
@@ -368,7 +368,6 @@ function WorkspaceRoot() {
                   !systemHost &&
                   [
                     'nodes',
-                    'firmware',
                     'radio',
                     'mesh',
                     'system',

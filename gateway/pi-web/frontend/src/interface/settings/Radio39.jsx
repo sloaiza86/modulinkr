@@ -24,7 +24,7 @@ function readRadio(_, signal) {
     return loadSettings('radio', signal);
 }
 const portField = 'radio-puertos';
-export function Radio39({ onDirty }) {
+export function Radio39({ onDirty, updatesOnly = false }) {
     const { access } = useSession();
     const install = access.allowed('firmware.install');
     const remote = useGatewayResource('/api/radio/estado', 5000, readRadio);
@@ -50,7 +50,7 @@ export function Radio39({ onDirty }) {
     const canFlash = install && !locked && !dirty && data?.port_present !== false && !!savedPort && data?.update_available && !!data.available_image_id && !!data.available_version;
     const canUpdate = canFlash && radioReady(data);
     if (draft !== null && savedPort === draft) setDraft(null);
-    React.useLayoutEffect(() => onDirty(dirty), [dirty, onDirty]);
+    React.useLayoutEffect(() => onDirty(dirty || busy), [dirty, busy, onDirty]);
     async function save() {
         if (locked || !dirty || !choices.some(option => option.value === port)) return;
         setSaving(true);
@@ -80,7 +80,7 @@ export function Radio39({ onDirty }) {
     }
     return (<div className="radio39">
       <div className="radio39-grid">
-        <Card className="radio39-panel">
+        {!updatesOnly ? <Card className="radio39-panel">
           <CardHeader>
             <CardTitle role="heading" aria-level={2}>{copy.radio.connectionTab}</CardTitle>
             <CardAction>
@@ -96,12 +96,13 @@ export function Radio39({ onDirty }) {
               <Button disabled={!dirty || locked || !choices.some(option => option.value === port)} onClick={save} data-fw41-action="save"><Save data-icon="inline-start" aria-hidden="true"/>{copy.actions.saveConnection}</Button>
             </div>
           </CardContent>
-        </Card>
+        </Card> : <>
         <Card className="radio39-panel">
           <CardHeader>
             <CardTitle role="heading" aria-level={2}>{copy.radio.firmware}</CardTitle>
           </CardHeader>
           <CardContent className="radio39-body">
+            {remote.error && <p role="alert">{remote.error}</p>}
             <div className="radio39-versions" ref={versions} tabIndex={-1} role="group" aria-label={copy.radio.firmware}>
               <dl>
                 <div>
@@ -129,6 +130,7 @@ export function Radio39({ onDirty }) {
             </ItemGroup>
           </CardContent>
         </Card>}
+        </>}
       </div>
       <AdminConfirmation confirmation={flash.resumed ? { protected: true, resumed: true } : confirmation} operationBusy={busy} firmwareProgress={flash.report} finalFocus={() => focusTarget.current?.disabled ? versions.current : focusTarget.current} close={() => {
             if (busy)

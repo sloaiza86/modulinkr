@@ -24,7 +24,6 @@ function NetworkPage39({ kind, qty, dark, choose, onDirty, systemHost, onSystemH
     settingsViews[
       {
         nodes: 'Nodes39',
-        firmware: 'Firmware39',
         radio: 'Radio39',
         wifi: 'Network43',
         ethernet: 'Network43',
@@ -105,7 +104,6 @@ function RouteContent({ page: e, dark: t, qty: n, initial: r, systemHost, onSyst
     if (
       [
         'nodes',
-        'firmware',
         'radio',
         'wifi',
         'ethernet',

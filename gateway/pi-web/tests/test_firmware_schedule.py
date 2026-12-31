@@ -174,6 +174,9 @@ class SchedulerTests(unittest.TestCase):
         self.buffer.conn.commit()
         first_page = self.client.get('/api/firmware/campaigns?limit=11&offset=0').json()['campaigns']
         self.assertNotIn(self.cid, [item['campaign_id'] for item in first_page])
+        overview = self.client.get('/api/firmware/campaigns?limit=3&active_first=true').json()['campaigns']
+        self.assertEqual([item['campaign_id'] for item in overview],
+                         [self.cid, first_page[0]['campaign_id'], first_page[1]['campaign_id']])
         second_page = self.client.get('/api/firmware/campaigns?limit=11&offset=10').json()['campaigns']
         self.assertEqual(len(first_page), 11)
         self.assertEqual(len(second_page), 3)
