@@ -18,8 +18,6 @@ html body .reader47 [data-slot=input-group]{height:42px;border-radius:10px;font-
 .reader47 nav>p{font-size:12px;letter-spacing:.015em}
 html body .book47 .reader47 nav button{min-height:44px;gap:11px;font-size:13px;text-align:left;font-weight:500;line-height:1.4;padding:9px 10px;justify-content:flex-start;align-items:center}
 .reader47 nav button[aria-current=page]{background:var(--muted)}
-.chapter47{font-size:12px;font-variant-numeric:tabular-nums;display:grid;place-items:center;flex:none;border-radius:8px;width:29px;height:29px;color:var(--muted-foreground);background:var(--muted)}
-[aria-current=page] .chapter47{background:var(--gold47);color:#232328;font-weight:700}
 .reader47 article{margin:auto;max-width:1030px;font-size:15px;line-height:1.7;font-weight:425}
 .reader47 article h2{font-size:clamp(23px,calc(var(--manual-width) * .028),32px);max-width:38ch;line-height:1.22}
 .reader47 article h3{font-size:21px;padding-top:22px}

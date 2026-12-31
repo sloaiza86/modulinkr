@@ -302,16 +302,17 @@ def _manual(assets, locale):
     except (OSError, ValueError):
         return {}, {}, {}
     parts = re.split(r'^## (\d+)\.\s+([^\n]+)\n', source, flags=re.MULTILINE)
-    if parts[1::3] != [str(i) for i in range(1, 21)]:
+    if parts[1::3] != [str(i) for i in range(1, 22)]:
         return {}, {}, {}
     chapters, passages = {}, {}
     for num, title, body in zip(parts[1::3], parts[2::3], parts[3::3]):
         chapters[int(num)] = title.strip()
         body = re.sub(r'<!--.*?-->|' + chr(96)*3 + r'.*?' + chr(96)*3, '', body, flags=re.S)
+        body = re.sub(r'^(?:- )?\[[^\]\n]+\]\([^)]+\)$', '', body, flags=re.MULTILINE)
         body = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', body).replace('**', '').replace(chr(96), '')
         headings = search_terms(title)
         for paragraph in re.split(r'\n\s*\n', body):
-            paragraph = paragraph.strip()
+            paragraph = re.sub(r'^> ?', '', paragraph.strip(), flags=re.MULTILINE)
             if paragraph.startswith('### '):
                 headings = search_terms(title) | search_terms(paragraph)
             if not paragraph or paragraph.startswith(('#', '|')):

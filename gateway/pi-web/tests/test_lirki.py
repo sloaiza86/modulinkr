@@ -333,7 +333,7 @@ class ChatTests(ChatCase):
         current = (assets/'es-test0001.md').read_text()
         (assets/'es-00000000.md').write_text(current.replace('Ajustar control', 'Control anterior'))
         chapters, passages, _ = agent._manual(assets, 'es')
-        self.assertEqual(len(chapters), 20)
+        self.assertEqual(len(chapters), 21)
         body = ' '.join(text for chapter, text, *_ in passages.values() if chapter == 8)
         self.assertIn('Ajustar control', body)
         self.assertNotIn('Control anterior', body)
@@ -359,7 +359,7 @@ class ChatTests(ChatCase):
     def test_manual_locales_and_private_input(self):
         for locale in agent.LANGUAGES:
             chapters, excerpts = agent.references(locale, 'Modbus')
-            self.assertEqual(len(chapters), 20)
+            self.assertEqual(len(chapters), 21)
             self.assertTrue(any(num == 8 for num, _ in excerpts.values()))
         reply = self.ask('¿Cómo añado un dispositivo Modbus?')['turn']['answer']
         self.assertEqual((reply['kind'],reply['chapter']), ('manual',8))

@@ -5,6 +5,10 @@ from html import escape
 
 from edition import (
     BOOKS,
+    WIKI,
+    chapter_link,
+    description_parts,
+    reference_key,
     LABELS,
     LINK,
     MEDIA,
@@ -29,6 +33,12 @@ header span {float:right}
 h1 {font-size:24pt; line-height:1.16; margin:10mm 0}
 h2 {font-size:18pt; line-height:1.23; color:#104771; margin:0 0 7mm}
 h3 {font-size:14pt}
+table {border-collapse:collapse; width:100%; table-layout:fixed; margin-block:3mm}
+th,td {padding:2mm; text-align:left; vertical-align:top; border:1px solid #c5d1dc}
+tr,blockquote {break-inside:avoid}
+th {background:#edf3f7}
+blockquote {margin:3mm 0; border-left:3px solid #965000; background:#fff8e9; padding:1mm 4mm}
+blockquote p {margin:1mm 0}
 h2,h3,h4 {break-after:avoid}
 nav {font-size:10pt; line-height:1.4}
 nav a {display:block; padding:1.4mm 0; border-bottom:1px solid #d7dfe7; text-decoration:none}
@@ -46,7 +56,7 @@ figcaption {font-size:9.5pt; margin-top:2mm; color:#405365}
 
 
 def document(root, version, lang, book, articles):
-    parser = MarkdownIt("commonmark", {"html": False}).disable(["image", "autolink"])
+    parser = MarkdownIt("commonmark", {"html": False}).enable("table").disable(["image", "autolink"])
     title = read_file(root, book + "/" + lang + ".md").decode().splitlines()[0][2:]
     header = f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
@@ -57,18 +67,24 @@ def document(root, version, lang, book, articles):
 
     def target(match):
         label, href = match.groups()
+        key = reference_key(book, lang, href)
+        if key and articles[lang, key]["book"] != book:
+            return f"[{label}]({WIKI}{chapter_link(articles, lang, key)[:-3]})"
+        if key:
+            return f"[{label}](#chapter-{articles[lang, key]['number']})"
         return label if href.startswith("/") else match[0]
 
     def photo(match):
         kind, key, caption = match.groups()
+        caption, alt = description_parts(caption)
         name = image_path(book, lang, kind, key)
         mime = "image/png" if kind == "screen" else "image/svg+xml"
         data = b64encode(read_file(root, name)).decode("ascii")
-        return f'<figure><img alt="{escape(caption)}" src="data:{mime};base64,{data}"><figcaption>{escape(caption)}</figcaption></figure>'
+        return f'<figure><img alt="{escape(alt)}" src="data:{mime};base64,{data}"><figcaption>{escape(caption)}</figcaption></figure>'
 
     for number, key in enumerate(BOOKS[book], 1):
         a = articles[lang, book + "." + key]
-        label = f"{number}. " + escape(a["title"])
+        label = escape(a["title"])
         contents.append(f'<a href="#chapter-{number}">{label}</a>')
         chunks = [f'<section id="chapter-{number}"><h2>{label}</h2>']
         start = 0

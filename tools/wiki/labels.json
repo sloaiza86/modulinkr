@@ -1,7 +1,6 @@
 {
   "es": {
     "name": "Español",
-    "contents": "Índice del manual",
     "home": "Idiomas",
     "index": "Índice de tareas",
     "books": [
@@ -9,40 +8,28 @@
       "Puesta en marcha",
       "Manual de usuario"
     ],
-    "tasks": [
-      "Primeros pasos",
-      "Instalar el Gateway",
-      "Poner en marcha el sistema",
-      "Supervisar la red y operar los equipos",
-      "Administrar el acceso y los servicios",
-      "Mantener el sistema y recuperar datos",
-      "Referencia"
-    ],
-    "note": "En esta edición, usa el índice para ir a cada capítulo y ver las imágenes. Los enlaces a las pantallas del Gateway solo funcionan desde la ayuda de ModuLinkr.",
-    "start": "- Antes de instalar el Gateway, [comprueba los requisitos]({requirements}).\n- Si ya ves el asistente, continúa con la [puesta en marcha]({setup}).\n- Si la red ya está en servicio, [comprueba la primera lectura]({reading}).",
-    "images": "Ilustraciones y capturas de pantalla",
+    "related": "Temas relacionados",
     "mobile": "Móvil",
     "desktop": "Escritorio",
-    "methods": {
-      "installation.raspberry-pi": "Grabar la imagen con Raspberry Pi Imager",
-      "installation.compose": "Desplegar el Gateway con Docker Compose"
-    },
-    "related": "Temas relacionados",
-    "restore": "Se reemplazan los datos de los equipos que selecciones.",
-    "image": "Al grabar la imagen se borra todo el contenido de la microSD. Guarda primero los archivos que quieras conservar.",
-    "compose": "Necesitas un equipo con Docker y acceso al puerto USB de la radio.",
-    "linux": "Consulta los requisitos y el índice de versiones. El instalador podrá descargarse cuando se publique.",
-    "sections": [
-      "Servidor",
+    "language": "Idioma",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "groups": [
+      "Inicio",
+      "Instalación",
+      "Puesta en marcha",
+      "Dispositivos y comunicaciones",
+      "Operación y supervisión",
       "Integraciones",
-      "Mantenimiento",
-      "Recuperación",
-      "Solución de problemas"
-    ]
+      "Administración y seguridad",
+      "Mantenimiento y recuperación",
+      "Solución de problemas",
+      "Referencia técnica"
+    ],
+    "verification": "Cómo comprobar la integridad de la imagen"
   },
   "en": {
     "name": "English",
-    "contents": "Guide contents",
     "home": "Languages",
     "index": "Task index",
     "books": [
@@ -50,40 +37,28 @@
       "Initial setup",
       "User guide"
     ],
-    "tasks": [
-      "Getting started",
-      "Install the Gateway",
-      "Set up the system",
-      "Monitor the network and operate devices",
-      "Manage access and services",
-      "Maintain the system and recover data",
-      "Reference"
-    ],
-    "note": "Use this index to browse chapters and images. Links to Gateway screens only work when you open Help in ModuLinkr.",
-    "start": "- Before installing the Gateway, [check the requirements]({requirements}).\n- If the wizard is open, go to [initial setup]({setup}).\n- If your network is up and running, [check your first reading]({reading}).",
-    "images": "Illustrations and screenshots",
+    "related": "Related topics",
     "mobile": "Mobile",
     "desktop": "Desktop",
-    "methods": {
-      "installation.raspberry-pi": "Write the image with Raspberry Pi Imager",
-      "installation.compose": "Deploy the Gateway with Docker Compose"
-    },
-    "related": "Related topics",
-    "restore": "Restoring the backup replaces the data on the devices you select.",
-    "image": "Writing the image erases the entire microSD card. Back up any files you need first.",
-    "compose": "You need a host with Docker and access to the USB port for the radio.",
-    "linux": "Check the requirements and the release list. The installer will be available for download once published.",
-    "sections": [
-      "Server",
+    "language": "Language",
+    "previous": "Previous",
+    "next": "Next",
+    "groups": [
+      "Getting started",
+      "Installation",
+      "Initial setup",
+      "Devices and connectivity",
+      "Monitoring and control",
       "Integrations",
-      "Maintenance",
-      "Recovery",
-      "Troubleshooting"
-    ]
+      "Administration and security",
+      "Maintenance and recovery",
+      "Troubleshooting",
+      "Technical reference"
+    ],
+    "verification": "How to verify the image"
   },
   "ca": {
     "name": "Català",
-    "contents": "Índex del manual",
     "home": "Idiomes",
     "index": "Índex de tasques",
     "books": [
@@ -91,40 +66,28 @@
       "Posada en marxa",
       "Manual d’usuari"
     ],
-    "tasks": [
-      "Primers passos",
-      "Instal·lar el Gateway",
-      "Posar el sistema en marxa",
-      "Supervisar la xarxa i controlar els equips",
-      "Gestionar els accessos i els serveis",
-      "Mantenir el sistema i recuperar dades",
-      "Referència"
-    ],
-    "note": "Fes servir aquest índex per anar a un capítol o consultar les imatges. Els enllaços a les pantalles del Gateway només funcionen des de l’ajuda de ModuLinkr.",
-    "start": "- Abans d’instal·lar el Gateway, [comprova els requisits]({requirements}).\n- Si ja tens l’assistent obert, continua amb la [posada en marxa]({setup}).\n- Si la xarxa ja funciona, [comprova la primera lectura]({reading}).",
-    "images": "Il·lustracions i captures de pantalla",
+    "related": "Temes relacionats",
     "mobile": "Mòbil",
     "desktop": "Escriptori",
-    "methods": {
-      "installation.raspberry-pi": "Gravar la imatge amb Raspberry Pi Imager",
-      "installation.compose": "Desplegar el Gateway amb Docker Compose"
-    },
-    "related": "Temes relacionats",
-    "restore": "Se substitueixen les dades dels equips que seleccionis.",
-    "image": "En gravar la imatge s’esborra tot el contingut de la microSD. Desa abans els fitxers que vulguis conservar.",
-    "compose": "Necessites un equip amb Docker i accés al port USB de la ràdio.",
-    "linux": "Consulta els requisits i l’índex de versions. Podràs baixar l’instal·lador quan es publiqui.",
-    "sections": [
-      "Servidor",
+    "language": "Idioma",
+    "previous": "Anterior",
+    "next": "Següent",
+    "groups": [
+      "Primers passos",
+      "Instal·lació",
+      "Posada en marxa",
+      "Dispositius i comunicacions",
+      "Supervisió i control",
       "Integracions",
-      "Manteniment",
-      "Recuperació",
-      "Resolució de problemes"
-    ]
+      "Administració i seguretat",
+      "Manteniment i recuperació",
+      "Resolució de problemes",
+      "Referència tècnica"
+    ],
+    "verification": "Com comprovar la integritat de la imatge"
   },
   "ca-valencia": {
     "name": "Valencià",
-    "contents": "Índex del manual",
     "home": "Idiomes",
     "index": "Índex de tasques",
     "books": [
@@ -132,40 +95,28 @@
       "Posada en marxa",
       "Manual d’usuari"
     ],
-    "tasks": [
-      "Primers passos",
-      "Instal·lar el Gateway",
-      "Posar en marxa el sistema",
-      "Supervisar la xarxa i controlar els equips",
-      "Gestionar els accessos i els servicis",
-      "Mantindre el sistema i recuperar dades",
-      "Referència"
-    ],
-    "note": "Utilitza este índex per a canviar de capítol o vore les imatges. Els enllaços a les pantalles del Gateway només funcionen des de l’ajuda de ModuLinkr.",
-    "start": "- Abans d’instal·lar el Gateway, [comprova els requisits]({requirements}).\n- Si ja has obert l’assistent, continua amb la [posada en marxa]({setup}).\n- Si la xarxa ja està en funcionament, [comprova la primera lectura]({reading}).",
-    "images": "Il·lustracions i captures de pantalla",
+    "related": "Temes relacionats",
     "mobile": "Mòbil",
     "desktop": "Escriptori",
-    "methods": {
-      "installation.raspberry-pi": "Gravar la imatge amb Raspberry Pi Imager",
-      "installation.compose": "Desplegar el Gateway amb Docker Compose"
-    },
-    "related": "Temes relacionats",
-    "restore": "Se substituïxen les dades dels equips que selecciones.",
-    "image": "En gravar la imatge s’esborra tot el contingut de la microSD. Guarda primer els fitxers que vullgues conservar.",
-    "compose": "Necessites un equip amb Docker i accés al port USB de la ràdio.",
-    "linux": "Consulta els requisits i l’índex de versions. Podràs descarregar l’instal·lador quan es publique.",
-    "sections": [
-      "Servidor",
+    "language": "Idioma",
+    "previous": "Anterior",
+    "next": "Següent",
+    "groups": [
+      "Primers passos",
+      "Instal·lació",
+      "Posada en marxa",
+      "Dispositius i comunicacions",
+      "Supervisió i control",
       "Integracions",
-      "Manteniment",
-      "Recuperació",
-      "Resolució de problemes"
-    ]
+      "Administració i seguretat",
+      "Manteniment i recuperació",
+      "Resolució de problemes",
+      "Referència tècnica"
+    ],
+    "verification": "Com comprovar la integritat de la imatge"
   },
   "eu": {
     "name": "Euskara",
-    "contents": "Eskuliburuaren aurkibidea",
     "home": "Hizkuntzak",
     "index": "Zereginen aurkibidea",
     "books": [
@@ -173,40 +124,28 @@
       "Abian jartzea",
       "Erabiltzailearen eskuliburua"
     ],
-    "tasks": [
-      "Lehen urratsak",
-      "Gatewaya instalatu",
-      "Sistema abian jarri",
-      "Sarea gainbegiratu eta gailuak kontrolatu",
-      "Sarbidea eta zerbitzuak kudeatu",
-      "Mantentze-lanak egin eta datuak berreskuratu",
-      "Erreferentzia"
-    ],
-    "note": "Erabili aurkibide hau kapituluz aldatzeko eta irudiak ikusteko. Gatewayaren pantailetarako estekek ModuLinkrren laguntzan soilik funtzionatzen dute.",
-    "start": "- Gatewaya instalatu aurretik, [egiaztatu baldintzak]({requirements}).\n- Laguntzailea irekita baduzu, jarraitu [sistema abian jartzeko urratsei]({setup}).\n- Sarea martxan badago, [egiaztatu lehen irakurketa]({reading}).",
-    "images": "Irudiak eta pantaila-argazkiak",
+    "related": "Lotutako gaiak",
     "mobile": "Mugikorra",
     "desktop": "Mahaigaina",
-    "methods": {
-      "installation.raspberry-pi": "Irudia Raspberry Pi Imager bidez grabatu",
-      "installation.compose": "Gatewaya Docker Compose bidez hedatu"
-    },
-    "related": "Lotutako gaiak",
-    "restore": "Hautatutako ekipoetako datuak ordeztuko dira.",
-    "image": "Irudia grabatzean microSD txarteleko datu guztiak ezabatuko dira. Gorde behar dituzun fitxategiak aldez aurretik.",
-    "compose": "Docker instalatuta duen ordenagailu bat eta irratiaren USB atakarako sarbidea behar dituzu.",
-    "linux": "Kontsultatu eskakizunak eta bertsioen zerrenda. Instalatzailea argitaratzen denean deskargatu ahal izango duzu.",
-    "sections": [
-      "Zerbitzaria",
+    "language": "Hizkuntza",
+    "previous": "Aurrekoa",
+    "next": "Hurrengoa",
+    "groups": [
+      "Lehen urratsak",
+      "Instalazioa",
+      "Abian jartzea",
+      "Gailuak eta komunikazioak",
+      "Gainbegiratzea eta kontrola",
       "Integrazioak",
-      "Mantentze-lanak",
-      "Berreskuratzea",
-      "Arazoak konpondu"
-    ]
+      "Administrazioa eta segurtasuna",
+      "Mantentze-lanak eta berreskuratzea",
+      "Arazoak konpontzea",
+      "Erreferentzia teknikoa"
+    ],
+    "verification": "Irudiaren osotasuna nola egiaztatu"
   },
   "gl": {
     "name": "Galego",
-    "contents": "Índice do manual",
     "home": "Idiomas",
     "index": "Índice de tarefas",
     "books": [
@@ -214,40 +153,28 @@
       "Posta en marcha",
       "Manual de usuario"
     ],
-    "tasks": [
-      "Primeiros pasos",
-      "Instalar o Gateway",
-      "Poñer o sistema en marcha",
-      "Supervisar a rede e controlar os equipos",
-      "Xestionar o acceso e os servizos",
-      "Manter o sistema e recuperar datos",
-      "Referencia"
-    ],
-    "note": "Usa este índice para cambiar de capítulo e consultar as imaxes. As ligazóns ás pantallas do Gateway só funcionan na axuda de ModuLinkr.",
-    "start": "- Antes de instalar o Gateway, [comproba os requisitos]({requirements}).\n- Se xa tes o asistente aberto, continúa coa [posta en marcha]({setup}).\n- Se a rede xa funciona, [comproba a primeira lectura]({reading}).",
-    "images": "Ilustracións e capturas de pantalla",
+    "related": "Temas relacionados",
     "mobile": "Móbil",
     "desktop": "Escritorio",
-    "methods": {
-      "installation.raspberry-pi": "Gravar a imaxe con Raspberry Pi Imager",
-      "installation.compose": "Despregar o Gateway con Docker Compose"
-    },
-    "related": "Temas relacionados",
-    "restore": "Substitúense os datos dos equipos que selecciones.",
-    "image": "Ao gravar a imaxe bórrase todo o contido da tarxeta microSD. Garda antes os ficheiros que queiras conservar.",
-    "compose": "Necesitas un equipo con Docker e acceso ao porto USB da radio.",
-    "linux": "Consulta os requisitos e o índice de versións. Poderás descargar o instalador cando se publique.",
-    "sections": [
-      "Servidor",
+    "language": "Idioma",
+    "previous": "Anterior",
+    "next": "Seguinte",
+    "groups": [
+      "Primeiros pasos",
+      "Instalación",
+      "Posta en marcha",
+      "Dispositivos e comunicacións",
+      "Supervisión e control",
       "Integracións",
-      "Mantemento",
-      "Recuperación",
-      "Resolución de problemas"
-    ]
+      "Administración e seguridade",
+      "Mantemento e recuperación",
+      "Resolución de problemas",
+      "Referencia técnica"
+    ],
+    "verification": "Como comprobar a integridade da imaxe"
   },
   "oc-aranes": {
     "name": "Aranés",
-    "contents": "Indèx deth manuau",
     "home": "Lengües",
     "index": "Indèx de prètzhèts",
     "books": [
@@ -255,35 +182,24 @@
       "Mesa en marcha",
       "Manuau d’usatgèr"
     ],
-    "tasks": [
-      "Prumèrs passi",
-      "Installar eth Gateway",
-      "Meter eth sistèma en marcha",
-      "Supervisar eth hilat e controlar es equips",
-      "Gestionar er accès e es servicis",
-      "Mantier eth sistèma e recuperar donades",
-      "Referéncia"
-    ],
-    "note": "Emplega aguest indèx entà cambiar de capítol e veir es imatges. Es ligams entàs pantalhes deth Gateway sonque foncionen ena ajuda de ModuLinkr.",
-    "start": "- Abans d’installar eth Gateway, [verifica es requisits]({requirements}).\n- Se ja as daurit er assistent, contunha damb era [mesa en marcha]({setup}).\n- Se eth hilat ja foncione, [verifica era prumèra lectura]({reading}).",
-    "images": "Illustracions e captures de pantalha",
+    "related": "Tèmes relacionadi",
     "mobile": "Mobil",
     "desktop": "Burèu",
-    "methods": {
-      "installation.raspberry-pi": "Gravar era imatge damb Raspberry Pi Imager",
-      "installation.compose": "Desplegar eth Gateway damb Docker Compose"
-    },
-    "related": "Tèmes relacionadi",
-    "restore": "Se remplacen es donades des equips seleccionadi.",
-    "image": "En gravar era imatge s’escafen totes es donades dera carta microSD. Sauva abans es donades de besonh.",
-    "compose": "Te cau un equip damb Docker e accès ath pòrt USB dera ràdio.",
-    "linux": "Consulta es requisits e er indèx de versions. Poderàs descargar er installador quan se publique.",
-    "sections": [
-      "Servidor",
+    "language": "Lengua",
+    "previous": "Anterior",
+    "next": "Següent",
+    "groups": [
+      "Prumèrs passi",
+      "Installacion",
+      "Mesa en marcha",
+      "Dispositius e comunicacions",
+      "Supervision e contraròtle",
       "Integracions",
-      "Manteniment",
-      "Recuperacion",
-      "Resolucion de problèmes"
-    ]
+      "Administracion e seguretat",
+      "Manteniment e recuperacion",
+      "Resolucion de problèmes",
+      "Referéncia tecnica"
+    ],
+    "verification": "Com verificar era integritat dera imatge"
   }
 }

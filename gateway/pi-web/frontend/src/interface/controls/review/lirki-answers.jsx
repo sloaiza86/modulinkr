@@ -141,7 +141,7 @@ export function Result({ answer, navigate, select }) {
     {kind === 'manual' && answer.notice === 'networkOnly' && <p className="font-medium">{t.tasks.notice.networkOnly}</p>}
     {kind === 'manual' && chapter && title && <>
       {answer.texts?.map((text, i) => <p key={i} className="whitespace-pre-line">{text}</p>)}
-      <Line icon={BookOpen} title={title} detail={format(t.chapter, { chapter })} click={() => navigate({ type: 'manual', chapter })}/>
+      <Line icon={BookOpen} title={title} click={() => navigate({ type: 'manual', chapter })}/>
       {[9, 10].includes(chapter) && <Button variant="outline" size="sm" className="self-start" onClick={() => navigate({ type: 'history' })}><ChartLine />{t.chart}</Button>}
     </>}
     {kind === 'choice' && <>

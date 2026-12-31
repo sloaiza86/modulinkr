@@ -34,7 +34,7 @@ class Question(Model):
     locale: str = Field(max_length=16)
     timezone: str = Field(max_length=80, pattern=r'^[a-zA-Z0-9_+/-]+$')
     node: int = Field(default=0, ge=0, le=254, strict=True)
-    chapter: int = Field(default=0, ge=0, le=20, strict=True)
+    chapter: int = Field(default=0, ge=0, le=21, strict=True)
     choice: int | None = Field(default=None, ge=0, le=80, strict=True)
     more: StrictBool = False
     screen: str = Field(default='', max_length=40)

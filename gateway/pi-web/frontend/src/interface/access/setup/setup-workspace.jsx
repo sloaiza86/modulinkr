@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge.tsx";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { newPasswordIssue } from "@/lib/account-password.ts";
 import { helpCopy } from "@/help/help-copy.ts";
-import { setupChapter } from "@/lib/help-destinations";
+import { setupTopic } from "@/lib/help-destinations";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/interface/access/components/ui/sheet.jsx";
 import { useEffect, useRef, useState } from 'react';
 import HelpReader from "@/interface/access/help/reader.jsx";
@@ -617,7 +617,7 @@ export default function SetupWorkspace({ dark, openLogin }) {
               </SheetTrigger>
               <SheetContent aria-describedby={undefined} closeLabel={help.close} className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
                 <SheetHeader className="px-5 pe-14"><SheetTitle>{help.setup}</SheetTitle></SheetHeader>
-                <HelpReader key={locale} book="setup" locale={locale || 'es'} chapter={setupChapter({
+                <HelpReader key={locale} book="setup" locale={locale || 'es'} topic={setupTopic({
             intent, stage, activation, failed: installationProblem || startupProblem, hasCode: Boolean(code),
             checked: connectionChecked, mode: details.mode, hasAddress: Boolean(details.address),
         })}/>

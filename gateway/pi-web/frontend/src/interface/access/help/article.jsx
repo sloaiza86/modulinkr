@@ -1,3 +1,5 @@
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Alert } from "@/components/ui/alert";
 import { Fragment, useId, useState } from 'react';
 import { ExpandIcon, XIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
 import { Button } from "@/components/ui/button";
@@ -8,7 +10,7 @@ import { helpCopy } from "@/help/help-copy.ts";
 import { chapterTarget, inlineParts, linkPattern, manualImageSize, mediaPath, readingGroups } from "@/help/model.ts";
 const sources = import.meta.glob([
     '../../../../../../../docs/help/figures/{setup,manual}/*.svg',
-    '../../../../../../../docs/help/screens/*/*.png',
+    '../../../../../../../docs/help/screens/*/{manual,setup}-*.png',
 ], { eager: true, import: 'default', query: '?url&no-inline' });
 const screenLinks = {
     'manual-overview': '/?screen=overview',
@@ -53,7 +55,7 @@ function Illustration({ media, locale, links, mobile }) {
     const [zoom, setZoom] = useState(false);
     const src = sources['../../../../../../../docs/help/' + mediaPath(media, locale, mobile)];
     const size = manualImageSize(media.id, locale, mobile);
-    const image = <img className={cn('mx-auto h-auto w-full rounded-md border bg-white object-contain', !screen && (links ? 'max-h-[36rem] p-3' : 'max-h-96 p-3'))} {...size} src={src} alt={media.caption} loading="lazy" decoding="async"/>;
+    const image = <img className={cn('mx-auto h-auto w-full rounded-md border bg-white object-contain', !screen && (links ? 'max-h-[36rem] p-3' : 'max-h-96 p-3'))} {...size} src={src} alt={media.alt || media.caption} loading="lazy" decoding="async"/>;
     return <figure className="relative my-1 space-y-2">
       {href ? <Reference href={href} links={links} image>{image}</Reference> : image}
       <figcaption className="flex items-center justify-between gap-2 text-sm leading-relaxed text-muted-foreground">
@@ -79,7 +81,7 @@ function Illustration({ media, locale, links, mobile }) {
             </div>
             <div tabIndex={0} role="region" aria-label={media.caption}
               className="flex min-h-0 min-w-0 overflow-auto overscroll-contain rounded-md bg-white focus-visible:ring-2 focus-visible:ring-ring">
-              <img src={src} alt={media.caption} {...size} className={cn("m-auto h-auto max-w-none shrink-0", zoom ? "w-[200%]" : "w-full")}/>
+              <img src={src} alt={media.alt || media.caption} {...size} className={cn("m-auto h-auto max-w-none shrink-0", zoom ? "w-[200%]" : "w-full")}/>
             </div>
           </DialogContent>
         </Dialog>
@@ -91,6 +93,17 @@ function Content({ topic, locale, links, mobile, following }) {
     function renderBlock(block, i) {
         if (block.kind === 'paragraph')
             return <p key={i}>{format(block.text)}</p>;
+        if (block.kind === 'note')
+            return <Alert key={i} role="note" className="block whitespace-pre-line leading-relaxed">{format(block.text)}</Alert>;
+        if (block.kind === 'table')
+            return <Table key={i} className="table-fixed">
+              <TableHeader><TableRow>{block.headers.map((value, col) =>
+                <TableHead key={col} scope="col" className="h-auto whitespace-normal py-2 align-top wrap-anywhere">{format(value)}</TableHead>
+              )}</TableRow></TableHeader>
+              <TableBody>{block.rows.map((row, id) => <TableRow key={id}>{row.map((value, col) =>
+                <TableCell key={col} className="whitespace-normal align-top wrap-anywhere">{format(value)}</TableCell>
+              )}</TableRow>)}</TableBody>
+            </Table>;
         if (block.kind === 'command')
             return <CodeBlock key={i}><CodeBlockContent wrap>{block.text}</CodeBlockContent></CodeBlock>;
         if ('steps' in block) {

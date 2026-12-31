@@ -8,7 +8,7 @@ import { ReviewSearch } from "@/review/review-search.tsx";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Article } from "@/interface/access/help/article.jsx";
 import { helpCopy } from "@/help/help-copy.ts";
-import { chapterTarget, findTopics, readGuide } from "@/help/model.ts";
+import { chapterTarget, findTopics, localGuide } from "@/help/model.ts";
 // Se incluyen las direcciones. El texto se descarga al abrir la guía en el idioma seleccionado.
 const guides = import.meta.glob('../../../../../../../docs/help/{setup,manual}/*.md', {
     eager: true, import: 'default', query: '?url&no-inline',
@@ -32,7 +32,7 @@ export default function HelpReader(props) {
                 throw new Error('help_load_failed');
             const text = await response.text();
             if (!signal.aborted)
-                setTopics(readGuide(text));
+                setTopics(localGuide(text, book));
         }
         void load().catch(() => { if (!signal.aborted)
             setFailed(true); });
@@ -43,7 +43,7 @@ export default function HelpReader(props) {
       <Button variant="outline" type="button" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>{copy.retry}</Button>
     </div>;
     if (!topics) return <LoadingPanel label={copy.loading}/>;
-    const topicId = props.book === 'setup' ? props.chapter + '.0' : props.topic;
+    const topicId = props.topic;
     const initial = topics.find(topic => topic.id === topicId);
     return <Reader book={book} locale={locale} initial={initial} topics={topics} mobile={props.mobile ?? smallScreen}/>;
 }
@@ -130,10 +130,10 @@ function Reader({ book, locale, initial, topics, mobile = false }) {
                 return null;
             const current = !compact && (item === active || (!searching && item.chapter === active?.chapter));
             return <Button key={item.id} variant="ghost" type="button" onClick={() => choose(item)} aria-current={current ? 'page' : undefined} className={cn('h-auto min-h-9 w-full justify-start gap-2 whitespace-normal px-2.5 py-2 text-left font-normal max-md:min-h-11', current && 'bg-muted text-foreground')}>
-        {!searching && !compact && <span className="chapter47" aria-hidden>{String(item.chapter).padStart(2, "0")}</span>}<span className="min-w-0 flex-1 space-y-1 wrap-anywhere">
+        <span className="min-w-0 flex-1 space-y-1 wrap-anywhere">
           <span className={cn('block leading-snug', current && 'font-semibold')}>
             {item.parent && <span className="block text-xs font-normal text-muted-foreground">{item.parent}</span>}
-            {compact || searching ? item.title : item.title.replace(/^\d+\.\s*/, '')}
+            {item.title}
           </span>
           {snippet && <span className="line-clamp-3 text-xs leading-normal text-muted-foreground">{snippet}</span>}
         </span>

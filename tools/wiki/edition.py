@@ -60,21 +60,54 @@ BOOKS = {
         "diagnostics",
         "troubleshooting",
         "reference",
+        "lirki",
     ],
 }
 TASKS = (
     "installation.requirements manual.first-reading",
-    "installation.platform installation.raspberry-pi installation.compose installation.radio installation.power installation.wizard installation.troubleshooting",
-    "setup.*",
-    "manual.overview manual.topology manual.nodes manual.radio manual.modbus manual.controls manual.history manual.alarms",
-    "manual.gateway manual.server manual.users manual.security manual.preferences manual.integrations",
-    "manual.diagnostics manual.troubleshooting manual.updates manual.backups",
+    "installation.raspberry-pi installation.platform installation.compose installation.radio installation.power installation.wizard",
+    "setup.start setup.gateway setup.code setup.server setup.existing-server setup.ssh setup.certificates setup.administrator setup.two-factor setup.activation",
+    "manual.nodes manual.radio manual.modbus manual.controls",
+    "manual.overview manual.topology manual.history manual.alarms manual.lirki",
+    "manual.integrations",
+    "manual.gateway manual.server manual.users manual.security manual.preferences",
+    "manual.updates manual.backups setup.restore manual.diagnostics",
+    "installation.troubleshooting setup.troubleshooting manual.troubleshooting",
     "manual.reference",
 )
+LEGACY = json.loads(Path(__file__).with_name("legacy-anchors.json").read_text("utf-8"))
+ORDER = " ".join(TASKS).split()
+ROUTES = {
+    "installation.requirements": ("manual.reference", "installation.raspberry-pi"),
+    "installation.raspberry-pi": ("installation.requirements", "setup.start"),
+    "installation.compose": ("installation.requirements", "setup.start"),
+    "installation.platform": ("installation.requirements", "setup.start"),
+    "installation.radio": ("installation.requirements", "installation.wizard"),
+    "installation.power": ("installation.raspberry-pi", "installation.wizard"),
+    "installation.wizard": ("installation.requirements", "setup.start"),
+    "installation.troubleshooting": ("installation.requirements", "setup.start"),
+    "setup.start": ("installation.requirements", "setup.gateway"),
+    "setup.server": ("setup.code", "setup.ssh"),
+    "setup.existing-server": ("setup.server", "setup.certificates"),
+    "setup.restore": ("setup.code", "manual.diagnostics"),
+    "setup.activation": ("setup.two-factor", "manual.first-reading"),
+    "manual.first-reading": ("setup.activation", "manual.nodes"),
+    "manual.nodes": ("manual.first-reading", "manual.radio"),
+    "manual.controls": ("manual.modbus", "manual.overview"),
+    "manual.backups": ("manual.updates", "manual.diagnostics"),
+    "manual.diagnostics": ("manual.backups", "manual.troubleshooting"),
+}
+
+
+def route(key):
+    i = ORDER.index(key)
+    return ROUTES.get(key, (ORDER[i - 1], ORDER[(i + 1) % len(ORDER)]))
+
+
 # Son referencias de lectura, no una secuencia. Por ejemplo, usar Imager y desplegar
 # por Docker Compose son alternativas y la restauración no sigue a una instalación nueva.
 RELATED = {
-    "installation.requirements": "installation.platform",
+    "installation.requirements": "installation.raspberry-pi installation.platform installation.compose installation.radio",
     "installation.platform": "installation.requirements",
     "installation.raspberry-pi": "installation.radio installation.power installation.troubleshooting",
     "installation.compose": "installation.radio installation.power installation.troubleshooting",
@@ -113,6 +146,7 @@ RELATED = {
     "manual.backups": "setup.restore setup.ssh manual.security",
     "manual.diagnostics": "manual.controls manual.troubleshooting",
     "manual.troubleshooting": "manual.diagnostics manual.reference",
+    "manual.lirki": "manual.controls manual.alarms manual.security",
     "manual.reference": "manual.first-reading manual.troubleshooting",
 }
 HEADING = re.compile(r"^## (\d+)\. (.+)$", re.MULTILINE)
@@ -211,8 +245,26 @@ def read_file(root, name):
         os.close(directory)
 
 
+# Raspberry Pi Imager es una aplicación de escritorio. Las capturas compartidas indican su idioma.
+IMAGER_LOCALES = {"ca-valencia": "ca", "oc-aranes": "es", "eu": "es", "gl": "es"}
+
+
+def description_parts(description):
+   caption, separator, alt = description.partition(" | ")
+   if not separator:
+       alt = caption
+   require(caption.strip() and alt.strip() and not re.search(r"[<>\[\]|]", caption + alt),
+           "Invalid caption or alternative text")
+   return caption, alt
+
+
 def image_path(book, lang, kind, key):
     if kind == "screen":
+        if key.startswith("installation-imager-"):
+            require(book == "installation" and key in {
+                "installation-imager-device", "installation-imager-os", "installation-imager-storage"
+            }, "Unsupported Imager capture")
+            lang = IMAGER_LOCALES.get(lang, lang)
         key = key.replace("installation-open-setup", "setup-entry")
         return f"screens/{lang}/{key}.png"
     suffix = f".{lang}" if book == "setup" else ""
@@ -293,8 +345,9 @@ def read_books(root):
                     if path not in assets:
                         assets[path] = inspect_image(root, path)
                     require(caption.strip() and not re.search(r"[<>\[\]]", caption), f"Caption: {path}")
-                    item = {"kind": kind, "id": asset, "path": path, "caption": caption}
-                    if kind == "screen":
+                    caption, alt = description_parts(caption)
+                    item = {"kind": kind, "id": asset, "path": path, "caption": caption, "alt": alt}
+                    if kind == "screen" and not asset.startswith("installation-imager-"):
                         require(not asset.endswith("-mobile"), f"Duplicate mobile reference: {asset}")
                         variant = path[:-4] + "-mobile.png"
                         if variant not in assets:
@@ -305,21 +358,19 @@ def read_books(root):
                 for dest in links:
                     url = urlsplit(dest)
                     require(
-                        book != "setup"
-                        and (
+                        reference_key(book, lang, dest)
+                        or (book != "setup" and (
                             dest == "/recover-server"
                             or re.fullmatch(r"/\?screen=[\w-]+(?:&[\w-]+=[\w-]+)*", dest)
-                            or dest == RELEASES
-                            or (
-                                url.scheme == "https"
-                                and url.netloc in {"docs.heltec.org", "heltec.org", "docs.m5stack.com"}
-                                and dest.startswith("https://")
-                            )
-                            or dest in {f"#chapter-{i}" for i in range(1, len(names) + 1)}
-                        ),
+                            or dest in {RELEASES, "https://www.raspberrypi.com/software/"}
+                            or re.fullmatch(re.escape(RELEASES) + r"/download/v[0-9]+\.[0-9]+\.[0-9]+/(?:modulinkr-gateway\.img\.xz|imager\.json|SHA256SUMS(?:\.sig)?|gateway-linux\.tar\.gz|compose-(?:arm64|amd64)\.tar\.gz)", dest)
+                            or (url.scheme == "https" and url.netloc in {
+                                "docs.heltec.org", "heltec.org", "docs.m5stack.com"
+                            } and dest.startswith("https://"))
+                        )),
                         f"Link: {name} {dest}",
                     )
-                structure = (len(titles), [(i["kind"], i["id"]) for i in media], sorted(set(links)))
+                structure = (len(titles), [(i["kind"], i["id"]) for i in media], sorted({reference_key(book, lang, x) or x for x in links}))
                 require(
                     structures.setdefault(key, structure) == structure,
                     f"Translation mismatch: {name} {n}: {structure}",
@@ -347,8 +398,23 @@ def page_name(lang, book):
 
 
 def chapter_link(articles, lang, key):
-    article = articles[lang, key]
-    return page_name(lang, article["book"]) + "#" + article["anchor"]
+    # La ruta no depende del texto de los pasos. Cambiar títulos exige revisar los enlaces externos.
+    title = articles[lang, key]["title"]
+    clean = re.sub(r"[^\w’·., -]", " ", title)
+    return LABELS[lang]["name"] + "-·-" + "-".join(clean.split()) + ".md"
+
+
+def index_name(lang):
+    return LABELS[lang]["name"] + "-·-" + LABELS[lang]["index"].replace(" ", "-") + ".md"
+
+
+def selector(lang, destination):
+    labels = LABELS[lang]
+    rows = ["<details>", "<summary><strong>" + labels["language"] + " · " + labels["name"] + "</strong></summary>", ""]
+    for code, other in LABELS.items():
+        name = other["name"]
+        rows.append("- " + ("**" + name + "**" if code == lang else link(name, destination(code))))
+    return "\n".join([*rows, "", "</details>"])
 
 
 def guide_links(lang):
@@ -356,143 +422,67 @@ def guide_links(lang):
 
 
 def sidebar():
-    rows = []
+    rows = [link("ModuLinkr", "Home.md"), ""]
     for lang, labels in LABELS.items():
         rows.extend(["<details>", "<summary><strong>" + labels["name"] + "</strong></summary>", ""])
+        rows.append("- " + link(labels["index"], index_name(lang)))
         rows.extend("- " + item for item in guide_links(lang))
         rows.extend(["", "</details>", ""])
     return "\n".join(rows)
 
 
 def render_cover(version, articles):
-    languages = [link(row["name"], "#" + slug(row["name"])) for row in LABELS.values()]
-    rows = [f"# Ayuda de ModuLinkr {version}", "", " · ".join(languages), ""]
+    languages = [link(row["name"], index_name(lang)) for lang, row in LABELS.items()]
+    rows = [f"**ModuLinkr {version}**", "", " · ".join(languages), ""]
     for lang, labels in LABELS.items():
-        rows.extend(["## " + labels["name"], "", " · ".join(guide_links(lang)), ""])
-        rows.extend(["<details>", "<summary><strong>" + labels["index"] + "</strong></summary>", ""])
-        rows.extend([render_index(version, lang, articles, False), "</details>", ""])
+        rows.extend(["## " + labels["name"], "", link(labels["index"], index_name(lang)), ""])
+        rows.extend("- " + item for item in guide_links(lang))
+        rows.append("")
     return "\n".join(rows)
 
 
 def render_home(version):
     lines = [
-        f"# Ayuda de ModuLinkr {version}",
-        "",
-        "Elige tu idioma para consultar el índice de tareas o abre directamente una de las tres guías.",
-        "",
-        "| Índice por idioma | Instalación | Puesta en marcha | Uso y mantenimiento |",
+        f"# Ayuda de ModuLinkr {version}", "",
+        "Elige un idioma para buscar una tarea o abre directamente una guía.", "",
+        "| Idioma | Instalación | Puesta en marcha | Uso y mantenimiento |",
         "| --- | --- | --- | --- |",
     ]
     for lang, labels in LABELS.items():
         cell = [link(labels["name"], f"index/{lang}.md")]
         for book, title in zip(BOOKS, labels["books"]):
-            href = f"{book}/{lang}.md"
-            cell.append(link(title, href))
+            cell.append(link(title, f"{book}/{lang}.md"))
         lines.append("| " + " | ".join(cell) + " |")
     return "\n".join(lines) + "\n"
 
 
-def numbered(article, title=None):
-    return str(article["number"]) + ". " + (title or article["title"])
+def index_target(article, lang):
+    return f"../{article['book']}/{lang}.md#{article['anchor']}"
 
 
 def render_index(version, lang, articles, repo):
     labels = LABELS[lang]
-    home = link(labels["home"], "../README.md")
+    opening = "# " + labels["index"] if repo else selector(lang, index_name)
+    rows = [opening, "", f"ModuLinkr {version}", ""]
+    for group, keys in zip(labels["groups"], TASKS, strict=True):
+        rows.extend(["## " + group, ""])
+        for key in keys.split():
+            article = articles[lang, key]
+            href = index_target(article, lang) if repo else chapter_link(articles, lang, key)
+            rows.append("- " + link(article["title"], href))
+        rows.append("")
+    return "\n".join(rows)
 
-    def destination(key):
-        a = articles[lang, key]
-        return "../" + a["source"] + "#" + a["anchor"] if repo else chapter_link(articles, lang, key)
 
-    start = labels["start"].format(
-        requirements=destination("installation.requirements"),
-        setup="#" + slug(labels["tasks"][2]) if repo else destination("setup.start"),
-        reading=destination("manual.first-reading"),
-    )
-    lines = [f"# {labels['index']} · ModuLinkr {version}", "", home, ""] if repo else []
-    if repo:
-        lines.extend([labels["note"], "", link(labels["images"], "#" + slug(labels["images"])), ""])
-    groups = list(zip(labels["tasks"], TASKS))
-    if not repo:
-        server, integrations, maintenance, recovery, troubleshooting = labels["sections"]
-        groups = [
-            groups[0],
-            (
-                groups[1][0],
-                "installation.platform installation.raspberry-pi installation.compose installation.radio installation.power installation.wizard",
-            ),
-            (
-                groups[2][0],
-                "setup.start setup.gateway setup.code setup.certificates setup.administrator setup.two-factor setup.activation",
-            ),
-            ("Gateway", "manual.gateway"),
-            (server, "setup.server setup.existing-server setup.ssh manual.server"),
-            groups[3],
-            (groups[4][0], "manual.users manual.security manual.preferences"),
-            (integrations, "manual.integrations"),
-            (maintenance, "manual.updates"),
-            (recovery, "setup.restore manual.backups"),
-            (
-                troubleshooting,
-                "installation.troubleshooting setup.troubleshooting manual.diagnostics manual.troubleshooting",
-            ),
-            groups[-1],
-        ]
-    seen = set()
-    for title, group in groups:
-        lines.extend(["## " + title if repo else "**" + title + "**", ""])
-        if title == labels["tasks"][0]:
-            lines.extend([start, ""])
-            seen.update(group.split())
-            continue
-        for key in group.split():
-            keys = (
-                [k for l, k in articles if l == lang and k.startswith(key[:-1])]
-                if key.endswith("*")
-                else [key]
-            )
-            for k in keys:
-                a = articles[lang, k]
-                href = destination(k)
-                name = numbered(a, labels["methods"].get(k))
-                tip = {
-                    "installation.raspberry-pi": "image",
-                    "installation.compose": "compose",
-                    "setup.restore": "restore",
-                }.get(k)
-                lines.append("- " + link(name, href) + (". " + labels[tip] if tip else ""))
-                require(k not in seen, "Duplicate task: " + k)
-                seen.add(k)
-                for section in a["sections"]:
-                    base = href.split("#")[0]
-                    tip = (
-                        ". " + labels["linux"]
-                        if k == "installation.platform" and "linux" in section.lower()
-                        else ""
-                    )
-                    lines.append("  - " + link(section, base + "#" + slug(section)) + tip)
-        lines.append("")
-    if repo:
-        lines.extend(["## " + labels["images"], ""])
-        for (locale, key), entry in articles.items():
-            if locale == lang and entry["media"]:
-                lines.append("### " + numbered(entry))
-                lines.append("")
-                for m in entry["media"]:
-                    if "mobile" in m:
-                        lines.append(
-                            "- "
-                            + m["caption"]
-                            + " · "
-                            + link(labels["desktop"], "../" + m["path"])
-                            + " · "
-                            + link(labels["mobile"], "../" + m["mobile"])
-                        )
-                    else:
-                        lines.append("- " + link(m["caption"], "../" + m["path"]))
-                lines.append("")
-    require(seen == {k for l, k in articles if l == lang}, "Incomplete index")
-    return "\n".join(lines)
+def reference_key(book, lang, href):
+    match = re.fullmatch(r"(?:(?:\.\./)?(installation|manual|setup)/" + re.escape(lang) +
+                         r"\.md)?#chapter-([1-9]\d*)", href)
+    if not match:
+        return None
+    target = match[1] or book
+    number = int(match[2])
+    require(number <= len(BOOKS[target]), "Unknown help reference")
+    return target + "." + BOOKS[target][number - 1]
 
 
 def render_body(articles, lang, a):
@@ -500,9 +490,9 @@ def render_body(articles, lang, a):
 
     def target(match):
         title, href = match.groups()
-        if href.startswith("#chapter-"):
-            chapter = BOOKS[a["book"]][int(href.split("-")[1]) - 1]
-            return link(title, "#" + articles[lang, a["book"] + "." + chapter]["anchor"])
+        key = reference_key(a["book"], lang, href)
+        if key:
+            return link(title, chapter_link(articles, lang, key))
         if href.startswith("/"):
             return title if title.startswith("**") else "**" + title + "**"
         return match[0]
@@ -511,60 +501,57 @@ def render_body(articles, lang, a):
         kind, asset, caption = match.groups()
         href = image_path(a["book"], lang, kind, asset)
         alternatives = next(item for item in a["media"] if item["path"] == href)
-        description = caption
+        description, alt = description_parts(caption)
         if "mobile" in alternatives:
             description += " · " + link(labels["mobile"], alternatives["mobile"])
-        return "!" + link(caption, href) + "\n\n" + description
+        return "!" + link(alt, href) + "\n\n" + description
 
-    return MEDIA.sub(photo, LINK.sub(target, a["body"]))
+    text = MEDIA.sub(photo, LINK.sub(target, a["body"]))
+    # Se conserva una línea de origen por línea de texto editable. El resumen sustituye al subtítulo.
+    if a["book"] == "installation" and a["number"] == 3:
+        heading = "### " + labels["verification"]
+        require(text.count(heading + "\n") == 1, "Missing verification instructions")
+        before, steps = text.split(heading + "\n", 1)
+        checks, marker, following = steps.partition("\n### ")
+        require(marker and "pkeyutl" in checks, "Missing verification boundary")
+        text = (before + "<details><summary>" + labels["verification"] + "</summary>\n"
+                + checks.rstrip() + "\n\n</details>\n\n### " + following)
+    return re.sub(r"^### ", "## ", text, flags=re.MULTILINE)
 
 
-def render_article(lang, key, a, articles):
+def render_article(lang, key, a, articles, version):
     labels = LABELS[lang]
     body = render_body(articles, lang, a)
     require("<!--" not in body and "](/" not in body and "](#chapter-" not in body, key)
-    # Se enlazan las alternativas desde el paso donde se escoge el método.
-    if key in ("installation.platform", "setup.server"):
-        more = (
-            ["installation.raspberry-pi", "installation.compose"]
-            if key == "installation.platform"
-            else ["setup.existing-server", "setup.restore"]
-        )
-        choices = [link(title, "#" + slug(title)) for title in a["sections"]]
-        choices.extend(
-            link(numbered(articles[lang, k], labels["methods"].get(k)), chapter_link(articles, lang, k))
-            for k in more
-        )
-        body = " · ".join(choices) + "\n\n" + body
-    related = []
-    for other in RELATED[key].split():
-        dest = articles[lang, other]
-        label = numbered(dest, labels["methods"].get(other))
-        if dest["book"] != a["book"]:
-            label = labels["books"][list(BOOKS).index(dest["book"])] + " · " + label
-        related.append("- " + link(label, chapter_link(articles, lang, other)))
-    footer = "**" + labels["related"] + "**\n\n" + "\n".join(related)
-    contents = link(labels["contents"], page_name(lang, a["book"]))
-    languages = [
-        link(row["name"], chapter_link(articles, other, key))
-        for other, row in LABELS.items()
-        if other != lang
-    ]
-    return "\n\n".join(["## " + numbered(a), body, footer, " · ".join([contents, *languages])])
+    rows = [selector(lang, lambda code: chapter_link(articles, code, key)), "",
+            f"ModuLinkr {version} · " + link(labels["index"], index_name(lang)), "", body, ""]
+    def jump(k):
+        return link(articles[lang, k]["title"], chapter_link(articles, lang, k))
+    prev, nxt = route(key)
+    related = [k for k in RELATED[key].split() if k not in {prev, nxt}]
+    if related:
+        rows.extend(["**" + labels["related"] + "**", ""])
+        rows.extend("- " + jump(k) for k in related)
+        rows.append("")
+    rows.extend(["---", "", "**" + labels["previous"] + "** · " + jump(prev), "",
+                 "**" + labels["next"] + "** · " + jump(nxt), ""])
+    return "\n".join(rows)
 
 
 def render_guide(version, lang, book, articles):
-    labels = LABELS[lang]
-    tasks = link(labels["index"], "Home.md#" + slug(labels["name"]))
-    nav = f"ModuLinkr {version} · " + tasks + " · " + link(labels["home"], "Home.md")
-    rows = [nav, "", "<details>", "<summary><strong>" + labels["contents"] + "</strong></summary>", ""]
-    keys = [book + "." + chapter for chapter in BOOKS[book]]
-    for key in keys:
-        article = articles[lang, key]
-        rows.append("- " + link(numbered(article), "#" + article["anchor"]))
-    rows.extend(["", "</details>", ""])
-    for key in keys:
-        rows.extend([render_article(lang, key, articles[lang, key], articles), ""])
+    # Los marcadores de la edición anterior conservan los enlaces guardados sin numerar el menú.
+    names = {f"{book}.{key}" for key in BOOKS[book]}
+    rows = [selector(lang, lambda code: page_name(code, book)), "",
+            f"ModuLinkr {version} · " + link(LABELS[lang]["index"], index_name(lang)), ""]
+    for group, keys in zip(LABELS[lang]["groups"], TASKS, strict=True):
+        selected = [key for key in keys.split() if key in names]
+        if selected:
+            rows.extend(["## " + group, ""])
+            for key in selected:
+                old = LEGACY[lang].get(key)
+                anchor = f'<a name="{old}"></a>' if old else ""
+                rows.append("- " + anchor + link(articles[lang, key]["title"], chapter_link(articles, lang, key)))
+            rows.append("")
     return "\n".join(rows)
 
 
@@ -581,7 +568,7 @@ def wiki_links(text):
     def rewrite(match):
         label, target = match.groups()
         name, sep, fragment = target.partition("#")
-        if name.endswith(".md"):
+        if name.endswith(".md") and not name.startswith("https://"):
             target = WIKI + name[:-3] + sep + fragment
         elif name.startswith(("figures/", "screens/")):
             target = RAW + target
@@ -617,10 +604,63 @@ def validate_navigation(pages, assets):
     require(reached == set(pages) | set(assets), "Unreachable page or illustration")
 
 
+STALE = re.compile(
+    r"aún no están disponibles para su descarga|not yet available for public download|"
+    r"encara no es poden descarregar públicament|oraindik ez daude publikoki deskargatzeko|"
+    r"aínda non están dispoñibles para a descarga|encara non se pòden descargar publicament", re.I
+)
+
+
+def validate_output(articles, pages):
+    for (lang, key), article in articles.items():
+        name = chapter_link(articles, lang, key)
+        page = pages[name]
+        header, marker, body = page.partition("</details>")
+        require(marker and header.startswith("<details>") and
+                f"<strong>{LABELS[lang]['language']} · {LABELS[lang]['name']}</strong>" in header,
+                "Language selector: " + name)
+        expected = {(LABELS[other]["name"], chapter_link(articles, other, key))
+                    for other in LABELS if other != lang}
+        require(len(LINK.findall(header)) == 6 and set(LINK.findall(header)) == expected,
+                "Translation target: " + name)
+        require(not re.search(r"^# ", body, re.M), "Repeated title: " + name)
+        for target in route(key):
+            require(link(articles[lang, target]["title"], chapter_link(articles, lang, target))
+                    in body.rsplit("\n---\n", 1)[-1], "Task footer: " + name)
+
+
+def validate_tasks(articles, version):
+    require(set(LABELS) == {"es", "en", "ca", "ca-valencia", "gl", "eu", "oc-aranes"}, "Missing language")
+    require(Counter(ORDER) == Counter(f"{b}.{k}" for b in BOOKS for k in BOOKS[b]), "Task coverage")
+    for (lang, key), article in articles.items():
+        title, text = article["title"], article["body"]
+        require(not re.match(r"^\d+[.) ]", title) and not re.search(r"^### +\d+[.) ]", text, re.M),
+                "Numbered heading: " + title)
+        require(not STALE.search(text), "Obsolete release notice: " + lang)
+        if article["book"] != "installation":
+            continue
+        urls = set(re.findall(re.escape(RELEASES) + r"/download/v([0-9.]+)/", text))
+        require(not urls or urls == {version}, "Mismatched release: " + lang)
+        method = {
+            "installation.raspberry-pi": ["modulinkr-gateway.img.xz", "imager.json"],
+            "installation.platform": ["gateway-linux.tar.gz"],
+            "installation.compose": ["compose-amd64.tar.gz", "compose-arm64.tar.gz"],
+        }.get(key)
+        if method:
+            for file in [*method, "SHA256SUMS", "SHA256SUMS.sig"]:
+                require(f"{RELEASES}/download/v{version}/{file}" in article["links"], "Missing download: " + file)
+            require("pkeyutl -verify" in text and "sha256sum --strict -c -" in text,
+                    "Missing verification: " + lang)
+            require(f"ModuLinkr {version}**" in text and
+                    (key == "installation.raspberry-pi" or f"base={RELEASES}/download/v{version}\n" in text),
+                    "Release command or label: " + lang)
+
+
 def edition(root, version):
     require(VERSION.fullmatch(version), "Expected x.y.z")
     files = inventory(root)
     articles, sources, assets = read_books(root)
+    validate_tasks(articles, version)
     index = repository_pages(version, articles)
     require(files == set(sources) | set(assets) | set(index), "Unexpected or missing help files")
     for name, text in index.items():
@@ -632,6 +672,12 @@ def edition(root, version):
             name = page_name(lang, book)
             require(name not in pages, "Duplicate guide title")
             pages[name] = render_guide(version, lang, book, articles)
+        pages[index_name(lang)] = render_index(version, lang, articles, False)
+        for key in ORDER:
+            name = chapter_link(articles, lang, key)
+            require(name not in pages and len(name.encode()) < 240, "Duplicate or long title: " + name)
+            pages[name] = render_article(lang, key, articles[lang, key], articles, version)
+    validate_output(articles, pages)
     validate_navigation(pages, assets)
     pages = {name: wiki_links(text) for name, text in pages.items()}
     hashes = {name: sha(text) for name, text in pages.items()}

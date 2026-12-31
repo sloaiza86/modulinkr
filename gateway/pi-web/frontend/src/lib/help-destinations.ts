@@ -24,7 +24,14 @@ export function setupChapter(step: Step) {
   return 11
 }
 
-// Cada edición conserva la misma numeración de capítulos y el orden de los apartados.
+// Los identificadores internos se mantienen en los siete idiomas.
+export function setupTopic(step: Step) {
+  const chapter = setupChapter(step)
+  if (chapter === 4 && step.stage === 'heltec') return '4.6'
+  if (chapter === 4 && step.stage === 'radio') return '4.7'
+  return chapter + '.0'
+}
+
 const screenTopics = new Map([
   ['overview', '2.0'], ['topology', '3.0'], ['locations', '3.0'], ['modbus', '8.2'],
   ['visualization', '10.0'], ['notifications', '11.0'],
