@@ -1,0 +1,6 @@
+{
+  "server": {"requires": {}, "notes": []},
+  "gateway": {"requires": {"server": "1.0.0"}, "notes": []},
+  "nodes": {"requires": {"gateway": "1.0.0"}, "notes": []},
+  "radio": {"requires": {"gateway": "1.0.0"}, "notes": []}
+}
