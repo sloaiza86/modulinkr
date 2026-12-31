@@ -8,6 +8,42 @@ export function measureAlignment(doc = document) {
     .trim().replace(/\s+/g,' ').slice(0,40)
   const mid = rect => (rect.top + rect.bottom) / 2
   const pairs = [], seen = new Set(), dimensions = [], segments = []
+  const checkboxRows = []
+  const inputs = 'input:not([type=hidden],[type=checkbox],[type=radio]),textarea,select,[role=combobox],[data-slot=select-trigger]'
+  const parts = '[data-slot=field-label],label,[data-slot=field-description],[data-slot=field-error],[role=alert]'
+  const overlap = (a,b) => Math.min(a.bottom,b.bottom) - Math.max(a.top,b.top)
+  for (const check of doc.querySelectorAll('[role=checkbox],input[type=checkbox]')) {
+    if (!shown(check)) continue
+    const field = check.closest('[data-slot=field]') ?? check.parentElement
+    let row = field.parentElement
+    // Algunas cuadrículas interponen un contenedor para el campo o su etiqueta.
+    while (row && row.children.length === 1) row = row.parentElement
+    if (!row || !['grid','inline-grid','flex','inline-flex'].includes(css(row).display)) continue
+    const controls = Array.from(row.querySelectorAll(inputs)).filter(shown)
+    if (!controls.length) continue
+    const a = box(check)
+    const cell = el => el.closest('[data-slot=field]') ?? el.parentElement
+    const siblings = controls.filter(el => {
+      const other = cell(el)
+      return other !== field && (other.parentElement === row || other.parentElement?.parentElement === row)
+    })
+    if (!siblings.length) continue
+    const blocks = [field,...new Set(siblings.map(cell))]
+    const labels = blocks.flatMap(el => Array.from(el.querySelectorAll(parts)).filter(shown))
+    const clipped = labels.some(el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+    const collides = (x,y) => overlap(x,y) > 1 && Math.min(x.right,y.right) - Math.max(x.left,y.left) > 1
+    const items = [check,...siblings,...labels]
+    const collision = items.some((el,index) => items.slice(index+1).some(other =>
+      !el.contains(other) && !other.contains(el) && collides(box(el),box(other))))
+    const peers = siblings.filter(el => {
+      const b = box(el)
+      return (a.right <= b.left || a.left >= b.right) && overlap(box(field),box(cell(el))) > 1
+    })
+    checkboxRows.push({
+      label:name(field), peers:peers.map(el => ({id:el.id,dy:Math.round((mid(a)-mid(box(el)))*10)/10})),
+      clipped, collision,
+    })
+  }
   const headings = 'h1,h2,h3,h4,[data-slot=card-title],[data-slot=item-title],[data-slot=dialog-title],[data-slot=field-legend],[data-slot=field-label],[data-slot=alert-title]'
   const targets = '[data-slot=badge],[data-slot=tabs-list],[data-slot=toggle-group],[data-slot=card-action],[data-slot=button],[data-slot=switch],[data-slot=input-group],[data-slot=select-trigger],button:not([role=tab]),[role=status]'
   for (const heading of doc.querySelectorAll(headings)) {
@@ -274,7 +310,7 @@ export function measureAlignment(doc = document) {
     editors.push(shown(title) && shown(action) && box(title).right <= box(action).left &&
       box(action).right <= box(row).right+1 && box(title).top < box(action).bottom && box(title).bottom > box(action).top)
   }
-  return {pairs,dimensions,segments,certificates,statusRows,systemRows,retryRows,grids,destinations,editors}
+  return {checkboxRows,pairs,dimensions,segments,certificates,statusRows,systemRows,retryRows,grids,destinations,editors}
 }
 
 export function dashboardIssues(grids, width, requireExamples = false) {
@@ -348,6 +384,9 @@ export function alignmentIssues(report, width, route) {
   const issues = []
   if (!Array.isArray(report?.pairs) || !Array.isArray(report?.segments) || !Array.isArray(report?.dimensions)) return ['missing']
   const {pairs, segments, dimensions} = report
+  for (const row of report.checkboxRows ?? []) {
+    if (row.clipped || row.collision || row.peers.some(peer => Math.abs(peer.dy) > 1)) issues.push('checkbox '+row.label)
+  }
   if (report.grids) issues.push(...dashboardIssues(report.grids,width))
   for (const row of report.retryRows ?? []) {
     if (!(Math.abs(row.offset) <= 1 && row.gap >= 5 && row.clip <= 1)) issues.push('retry '+row.label)
