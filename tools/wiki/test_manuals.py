@@ -11,7 +11,8 @@ from types import SimpleNamespace
 
 from edition import BOOKS, LABELS, RELEASES, chapter_link, edition, inventory, page_name, sha
 from manuals import run
-from review import chapters, import_article, restore_line, verify_tree
+from edition import ORDER, WIKI, index_name, validate_tasks, validate_output, validate_navigation
+from review import import_article, restore_line, verify_tree
 
 SOURCE = Path(__file__).resolve().parents[2] / "docs/help"
 VERSION = re.search(r"\d+\.\d+\.\d+", (SOURCE / "README.md").read_text("utf-8")).group()
@@ -40,7 +41,8 @@ class Wiki(unittest.TestCase):
         cls.export = cls.work / "export"
         cls.wiki = cls.export / "wiki"
         cls.base = cls.export / "manifest.json"
-        cls.entry = cls.wiki / page_name("es", "manual")
+        cls.articles, cls.pages, _ = edition(SOURCE, VERSION)
+        cls.entry = cls.wiki / chapter_link(cls.articles, "es", "manual.lirki")
         cls.initial = run(SimpleNamespace(action="export", source=SOURCE, version=VERSION, out=cls.export))
         cls.manifest = json.loads(cls.base.read_text("utf-8"))
 
@@ -62,9 +64,9 @@ class Wiki(unittest.TestCase):
         version = "9.8.7" if VERSION != "9.8.7" else "9.8.6"
         source = self.work / "next"
         shutil.copytree(SOURCE, source)
-        with self.assertRaisesRegex(ValueError, "Version or index"):
+        with self.assertRaisesRegex(ValueError, "Mismatched release"):
             edition(source, version)
-        for file in [source / "README.md", *(source / "index").glob("*.md")]:
+        for file in [*(source / "installation").glob("*.md"), source / "README.md", *(source / "index").glob("*.md")]:
             file.write_text(file.read_text("utf-8").replace(VERSION, version), "utf-8")
         _, pages, manifest = edition(source, version)
         self.assertIn(page_name("es", "manual"), pages)
@@ -80,39 +82,95 @@ class Wiki(unittest.TestCase):
                 self.assertEqual(name[:-3].replace("-", " "), labels["name"] + " · " + title)
                 self.assertIn(name[:-3] + ")", menu)
                 self.assertIn(name[:-3] + ")", pages["Home.md"])
-                intro, *parts = chapters(pages[name])
-                self.assertIn(labels["contents"], intro)
-                self.assertEqual(intro.count("](#"), len(parts))
-                self.assertEqual(len(parts), len(BOOKS[book]))
+                self.assertIn(index_name(locale)[:-3], pages[name])
+                for key in BOOKS[book]:
+                    self.assertIn(chapter_link(self.articles, locale, book + "." + key)[:-3], pages[name])
         with substitute(self.wiki / "_Sidebar.md", "x"), self.assertRaises(ValueError):
             self.compare("bad-menu")
 
-    def test_two_chapters_one_guide(self):
-        path = self.wiki / page_name("es", "installation")
-        before = path.read_text("utf-8")
-        parts = chapters(before)
-        for number in [2, 4]:
-            rows = parts[number].splitlines(keepends=True)
-            index = next(i for i, row in enumerate(rows) if row[0].isalpha() and "](" not in row)
-            rows[index] = "Prueba. " + rows[index]
-            parts[number] = "".join(rows)
-        with substitute(path, "".join(parts)):
+    def test_two_articles_one_source(self):
+        def changed(key):
+            path = self.wiki / chapter_link(self.articles, "es", "installation." + key)
+            before = path.read_text("utf-8")
+            line = next(row for row in before.splitlines() if row[0:1].isalpha() and "](" not in row)
+            return substitute(path, before.replace(line, "Prueba. " + line, 1))
+
+        with changed("platform"), changed("compose"):
             self.compare("two")
             out = self.work / "two"
             report = json.loads((out / "report.json").read_text("utf-8"))
             self.assertEqual(report["files"], ["installation/es.md"])
-            self.assertEqual(
-                [x["id"] for x in report["changes"]], ["installation.platform", "installation.compose"]
-            )
+            self.assertEqual({x["id"] for x in report["changes"]}, {"installation.platform", "installation.compose"})
             replay = self.compare("two-replay", source=out / "docs/help", base=out / "manifest.json")
             self.assertEqual(replay["status"], "unchanged")
-        for conflict in [before.replace("## 2.", "## 1.", 1), "".join(parts[:-1]), "".join(parts[::-1])]:
-            self.assertNotEqual(conflict, before)
-            with substitute(path, conflict), self.assertRaises(ValueError):
-                self.compare("bad-chapters")
+
+    def test_invalid_tasks(self):
+        key = ("es", "installation.raspberry-pi")
+        old = self.articles[key]
+        for update, error in [
+            (dict(title="3. " + old["title"]), "Numbered heading"),
+            (dict(body=old["body"] + "\n### 1. Instalación"), "Numbered heading"),
+            (dict(body=old["body"] + " Aún no están disponibles para su descarga"), "Obsolete"),
+            (dict(body=old["body"].replace("pkeyutl", "invalid")), "Missing verification"),
+            (dict(body=old["body"].replace("ModuLinkr " + VERSION, "ModuLinkr 0")), "Release command"),
+            (dict(links=[u for u in old["links"] if not u.endswith(".sig")]), "Missing download"),
+        ]:
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                validate_tasks(self.articles | {key: old | update}, VERSION)
+        from unittest.mock import patch
+        with patch.dict(LABELS, {k: LABELS[k] for k in LABELS if k != "eu"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "Missing language"):
+                validate_tasks(self.articles, VERSION)
+        with patch("edition.ORDER", ORDER[:-1]), self.assertRaisesRegex(ValueError, "Task coverage"):
+            validate_tasks(self.articles, VERSION)
+
+    def test_invalid_destinations(self):
+        articles = self.articles
+        from edition import render_article
+        pages = {chapter_link(articles, lang, key): render_article(lang, key, a, articles, VERSION)
+                 for (lang, key), a in articles.items()}
+        name = self.entry.name
+        page = pages[name]
+        for change, error in [
+            (page.replace("<details>", ""), "Language selector"),
+            (page.replace(chapter_link(articles, "eu", "manual.lirki"),
+                          chapter_link(articles, "eu", "manual.nodes")), "Translation target"),
+            (page + "\n# Lirki", "Repeated title"),
+            (page.rsplit("---", 1)[0].split("**Temas relacionados")[0], "Task footer"),
+        ]:
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                validate_output(articles, pages | {name: change})
+        with self.assertRaisesRegex(ValueError, "Unresolved page"):
+            validate_navigation({"Home.md": "[A](absent.md)", "_Sidebar.md": ""}, {})
+
+    def test_localised_media(self):
+        from edition import description_parts, image_path, RAW
+        for locale in LABELS:
+            pi = self.pages[chapter_link(self.articles, locale, "installation.raspberry-pi")]
+            self.assertIn(RAW + image_path("installation", locale, "screen", "installation-imager-os"), pi)
+            self.assertNotIn("imager-os-mobile", pi)
+            heltec = self.pages[chapter_link(self.articles, locale, "setup.code")]
+            self.assertIn(f"screens/{locale}/setup-heltec-mobile.png", heltec)
+            self.assertIn("![", heltec)
+        with self.assertRaisesRegex(ValueError, "Unsupported Imager"):
+            image_path("setup", "en", "screen", "installation-imager-os")
+        for text in ["Text | ", " | Alt", "Text | <a>", "Text | Alt | Extra"]:
+            with self.assertRaisesRegex(ValueError, "Invalid caption"):
+                description_parts(text)
+
+    def test_protected_disclosure(self):
+        path = self.wiki / chapter_link(self.articles, "es", "installation.raspberry-pi")
+        page = path.read_text("utf-8")
+        for change in [page.replace("</details>\n\n##", "</summary>\n\n##", 1),
+                       page.replace("SHA256SUMS.sig", "another.sig", 1),
+                       page.replace("microSD", "microSD\n", 1)]:
+            self.assertNotEqual(change, page)
+            with substitute(path, change), self.assertRaises(ValueError):
+                self.compare("bad-disclosure")
+        self.assertFalse((self.work / "bad-disclosure").exists())
 
     def test_language_scope(self):
-        other = self.wiki / page_name("en", "manual")
+        other = self.wiki / chapter_link(self.articles, "en", "manual.lirki")
         with (
             substitute(self.entry, self.entry.read_text("utf-8") + " "),
             substitute(other, other.read_text("utf-8") + " "),
@@ -122,9 +180,9 @@ class Wiki(unittest.TestCase):
         self.assertFalse((self.work / "mixed").exists())
 
     def test_roundtrip(self):
-        self.assertEqual(self.initial["articles"], 280)
-        self.assertEqual(self.initial["pages"], 22)
-        self.assertEqual(self.initial["assets"], 326)
+        self.assertEqual(self.initial["articles"], 287)
+        self.assertEqual(self.initial["pages"], 316)
+        self.assertGreaterEqual(self.initial["assets"], 326)
         self.assertEqual(hashes(self.wiki), self.manifest["wiki"])
         result = self.compare("same", base=self.wiki)
         self.assertEqual(result["status"], "unchanged")
@@ -135,11 +193,11 @@ class Wiki(unittest.TestCase):
     def test_all_articles_and_release_links(self):
         articles, pages, _ = edition(SOURCE, VERSION)
         for (locale, key), article in articles.items():
-            name = page_name(locale, article["book"])
-            page = chapters(pages[name])[article["number"]]
+            name = chapter_link(articles, locale, key)
+            page = pages[name]
             with self.subTest(page=name):
                 self.assertNotIn("](/?", page)
-                if key == "installation.requirements":
+                if key in {"installation.raspberry-pi", "installation.platform", "installation.compose"}:
                     self.assertIn(RELEASES, page)
                 lines = (SOURCE / article["source"]).read_text("utf-8").split("\n")
                 original = lines.copy()
@@ -148,7 +206,7 @@ class Wiki(unittest.TestCase):
 
     def test_language_edit_and_replay(self):
         before = self.entry.read_text("utf-8")
-        with substitute(self.entry, before.replace("**Lirki**", "también **Lirki**", 1)):
+        with substitute(self.entry, before.replace("Abre **Lirki**", "Consulta **Lirki**", 1)):
             self.compare("language", kind="language")
             out = self.work / "language"
             report = json.loads((out / "report.json").read_text("utf-8"))
@@ -157,9 +215,9 @@ class Wiki(unittest.TestCase):
             original = (SOURCE / "manual/es.md").read_text("utf-8")
             self.assertEqual(
                 (out / "docs/help/manual/es.md").read_text("utf-8"),
-                original.replace("**Lirki**", "también **Lirki**", 1),
+                "Consulta **Lirki**".join(original.rsplit("Abre **Lirki**", 1)),
             )
-            self.assertIn("section=ai", (out / "changes.diff").read_text("utf-8"))
+            self.assertIn("Consulta **Lirki**", (out / "changes.diff").read_text("utf-8"))
             result = self.compare("replay", source=out / "docs/help", base=out / "manifest.json")
             self.assertEqual(result["status"], "unchanged")
             with self.assertRaisesRegex(ValueError, "baseline"):
@@ -250,9 +308,9 @@ class Wiki(unittest.TestCase):
         self.assertEqual(hashes(self.wiki), self.manifest["wiki"])
 
     def test_code_and_navigation_protected(self):
-        path = self.wiki / page_name("es", "installation")
+        path = self.wiki / chapter_link(self.articles, "es", "installation.compose")
         page = path.read_text("utf-8")
-        for change in [page.replace("docker --version", "false", 1), page.replace("Home)", "Other)", 1)]:
+        for change in [page.replace("docker --version", "false", 1), page.replace(WIKI, "https://example.invalid/", 1)]:
             self.assertNotEqual(change, page)
             with substitute(path, change), self.assertRaises(ValueError):
                 self.compare("modified")

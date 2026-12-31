@@ -1,66 +1,99 @@
 # ModuLinkr user manual
 
-This manual assumes an activated Gateway and Server. Available actions depend on the account and its permissions.
-
 ## 1. Start using ModuLinkr
 
+This manual assumes an activated Gateway and Server. Available actions depend on the account and its permissions.
+
+[Complete activation](../setup/en.md#chapter-11)
+
 Open the Gateway HTTPS address and sign in with your account and second factor when requested. If you do not recognise the certificate, check the address and authority before entering credentials. If you forget your password, use the recovery link when available or ask the administrator for help. If you lose your second factor, use your saved single-use recovery codes.
-
-The examples describe a fictional irrigation installation called Vega Clara. Node 3, Sector A, has a Modbus device at address 1. Its example readings are 21.5 °C, 32% soil moisture and 2.4 bar pressure. The temperature comes from a raw value of 215 with a scale of 0.1.
-
-Node 8, Weather station, measures wind at 6.4 m/s. The example history runs from 14 to 20 December 2026, with the last sample at 10:30 CET on 20 December. An alarm above 6 m/s illustrates the procedure and is not a recommended threshold.
-
-For the first reading, prepare the node with every power source disconnected, including USB. Assemble the equipment in [chapter 6](#chapter-6), prepare the modem in [chapter 7](#chapter-7) for a supernode, and wire the RS-485 bus and power leads in [chapter 8](#chapter-8) without applying power. Then connect the Atom by USB, configure the node and catalogue, save the changes and confirm the transfer as in [chapter 6](#chapter-6). Check the reading in the node details as described in [chapter 9](#chapter-9).
 
 <!-- screen:manual-login | Gateway sign-in screen -->
 
 <!-- screen:manual-overview | Network overview showing equipment, communications and latest reading -->
 
-Open **Lirki** to search the manual or check data you have permission to view. If you have permission to configure AI, open [**AI assistant**](/?screen=settings&section=ai), choose **Provider**, enter the **AI model** and **API key**. If you choose **Other (OpenAI-compatible)**, also enter the **Provider URL**. Select **Test and save**.
+Open **Lirki** to search the manual or check data you have permission to view. To change the IP address or Wi-Fi network, open the Gateway settings. The change may interrupt your connection.
 
-Without that permission, the screen is read-only. Use the designated fields for keys and passwords. Never type them in the chat.
+### Get your first reading
 
-ModuLinkr sends your request and relevant context to the configured provider. This context may include screen and field names, catalogue names and excerpts from the manual. API use may incur charges.
+1. For the first reading, prepare the node with every power source disconnected, including USB.
+2. Assemble the equipment in [Add and configure nodes](#chapter-6), prepare the modem in [Configure LoRa and NB-IoT](#chapter-7) for a supernode, and wire the RS-485 bus and power leads in [Add Modbus devices](#chapter-8) without applying power.
+3. Then connect the Atom by USB, configure the node and catalogue, save the changes and confirm the transfer as in [Add and configure nodes](#chapter-6).
+4. Check the reading in the node details as described in [View readings and send commands](#chapter-9).
 
-Ask how to make a change for step-by-step instructions. To have Lirki make the change, provide any missing details and check the target and the expected effect before confirming in the chat. Review each suggestion and decide whether to accept it. Change the IP address or Wi‑Fi network in [**Settings**](/?screen=settings&section=home). Either change may interrupt your connection to the Gateway.
+### Vega Clara
 
-<!-- screen:manual-lirki | Lirki with suggested questions and provider notice -->
+The examples describe a fictional irrigation installation called Vega Clara. Node 3, Sector A, has a Modbus device at address 1. Its example readings are 21.5 °C, 32% soil moisture and 2.4 bar pressure. The temperature comes from a raw value of 215 with a scale of 0.1.
+
+<!-- screen:manual-reading | Readings from node 3 in sector A at Vega Clara | Sector A · Node 3 · Temperature · 21.5 °C -->
+
+Node 8, Weather station, measures wind at 6.4 m/s. The example history runs from 14 to 20 December 2026, with the last sample at 10:30 CET on 20 December. An alarm above 6 m/s illustrates the procedure and is not a recommended threshold.
+
+[Use Lirki](#chapter-21)
 
 ## 2. Monitor the network
 
 In [**Network summary**](/?screen=overview), view the Gateway, node and communication status. To inspect equipment, select **View details** on its card. The [**Gateway**](/?screen=settings&section=system&equipment=gateway) or [**Server**](/?screen=settings&section=system&equipment=server) card opens **System status**. The node card opens details with **Overview**, **Activity** and **Diagnostics**. The counts are informational.
 
-Recent communication does not prove that every reading is valid. Check their status in the node details as described in [chapter 9](#chapter-9) and their capture time in [**Historical data**](/?screen=visualization), [chapter 10](#chapter-10). If there are no nodes yet, add one as described in [chapter 6](#chapter-6).
+Recent communication does not prove that every reading is valid. Check their status in the node details as described in [View readings and send commands](#chapter-9) and their capture time in [**Historical data**](/?screen=visualization), [View historical data](#chapter-10). If there are no nodes yet, add one as described in [Add and configure nodes](#chapter-6).
+
+### Find a node
 
 To find Sector A, enter its name in **Search nodes**. Check the displayed range of nodes and use pagination if there are more. To compare trends, choose a period on the card’s chart. If nodes are missing, clear the search and select **Write type** to remove the write-type filter. To open Sector A details, select the arrow on its card.
 
+- [View the network topology and map](#chapter-3)
+- [Inspect diagnostics and operations](#chapter-18)
+
 ## 3. View the network topology and map
 
-Open [**Topology**](/?screen=topology) to view devices and observed delivery routes. Selecting a device centres the graph on it. View activity in the node details as described in [chapter 9](#chapter-9).
+Open [**Topology**](/?screen=topology) to view devices and observed delivery routes. Selecting a device centres the graph on it. View activity in the node details as described in [View readings and send commands](#chapter-9).
+
+<!-- screen:manual-topology | Radio links between the Gateway and the Vega Clara nodes | 2 · Nodes with active delivery · 2 · Via Gateway · 0 · Via NB-IoT -->
+
+### Find nodes on the map
 
 Open [**Node map**](/?screen=locations) and use **Find node** to find a node by name or ID. Only nodes with an available position can be located. A fixed or last known position is not necessarily a recent GPS position. Check the capture time when shown before interpreting the position.
 
+- [Monitor the network](#chapter-2)
+
 ## 4. Configure the Gateway
 
-Before changing an address, record the current address, check the certificate and registered access origin, and prepare another way to recover access. If you use Docker Compose, the host manages the network interface.
+> **Important**
+>
+> Before changing an address, record the current address, check the certificate and registered access origin, and prepare another way to recover access. If you use Docker Compose, the host manages the network interface.
 
 With configuration permission, open [**Settings**](/?screen=settings&section=home). In [**Wi-Fi**](/?screen=settings&section=wifi), choose a network and select **Connect**. To change Wi-Fi or [**Ethernet**](/?screen=settings&section=ethernet) IP or DNS settings, open **Network parameters**, adjust the values and select **Apply settings**. If Ethernet is disconnected, select **Save settings**. The profile is retained.
 
+<!-- screen:manual-ethernet | Ethernet interface status | eth0 · Connected · IPv4 address · 192.0.2.42/24 -->
+
+<!-- screen:manual-wifi | Current and available Wi-Fi networks | Connected · Vega Clara · wlan0 · WPA2 · IPv4 address · 192.0.2.42/24 -->
+
 When prompted, reopen the Gateway at the indicated address and select **Keep connection** within 120 seconds. If not confirmed in time, wait for the automatic rollback and try the previous address. Check sign-in, radio and Server connectivity.
 
+### Set up the proxy
+
 Configure [**Proxy**](/?screen=settings&section=proxy) separately. Choose **Connection mode**, use **Test connection** and then **Save**.
+
+- [Configure security and certificates](#chapter-14)
 
 ## 5. Administer the Server
 
 In [**Network summary**](/?screen=overview), select **View details** on the [**Gateway**](/?screen=settings&section=system&equipment=gateway) or [**Server**](/?screen=settings&section=system&equipment=server) card to open **System status**. In [**Settings**](/?screen=settings&section=home), [**Server**](/?screen=settings&section=server), [**Internal MQTT**](/?screen=settings&section=mqtt) and [**Historical data API**](/?screen=settings&section=database) are separate sections where you can check the connections. A locally visible reading does not prove that it has been stored in history.
 
+<!-- screen:manual-system | Gateway resource usage and service status | Gateway · Resources · CPU · 24.5% · Memory · 29% -->
+
 The count separates failures, disabled core services and services with no data. Disabled optional services are excluded. BACnet/IP is shown on the Gateway. External MQTT, read-only PostgreSQL and MCP are shown on the Server when their statuses are available. If current data is missing, check its date, network and certificate.
+
+- [Inspect diagnostics and operations](#chapter-18)
+- [Create and restore backups](#chapter-17)
 
 ## 6. Add and configure nodes
 
 A node uses Atom Lite and an Atom DTU LoRaWAN base. Choose a regional model and antenna for the band used at the installation site. The Gateway radio, base and antennas must support the same frequency under local regulations. M5Stack offers regional models including A152-EU868, A152-US915 and A152-CN470. A supernode adds NB-IoT 2 Unit, SIM, cellular antenna and Grove cable. Check the models and physical revision before assembly.
 
-Before selecting, enrolling or recovering equipment, read the printed model on the Heltec V3 and the node’s LoRa base. Check the label or manufacturer’s data to confirm that each radio and antenna supports the selected band.
+> **Important**
+>
+> Before selecting, enrolling or recovering equipment, read the printed model on the Heltec V3 and the node’s LoRa base. Check the label or manufacturer’s data to confirm that each radio and antenna supports the selected band.
 
 EU868 requires a Heltec HF and CN470 a Heltec LF. For AS923, check the regional variant and base model. If the model is illegible or the band does not match, stop until the equipment and antenna are identified.
 
@@ -68,7 +101,7 @@ Confirmation only means that the radio accepted the settings: it does not identi
 
 The [M5Stack Atom Lite](https://docs.m5stack.com/en/core/Atom-Lite) contains an ESP32-PICO-D4. The [Atom DTU LoRaWAN-EU868](https://docs.m5stack.com/en/atom/Atom_DTU_LoRaWAN-EU868) is the A152-EU868 base, with RS-485, operating in the 863 to 870 MHz band. ModuLinkr requires a revision with RAK3172-E radio based on STM32WLE5. Confirm the model number before purchase. The earlier LoRaWAN868 base with ASR6501 is not equivalent. Use an antenna suitable for the band. The supernode [NB-IoT 2 Unit](https://docs.m5stack.com/en/unit/Unit_NBIoT2) contains the SIM7028 modem. The Atom and RAK have separate firmware. Enrolment checks the radio and can prepare supported firmware.
 
-The illustrations and assembly, wiring and radio preparation steps in chapters 6 to 8 use A152-EU868 as an example. For another variant, check its wiring diagram, terminals, power, polarity and firmware compatibility before use or a radio update. Selecting a region does not establish compatibility.
+The illustrations and assembly, wiring and radio preparation steps use A152-EU868 as an example. For another variant, check its wiring diagram, terminals, power, polarity and firmware compatibility before use or a radio update. Selecting a region does not establish compatibility.
 
 <!-- figure:08 | Node Atom Lite, base and antenna; additional supernode modem, SIM and cellular antenna -->
 
@@ -77,7 +110,7 @@ With the assembly unpowered, align the Atom Lite connectors with those on the DT
 <!-- figure:09 | Atom Lite fitted to the DTU base with connectors correctly aligned -->
 <!-- figure:10 | LoRa antenna attached to the node base -->
 
-For a supernode, prepare the modem in [chapter 7](#chapter-7) now. Then wire the bus and power leads using the physical instructions in [chapter 8](#chapter-8), with all sources disconnected. Return to this section to enrol the node by USB. Do not power the assembly yet.
+For a supernode, prepare the modem in [Configure LoRa and NB-IoT](#chapter-7) now. Then wire the bus and power leads using the physical instructions in [Add Modbus devices](#chapter-8), with all sources disconnected. Return to this section to enrol the node by USB. Do not power the assembly yet.
 
 ### Enrol over USB
 
@@ -90,12 +123,16 @@ For a supernode, prepare the modem in [chapter 7](#chapter-7) now. Then wire the
 
 <!-- screen:manual-node-usb | Node enrollment screen with the USB selection option -->
 
-4. Review **Identity**, assign an available number and configure **Communications**. In **Modbus** add the device and reading as in [chapter 8](#chapter-8). Save the device in the draft.
-5. In **Review and save**, select **Save settings**. In the confirmation, review the destination and the notice about preparing the Atom or updating the RAK. Confirm with **Save settings**. Keep the USB data cable connected until saving is confirmed. If the connection is lost or the result is uncertain, check the Atom configuration before retrying. Do not resubmit until you know the result.
+4. Review **Identity**, assign an available number and configure **Communications**. In **Modbus** add the device and reading as in [Add Modbus devices](#chapter-8). Save the device in the draft.
+5. In **Review and save**, select **Save settings**. In the confirmation, review the destination and the notice about preparing the Atom or updating the RAK. Confirm with **Save settings**. Keep the USB data cable connected until saving is confirmed.
 
-Once saving is confirmed, disconnect the USB data cable from the computer. Power the node from only one source, as selected in [chapter 8](#chapter-8). For the A152-EU868, if using the Atom Lite’s USB-C port, connect a 5 V power supply and do not connect another power supply to the base power input. If using the base input, leave the Atom’s USB port disconnected. Power the Modbus device separately at the voltage and polarity specified by its manufacturer. Open the node details and check the reading as described in [chapter 9](#chapter-9).
+If the USB connection drops or the transfer is still awaiting confirmation, reconnect the same node over USB and select **Read settings**. Compare the settings on the node with the changes you intended to save. Resend only if you confirm that the changes did not take effect.
+
+Once saving is confirmed, disconnect the USB data cable from the computer. Power the node from only one source, as selected in [Add Modbus devices](#chapter-8). For the A152-EU868, if using the Atom Lite’s USB-C port, connect a 5 V power supply and do not connect another power supply to the base power input. If using the base input, leave the Atom’s USB port disconnected. Power the Modbus device separately at the voltage and polarity specified by its manufacturer. Open the node details and check the reading as described in [View readings and send commands](#chapter-9).
 
 To edit an existing node, open [**Settings**](/?screen=settings&section=home), [**Nodes**](/?screen=settings&section=nodes) and [**Edit node**](/?screen=settings&section=nodes&tab=edit), choose **Via USB** and select **Read settings** before making changes.
+
+Closing the dialog while ModuLinkr reads the settings over LoRa does not interrupt the transfer. In **Nodes**, select **View progress** to check its status. Once the read is complete, ModuLinkr loads the settings into the editor.
 
 A configuration saved in a draft has not yet been applied to the node. Check the result and Server synchronisation. Review the destination before replacing an identity.
 
@@ -116,13 +153,18 @@ Check the Atom Lite LED on the node or supernode. When it is green, yellow or cy
 - **Rapid violet blink.** The device is receiving firmware. Keep the power connected.
 - **Steady violet.** The device may be preparing the RAK radio or installing firmware before restarting. Keep the power connected.
 
-If the issue persists, consult the USB diagnostics in [chapter 18](#chapter-18).
+If the issue persists, consult the USB diagnostics in [Inspect diagnostics and operations](#chapter-18).
+
+- [Configure LoRa and NB-IoT](#chapter-7)
+- [Add Modbus devices](#chapter-8)
 
 ## 7. Configure LoRa and NB-IoT
 
 The base’s commercial name includes LoRaWAN. ModuLinkr uses LoRa P2P and does not require LoRaWAN infrastructure. **Act as a repeater** forwards LoRa traffic without a modem. **Share the cellular connection with nearby nodes** uses a supernode’s NB-IoT connection for neighbouring nodes. Shared settings are managed in [**LoRa network**](/?screen=settings&section=mesh). Choose these settings in **Communications** during node enrolment, after assembling the equipment.
 
 In **LoRa network**, choose **Region** and set **Frequency (Hz)** for the location and local regulations. The Gateway and nodes must use the same frequency, within the bands supported by their radios and antennas. The selector offers EU868, US915, CN470 and AS923. Choosing one does not verify physical compatibility.
+
+**Prepare the NB-IoT modem**
 
 The supernode needs an operator nano-SIM with NB-IoT enabled that is ready to use at power-on without requesting a PIN. The firmware does not enter it, so if the SIM requests a PIN the NB-IoT connection cannot configure the APN or register. Ask the operator how to prepare the SIM before assembly.
 
@@ -147,21 +189,34 @@ On the stated models, the Atom Lite Grove port exposes GPIO 26 and 32. The DTU b
 
 <!-- figure:13 | Grove cable from NB-IoT 2 Unit to the Atom Lite port, distinct from the base port -->
 
-With the modem closed and all power sources disconnected, follow the wiring in [chapter 8](#chapter-8) without powering the assembly.
+With the modem closed and all power sources disconnected, follow the wiring in [Add Modbus devices](#chapter-8) without powering the assembly.
 
-During USB enrolment in [chapter 6](#chapter-6), in **Identity** choose **Type**, then **Node** or **Supernode (with NB-IoT)**. Configure the channels in **Communications**.
+### Set up the LoRa network
 
-In **Communications**, under **Supernode NB-IoT connection**, enter the operator-supplied value in **APN**, up to 32 bytes. If the operator requires authentication, check with them that it is already configured on the SIM or modem. **APN username** and **APN password** do not unlock the SIM or replace the authentication configured by the operator on the modem. After saving in [chapter 6](#chapter-6), check cellular registration and MQTT connectivity, and confirm a new sample reached the Server. Coverage alone does not prove delivery. Do not share credentials.
+[Obtain the setup code](../setup/en.md#chapter-4)
+
+Before adding the node, check that its region and frequency match the Gateway settings.
+
+### Configure the supernode
+
+During USB enrolment in [Add and configure nodes](#chapter-6), in **Identity** choose **Type**, then **Node** or **Supernode (with NB-IoT)**. Configure the channels in **Communications**.
+
+In **Communications**, under **Supernode NB-IoT connection**, enter the operator-supplied value in **APN**, up to 32 bytes. If the operator requires authentication, check with them that it is already configured on the SIM or modem. **APN username** and **APN password** do not unlock the SIM or replace the authentication configured by the operator on the modem. After saving in [Add and configure nodes](#chapter-6), check cellular registration and MQTT connectivity, and confirm a new sample reached the Server. Coverage alone does not prove delivery. Do not share credentials.
+
+- [Add and configure nodes](#chapter-6)
+- [Add Modbus devices](#chapter-8)
 
 ## 8. Add Modbus devices
 
 Identify the model and revision of the base and the field device. Disconnect all power sources, including USB, and verify that no voltage is present. Check the markings and documentation for each device. The A152-EU868 base is marked `485B`, `485A`, `9-24V` and `GND`. Do not rely on the positions in the drawing or on wire colour alone.
 
-The figures and wiring in this chapter refer to the A152-EU868. For another revision, check its wiring diagram and specifications before connecting or applying power.
+The figures and wiring in this article refer to the A152-EU868. For another revision, check its wiring diagram and specifications before connecting or applying power.
 
 With the Atom Lite on top and the wire entries facing you, the screws are underneath. Hold the detached terminal block in this position when you match the terminals to the markings on the base. If you turn the block over so that the screws face up, the order appears reversed.
 
-Check the voltage and polarity allowed for each device separately. Never apply field voltage to A, B, USB or Grove.
+> **Important**
+>
+> Check the voltage and polarity allowed for each device separately. Never apply field voltage to A, B, USB or Grove.
 
 <!-- figure:15 | Wire entries on the orange four-pole terminal block, identified by the markings on the base -->
 
@@ -206,30 +261,44 @@ The Modbus serial line guide requires the common to be connected directly to pro
 <!-- figure:22B | Node powered through the base. The close-up shows the negative lead from the node’s power supply connected to the bus common. The negative lead from the probe’s power supply remains separate. -->
 <!-- figure:23 | Supernode with modem, USB-C power and temperature probe -->
 
-With wiring complete and the assembly still unpowered, return to USB enrolment in [chapter 6](#chapter-6). Configure the catalogue below during enrolment.
+With wiring complete and the assembly still unpowered, return to USB enrolment in [Add and configure nodes](#chapter-6). Configure the catalogue below during enrolment.
 
 ### Define and check the catalogue
 
-During enrolment in [chapter 6](#chapter-6), open **Modbus**. Set the baud rate, parity and other port settings for the device. Select **Add device** and enter its Modbus address.
+During enrolment in [Add and configure nodes](#chapter-6), open **Modbus**. Set the baud rate, parity and other port settings for the device. Select **Add device** and enter its Modbus address.
+
+<!-- screen:manual-modbus-port | Modbus port settings on the node | Baud rate · 9600 · Parity · None (N) · Stop bits · 1 · Add device -->
+
+<!-- screen:manual-modbus-device | Modbus device identity and address | Modbus 1 · Modbus address 1 · Readings · Writes -->
 
 Open **Readings**, select **Add reading** and define the reading from the manufacturer’s data. In this example, for the sensor at Modbus address 1 on node 3, select **Holding registers** for function 0x03. Use zero-based register 0, type `int16`, scale 0.1 and unit °C. A raw value of 215 represents 21.5 °C. First check the device manual and communication settings. Select **Save changes**. The reading remains in the draft.
 
+<!-- screen:manual-modbus-read | Register, data type and scaling for the temperature reading | Holding registers · 0x03 · Register address · 0 · int16 · Scale · 0.1 · °C -->
+
+<!-- screen:manual-modbus-draft | Temperature reading in the draft device configuration | Modbus 1 · Temperature · Holding registers · Save device -->
+
 If the manufacturer supports a specific write, open **Writes** and select **Add write command**. Define the operation, address and permitted values. Configure confirmation and an associated reading where appropriate. Select **Save changes**. The write remains in the draft.
 
-Select **Save device**. The device remains in the draft. Then follow the save and confirmation sequence in [chapter 6](#chapter-6) to apply the configuration to the node.
+<!-- screen:manual-modbus-write | Option to add a write operation supported by the device | 0 writes · Add write command -->
+
+Select **Save device**. The device remains in the draft. Then follow the save and confirmation sequence in [Add and configure nodes](#chapter-6) to apply the configuration to the node.
 
 In [**Modbus console**](/?screen=modbus), choose **Guided** or [**Manual RAW**](/?screen=modbus&tab=manual) mode, then the node and device. Check that the register address is zero-based. Review the destination and command before selecting **Send command**, then inspect the response. An operation that changes equipment requires an additional confirmation. Do not execute a write as a test. If the result is unconfirmed, check the physical device before repeating.
 
-<!-- screen:manual-modbus | Modbus console with destination selection and a prepared request -->
+<!-- screen:manual-modbus | Modbus console with destination selection and a prepared request | 0x03 · Read holding registers · Starting address (zero-based) · 0 · Number of registers · 1 · 01 03 00 00 00 01 84 0A -->
 
 ### Configure with Lirki
 
-Before using **Configure with Lirki**, check that the provider, model and API key are configured in [**AI assistant**](/?screen=settings&section=ai).
+> **Important**
+>
+> Before using **Configure with Lirki**, check that the provider, model and API key are configured in [**AI assistant**](/?screen=settings&section=ai).
 
 1. With the Modbus device open, select **Configure with Lirki** before **Save device**. If it is already saved, reopen it with **Edit**.
    - Enter the **Device model** or attach the **PDF manual**.
    - When you select **Analyze**, ModuLinkr sends the device model you enter, if any, and any attached PDF file to the configured provider. The analysis may incur charges.
    - Select **Analyze**. Proposals are requested in the current viewer language.
+
+<!-- screen:manual-modbus-lirki | Device information you can send to Lirki for analysis | Enter the device model or attach its manual. · Other (OpenAI-compatible) will receive the device model to look up its documentation. Charges may apply. -->
 
 2. Under **Readings** and **Writes**, select **Include** for the proposals you want. If the **Pending** tab appears, review its contents. Compare references, functions, addresses and formats with the manufacturer’s manual. Check scale and offset for digital readings too, when documented.
 
@@ -243,19 +312,30 @@ Before using **Configure with Lirki**, check that the provider, model and API ke
 
 7. Select **Review changes** and check the destination and changes. If there are presentation updates or changes to the mode or pause, select **Apply to draft**. If there are only new operations, select **Add to draft**. This does not execute writes or send configuration to the node.
 
-Select **Save device**. The device remains in the draft. Then follow the save and confirmation sequence in [chapter 6](#chapter-6) to apply the configuration to the node.
+Select **Save device**. The device remains in the draft. Then follow the save and confirmation sequence in [Add and configure nodes](#chapter-6) to apply the configuration to the node.
+
+- [View readings and send commands](#chapter-9)
+- [Use Lirki](#chapter-21)
 
 ## 9. View readings and send commands
 
 In [**Network summary**](/?screen=overview), select the arrow on the Sector A node card. In the example, its Modbus device is at address 1. Find its configured temperature name under **Readings** on the **Overview** tab. With scale 0.1, the raw value 215 represents 21.5 °C. Compare **Last reading** with **Last activity**. The node may have transmitted after capturing the sample.
 
-To check reading status, use the Modbus indicator at the bottom of the details. Hover over it or tap it on a touchscreen. If the next query fails, 21.5 °C remains the last valid value, not a new measurement. The row may show **No data**. To check when the temperature was recorded, open [**Historical data**](/?screen=visualization), [chapter 10](#chapter-10).
+To check reading status, use the Modbus indicator at the bottom of the details. Hover over it or tap it on a touchscreen. If the next query fails, 21.5 °C remains the last valid value, not a new measurement. The row may show **No data**. To check when the temperature was recorded, open [**Historical data**](/?screen=visualization), [View historical data](#chapter-10).
+
+### Check the write target
 
 If the node has controls, the **Writes** section appears below **Readings** on the **Overview** tab. As a separate example, review a setpoint configured on another device and observe its destination and limits without touching the control or changing values.
 
-Before issuing a real command, check the node, device, value and possible physical effect. A switch may send the command as soon as its state changes. Use **Apply** for values or options and **Run** for actions. An additional confirmation appears only when configured for that write. Check the result and any associated reading. Acceptance alone does not prove a physical change. If the result is unconfirmed, inspect the equipment before retrying.
+> **Important**
+>
+> Before issuing a real command, check the node, device, value and possible physical effect.
+
+A switch may send the command as soon as its state changes. Use **Apply** for values or options and **Run** for actions. An additional confirmation appears only when configured for that write. Check the result and any associated reading. Acceptance alone does not prove a physical change. If the result is unconfirmed, inspect the equipment before retrying.
 
 In **Activity**, check the command date and result, including the verified value when available. In **Diagnostics**, check the data route, LoRa signal and last recorded failure if available.
+
+- [Troubleshoot problems](#chapter-19)
 
 ## 10. View historical data
 
@@ -267,15 +347,21 @@ Measurements appear on the chart and writes in a table. With measurements only, 
 
 To keep the selection and period in this browser, open **Saved views**, select **Save current view**, enter a name and confirm with **Save view**. You can select the view again from that menu.
 
+**If samples are missing**
+
 If the chart says **No samples in this period**, keep the selection and try another period. Check the capture time and Server connection. A period without samples is not a zero value.
 
 Ask **Lirki** for a point’s read attempts, a trend analysis or a CSV file. To schedule a private report, choose a point, a daily or weekly schedule and a local time. Check the time zone. The Gateway keeps the five most recent reports for each schedule. Ask Lirki to show your reports.
 
 <!-- screen:manual-history | Weather station wind history from 14 to 20 December 2026 -->
 
+- [Troubleshoot problems](#chapter-19)
+
 ## 11. Configure alarms and notifications
 
 You can record alarms without setting up email, but every rule requires at least one recipient with a verified address. To receive email alerts, enter the mail server settings in [**SMTP settings**](/?screen=settings&section=smtp), select **Save settings**, enter the test recipient and use **Send test email**. Check that the message reaches the mailbox. If an address needs verification, save it in [**My account**](/?screen=settings&section=account). When it is pending verification and email delivery is available, select **Send verification link** and use the link in the message before choosing that recipient.
+
+<!-- screen:manual-profile | Account email address and verification status | Personal information · Irene Alba · Contact · Email -->
 
 In [**Alarm management**](/?screen=settings&section=alarms), open **Rules**, select **Create rule** and choose its source, condition, threshold where applicable and at least one recipient with a verified address. For an alarm when wind speed exceeds 6 m/s, choose the wind speed reading, select **Reading above the threshold** and enter 6 if the unit is m/s. Select **Enable rule** and then **Save rule**.
 
@@ -283,15 +369,23 @@ Use a safe test condition to check that the alarm opens in **Active** and then c
 
 Recovery notification is optional. If enabled and email is configured, also check its delivery when the condition returns to normal.
 
-Deleting a rule closes its open alarms and cancels pending alerts. Alarm history will be kept.
+**Delete a rule**
+
+> **Important**
+>
+> Deleting a rule closes its open alarms and cancels pending alerts. Alarm history will be kept.
 
 To delete a rule, select **Edit**, then **Delete rule**.
+
+**Create a rule with Lirki**
 
 To create a rule in the chat, ask **Lirki** to alert you when wind speed exceeds 6 m/s. Check the sensor, unit and recipients. A reading of exactly 6 m/s does not trigger this rule. If SMTP is missing, you can configure it and resume the rule or continue without email. Confirm each change separately and check the rule in [**Alarm management**](/?screen=settings&section=alarms).
 
 In the Vega Clara example, 6.4 m/s exceeds the 6 m/s threshold. This comparison alone does not confirm that a notification was sent.
 
 <!-- screen:manual-alarm | Active wind alarm in Vega Clara -->
+
+- [Troubleshoot problems](#chapter-19)
 
 ## 12. Connect other tools
 
@@ -300,6 +394,8 @@ These integrations require administrator permission. A write can change a physic
 ### BACnet/IP
 
 In [**Settings**](/?screen=settings&section=home), open [**BACnet/IP**](/?screen=settings&section=bacnet) and the [**Service**](/?screen=settings&section=bacnet) tab. Check **Enable BACnet/IP**, select LAN interfaces with IPv4 and enter **Device name**, a unique **Device instance** and the **UDP port**.
+
+<!-- screen:manual-bacnet | BACnet/IP device and network interface settings | Service · Disabled · Device instance · 1001 · UDP port · 47808 -->
 
 With the service enabled, if you select any writes and check **Allow writes only from authorized IP addresses**, enter at least one authorised client IPv4 address in **IPv4 addresses with write access**. The list accepts up to 16 valid IPv4 addresses, separated by commas. This list is not required for read-only access. Without the restriction, any computer with BACnet/IP access can write enabled points.
 
@@ -314,6 +410,8 @@ For an existing Server, confirm with its administrator that external MQTT is pre
 1. In [**Settings**](/?screen=settings&section=home), under **Integrations**, open [**External MQTT**](/?screen=settings&section=external-mqtt). If prepared but not yet active, select **Enable external MQTT**. Then select **Grant access**.
 2. Enter **Access name** and choose the required **Readings** and **Writes** by node and device. **Select all** applies to its list. With a filter, selecting or clearing **Select results** changes the matches and keeps the selection outside the filter.
 3. Select **Grant access**. Save the password shown only once, then select **I’ve saved the password**. If it is lost, revoke the grant and create another.
+
+<!-- screen:manual-external-mqtt | MQTT connection and authorised external access | Running · MQTT server with TLS · servidor.vegaclara.example:8885 · Grant access -->
 
 In the access details, find the client identifier and topics for each point. In those topics, `{client_id}` identifies the access and `{point_key}` identifies the specific point. Write and read keys are different.
 
@@ -333,6 +431,8 @@ Disabling the service retains permissions. Revoking access blocks new requests u
 
 In [**Settings**](/?screen=settings&section=home), under **Integrations**, open [**External database access**](/?screen=settings&section=external-database). Select **Grant access**, enter **Access name** and paste an Ed25519 key or RSA key from 3072 to 8192 bits in OpenSSH format into **SSH public key**. Select **Grant access** to confirm. Save the SQL password shown only once and select **I’ve saved the password**. If it is lost, revoke the grant and create another. Keep the private key on the client.
 
+<!-- screen:manual-external-database | Read-only PostgreSQL access and SSH tunnel settings | SSH server · servidor.vegaclara.example:2222 · Tunnel destination · 127.0.0.1:5432 -->
+
 Set up the tunnel to the Server using SSH port 2222, user `modulinkr-query` and remote destination `127.0.0.1:5432`. Before accepting, compare the fingerprint presented by the SSH client with the Server fingerprint obtained through an independent channel.
 
 Connect the SQL tool to the tunnel’s local port using the supplied database, user and password. SSH encrypts the connection and PostgreSQL uses SCRAM inside the tunnel. Do not require a second TLS negotiation on the local link. The query schema exposes all four views `measurements`, `catalog`, `events` and `alarms`. Views are not selected per access. Query a view and run `SELECT has_table_privilege(current_user, 'measurements', 'INSERT');` to check it returns `false` without writing data. The `has_table_privilege` query checks only the `INSERT` privilege on the `measurements` view. Do not expose port 5432 to the Internet.
@@ -346,6 +446,8 @@ The Server administrator must prepare the MCP service, its PostgreSQL access and
 3. Select **Readings** and **Writes** separately. **Select all** applies to each list. With a filter active, **Select results** selects or clears the matching points in that list and preserves selections outside the filter. A read-only application offers no write points. If the application needs history, select at least one read and enable **Allow history and statistics queries**. Removing the last read clears and disables the checkbox.
 4. Select **Grant access** to confirm. Copy **MCP server URL** into the client configuration.
 
+<!-- screen:manual-external-mcp | MCP service status and authorised clients | Enabled · Authentication · OAuth 2.1 · Grant access -->
+
 Configure OAuth in the client. For a user account, sign in using a registered redirect URI and PKCE. An agent uses its service account with `client_credentials`. The client obtains and presents the token. The interface does not generate an MCP password. Request the basic `modulinkr.mcp.read` scope. Writes also require an application with writes enabled, a request for `modulinkr.mcp.write` and permission for each write point.
 
 To check without operating a device, use `list_points` and `get_latest_reading` if read access is granted. For write-only access, use `list_write_points`. Disabling MCP retains grants and blocks pending requests. A command already collected by the Gateway may finish.
@@ -354,11 +456,15 @@ For each authorized reading, use `get_network_status` to check the node’s stat
 
 For example, grant the client the Sector A temperature reading and check that it can query it. If it does not appear, check that the service is prepared, the application is registered and the point is authorised.
 
+- [Manage users and permissions](#chapter-13)
+
 ## 13. Manage users and permissions
 
 With an authorised account, open [**Users and access**](/?screen=settings&section=users) in [**Settings**](/?screen=settings&section=home) and select **Create user**. Enter the required details, profile and **Permissions** exceptions. Choose **Email link** if available or **Temporary password**. Review the details and select **Create user**.
 
 If you chose **Email link**, the new user receives the link, verifies their address and creates their password. If sending fails, the account already exists. Check the address and SMTP settings, open the account details and select **Retry sending**. If you chose **Temporary password**, deliver it through a secure channel after creating the account. The user must change it at first sign-in.
+
+### Restore or change access
 
 To recover access, request a link from the sign-in page or ask an administrator to reset the password.
 
@@ -366,41 +472,77 @@ To edit an account, select it, change its details or permissions and select **Sa
 
 To deactivate it, save or discard pending changes and select **Disable account**. The account will lose access and its sessions will close. Review the notice before confirming. To restore access, use **Enable account**. Preserve an administrative recovery path. If management is unavailable or read-only, check permissions and identity-service availability. An old list does not prove current state.
 
-Deletion is irreversible and affects every Gateway on this Server. Sessions are closed and personal data and Lirki conversations are deleted. Measurements and the activity log are retained.
+### Delete an account
+
+> **Important**
+>
+> Deletion is irreversible and affects every Gateway on this Server. Sessions are closed and personal data and Lirki conversations are deleted. Measurements and the activity log are retained.
 
 You need administrator permission to delete an account. Select it, save or discard any pending changes and select **Delete user**. Review the consequences, type the exact username and confirm with **Delete user**. You cannot delete your own account, the original administrator or the last active administrator. If a Gateway is offline, its personal data remains pending deletion until it reconnects. Use **Refresh status** to check.
 
 <!-- screen:manual-users | Installation users and access list -->
 
+- [Configure security and certificates](#chapter-14)
+
 ## 14. Configure security and certificates
 
 In [**Certificates**](/?screen=settings&section=certificates), identify the Gateway, Server or device certificate and check its issuer, validity and covered addresses. A shared certificate can affect the API, external MQTT and sign-in. Before changing it, check the key and client trust.
 
+<!-- screen:manual-certificates | Certificates and validity dates | Gateway dashboard · Expiration · Dec 20, 2027, 10:30 AM · Valid -->
+
+### Renew a certificate
+
 For an existing certificate use **Renew now**. If the viewer has no certificate yet and the option is offered, use **Prepare certificate**. For a certificate authority use **Prepare change**. When enabled, use **Validate certificate** and then **Install certificate**. Check the affected connections. Do not accept an unexpected fingerprint without verifying its origin. A supernode may have a different procedure.
+
+- [Configure the Gateway](#chapter-4)
 
 ## 15. Personalise ModuLinkr
 
 With configuration permission, open [**Settings**](/?screen=settings&section=home), [**Appearance**](/?screen=settings&section=appearance) and **Language**. Selecting a language saves it for the Gateway and its display and reloads the viewer. You can also change the colour mode in [**Appearance**](/?screen=settings&section=appearance). In [**My account**](/?screen=settings&section=account), review personal details and security.
 
+<!-- screen:manual-appearance | Theme and colour preview | Color mode · Language · English · Palette · Font -->
+
+### Check the time zone
+
 In [**Time zone**](/?screen=settings&section=timezone), check the zone and use **Save time zone** if you change it. It affects newly scheduled node updates. In [**About ModuLinkr**](/?screen=settings&section=about), view the version, licence and third-party notices.
+
+- [View historical data](#chapter-10)
 
 ## 16. Update the system and devices
 
 In [**Updates**](/?screen=settings&section=updates), select **Check for updates**. Review the version, component, requirements and release notes. Before installing, keep a suitable backup and plan the interruption. Select **Download** and wait for package verification. For Gateway or Server select **Install** and follow progress. The Gateway may restart the viewer and communications. The Server may temporarily stop its services.
 
-Before connecting the Atom by USB, disconnect the base’s power supply.
+<!-- screen:manual-updates | Component update status | Gateway · Installed · 1.0.0 · Available · 1.0.0 -->
+
+### Update nodes over USB
+
+> **Important**
+>
+> Before connecting the Atom by USB, disconnect the base’s power supply.
 
 For nodes, first download the firmware and open [**Update nodes**](/?screen=settings&section=firmware). Under [**Via USB**](/?screen=settings&section=firmware&tab=usb), connect the Atom to the computer running the browser, use **Select node** to choose the node and authorise the port. If the base is incompatible, such as ASR6501, stop and check its reference. For a compatible RAK radio, use **Update RAK radio** only if it needs an update and the option is enabled. Wait for the radio to be approved. **Start update** is enabled when the radio is approved and a different node version is available. Keep USB connected during the update and check the result.
 
-Before scheduling a network update, review its effects. The reservation affects the entire LoRa network, including nodes outside this update. Sampling will pause during the reservation. There will be a gap in the history. Pending samples will be kept.
+### Update over the network
+
+> **Important**
+>
+> Before scheduling a network update, review its effects. The reservation affects the entire LoRa network, including nodes outside this update. Sampling will pause during the reservation. There will be a gap in the history. Pending samples will be kept.
 
 Under [**Over the network**](/?screen=settings&section=firmware&tab=mesh), select **New update**, choose nodes, schedule and options, review and select **Schedule**. The Gateway reports whether it can send firmware via direct LoRa, a relay or NB-IoT. Nodes with no available route remain pending. Check reception, verification and boot.
 
+### Gateway USB radio
+
 The Gateway USB radio is separate from the node RAK radio. The LoRa network will be interrupted during its update. With the radio connected to the Gateway USB port, open [**Gateway LoRa radio**](/?screen=settings&section=radio) and select **Update radio**. Check version and communication afterwards. If the result is uncertain, identify the equipment and its version before retrying.
 
-<!-- screen:manual-updates | Component update status -->
+<!-- screen:manual-radio | Firmware version on the Gateway’s LoRa radio | Connected · USB port · /dev/ttyUSB0 · Radio firmware · Installed · 1.0.0 -->
+
+- [Inspect diagnostics and operations](#chapter-18)
 
 ## 17. Create and restore backups
+
+Choose the device to back up. To recover a Server, first check whether you can sign in. To restore the Gateway, open the setup wizard.
+
+[Restore from a backup](../setup/en.md#chapter-2)
 
 ### Create and schedule backups
 
@@ -414,53 +556,81 @@ In **Saved backups**, check the equipment and date, then select **Download**.
 
 For automatic backups, configure [**Network storage**](/?screen=settings&section=backups&tab=schedule) for each component and save the details. In [**Schedule**](/?screen=settings&section=backups&tab=schedule), choose the component and select **Enable automatic backups**. Set the frequency, time, time zone and number of backups to retain. To include pending node changes in automatic Gateway backups, select **Encrypt backups** in the schedule, enter and confirm the password if requested and store it separately. Select **Save changes**. Check **Last backup created** and **Last backup delivered**, and verify that the backups are accessible.
 
+<!-- screen:manual-schedule | Backup schedule | Inactive · Network storage · No destination · Schedule -->
+
 <!-- screen:manual-backup | Backups and recovery page in settings -->
 
 ### Check a node backup
 
-Before connecting the Atom by USB, disconnect the base’s power supply.
+> **Important**
+>
+> Before connecting the Atom by USB, disconnect the base’s power supply.
 
 Connect the Atom by USB to the computer running the browser. In [**Settings**](/?screen=settings&section=home), [**Nodes**](/?screen=settings&section=nodes) and [**Edit node**](/?screen=settings&section=nodes&tab=edit), choose **Via USB** and select **Read settings**. A network read omits credentials. If there are differences or the backup is missing, check the node identity and which version you want to keep. When offered, **Save node configuration** sends the node’s current configuration to the Server and may remain pending synchronisation. **Apply Server backup** overwrites the node configuration over USB with the complete Server backup. Keep USB connected until you have checked the result and synchronisation.
 
 ### Restore the Server from a session
 
-Before restoring or reconnecting equipment, identify the Heltec and each node base. Check that their radios and antennas support the band in the backup. If they cannot be identified or the band does not match, stop recovery.
-
 In [**Backups and recovery**](/?screen=settings&section=backups), open [**Restore Server**](/?screen=settings&section=backups&tab=restore). This replaces Server data, not Gateway data. Restoring disables MCP and removes its grants. Review the integrations and grant access again only where needed after recovery.
 
-1. Choose **File** or **Network storage** as the source. For **File**, click **Select file** and choose the backup. For network storage, choose a backup from the list if the destination is saved. Otherwise enter its details, select **Find backups** and choose the backup.
-2. Select **Check backup**. If encrypted, enter the password and select **Check backup** again. In the summary check the component and date, and that the displayed version matches the Server version. If needed, use an installer of that same version.
-3. Check that the saved fingerprint matches the signing key used for that backup. If you have no trustworthy reference, do not confirm the restore. Enter its 64 hexadecimal characters in **Backup recovery fingerprint**.
-4. Choose the original installation type in **Server installation type**. Enter the destination in **Host name or IP address for SSH** and verify SSH access as described in setup chapter 7.
-5. In **Server host name or IP address**, use the address the Server had when the backup was created.
-6. Select **Review restore**. Check the destination and scope and only then confirm **Restore Server**.
-7. If equipment recovery appears, follow its instructions and wait for the final result. Connections may remain suspended until that phase is complete.
-
-After restoring the Server, check services, equipment and integrations. External MQTT and PostgreSQL grants are excluded from the exported Server backup and must be recreated. For MQTT, check the broker certificate and CA. For PostgreSQL, compare the SSH fingerprint of the tunnel host. To restore the Gateway, follow setup chapter 2.
+<!-- screen:manual-restore-server | Restoring the Server while signed in | Backup source · File · Network storage · Check backup -->
 
 ### Recover the Server from the sign-in screen
 
 Before you need recovery, sign in with an administrator account and open **Backups and recovery**, then **Restore Server**. Select **Generate code** and store it outside the Gateway: it is shown only once. If a code already exists, **Replace code** requires confirmation, invalidates the previous code and ends any open recovery session. If generation cannot be confirmed, check the status before trying again.
 
-If the identity provider does not respond and the sign-in screen offers [**Recover Server**](/recover-server), open that option. If the option does not appear or you do not have the recovery code, consult the person responsible for the installation to recover access. This procedure cannot be unlocked with the initial code, personal second-factor codes or the backup fingerprint. If you have the code, enter it in **Gateway recovery code**, click **Continue** and follow the previous section from step 1.
+If the identity provider does not respond and the sign-in screen offers [**Recover Server**](/recover-server), open that option. If the option does not appear or you do not have the recovery code, consult the person responsible for the installation to recover access. This procedure cannot be unlocked with the initial code, personal second-factor codes or the backup fingerprint. If you have the code, enter it in **Gateway recovery code**, click **Continue**.
 
 <!-- screen:manual-recovery | Gateway recovery code field for restoring the Server -->
 
+### Verify the backup and restore the Server
+
+> **Important**
+>
+> Before restoring or reconnecting equipment, identify the Heltec and each node base. Check that their radios and antennas support the band in the backup. If they cannot be identified or the band does not match, stop recovery.
+
+> **Important**
+>
+> Restoring replaces Server data, disables MCP and removes MCP access grants. Check the target and keep a copy of any data you need before confirming.
+
+1. Choose **File** or **Network storage** as the source. For **File**, click **Select file** and choose the backup. For network storage, choose a backup from the list if the destination is saved. Otherwise enter its details, select **Find backups** and choose the backup.
+2. Select **Check backup**. If encrypted, enter the password and select **Check backup** again. In the summary check the component and date, and that the displayed version matches the Server version. If needed, use an installer of that same version.
+3. Check that the saved fingerprint matches the signing key used for that backup. If you have no trustworthy reference, do not confirm the restore. Enter its 64 hexadecimal characters in **Backup recovery fingerprint**.
+4. Choose the original installation type in **Server installation type**. Enter the destination in **Host name or IP address for SSH** and verify SSH access as described in setup [Check SSH access](../setup/en.md#chapter-7).
+5. In **Server host name or IP address**, use the address the Server had when the backup was created.
+6. Select **Review restore**. Check the destination and scope and only then confirm **Restore Server**.
+7. If equipment recovery appears, follow its instructions and wait for the final result. Connections may remain suspended until that phase is complete.
+
+After restoring the Server, check services, equipment and integrations. External MQTT and PostgreSQL grants are excluded from the exported Server backup and must be recreated. For MQTT, check the broker certificate and CA. For PostgreSQL, compare the SSH fingerprint of the tunnel host. To restore the Gateway, follow setup [Restore from a backup](../setup/en.md#chapter-2).
+
+- [Inspect diagnostics and operations](#chapter-18)
+
 ## 18. Inspect diagnostics and operations
 
-If [**Network summary**](/?screen=overview) reports an issue, select **View details** on the [**Gateway**](/?screen=settings&section=system&equipment=gateway) or [**Server**](/?screen=settings&section=system&equipment=server) card. In **System status**, locate the affected service. For a node, see [chapter 9](#chapter-9). The count separates failures and unknown states, excludes disabled optional services and counts disabled core services.
+If [**Network summary**](/?screen=overview) reports an issue, select **View details** on the [**Gateway**](/?screen=settings&section=system&equipment=gateway) or [**Server**](/?screen=settings&section=system&equipment=server) card. In **System status**, locate the affected service. For a node, see [View readings and send commands](#chapter-9). The count separates failures and unknown states, excludes disabled optional services and counts disabled core services.
 
 In [**Settings**](/?screen=settings&section=home), open [**Logs**](/?screen=settings&section=logs). In [**Network events**](/?screen=settings&section=logs), look for the time in the timeline and compare the equipment, operation and result. If the date is outside the visible entries, select **Show earlier entries**.
 
 In [**Gateway diagnostics**](/?screen=settings&section=logs&tab=diagnostic), enter the service name or part of the message in **Search diagnostics**. Compare date, source and message. **Download visible logs** saves only the visible lines.
 
-Before connecting the Atom by USB, disconnect the base’s power supply.
+To view live Gateway events, open [Diagnostics](/?screen=settings&section=diagnostic), select the Gateway and start monitoring. Filter by component or severity and stop monitoring when you finish.
+
+<!-- screen:manual-diagnostic | Filters for live Gateway events | Gateway · USB node · Modbus · Monitoring stopped · Start monitoring -->
+
+### Troubleshoot a node over USB
+
+> **Important**
+>
+> Before connecting the Atom by USB, disconnect the base’s power supply.
 
 To monitor a node in real time, connect the Atom by USB to the computer running the browser. In [**Settings**](/?screen=settings&section=home), open [**Diagnostics**](/?screen=settings&section=diagnostic), choose [**USB node**](/?screen=settings&section=diagnostic&tab=usb), select **Add node via USB** and authorise the port. If another application holds the port, close it. When finished, use **Stop monitoring**.
 
 In [**Settings**](/?screen=settings&section=home), open [**Quarantine**](/?screen=settings&section=quarantine) and inspect retained samples, their capture dates and reasons. A retained sample is distinct from one incorporated into history. Check its state before treating it as stored.
 
+- [Troubleshoot problems](#chapter-19)
+
 ## 19. Troubleshoot problems
+
+Find the symptom and note the time and device involved. If the problem persists, check the device diagnostics and the status of the last operation.
 
 ### Can’t reach the Gateway
 
@@ -490,6 +660,8 @@ Inspect the device and check its physical state before retrying the command.
 
 Check SMTP, the verified recipient and delivery status. Send a test message if appropriate.
 
+- [Inspect diagnostics and operations](#chapter-18)
+
 ## 20. Reference and glossary
 
 - **Server.** A computer or deployment that stores history, manages identity and hosts the core services and enabled integrations.
@@ -513,3 +685,31 @@ Check SMTP, the verified recipient and delivery status. Send a test message if a
 - **Fingerprint.** A value calculated from a key, certificate or file. Compare it with a reference obtained through an independent channel. To restore the Server, use the SHA-256 fingerprint of its public signing key. The file hash cannot be used for this step.
 
 The console accepts Modbus addresses 1 to 247 and RAW frames up to 256 bytes including CRC. External MQTT and MCP allow up to 256 points per list and access. Limits for a particular operation appear during configuration. Units and scales depend on the device and catalogue.
+
+- [Add Modbus devices](#chapter-8)
+
+## 21. Lirki · Look up data or request a change
+
+Open **Lirki** to search the manual or check data you have permission to view.
+
+> **Important**
+>
+> ModuLinkr sends your request and relevant context to the configured provider. This context may include screen and field names, catalogue names and excerpts from the manual. API use may incur charges.
+
+### Set up the AI provider
+
+If you have permission to configure AI, open [**AI assistant**](/?screen=settings&section=ai), choose **Provider**, enter the **AI model** and **API key**. If you choose **Other (OpenAI-compatible)**, also enter the **Provider URL**. Select **Test and save**.
+
+Without that permission, the screen is read-only. Use the designated fields for keys and passwords. Never type them in the chat.
+
+### Look up data or request a change
+
+Ask how to make a change for step-by-step instructions. To have Lirki make the change, provide any missing details and check the target and the expected effect before confirming in the chat. Review each suggestion and decide whether to accept it. Change the IP address or Wi‑Fi network in [**Settings**](/?screen=settings&section=home). Either change may interrupt your connection to the Gateway.
+
+<!-- screen:manual-lirki | Lirki with suggested questions and provider notice -->
+
+In Vega Clara, ask for the latest temperature in Sector A. Compare the value and time with the node details. If the sample is missing, check when the last valid reading arrived.
+
+- [View readings and send commands](#chapter-9)
+- [Add Modbus devices](#chapter-8)
+- [Configure alarms and notifications](#chapter-11)

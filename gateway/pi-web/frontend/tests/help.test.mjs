@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
-import { chapterTarget, findTopics, manualImageSize, mediaPath, readGuide, readingGroups } from '../src/help/model.ts'
-import { manualTopic, setupChapter, workspaceTab } from '../src/lib/help-destinations.ts'
+import { chapterTarget, findTopics, localGuide, manualImageSize, mediaPath, readGuide, readingGroups } from '../src/help/model.ts'
+import { manualTopic, setupChapter, setupTopic, workspaceTab } from '../src/lib/help-destinations.ts'
 import { languages } from '../src/lib/locale.ts'
 
 const help = new URL('../../../../docs/help/', import.meta.url)
@@ -50,34 +50,55 @@ test('el manual distingue cada integración y conserva el índice si la pantalla
   assert.equal(workspaceTab('nodes', '?screen=help&section=nodes&tab=edit'), null)
 })
 
-test('las ediciones de puesta en marcha se consultan sin enlaces y conservan la numeración del índice', () => {
+test('las ediciones de puesta en marcha se consultan sin acciones ni números visibles', () => {
   for (const locale of languages) {
     const text = source('setup', locale)
     const guide = readGuide(text)
-    assert.doesNotMatch(text, /\]\(|<a\s/i, locale)
+    assert.doesNotMatch(text, /\]\((?!#chapter-\d+\)|\.\.\/(?:manual|installation)\/[\w-]+\.md#chapter-\d+\))|<a\s/i, locale)
     const chapters = findTopics(guide, '').map(({ item }) => item)
     assert.equal(chapters.length, 12, locale)
     const sections = guide.filter(item => item.parent)
-    assert.deepEqual(sections.map(item => item.id), ['5.1', '5.2'], locale)
+    assert.deepEqual(sections.filter(item => item.chapter === 5).map(item => item.id), ['5.1', '5.2'], locale)
+   for (const [stage, name] of [['heltec', /Heltec/], ['radio', /LoRa/]]) {
+     const id = setupTopic({intent: 'new', stage})
+     assert.match(guide.find(item => item.id === id).title, name, locale)
+     assert.equal(setupTopic({intent: 'new', stage, failed: true}), '12.0')
+   }
     for (const section of sections) {
-      assert.equal(section.parent, chapters[4].title)
-      assert.equal(findTopics(guide, section.title)[0].item.id, section.id)
+      assert.equal(section.parent, chapters[section.chapter - 1].title)
+      assert.ok(findTopics(guide, section.title).some(({item}) => item.id === section.id))
     }
     assert.equal(findTopics(guide, 'ssh')[0].item.chapter, 7, locale)
-    assert.equal(chapters[3].blocks.filter(b => b.kind === 'command').length, 2, locale)
+    assert.equal(sections.filter(item => item.chapter === 4).flatMap(item => item.blocks).filter(b => b.kind === 'command').length, 2, locale)
     for (const [index, item] of chapters.entries()) {
-      assert.ok(item.title.startsWith((index + 1) + '. '), locale + ' ' + item.title)
+      assert.equal(item.chapter, index + 1)
+     assert.doesNotMatch(item.title, /^\d+\./, locale)
     }
   }
   assert.throws(() => readGuide('<html></html>'), /invalid_help_chapter/)
   assert.throws(() => readGuide('# Prueba\n\n## 2. Inicio'), /invalid_help_chapter/)
 })
 
+test('el lector local evita referencias sueltas a libros o acciones inaccesibles', () => {
+ for (const locale of languages) {
+   for (const book of ['setup', 'manual']) {
+     const topics = localGuide(source(book, locale), book)
+     assert.ok(topics.every(item => !item.parent || item.blocks.length))
+     assert.doesNotMatch(JSON.stringify(topics), /"\[[^\]]+\]\(\.\.\//)
+     if (book === 'setup') {
+       assert.doesNotMatch(JSON.stringify(topics), /"\[[^\]]+\]\(#chapter-\d+\)"/)
+       assert.match(topics.find(item => item.id === '4.6').title, /Heltec/)
+       assert.match(topics.find(item => item.id === '4.7').title, /LoRa/)
+     }
+   }
+ }
+})
+
 test('la búsqueda encuentra títulos y apartados del manual sin depender del idioma de la pantalla', () => {
   const queries = { MQTT: '12.2', BACnet: '12.1', MCP: '12.4', PostgreSQL: '12.3', LED: '6.2' }
   for (const locale of languages) {
     const guide = readGuide(source('manual', locale))
-    assert.equal(findTopics(guide, '  ').length, 20, locale)
+    assert.equal(findTopics(guide, '  ').length, 21, locale)
     for (const [query, id] of Object.entries(queries)) {
       assert.equal(findTopics(guide, query.toLowerCase())[0].item.id, id, locale + ' ' + query)
     }
@@ -159,11 +180,16 @@ test('los controles de ampliación tienen nombres accesibles en cada idioma', ()
   }
 })
 
-test('las guías de instalación remiten al índice de versiones sin anunciar un archivo concreto', () => {
+test('las guías de instalación enlazan directamente a los paquetes y sus firmas', () => {
   for (const locale of languages) {
     const text = source('installation', locale)
     const links = Array.from(text.matchAll(/\]\((https:\/\/github\.com\/[^)]+)\)/g), match => match[1])
-    assert.deepEqual(links, ['https://github.com/sloaiza86/modulinkr/releases'], locale)
+    const version = readFileSync(new URL('README.md', help), 'utf8').match(/\d+\.\d+\.\d+/)[0]
+   const base = 'https://github.com/sloaiza86/modulinkr/releases/download/v' + version + '/'
+   for (const name of ['gateway-linux.tar.gz', 'compose-amd64.tar.gz', 'compose-arm64.tar.gz', 'modulinkr-gateway.img.xz', 'imager.json', 'SHA256SUMS', 'SHA256SUMS.sig']) {
+     assert.ok(links.includes(base + name), locale + ' ' + name)
+   }
+   assert.ok(readGuide(text).some(topic => topic.blocks.some(block => block.kind === 'table')), locale)
   }
 })
 
@@ -172,7 +198,7 @@ test('cada imagen tiene su archivo y pie en la edición de la guía correspondie
     for (const book of ['setup', 'manual']) {
       const topics = readGuide(source(book, locale))
       const media = topics.flatMap(t => t.blocks).filter(b => b.kind === 'screen' || b.kind === 'figure')
-      assert.equal(media.filter(b => b.kind === 'screen').length, book === 'setup' ? 10 : 11)
+      assert.equal(media.filter(b => b.kind === 'screen').length, book === 'setup' ? 15 : 33)
       assert.equal(media.filter(b => b.kind === 'figure').length, book === 'setup' ? 1 : 19)
       assert.equal(new Set(media.map(b => b.id)).size, media.length)
       for (const { kind, id, caption } of media) {
@@ -204,7 +230,8 @@ test('las referencias entre capítulos apuntan a capítulos completos de la edic
     const manual = source('manual', locale)
     const topics = readGuide(manual)
     assert.deepEqual(links(manual), chapters, locale)
-    assert.deepEqual(links(source('setup', locale)), [])
+    const setup = readGuide(source('setup', locale))
+   for (const href of links(source('setup', locale))) assert.ok(chapterTarget(setup, href))
     for (const href of chapters) {
       const target = chapterTarget(topics, href)
       assert.ok(target && !target.parent, locale + ' ' + href)

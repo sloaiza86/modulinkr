@@ -15,7 +15,6 @@ from edition import (
     dump,
     edition,
     inventory,
-    page_name,
     read_file,
     render_body,
     require,
@@ -89,6 +88,7 @@ def import_article(articles, lang, article, page, incoming, lines, kind):
     body = wiki_links(render_body(articles, lang, article))
     prefix, found, suffix = page.partition("\n\n" + body + "\n\n")
     require(found, "Missing chapter")
+    require(page.count(found) == 1, "Ambiguous article body")
     prefix += "\n\n"
     suffix = "\n\n" + suffix
     require(
@@ -106,6 +106,10 @@ def import_article(articles, lang, article, page, incoming, lines, kind):
     fenced = False
     offset = 0
     for n, raw in enumerate(article["body"].split("\n")):
+        require(offset < len(visible), "Missing paragraph")
+        if visible[offset] == "</details>":
+            require(rows[offset:offset + 2] == ["</details>", ""], "Protected disclosure changed")
+            offset += 2
         i = indices[n]
         require(lines[i] == raw, "Unexpected source layout")
         if MEDIA.fullmatch(raw):
@@ -119,7 +123,7 @@ def import_article(articles, lang, article, page, incoming, lines, kind):
         shown, new = visible[offset], rows[offset]
         if shown != new:
             require(
-                not fenced and raw and not raw.lstrip().startswith(("#", FENCE)),
+                not fenced and raw and not raw.lstrip().startswith(("#", "|", ">", FENCE)),
                 "Code or structure changed",
             )
             require(new not in visible, "Repeated or reordered paragraph")
@@ -152,12 +156,6 @@ def impact(articles, lang, key, kind):
     }
 
 
-def chapters(text):
-    """Se separa la navegación inicial y se conserva el encabezado dentro de cada capítulo."""
-    bounds = [0, *(m.start() for m in HEADING.finditer(text)), len(text)]
-    return [text[start:end] for start, end in zip(bounds, bounds[1:])]
-
-
 def review(source, version, base, wiki, revision, kind, output):
     require(re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", revision), "Expected full Wiki commit ID")
     articles, pages, manifest = edition(source, version)
@@ -170,27 +168,19 @@ def review(source, version, base, wiki, revision, kind, output):
             and read_file(base.parent, base.name) == dump(manifest).encode(),
             "Conflicting baseline",
         )
-    names = {page_name(lang, book): (lang, book) for lang in LABELS for book in BOOKS}
+    names = {chapter_link(articles, lang, key): (lang, key) for lang, key in articles}
     changes = verify_tree(wiki, manifest["wiki"], names)
     if kind == "language":
         require(len({names[p][0] for p in changes}) <= 1, "Language review must cover only one locale")
     books, details = {}, []
     for name, incoming in changes.items():
-        lang, book = names[name]
-        original = chapters(pages[name])
-        proposed = chapters(incoming)
-        require(len(original) == len(proposed) == len(BOOKS[book]) + 1, "Chapter count changed")
-        require(proposed[0] == original[0], "Guide navigation changed")
-        for number, chapter in enumerate(BOOKS[book], 1):
-            if original[number] == proposed[number]:
-                continue
-            key = book + "." + chapter
-            article = articles[lang, key]
-            path = article["source"]
-            if path not in books:
-                books[path] = read_file(source, path).decode().split("\n")
-            import_article(articles, lang, article, original[number], proposed[number], books[path], kind)
-            details.append(impact(articles, lang, key, kind))
+        lang, key = names[name]
+        article = articles[lang, key]
+        path = article["source"]
+        if path not in books:
+            books[path] = read_file(source, path).decode().split("\n")
+        import_article(articles, lang, article, pages[name], incoming, books[path], kind)
+        details.append(impact(articles, lang, key, kind))
 
     dest = output / "docs/help"
     patches = []

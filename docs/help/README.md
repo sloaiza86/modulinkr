@@ -1,8 +1,8 @@
 # Ayuda de ModuLinkr 1.0.0
 
-Elige tu idioma para consultar el índice de tareas o abre directamente una de las tres guías.
+Elige un idioma para buscar una tarea o abre directamente una guía.
 
-| Índice por idioma | Instalación | Puesta en marcha | Uso y mantenimiento |
+| Idioma | Instalación | Puesta en marcha | Uso y mantenimiento |
 | --- | --- | --- | --- |
 | [Español](index/es.md) | [Instalación del Gateway](installation/es.md) | [Puesta en marcha](setup/es.md) | [Manual de usuario](manual/es.md) |
 | [English](index/en.md) | [Gateway installation](installation/en.md) | [Initial setup](setup/en.md) | [User guide](manual/en.md) |

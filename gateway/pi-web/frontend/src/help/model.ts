@@ -1,10 +1,10 @@
 // El lector admite el subconjunto de Markdown de los manuales revisados.
 // Los comentarios de imagen son referencias locales. Nunca se interpreta HTML.
 export type Book = 'setup' | 'manual'
-export type Media = { kind: 'figure' | 'screen'; id: string; caption: string }
+export type Media = { kind: 'figure' | 'screen'; id: string; caption: string; alt?: string }
 type Step = { text: string; children: string[]; after: string }
 type List = { kind: 'ordered' | 'unordered'; start: number; steps: Step[] }
-type Block = { kind: 'paragraph'; text: string } | { kind: 'command'; text: string } | List | Media
+type Block = { kind: 'note'; text: string } | { kind: 'table'; headers: string[]; rows: string[][] } | { kind: 'paragraph'; text: string } | { kind: 'command'; text: string } | List | Media
 export type Topic = {
   id: string
   chapter: number
@@ -29,7 +29,8 @@ function parseBlocks(body: string): Block[] {
     if (!line.trim()) continue
     const media = /^<!-- (screen|figure):([\w-]+) \| (.+) -->$/.exec(line)
     if (media) {
-      blocks.push({ kind: media[1] as Media['kind'], id: media[2], caption: media[3] })
+      const [caption, alt = caption] = media[3].split(' | ')
+     blocks.push({ kind: media[1] as Media['kind'], id: media[2], caption, alt })
       continue
     }
     if (line.startsWith('```')) {
@@ -37,6 +38,21 @@ function parseBlocks(body: string): Block[] {
       if (end < 0) throw new Error('incomplete_help_command')
       blocks.push({ kind: 'command', text: lines.slice(i + 1, end).join('\n') })
       i = end
+      continue
+    }
+    if (/^>(?: |$)/.test(line)) {
+      const note = [line.slice(1).trim()]
+      while (/^>(?: |$)/.test(lines[i + 1] ?? '')) note.push(lines[++i].slice(1).trim())
+      blocks.push({ kind: 'note', text: note.filter(Boolean).join('\n') })
+      continue
+    }
+    if (line.startsWith('|') && /^\|(?:\s*:?-+:?\s*\|)+$/.test(lines[i + 1] ?? '')) {
+      const cells = (row: string) => row.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim())
+      const headers = cells(line)
+      const rows = []
+      i++
+      while (lines[i + 1]?.startsWith('|')) rows.push(cells(lines[++i]))
+      blocks.push({ kind: 'table', headers, rows })
       continue
     }
     const item = /^(?:(\d+)\.|-) (.+)$/.exec(line)
@@ -57,19 +73,28 @@ function parseBlocks(body: string): Block[] {
   return blocks
 }
 
+// En la ayuda local solo se muestran referencias independientes que el lector puede abrir.
+export function localGuide(source: string, book: 'manual' | 'setup') {
+  const local = source.replace(/^(?:- )?\[[^\]\n]+\]\(\.\.\/\w+\/[\w-]+\.md#chapter-\d+\)\r?$/gm, '')
+  if (book === 'manual') return readGuide(local)
+  return readGuide(local.replace(/^(?:- )?\[[^\]\n]+\]\(#chapter-\d+\)\r?$/gm, ''))
+    .filter(topic => !topic.parent || topic.blocks.length)
+}
+
 export function readGuide(source: string): Topic[] {
   const [intro, ...chapters] = source.replaceAll('\r\n', '\n').trim().split(/^## /m)
   if (!chapters.length) throw new Error('invalid_help_chapter')
   const preface = intro.replace(/^# .+\n/, '').trim()
   return chapters.flatMap((chapter, i) => {
     const sections = chapter.split(/^### /m)
-    const heading = sections[0].split('\n', 1)[0]
-    const number = Number(/^(\d+)\.\s+/.exec(heading)?.[1])
+    const sourceTitle = sections[0].split('\n', 1)[0]
+    const heading = sourceTitle.replace(/^\d+\.\s+/, '')
+    const number = Number(/^(\d+)\.\s+/.exec(sourceTitle)?.[1])
     if (!number || number !== i + 1) throw new Error('invalid_help_chapter')
     return sections.map((section, j) => {
       const [title, ...lines] = section.split('\n')
       const body = (i === 0 && j === 0 ? preface + '\n\n' : '') + lines.join('\n')
-      const text = readable(body.replace(/^<!-- (?:figure|screen):[\w-]+ \| (.*) -->$/gm, '$1')
+      const text = readable(body.replace(/^\|[ |:-]+\|$|^> ?/gm, '').replaceAll('|', ' ').replace(/^<!-- (?:figure|screen):[\w-]+ \| (.*) -->$/gm, '$1')
         .replace(/^`{3}.*$|^\s*(?:\d+\.|-) /gm, '')).replace(/\s+/g, ' ').trim()
       return { id: number + '.' + j, chapter: number, title: j ? title : heading,
         parent: j ? heading : undefined, blocks: parseBlocks(body), text }
@@ -128,30 +153,57 @@ const manualSizes: Record<string, [number, number]> = {
   '24': [1680, 1600],
 }
 
-// Cada captura tiene una vista de escritorio y otra de móvil. La altura puede variar con el idioma.
-type Height = number | { default: number; [locale: string]: number }
-const screenSizes: Record<string, [number, Height, Height]> = {
-  'manual-alarm': [1370, 755, 915],
-  'manual-backup': [1400, 865, 915],
-  'manual-history': [1440, 915, 970],
-  'manual-lirki': [1350, 920, 915],
-  'manual-login': [1050, 760, 915],
-  'manual-modbus': [1440, 1040, { default: 1590, en: 1608, eu: 1608, gl: 1609, 'oc-aranes': 1609 }],
-  'manual-node-usb': [2280, 1488, 915],
-  'manual-overview': [3080, { default: 2700, eu: 2748 }, { default: 2715, en: 2700 }],
-  'manual-recovery': [1050, 650, 915],
-  'manual-updates': [1330, 810, 1190],
-  'manual-users': [1440, 825, 915],
-  'setup-container': [992, 1140, { default: 1259, ca: 1278, es: 1278, 'oc-aranes': 1356 }],
-  'setup-entry': [992, 582, 915],
-  'setup-gateway': [992, 732, 915],
-  'setup-link': [992, 925, 915],
-  'setup-radio': [992, 990, { default: 1220, gl: 1278 }],
-  'setup-ready': [992, 555, 915],
-  'setup-recovery': [992, 850, 915],
-  'setup-server': [992, 1150, { default: 1259, ca: 1278, es: 1278, 'oc-aranes': 1337 }],
-  'setup-ssh': [992, 705, 932],
-  'setup-two-factor': [992, 720, 915],
+// Cada captura reserva el ancho y la altura del original en escritorio y móvil.
+type Dimension = number | { default: number; [locale: string]: number }
+const screenSizes: Record<string, [Dimension, Dimension, Dimension, Dimension]> = {
+  'manual-alarm': [1370, 755, 412, 915],
+  'manual-appearance': [{ default: 1300, 'es': 1366 }, 970, 412, 1463],
+  'manual-backup': [1400, 865, 412, 915],
+  'manual-bacnet': [1300, 850, 412, 1117],
+  'manual-certificates': [{ default: 1300, 'es': 1366 }, { default: 670, 'es': 850 }, 412, 915],
+  'manual-diagnostic': [{ default: 1300, 'es': 1366 }, { default: 850, 'es': 851 }, 412, { default: 1233, 'eu': 1251, 'oc-aranes': 1251 }],
+  'manual-ethernet': [1300, 850, 412, 915],
+  'manual-external-database': [{ default: 1300, 'es': 1366 }, 850, 412, { default: 953, 'en': 923, 'es': 923, 'gl': 923 }],
+  'manual-external-mcp': [{ default: 1300, 'es': 1366 }, { default: 670, 'es': 850 }, 412, 915],
+  'manual-external-mqtt': [{ default: 1300, 'es': 1366 }, { default: 670, 'es': 850 }, 412, 915],
+  'manual-history': [1440, 915, 412, 970],
+  'manual-lirki': [1350, 920, 412, 915],
+  'manual-login': [1050, 760, 412, 915],
+  'manual-modbus': [1440, 1040, 412, { default: 1590, 'en': 1608, 'eu': 1608, 'gl': 1609, 'oc-aranes': 1609 }],
+  'manual-modbus-device': [1350, 1060, 412, 915],
+  'manual-modbus-draft': [1350, 1060, 412, 915],
+  'manual-modbus-lirki': [1350, 1060, 412, 915],
+  'manual-modbus-port': [1350, 1060, 412, 1188],
+  'manual-modbus-read': [1350, 1060, 412, 1080],
+  'manual-modbus-write': [1350, 1060, 412, 915],
+  'manual-node-usb': [2280, 1488, 412, 915],
+  'manual-overview': [3080, { default: 2700, 'eu': 2748 }, 412, { default: 2715, 'en': 2700 }],
+  'manual-profile': [{ default: 1300, 'es': 1366 }, { default: 670, 'es': 850 }, 412, 1034],
+  'manual-radio': [{ default: 1300, 'es': 1366 }, { default: 670, 'es': 850 }, 412, 915],
+  'manual-reading': [{ default: 1300, 'es': 1366 }, 850, 412, 915],
+  'manual-recovery': [1050, 650, 412, 915],
+  'manual-restore-server': [1440, 940, 412, 915],
+  'manual-schedule': [1440, 940, 412, { default: 1339, 'en': 1320 }],
+  'manual-system': [{ default: 1300, 'es': 1366 }, 970, 412, { default: 1671, 'en': 1652 }],
+  'manual-topology': [{ default: 1300, 'es': 1366 }, 850, 412, 915],
+  'manual-updates': [1330, 810, 412, 1190],
+  'manual-users': [1440, 825, 412, 915],
+  'manual-wifi': [1300, 850, 412, 915],
+  'setup-account': [992, 840, 412, 915],
+  'setup-certificates': [992, 1180, 412, 1204],
+  'setup-container': [992, 1140, 412, { default: 1259, 'ca': 1278, 'es': 1278, 'oc-aranes': 1356 }],
+  'setup-entry': [992, 582, 412, 915],
+  'setup-gateway': [992, 732, 412, 915],
+  'setup-heltec': [992, 725, 412, 915],
+  'setup-heltec-confirm': [992, 725, 412, 915],
+  'setup-heltec-ready': [992, 670, 412, 915],
+  'setup-link': [992, 925, 412, 915],
+  'setup-radio': [992, 990, 412, { default: 1220, 'gl': 1278 }],
+  'setup-ready': [992, 555, 412, 915],
+  'setup-recovery': [992, 850, 412, 915],
+  'setup-server': [992, 1150, 412, { default: 1259, 'ca': 1278, 'es': 1278, 'oc-aranes': 1337 }],
+  'setup-ssh': [992, 705, 430, 932],
+  'setup-two-factor': [992, 720, 412, 915],
 }
 
 export function manualImageSize(id: string, locale: string, mobile = false) {
@@ -159,9 +211,8 @@ export function manualImageSize(id: string, locale: string, mobile = false) {
   if (size) return { width: size[0], height: size[1] }
   const screen = screenSizes[id]
   if (!screen) return
-  const width = mobile ? (id === 'setup-ssh' ? 430 : 412) : screen[0]
-  const height = screen[mobile ? 2 : 1]
-  return { width, height: typeof height === 'number' ? height : height[locale] ?? height.default }
+  const value = (n: Dimension) => typeof n === 'number' ? n : n[locale] ?? n.default
+  return { width: value(screen[mobile ? 2 : 0]), height: value(screen[mobile ? 3 : 1]) }
 }
 
 export function mediaPath(media: Media, locale: string, mobile: boolean) {

@@ -6,15 +6,15 @@ Antes de redactar o reorganizar la ayuda se aplica la [guía editorial](../../do
 
 En cada solicitud de incorporación, el [control de integración](../../.github/workflows/ci.yml) comprueba que la guía existe y que se enlaza desde las normas de contribución. Si cambia la ayuda, el lector, la guía, el generador, la versión o un flujo de trabajo, también se ejecutan las pruebas de los manuales y se exporta la edición. Un fallo impide que se supere el control obligatorio `verified`. El [flujo de documentación](../../.github/workflows/documentation.yml) conserva el manifiesto para revisar la propuesta. La comprobación de la redacción y del recorrido corresponde a quien revisa el cambio.
 
-## Editar un capítulo
+## Editar una tarea
 
-Al guardar un cambio en la Wiki, el texto queda publicado de inmediato. Se revisan antes los datos del ejemplo y se usan capturas de una instalación ficticia. Se excluyen capturas de equipos en servicio, aunque se hayan retocado.
+Al guardar un cambio en la Wiki, el texto queda publicado de inmediato. Se comprueba que las capturas correspondan al entorno ficticio y se excluyen datos de instalaciones reales.
 
-Desde la [portada de la Wiki](https://github.com/sloaiza86/modulinkr/wiki) se elige el idioma y se abre la guía o el índice de tareas. El menú lateral agrupa las tres guías de cada idioma. En la parte superior de cada guía se indica la versión y se puede desplegar el índice de capítulos. Al final de cada capítulo se puede volver al índice, consultar los temas relacionados o abrir el mismo apartado en otro idioma.
+En la [portada](https://github.com/sloaiza86/modulinkr/wiki) se elige el idioma. El índice muestra las tareas por tema. El menú lateral conserva el acceso a instalación, puesta en marcha y manual de usuario. Para cambiar de idioma sin perder la tarea se despliega el selector bajo el título. El pie permite continuar por el recorrido o volver a la tarea anterior.
 
-Para corregir un capítulo se abre la guía y se pulsa **Edit**. Se localiza el encabezado del capítulo por su número y su título. Se conserva el nombre de la página porque GitHub lo usa para formar la dirección. El índice y los enlaces a capítulos dependen de los encabezados.
+Para corregir un artículo se abre su página y se pulsa **Edit**. Se mantiene el nombre de la página porque forma parte de la dirección. GitHub muestra el título. Las claves de los temas y el orden de los apartados permiten al lector abrir la ayuda de cada pantalla y a Lirki localizar el texto. No se escriben números de capítulo en el artículo, el menú ni las referencias.
 
-Se puede corregir el texto de un párrafo o de un paso en su línea original. Se conservan la numeración, las líneas en blanco, los títulos, los controles destacados, los enlaces, los bloques de código, las imágenes y sus pies. Por ejemplo, al corregir una frase junto a **Asistente de IA**, se mantiene el rótulo. El lector recupera el enlace a la pantalla a partir de la edición incorporada. La Wiki no conoce la dirección del Gateway de cada instalación.
+Se puede corregir el texto de un párrafo o de un paso en su línea original. Se conservan el orden y la numeración de los pasos, las líneas en blanco, los títulos, los controles destacados, los enlaces, los bloques de código, las imágenes y sus pies. Por ejemplo, al corregir una frase junto a **Asistente de IA**, se mantiene el rótulo. El lector recupera el enlace a la pantalla a partir de la edición incorporada. La Wiki no conoce la dirección del Gateway de cada instalación.
 
 Una modificación de estructura, una imagen nueva, un cambio de nombre o una baja requiere revisión conjunta del artículo, sus traducciones y la navegación. La importación se detiene en estos casos. No se aplica una eliminación por ausencia de un archivo.
 
@@ -42,13 +42,15 @@ python3 -B -m unittest discover -s tools/wiki -v
 
 Cada salida debe ser nueva, estar fuera de los árboles de entrada y tener una ruta directa sin enlaces simbólicos. Se conservan los originales. Las herramientas no ejecutan Git ni publican archivos.
 
-## Exportar la primera edición
+## Exportar una edición
 
 ```bash
 python3 -B tools/wiki/manuals.py export --version "$VERSION" --source docs/help --out "$WORK/export"
 ```
 
-Se prepara únicamente el contenido de `$WORK/export/wiki/` para el repositorio de la Wiki. La portada y las guías suman 22 páginas. GitHub utiliza `_Sidebar.md` para el menú lateral. En `$WORK/export/manifest.json` quedan la versión, la huella de edición y las huellas SHA-256 de los originales y de la Wiki. Se conserva ese manifiesto con la revisión aprobada, fuera de la Wiki. Las siguientes ediciones parten de la Wiki. Una exportación automática sobre ella podría borrar cambios en revisión.
+Se prepara únicamente el contenido de `$WORK/export/wiki/` para el repositorio de la Wiki. Se generan la portada, siete índices de tareas, 21 índices de guía y un artículo por tarea e idioma. Los índices de guía conservan las direcciones anteriores y sus anclas. GitHub utiliza `_Sidebar.md` para el menú lateral. En `$WORK/export/manifest.json` quedan la versión, la huella de edición y las huellas SHA-256 de los originales y de la Wiki. Se conserva ese manifiesto con la revisión aprobada, fuera de la Wiki. Las siguientes ediciones parten de la Wiki. Una exportación automática sobre ella podría borrar cambios en revisión.
+
+Los originales de cada libro conservan identificadores internos en sus encabezados. Una referencia de la forma `#chapter-4` apunta al cuarto tema del libro y `../setup/es.md#chapter-1` al inicio de la puesta en marcha en español. El generador resuelve las referencias en cada idioma y comprueba los enlaces, la firma y la versión indicadas en las instrucciones de descarga. La disponibilidad de los archivos y la validez de la firma se comprueban aparte contra la publicación de GitHub Releases. Las pruebas se ejecutan sin consultar la red.
 
 ## Comparar una revisión
 
@@ -70,7 +72,7 @@ Se comparan todos los archivos con la última edición aceptada. Se utiliza la c
 
 La carpeta de revisión incluye `report.json`, `changes.diff`, `docs/help/` y el nuevo `manifest.json`. Las rutas de `report.json.files` son relativas a `docs/help/`. Para la solicitud de incorporación se toman solo esas rutas de la copia candidata. Los informes y las diferencias se tratan como datos. Se evita interpretarlos como instrucciones de shell o del ejecutor de Actions. Si cambia la base durante la revisión, se repite la comparación antes de integrar.
 
-El modo predeterminado `procedure` señala para cada capítulo las otras seis traducciones, los artículos relacionados y los recursos de escritorio y móvil. Se comprueban los requisitos, el orden de los pasos, el resultado y la solución de problemas en las versiones afectadas. Una corrección exclusivamente lingüística puede usar `--kind language` tras revisarla. Se limita a un idioma y se bloquean los cambios de cifras. La equivalencia técnica de la redacción y la ausencia de información sensible requieren revisión humana en ambos casos.
+El modo predeterminado `procedure` señala para cada tarea las otras seis traducciones, los artículos relacionados y los recursos de escritorio y móvil. Se comprueban los requisitos, el orden de los pasos, el resultado y la solución de problemas en las versiones afectadas. Una corrección exclusivamente lingüística puede usar `--kind language` tras revisarla. Se limita a un idioma y se bloquean los cambios de cifras. La equivalencia técnica de la redacción y la ausencia de información sensible requieren revisión humana en ambos casos.
 
 Tras la integración se contrasta la edición aprobada con la propuesta y se conserva la correspondencia entre la revisión de la Wiki, la del código y el manifiesto. Así se puede detectar una revisión repetida y comprobar las bajas aunque no se haya recibido un aviso de edición.
 
