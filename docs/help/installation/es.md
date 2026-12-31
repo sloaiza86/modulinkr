@@ -75,7 +75,7 @@ Usa este procedimiento solo para la primera instalación. Para Raspberry Pi util
 sudo bash ./install.sh
 ```
 
-Si aparecen varios puertos, identifica el de la Heltec. Repite el comando añadiendo `--radio` seguido de la ruta del puerto. Si existe un enlace estable en `/dev/serial/by-id/`, úsalo. Si no aparece ningún puerto, comprueba el cable de datos y la conexión USB.
+Si el instalador muestra varios puertos, identifica el de la Heltec. Repite el comando añadiendo `--radio` seguido de la ruta del puerto. Si existe un enlace estable en `/dev/serial/by-id/`, úsalo. Si no aparece ningún puerto, comprueba el cable de datos y la conexión USB.
 
 Una vez comprobados los servicios, el terminal muestra `URL`, `TLS SHA-256` y `CODE`. El código caduca a los 15 minutos. Si necesitas consultarlo y no hay una sesión de configuración activa, ejecuta `sudo bash ./install.sh --setup-code` en el mismo directorio, sin redirigir la salida. Si ya hay una sesión abierta, continúa en ella.
 
