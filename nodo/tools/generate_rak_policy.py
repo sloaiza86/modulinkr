@@ -6,7 +6,7 @@ import sys
 
 
 def generate(project):
-    service = project.parent / "gateway/pi-service"
+    service = project.parent / "gateway/service"
     sys.path.insert(0, str(service))
     from rak_firmware import load_policy
     policy = load_policy(service / "rak_policy.json")

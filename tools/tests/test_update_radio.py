@@ -23,14 +23,14 @@ class RadioPackageTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
         self.radio = self.root / 'gateway/lora-radio'
-        self.image = self.root / 'gateway/pi-service/lora-radio.bin'
+        self.image = self.root / 'gateway/service/lora-radio.bin'
         self.image.parent.mkdir(parents=True)
         for name in radio_package.inputs(ROOT):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)
         self.record = self.radio / 'distribution.json'
-        self.original = (ROOT / 'gateway/pi-service/lora-radio.bin').read_bytes()
+        self.original = (ROOT / 'gateway/service/lora-radio.bin').read_bytes()
         self.image.write_bytes(self.original)
         self.application = self.root / 'firmware.bin'
         self.application.write_bytes(self.original[0x10000:])
@@ -130,7 +130,7 @@ class RadioPackageTests(unittest.TestCase):
 
     def test_isolated_verification_on_the_copied_image_and_external_record(self):
         self.stage_profile_radio()
-        for name in ('tools/radio_package.py', 'gateway/pi-web/firmwaremeta.py'):
+        for name in ('tools/radio_package.py', 'gateway/web/firmwaremeta.py'):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)
@@ -198,7 +198,7 @@ class RadioPackageTests(unittest.TestCase):
     def test_same_version_cannot_cover_different_inputs_or_image(self):
         for name in ['gateway/lora-radio/platformio.ini', 'gateway/lora-radio/src/main.cpp',
                      'gateway/lora-radio/src/extra.h', 'shared/firmware_identity.h',
-                     'gateway/pi-service/lora-radio.bin']:
+                     'gateway/service/lora-radio.bin']:
             with self.subTest(name=name), patch.object(subprocess, 'run') as merge:
                 path = self.root / name
                 original = path.read_bytes() if path.exists() else None

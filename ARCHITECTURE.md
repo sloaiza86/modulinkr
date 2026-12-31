@@ -6,8 +6,8 @@ Cada despliegue cuenta con una red de campo, [un único Gateway](docs/adr/014-si
 |---|---|---|
 | Nodo Atom | Adquirir, conservar y transmitir muestras. Ejecutar las órdenes dirigidas a sus dispositivos. | [Firmware del nodo](nodo/) |
 | Radio LoRa | Recibir y transmitir tramas e intercambiarlas con el Gateway por USB. | [Firmware de radio](gateway/lora-radio/) |
-| Servicio del Gateway | Interpretar tramas, gestionar la red y conservar entregas pendientes. | [Servicio](gateway/pi-service/) |
-| Visor | Presentar la información y validar las operaciones solicitadas por cada cuenta. | [Aplicación y API del Gateway](gateway/pi-web/) |
+| Servicio del Gateway | Interpretar tramas, gestionar la red y conservar entregas pendientes. | [Servicio](gateway/service/) |
+| Visor | Presentar la información y validar las operaciones solicitadas por cada cuenta. | [Aplicación y API del Gateway](gateway/web/) |
 | Consumidor del Servidor | Incorporar las muestras y los eventos al histórico. | [Consumidor](server/consumer/) |
 | API del Servidor | Resolver consultas, permisos y operaciones centrales. | [API](server/api/) |
 

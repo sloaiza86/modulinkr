@@ -15,17 +15,17 @@ Para instalar un equipo en servicio se sigue la [guía de instalación](../help/
 
 ## Compilar el visor
 
-Se necesita Bash, curl, Node.js 24 y npm. La [configuración del visor](../../gateway/pi-web/frontend/package.json) identifica la versión de npm utilizada. Desde la raíz de la copia de trabajo se descargan y comprueban los dos recursos externos antes de ejecutar las pruebas.
+Se necesita Bash, curl, Node.js 24 y npm. La [configuración del visor](../../gateway/web/frontend/package.json) identifica la versión de npm utilizada. Desde la raíz de la copia de trabajo se descargan y comprueban los dos recursos externos antes de ejecutar las pruebas.
 
 ```bash
 set -euo pipefail
-bash gateway/pi-web/get_vendor.sh
-npm --prefix gateway/pi-web/frontend ci
-npm --prefix gateway/pi-web/frontend test
-npm --prefix gateway/pi-web/frontend run build
+bash gateway/web/get_vendor.sh
+npm --prefix gateway/web/frontend ci
+npm --prefix gateway/web/frontend test
+npm --prefix gateway/web/frontend run build
 ```
 
-La salida queda en `gateway/pi-web/frontend/dist/`. Si falla la huella de un recurso, se detiene la preparación y se revisa el origen. Para una revisión completa se puede ir directamente al apartado siguiente. La compilación incluye este paso.
+La salida queda en `gateway/web/frontend/dist/`. Si falla la huella de un recurso, se detiene la preparación y se revisa el origen. Para una revisión completa se puede ir directamente al apartado siguiente. La compilación incluye este paso.
 
 ## Preparar una revisión completa
 
@@ -63,7 +63,7 @@ La aplicación del nodo incluye únicamente la clave pública de firma de firmwa
 )
 openssl pkey -in "$work/node.pem" -pubout -out "$MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY"
 openssl pkey -in "$work/catalog.pem" -pubout -out "$work/material/test-catalog.pub"
-install -m 0644 "$work/material/test-catalog.pub" gateway/pi-service/update-catalog.pub
+install -m 0644 "$work/material/test-catalog.pub" gateway/service/update-catalog.pub
 bash tools/build_update_candidates.sh release "$work/material" nodes radio gateway server
 bash tools/sign_node_update.sh "$work/material/atom-build" "$work/material" "$work/node.pem" "$revision"
 python -IB tools/build_install_bundle.py build "$work/material/server-install.tar.gz" --version "$(cat VERSION)"
@@ -80,10 +80,10 @@ La segunda copia debe seguir limpia. El [preparador](../../tools/prepare_install
 
 ```bash
 cd "$work/stage"
-install -m 0644 "$work/material/test-catalog.pub" gateway/pi-service/update-catalog.pub
+install -m 0644 "$work/material/test-catalog.pub" gateway/service/update-catalog.pub
 python -IB tools/prepare_installer.py "$work/material" --revision "$revision"
 python -IB tools/radio_package.py verify
-bash gateway/pi-web/get_vendor.sh --runtime-only
+bash gateway/web/get_vendor.sh --runtime-only
 python -IB tools/build_gateway_install.py "$work/packages" \
   --version "$(cat VERSION)" --nodes "$work/material/nodes.tar.gz" \
   --revision "$revision" --server-material "$work/material"

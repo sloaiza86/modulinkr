@@ -4,7 +4,7 @@ El firmware común del nodo, la API del gateway y el navegador realizan la prepa
 
 ## Política de versiones
 
-La fuente de verdad es [`../../gateway/pi-service/rak_policy.json`](../../gateway/pi-service/rak_policy.json). El script de precompilación genera las constantes C++ bajo `.pio/generated`. El gateway y el cargador de mantenimiento leen la misma política; el navegador la obtiene de la API autenticada. Una modificación de las versiones aprobadas exige recompilar el firmware y desplegar la política correspondiente.
+La fuente de verdad es [`../../gateway/service/rak_policy.json`](../../gateway/service/rak_policy.json). El script de precompilación genera las constantes C++ bajo `.pio/generated`. El gateway y el cargador de mantenimiento leen la misma política; el navegador la obtiene de la API autenticada. Una modificación de las versiones aprobadas exige recompilar el firmware y desplegar la política correspondiente.
 
 | Versión identificada | Tratamiento |
 | --- | --- |
@@ -40,8 +40,8 @@ Una vez iniciada la escritura, el Atom ejecuta YMODEM sin depender de que siga a
 
 ## Componentes y verificación
 
-La API [`configapi.py`](../../gateway/pi-web/configapi.py) ofrece `/api/config/rak` y `/api/config/rak/image`. La caché y el cliente de mantenimiento se encuentran en [`rak_commission.py`](../../gateway/pi-service/rak_commission.py). La existencia de ese cliente no implica que siga expuesto un flujo de programación USB en el Pi.
+La API [`configapi.py`](../../gateway/web/configapi.py) ofrece `/api/config/rak` y `/api/config/rak/image`. La caché y el cliente de mantenimiento se encuentran en [`rak_commission.py`](../../gateway/service/rak_commission.py). La existencia de ese cliente no implica que siga expuesto un flujo de programación USB en el Pi.
 
-El cliente USB del navegador, [`usb-config.ts`](../../gateway/pi-web/frontend/src/lib/usb-config.ts), utiliza [`rak-onboarding.js`](../../gateway/pi-web/static/rak-onboarding.js). El firmware procesa el mantenimiento en [`rak_maintenance.cpp`](../../nodo/src/rak_maintenance.cpp), y [`generate_rak_policy.py`](../../nodo/tools/generate_rak_policy.py) genera las constantes de compilación desde la política JSON.
+El cliente USB del navegador, [`usb-config.ts`](../../gateway/web/frontend/src/lib/usb-config.ts), utiliza [`rak-onboarding.js`](../../gateway/web/static/rak-onboarding.js). El firmware procesa el mantenimiento en [`rak_maintenance.cpp`](../../nodo/src/rak_maintenance.cpp), y [`generate_rak_policy.py`](../../nodo/tools/generate_rak_policy.py) genera las constantes de compilación desde la política JSON.
 
-Las pruebas [`test_rak_maintenance.py`](../../nodo/tests/test_rak_maintenance.py), [`test_rak_policy.py`](../../gateway/pi-service/tests/test_rak_policy.py) y [`test_rak_config_api.py`](../../gateway/pi-web/tests/test_rak_config_api.py) cubren integridad, clasificación y API. Los mecanismos de [recuperación de la radio](radio-recovery.md) se comprueban por separado. No se infiere estabilidad indefinida ni recuperación ante cualquier corte eléctrico a partir de una transferencia completada.
+Las pruebas [`test_rak_maintenance.py`](../../nodo/tests/test_rak_maintenance.py), [`test_rak_policy.py`](../../gateway/service/tests/test_rak_policy.py) y [`test_rak_config_api.py`](../../gateway/web/tests/test_rak_config_api.py) cubren integridad, clasificación y API. Los mecanismos de [recuperación de la radio](radio-recovery.md) se comprueban por separado. No se infiere estabilidad indefinida ni recuperación ante cualquier corte eléctrico a partir de una transferencia completada.

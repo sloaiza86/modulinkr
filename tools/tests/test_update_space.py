@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'gateway/pi-service'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'gateway/service'))
 import update_space
 
 

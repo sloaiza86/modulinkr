@@ -77,6 +77,6 @@ Los eventos se publican con QoS 1 en `modulinkr/v2/<deployment_id>/255/metrics` 
 
 ## 7. Fuentes y comprobación
 
-La selección y los límites de la API residen en [`otaapi.py`](../../gateway/pi-web/otaapi.py). El transporte celular está en [`mesh_config.py`](../../gateway/pi-service/mesh_config.py); el planificador LoRa y el presupuesto, en [`gateway_service.py`](../../gateway/pi-service/gateway_service.py). En el nodo intervienen [`cfgota.cpp`](../../nodo/src/cfgota.cpp), [`configstore.cpp`](../../nodo/src/configstore.cpp) y [`main.cpp`](../../nodo/src/main.cpp).
+La selección y los límites de la API residen en [`otaapi.py`](../../gateway/web/otaapi.py). El transporte celular está en [`mesh_config.py`](../../gateway/service/mesh_config.py); el planificador LoRa y el presupuesto, en [`gateway_service.py`](../../gateway/service/gateway_service.py). En el nodo intervienen [`cfgota.cpp`](../../nodo/src/cfgota.cpp), [`configstore.cpp`](../../nodo/src/configstore.cpp) y [`main.cpp`](../../nodo/src/main.cpp).
 
 Las pruebas locales comprueban selección de ruta, fragmentación, mapas, correlación de identidad, caducidad y métricas con almacenamiento temporal y transportes simulados. No acreditan compilación ESP32, despliegue, lectura o escritura celular real, cortes de una ruta física ni actualización por radio. No se atribuye una versión instalada a los dispositivos a partir de la versión declarada en los fuentes.

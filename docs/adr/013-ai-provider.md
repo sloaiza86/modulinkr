@@ -18,4 +18,4 @@ La API configurada en el Gateway sustituye a la vinculación de la suscripción 
 
 El uso del proveedor puede tener coste e implica el envío de contenido. Se informa antes de transferir archivos. La lectura local de los manuales permanece disponible sin configurar la API.
 
-[Referencia técnica](../../gateway/pi-web/ai_settings.py) · [Índice de decisiones](README.md)
+[Referencia técnica](../../gateway/web/ai_settings.py) · [Índice de decisiones](README.md)

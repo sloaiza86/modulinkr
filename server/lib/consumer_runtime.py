@@ -33,9 +33,9 @@ def source_files(source):
         raise ValueError('consumer_install_source_missing')
     shared = source.parent / 'gateway'
     for name in ('node_locations.py', 'modbus_command.py'):
-        files[name] = shared / 'pi-service' / name
+        files[name] = shared / 'service' / name
     resources = source / 'host_resources.py'
-    files['host_resources.py'] = resources if resources.exists() else shared / 'pi-web' / 'host_resources.py'
+    files['host_resources.py'] = resources if resources.exists() else shared / 'web' / 'host_resources.py'
     return files
 
 

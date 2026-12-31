@@ -22,7 +22,7 @@ import paho.mqtt.client as mqtt
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'server'))
-with patch.object(sys, 'path', [str(ROOT / 'gateway/pi-web/tests'), *sys.path]):
+with patch.object(sys, 'path', [str(ROOT / 'gateway/web/tests'), *sys.path]):
     from test_cloud_client import TestAuthority
     from test_cloud_renewal import RenewalIssuer
 from test_security import CertificateFactory

@@ -11,7 +11,7 @@ from fastapi.responses import RedirectResponse
 
 
 def serve(management, principal, adapter, settings, certificate):
-    tests = Path(__file__).resolve().parents[3]/'gateway/pi-web/tests'
+    tests = Path(__file__).resolve().parents[3]/'gateway/web/tests'
     sys.path.insert(0,str(tests))
     import gui_v2_browser_fixture as fixture
     import cloud_runtime

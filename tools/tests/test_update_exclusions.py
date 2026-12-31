@@ -24,8 +24,8 @@ DECOYS = (CRITIQUE, INVENTORY, ORIGINAL, 'server/consumer/identity_ingest.py.bak
           'server/consumer/identity_ingest.py~', 'server/api/app.py.rej',
           'server/db/migrations/001_schema.sql.old', 'server/api/requirements.txt.save',
           PROVIDERS + 'org.keycloak.email.EmailTemplateProviderFactory.orig',
-          'deploy/server/archive.bak/old.py', 'gateway/pi-service/systemd/test.bak.service',
-          'gateway/pi-web/frontend/src/' + CRITIQUE, 'gateway/pi-web/static/report.js.swp',
+          'deploy/server/archive.bak/old.py', 'gateway/service/systemd/test.bak.service',
+          'gateway/web/frontend/src/' + CRITIQUE, 'gateway/web/static/report.js.swp',
           'docs/help/screens/es/viewer.png.backup', 'nodo/src/main.cpp.orig',
           'gateway/lora-radio/src/main.cpp.bak', 'server/consumer/identity_ingest.orig.py')
 
@@ -94,18 +94,18 @@ class PackageExclusionsTests(unittest.TestCase):
             if path.is_file():
                 self.assertFalse(context_includes(rules, str(path.relative_to(self.source))), path)
         for name in ('LICENSE', 'LICENSING.md', 'THIRD_PARTY_NOTICES.md', 'licensing/frontend-notices.txt',
-                     'gateway/pi-web/frontend/public/easyui-LICENSE.txt', 'gateway/pi-web/frontend/public/mapcn-LICENSE.txt',
-                     'gateway/pi-web/frontend/public/assets/notification-notices.txt',
+                     'gateway/web/frontend/public/easyui-LICENSE.txt', 'gateway/web/frontend/public/mapcn-LICENSE.txt',
+                     'gateway/web/frontend/public/assets/notification-notices.txt',
                      'server/consumer/identity_ingest.py', 'server/requirements-mcp.txt', 'server/api/requirements.txt',
-                     'server/api/user-profile-labels.es.json', 'gateway/pi-service/update-catalog.pub',
-                     'gateway/pi-service/rak_policy.json', 'shared/backup/archive.py',
+                     'server/api/user-profile-labels.es.json', 'gateway/service/update-catalog.pub',
+                     'gateway/service/rak_policy.json', 'shared/backup/archive.py',
                      PROVIDERS + 'org.keycloak.email.EmailTemplateProviderFactory'):
             self.assertTrue((ROOT / name).is_file(), name)
             self.assertTrue(context_includes(rules, name), name)
 
     def test_updates_skip_sidecars_and_reject_a_backup_with_a_valid_extension(self):
-        self.seed((CRITIQUE, INVENTORY, ORIGINAL, 'server/api/app.py~', 'gateway/pi-web/viewer.py.bak'))
-        web = self.source / 'gateway/pi-web'
+        self.seed((CRITIQUE, INVENTORY, ORIGINAL, 'server/api/app.py~', 'gateway/web/viewer.py.bak'))
+        web = self.source / 'gateway/web'
         write_viewer(web / 'frontend/dist')
         with patch.object(release, 'viewer_assets', return_value=[]):
             for component in ('gateway', 'server'):
@@ -113,15 +113,15 @@ class PackageExclusionsTests(unittest.TestCase):
                     target = self.source / path.relative_to(ROOT)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(path, target)
-        helper = Path('gateway/pi-service/set_lora_port.sh')
+        helper = Path('gateway/service/set_lora_port.sh')
         shutil.copyfile(ROOT / helper, self.source / helper)
-        with patch.multiple(release, ROOT=self.source, WEB=web, SERVICE=self.source / 'gateway/pi-service'):
+        with patch.multiple(release, ROOT=self.source, WEB=web, SERVICE=self.source / 'gateway/service'):
             for component in ('gateway', 'server'):
                 release.package(self.destination, component)
                 with tarfile.open(self.destination / (component + '.tar.gz')) as package:
                     for member in package:
                         self.assertNotEqual(package.extractfile(member).read(), b'local-only-decoy', member.name)
-            self.seed(('gateway/pi-web/static/locales/supervision.bak.json',
+            self.seed(('gateway/web/static/locales/supervision.bak.json',
                        'server/consumer/identity_ingest.orig.py'))
             rejected = self.temp / 'rejected'
             for component in ('gateway', 'server'):
@@ -130,17 +130,17 @@ class PackageExclusionsTests(unittest.TestCase):
                 self.assertFalse((rejected / (component + '.tar.gz')).exists())
 
     def test_pi_staging_excludes_backup_names_inside_selected_directories(self):
-        web = self.source / 'gateway/pi-web'
+        web = self.source / 'gateway/web'
         write_viewer(web / 'frontend/dist')
-        required = ('pi-service/installer/install.sh', 'pi-service/rak_policy.json',
-                    'pi-web/firmware-attempts.es.json', 'pi-web/static/rak-onboarding.js',
-                    'pi-web/static/locales/supervision.es.json', 'pi-web/frontend/dist/mapcn-LICENSE.txt')
+        required = ('service/installer/install.sh', 'service/rak_policy.json',
+                    'web/firmware-attempts.es.json', 'web/static/rak-onboarding.js',
+                    'web/static/locales/supervision.es.json', 'web/frontend/dist/mapcn-LICENSE.txt')
         for name in required:
             target = self.source / 'gateway' / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(b'required')
-        self.seed(('gateway/pi-service/worker.orig.py', 'gateway/pi-web/static/locales/notice.bak.json',
-                   'gateway/pi-web/frontend/dist/assets/test.js~', 'gateway/pi-web/frontend/dist/' + CRITIQUE))
+        self.seed(('gateway/service/worker.orig.py', 'gateway/web/static/locales/notice.bak.json',
+                   'gateway/web/frontend/dist/assets/test.js~', 'gateway/web/frontend/dist/' + CRITIQUE))
         output = self.destination / 'gateway'
         output.mkdir(parents=True)
         script = (ROOT / 'deploy/raspberry-pi/build-image.sh').read_text()

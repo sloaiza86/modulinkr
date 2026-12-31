@@ -1,6 +1,6 @@
 # API de datos y autoridad de certificados
 
-El paquete `api` contiene el servicio REST, la autorización de certificados, las consultas PostgreSQL locales y la integración con step-ca. [`install_api.sh`](../install_api.sh) prepara su instalación en Ubuntu. El cliente del Gateway está en [`cloud_client.py`](../../gateway/pi-web/cloud_client.py).
+El paquete `api` contiene el servicio REST, la autorización de certificados, las consultas PostgreSQL locales y la integración con step-ca. [`install_api.sh`](../install_api.sh) prepara su instalación en Ubuntu. El cliente del Gateway está en [`cloud_client.py`](../../gateway/web/cloud_client.py).
 
 ## Acceso desde el Gateway
 
@@ -67,7 +67,7 @@ La instalación prepara usuarios distintos para API y CA, paquetes firmados del 
 | `/var/lib/modulinkr-pki` | Intermedia cifrada, contraseña de servicio y registro de step-ca, directorio `0700` |
 | Destino indicado por `--root-backup-dir` | Clave raíz cifrada, certificados y huella para custodia del propietario |
 
-El alta inicial del Gateway se realiza con la operación administrativa `enroll-gateway` de [`admin.py`](admin.py). Requiere el UID, el despliegue, una CSR pública y un archivo de salida nuevo. En el Gateway, [`cloud_identity.py`](../../gateway/pi-web/cloud_identity.py) genera la clave y la CSR con CN `gateway-api-<UID>` y finalidad `gateway_api`. La clave privada permanece en el equipo. La activación verifica la identidad, la clave, la finalidad, la vigencia y la cadena contra la raíz pública recibida por un canal administrativo autenticado. No se expone una ruta de emisión anónima. La operación `revoke-api` retira una huella del registro de la API.
+El alta inicial del Gateway se realiza con la operación administrativa `enroll-gateway` de [`admin.py`](admin.py). Requiere el UID, el despliegue, una CSR pública y un archivo de salida nuevo. En el Gateway, [`cloud_identity.py`](../../gateway/web/cloud_identity.py) genera la clave y la CSR con CN `gateway-api-<UID>` y finalidad `gateway_api`. La clave privada permanece en el equipo. La activación verifica la identidad, la clave, la finalidad, la vigencia y la cadena contra la raíz pública recibida por un canal administrativo autenticado. No se expone una ruta de emisión anónima. La operación `revoke-api` retira una huella del registro de la API.
 
 El instalador de la API conserva la configuración de escucha de PostgreSQL y MQTT. La restricción del acceso remoto a PostgreSQL se comprueba por separado. La API solo necesita acceso local a la base de datos.
 
@@ -83,4 +83,4 @@ El cliente exige HTTPS, verifica nombre y cadena del servidor, presenta su certi
 
 Las pruebas de [autorización](tests/test_security.py) y [emisión](tests/test_step_issuer.py) cubren la identidad del Gateway, el alta de supernodos y la firma de solicitudes. Las pruebas de [consultas](tests/test_postgres_queries.py) y [conexiones](tests/test_pool.py) comprueban los permisos SQL y la liberación de las conexiones.
 
-Las [pruebas del cliente HTTPS](../../gateway/pi-web/tests/test_cloud_client.py) cubren la autenticación mutua, la rotación de certificados y la descarga de CSV. Al interrumpir una descarga se liberan tanto la conexión HTTP como la de la base de datos. El rendimiento de las descargas simultáneas y la recuperación de la autoridad requieren comprobaciones específicas de cada instalación.
+Las [pruebas del cliente HTTPS](../../gateway/web/tests/test_cloud_client.py) cubren la autenticación mutua, la rotación de certificados y la descarga de CSV. Al interrumpir una descarga se liberan tanto la conexión HTTP como la de la base de datos. El rendimiento de las descargas simultáneas y la recuperación de la autoridad requieren comprobaciones específicas de cada instalación.

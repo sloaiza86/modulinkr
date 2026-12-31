@@ -17,12 +17,12 @@ ROOT = Path(__file__).resolve().parents[1]
 ARDUINOJSON_VERSION = '7.4.3'
 ARDUINOJSON_SHA256 = 'ab5fbb8268b846b5f4bc5a5fee11bb2c96f7b8b846f5bef6540afb6a9cc76a5b'
 SUITES = {
-    'gateway/pi-service': (
+    'gateway/service': (
         'test_storage_recovery', 'test_rollback_recovery', 'test_sqlite_contention', 'test_return_route',
         'test_gateway_diagnostics',
         'test_backup_snapshot', 'test_remote_config_backup_transport', 'test_integration_verification',
     ),
-    'gateway/pi-web': (
+    'gateway/web': (
         'test_viewer_sqlite_recovery', 'test_supervision_contention', 'test_firmware_network',
         'test_operational_events', 'test_command_api', 'test_identity_api', 'test_delivery_routes',
         'test_locations_api.LocalLocationApiTests', 'test_node_activation', 'test_diagnostics_api',
@@ -53,13 +53,13 @@ def verify_record(annotation, revision):
 OUTSIDE_LOAD = re.compile(
     rb'(?:'
     rb'[\w./-]+\.md|docs/help/[\w./-]+\.(?:png|svg|webp|jpe?g)|'
-    rb'gateway/pi-web/(?:'
+    rb'gateway/web/(?:'
     rb'frontend/(?:src|public|catalog|tests)/[\w./-]+\.(?:css|html|[jt]sx?|mjs|json|png|jpe?g|webp|avif|gif|ico|svg|woff2?)|'
     rb'frontend/index\.html|static/locales/[\w.-]+\.json|'
     rb'(?:smtp_api|ai_settings|assistant_(?:api|sessions|contract|catalog_v3)|modbus_ai_provider|'
     rb'lirki_(?:api|agent|store|cleanup)|chatgpt_(?:access|profiles|local))\.py)|'
     rb'server/api/smtp_settings\.py|'
-    rb'(?:gateway/pi-(?:service|web)|server/(?:api|consumer)|tools)/tests/[\w./-]+\.(?:py|mjs)'
+    rb'(?:gateway/(?:service|web)|server/(?:api|consumer)|tools)/tests/[\w./-]+\.(?:py|mjs)'
     rb')'
 )
 
@@ -68,10 +68,10 @@ OUTSIDE_LOAD = re.compile(
 # El ensayo utiliza test_return_route.py para generar las tramas de radio.
 LOAD_INPUTS = re.compile(
     rb'(?:'
-    rb'gateway/pi-service/(?:gateway_service|radio_rx_parser|protocol|identity|buffer|'
+    rb'gateway/service/(?:gateway_service|radio_rx_parser|protocol|identity|buffer|'
     rb'mqtt_publisher|durable_queue|sqlite_contention|backup_snapshot|operational_events|gateway_diagnostics|'
     rb'firmware_incidents|maintenance|tests/test_return_route)|'
-    rb'gateway/pi-web/(?:diagnosticsapi|netstatus|systemapi|event_observer|eventsapi|'
+    rb'gateway/web/(?:diagnosticsapi|netstatus|systemapi|event_observer|eventsapi|'
     rb'gateway_observations|maintenanceapi|backup_\w+|dbapi|modbus_queue)|'
     rb'server/api/(?:alarm_store|external_mqtt_store|database)'
     rb')\.py'
@@ -82,8 +82,8 @@ LOAD_INPUTS = re.compile(
 # se exige una medición nueva aunque el cambio esté fuera de los módulos anteriores.
 REVIEWABLE = re.compile(
     rb'(?:'
-    rb'(?:gateway/pi-(?:service|web)|server/api)/\w+\.py|'
-    rb'gateway/pi-service/install_(?:identity|supervision)\.sh|'
+    rb'(?:gateway/(?:service|web)|server/api)/\w+\.py|'
+    rb'gateway/service/install_(?:identity|supervision)\.sh|'
     rb'tools/check_sqlite_recovery\.py|\.github/workflows/bench-artifacts\.yml'
     rb')'
 )
@@ -100,7 +100,7 @@ def workload_tree(revision, reviewed):
         if meta.startswith(b'100644 blob ') and not LOAD_INPUTS.fullmatch(name):
             if OUTSIDE_LOAD.fullmatch(name) or (reviewed and REVIEWABLE.fullmatch(name)):
                 continue
-        if reviewed and meta.startswith(b'100755 blob ') and name == b'gateway/pi-web/install_gui_v2_bench.sh':
+        if reviewed and meta.startswith(b'100755 blob ') and name == b'gateway/web/install_gui_v2_bench.sh':
             continue
         result.append(entry)
     return result
@@ -149,7 +149,7 @@ def prepare_arduinojson(directory):
 def check(service):
     source = ROOT / service
     sys.path[:0] = [str(path) for path in (
-        source / 'tests', source, ROOT, ROOT / 'server', ROOT / 'gateway/pi-service', ROOT / 'gateway/pi-web',
+        source / 'tests', source, ROOT, ROOT / 'server', ROOT / 'gateway/service', ROOT / 'gateway/web',
     )]
     tests = unittest.TestSuite()
     for module in SUITES[service]:

@@ -12,7 +12,7 @@ import unittest
 from firmware_test_runtime import RUNTIME, release_fixture
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'gateway/pi-service'))
+sys.path.insert(0, str(ROOT / 'gateway/service'))
 import firmware_network_wire as wire
 
 KEY = bytes(range(16))

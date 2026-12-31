@@ -18,7 +18,7 @@ Se eligen el tipo y el ámbito según el resultado. Los nombres de las ramas y l
 | Pruebas | `test/modbus-timeout` | `test(modbus): cover a missing response` |
 | Rendimiento | `perf/history-query` | `perf(server): limit history reads to the selected interval` |
 | Integración continua | `ci/release-packages` | `ci(build): verify package contents` |
-| Mantenimiento | `chore/dependencies` | `chore(pi-web): update build dependencies` |
+| Mantenimiento | `chore/dependencies` | `chore(web): update build dependencies` |
 
 Se sigue [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/). Se utiliza un verbo en imperativo y un asunto sin punto final. Cuando se rompe la compatibilidad se explica el efecto y la migración en el cuerpo del cambio. Una corrección urgente sigue el mismo control de integración. Si la versión afectada es anterior a `main`, se identifica su revisión y se incorpora también la corrección a la línea vigente.
 

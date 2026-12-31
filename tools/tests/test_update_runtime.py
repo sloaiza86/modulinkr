@@ -121,7 +121,7 @@ class HostRuntimeTests(unittest.TestCase):
         self.assertEqual(host.snapshot(), self.previous)
         host.change(self.release, self.commit)
         self.check_installed(host)
-        self.assertEqual(helper.read_bytes(), (ROOT / 'gateway/pi-service' / name).read_bytes())
+        self.assertEqual(helper.read_bytes(), (ROOT / 'gateway/service' / name).read_bytes())
         self.assertFalse((host.home / name).exists())
         self.assertEqual(stat.S_IMODE(helper.stat().st_mode), 0o755)
         helper.chmod(0o644)

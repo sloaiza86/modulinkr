@@ -16,7 +16,7 @@ REVISION = re.compile(r'[a-f0-9]{40}')
 def inputs(root):
     paths = [Path(name) for name in (
         'nodo/platformio.ini', 'nodo/tools/firmware_release.py', 'nodo/tools/generate_rak_policy.py',
-        'tools/node_package.py', 'gateway/pi-service/rak_policy.json', 'gateway/pi-service/rak_firmware.py',
+        'tools/node_package.py', 'gateway/service/rak_policy.json', 'gateway/service/rak_firmware.py',
         'shared/diagnostic_log.h', 'shared/firmware_identity.h', 'shared/firmware_network_wire.h',
         'shared/serial_startup_delay.h',
     )]
@@ -51,7 +51,7 @@ def public_key_bytes():
     from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePublicKey, SECP256R1
     from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat, load_pem_public_key
 
-    service = str(ROOT / 'gateway/pi-service')
+    service = str(ROOT / 'gateway/service')
     if service not in sys.path:
         sys.path.insert(0, service)
     from firmware_release import public_key_pem
@@ -70,7 +70,7 @@ def _verify(root, directory, commit):
     # Las dependencias de verificación solo se cargan al empaquetar. El
     # compilador puede generar candidatos sin claves ni acceso a credenciales.
     key = public_key_bytes()
-    web = str(ROOT / 'gateway/pi-web')
+    web = str(ROOT / 'gateway/web')
     if web not in sys.path:
         sys.path.insert(0, web)
     from firmware_images import verify_node_pair
@@ -85,7 +85,7 @@ def _verify(root, directory, commit):
 
 def verify_distribution(root, directory=None):
     """Comprueba el conjunto local y sus archivos de versión y resumen."""
-    return _verify(root, directory or root / 'gateway/pi-service', None)
+    return _verify(root, directory or root / 'gateway/service', None)
 
 
 def verify_package(root, path, commit):

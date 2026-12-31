@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / 'gateway/pi-service'), str(ROOT / 'server/api')]
+sys.path[:0] = [str(ROOT / 'gateway/service'), str(ROOT / 'server/api')]
 import compose_update_worker as compose
 import server_update_worker as native
 import update_install

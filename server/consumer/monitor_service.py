@@ -22,7 +22,7 @@ from resource_observations import insert_resource
 try:
     from host_resources import HostResources
 except ModuleNotFoundError:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'gateway/pi-web'))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'gateway/web'))
     from host_resources import HostResources
 
 LOG = logging.getLogger('modulinkr.monitor')

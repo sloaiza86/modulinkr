@@ -13,7 +13,7 @@ try:
 except ModuleNotFoundError as error:
     if error.name not in ('node_locations', 'modbus_command'):
         raise
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'gateway/pi-service'))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'gateway/service'))
     import node_locations
     import modbus_command
 

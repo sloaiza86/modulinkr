@@ -2,7 +2,7 @@ Contratos del visor
 ===================
 
 El `índice de TypeDoc <typescript/index.html>`__ reúne los tipos y funciones
-exportados desde ``gateway/pi-web/frontend/src/lib``. Cada módulo describe
+exportados desde ``gateway/web/frontend/src/lib``. Cada módulo describe
 la representación que utiliza el visor. El tipo de una respuesta HTTP se
 contrasta con la operación del :doc:`Gateway <gateway>`.
 

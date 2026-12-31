@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'gateway/pi-service'))
+sys.path.insert(0, str(ROOT / 'gateway/service'))
 import setup_tls
 
 SERVER = ROOT / 'server'
@@ -249,7 +249,7 @@ def management_material():
 def enable_tls_renewal(host, public):
     directory = FILES / 'server-tls'
     directory.mkdir(mode=0o700, exist_ok=True)
-    for source in (ROOT / 'gateway/pi-service/setup_tls.py', ROOT / 'gateway/pi-service/certificate_root_transition.py',
+    for source in (ROOT / 'gateway/service/setup_tls.py', ROOT / 'gateway/service/certificate_root_transition.py',
                    ROOT / 'deploy/server/renew_certificate.py'):
         material(directory / source.name, source, 0o600)
     hostname = SECRETS / 'service-host'

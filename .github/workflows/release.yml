@@ -157,7 +157,7 @@ jobs:
             bash tools/sign_node_update.sh "$source/atom-build" "$destination" "$keys/node.pem" "$GITHUB_SHA"
           fi
           python tools/release_packages.py sign "$destination" "$RELEASE_TAG" "$GITHUB_SHA" \
-            "$metadata" gateway/pi-service/update-catalog.pub "$keys/catalog.pem" \
+            "$metadata" gateway/service/update-catalog.pub "$keys/catalog.pem" \
             --radio-record "$RUNNER_TEMP/update-build/radio-distribution.json"
           if [[ "$INSTALLERS" == true ]]; then
             install -m 0644 "$source"/{source-commit.txt,firmware-release.pem,server-install.tar.gz} "$destination/"
@@ -165,7 +165,7 @@ jobs:
               install -m 0644 "$source/radio-distribution.json" "$destination/"
             fi
             python -IB tools/build_install_bundle.py sign "$destination/server-install.tar.gz" "$keys/catalog.pem" "$destination/server-install.sig"
-            python -IB tools/build_install_bundle.py verify "$destination" gateway/pi-service/update-catalog.pub
+            python -IB tools/build_install_bundle.py verify "$destination" gateway/service/update-catalog.pub
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -224,12 +224,12 @@ jobs:
           install -m 0644 ../signed/modulinkr-updates.json .
           git -C "$GITHUB_WORKSPACE" archive --format=tar.gz "$GITHUB_SHA" -- \
             LICENSE LICENSING.md THIRD_PARTY_NOTICES.md licensing/ \
-            'gateway/pi-web/frontend/*LICENSE.txt' 'gateway/pi-web/frontend/*NOTICE.txt' \
-            'gateway/pi-web/frontend/*-notices.txt' > licenses.tar.gz
+            'gateway/web/frontend/*LICENSE.txt' 'gateway/web/frontend/*NOTICE.txt' \
+            'gateway/web/frontend/*-notices.txt' > licenses.tar.gz
           if [[ "$INSTALLERS" == true ]]; then
             git -C "$GITHUB_WORKSPACE" archive --format=tar.gz "$GITHUB_SHA" -- \
               tools/install_update_runtime.py server/api/server_update_worker.py \
-              gateway/pi-service/{update_install.py,update_catalog.py,update_space.py,verify_viewer_build.py,set_lora_port.sh} \
+              gateway/service/{update_install.py,update_catalog.py,update_space.py,verify_viewer_build.py,set_lora_port.sh} \
               > update-tools.tar.gz
             install -m 0644 ../signed/{server-install.tar.gz,server-install.sig,firmware-release.pem} .
             mv ../installs/{modulinkr-gateway_"${RELEASE_TAG#v}"_{amd64,arm64}.deb,compose-amd64.tar.gz,compose-arm64.tar.gz,modulinkr-gateway.img.xz,imager.json} .
@@ -237,7 +237,7 @@ jobs:
           for file in *; do test "$(stat -c %s "$file")" -lt 2147483648; done
           sha256sum -- * > SHA256SUMS
           openssl pkeyutl -sign -rawin -inkey ../checksums.pem -in SHA256SUMS -out SHA256SUMS.sig
-          openssl pkeyutl -verify -rawin -pubin -inkey "$GITHUB_WORKSPACE/gateway/pi-service/update-catalog.pub" \
+          openssl pkeyutl -verify -rawin -pubin -inkey "$GITHUB_WORKSPACE/gateway/service/update-catalog.pub" \
             -in SHA256SUMS -sigfile SHA256SUMS.sig
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -272,7 +272,7 @@ jobs:
           test "$RELEASE_TAG" = "$APPROVED_TAG"
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_TAG" --jq .sha)" = "$GITHUB_SHA"
           cd "$RUNNER_TEMP/assets"
-          openssl pkeyutl -verify -rawin -pubin -inkey "$GITHUB_WORKSPACE/gateway/pi-service/update-catalog.pub" \
+          openssl pkeyutl -verify -rawin -pubin -inkey "$GITHUB_WORKSPACE/gateway/service/update-catalog.pub" \
             -in SHA256SUMS -sigfile SHA256SUMS.sig
           sha256sum --check --strict SHA256SUMS
           cut -c67- SHA256SUMS | sort > "$RUNNER_TEMP/inventory"

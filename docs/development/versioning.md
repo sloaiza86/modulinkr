@@ -6,7 +6,7 @@ El archivo [VERSION](../../VERSION) identifica la versión general del código. 
 
 La [1.0.0](https://github.com/sloaiza86/modulinkr/releases/tag/v1.0.0) es la primera versión publicada. Durante la consolidación se admiten cambios incompatibles en los mecanismos internos de instalación, actualización y mantenimiento mediante un incremento de la versión menor. Se mantienen los requisitos de firma, integridad, protección de datos y recuperación. **La publicación de la 1.1.0 cierra esta etapa.**
 
-El visor de la 1.0.0 rechaza el [esquema 2 del catálogo](../../shared/protocol/software-updates.md#publicación) y no puede aplicar directamente la 1.1.0. Los [paquetes de instalación nativa en Linux](../../gateway/pi-service/installer/README.md#instalación-nativa-en-pc) se destinan al alta inicial. No se utilizan para migrar un Gateway en servicio.
+La 1.1.0 cambia los directorios del servicio y del visor del Gateway y el procedimiento de instalación en Linux. El visor de la 1.0.0 rechaza el [esquema 2 del catálogo](../../shared/protocol/software-updates.md#publicación) y no puede aplicar directamente la 1.1.0. Los [paquetes de instalación nativa en Linux](../../gateway/service/installer/README.md#instalación-nativa-en-pc) se destinan al alta inicial. No se utilizan para migrar un Gateway en servicio.
 
 ## Estabilidad
 

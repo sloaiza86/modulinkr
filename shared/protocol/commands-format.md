@@ -92,6 +92,6 @@ El Gateway comprueba esquema, despliegue, ID de operación, origen numérico, hu
 
 ## 7. Implementación y validación
 
-La API reside en [`commandapi.py`](../../gateway/pi-web/commandapi.py), la codificación y validación en [`modbus_command.py`](../../gateway/pi-service/modbus_command.py), y el planificador en [`node_commands.py`](../../gateway/pi-service/node_commands.py). El nodo ejecuta [`write_commands.cpp`](../../nodo/src/write_commands.cpp); [`main.cpp`](../../nodo/src/main.cpp) gestiona los recorridos y el módem recibe mediante [`mqtt_receive.h`](../../nodo/src/mqtt_receive.h).
+La API reside en [`commandapi.py`](../../gateway/web/commandapi.py), la codificación y validación en [`modbus_command.py`](../../gateway/service/modbus_command.py), y el planificador en [`node_commands.py`](../../gateway/service/node_commands.py). El nodo ejecuta [`write_commands.cpp`](../../nodo/src/write_commands.cpp); [`main.cpp`](../../nodo/src/main.cpp) gestiona los recorridos y el módem recibe mediante [`mqtt_receive.h`](../../nodo/src/mqtt_receive.h).
 
 Las pruebas locales cubren conversión, correlación, caducidad, duplicados, persistencia y cambio de transporte. No acreditan la actuación de un dispositivo industrial, entrega por radio ni ejecución en un módem desplegado.

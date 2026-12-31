@@ -28,13 +28,13 @@ def sources():
                  'installer/install.sh', 'installer/lib/common.sh', 'installer/lib/gateway.sh',
                  'installer/lib/install_runtime.py', 'installer/lib/runtime.sh', 'installer/lib/web.sh',
                  'systemd/modulinkr-package-recovery.service', 'systemd/modulinkr-package-update.service'):
-        yield SERVICE / name, 'gateway/pi-service/' + name
+        yield SERVICE / name, 'gateway/service/' + name
     for name in ('get_net', 'set_ai', 'set_db', 'set_lora_port', 'set_mqtt', 'set_net', 'set_wifi',
                  'install_api_identity', 'install_bacnet', 'install_gateway_diagnostics', 'install_maintenance',
                  'install_network_config', 'install_package_updates', 'install_radio_firmware',
                  'install_viewer_renewal', 'install_web_helpers', 'install_wifi_recovery'):
-        yield SERVICE / (name + '.sh'), 'gateway/pi-service/' + name + '.sh'
-    yield WEB / 'static/vendor/esptool-bundle.js', 'gateway/pi-web/static/vendor/esptool-bundle.js'
+        yield SERVICE / (name + '.sh'), 'gateway/service/' + name + '.sh'
+    yield WEB / 'static/vendor/esptool-bundle.js', 'gateway/web/static/vendor/esptool-bundle.js'
     yield ROOT / 'deploy/gateway/install-native.sh', 'install.sh'
 
 
@@ -60,7 +60,7 @@ def build(destination, version, materials, nodes, revision):
     if not re.fullmatch(r'(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})', version):
         raise ValueError('install_bundle_version_invalid')
     verify_radio(ROOT)
-    files = {'gateway/pi-service/' + name: data for name, data in node_files(nodes, revision)}
+    files = {'gateway/service/' + name: data for name, data in node_files(nodes, revision)}
     files['firmware-release.pem'] = public_key_bytes()
     files['VERSION'] = (version + '\n').encode()
     if materials:
@@ -75,7 +75,7 @@ def build(destination, version, materials, nodes, revision):
         if name in files or path.is_symlink() or not path.is_file() or path.resolve() != path:
             raise ValueError(f'gateway_install_source_invalid {name}')
         files[name] = path
-    vendor = files['gateway/pi-web/static/vendor/esptool-bundle.js']
+    vendor = files['gateway/web/static/vendor/esptool-bundle.js']
     if sha256(vendor.read_bytes()).hexdigest() != 'ac4fab0d5613f4ee784f62b666c03d3d94572d5aa9f8c52ac6fb704208a2c911':
         raise ValueError('esptool_js_0_4_5_invalid')
 

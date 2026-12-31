@@ -73,7 +73,7 @@ def protected_source(path, *, directory=False):
 
 
 def load_updater():
-    source = Path(__file__).absolute().parents[2] / 'gateway/pi-service'
+    source = Path(__file__).absolute().parents[2] / 'gateway/service'
     for directory in (*reversed(source.parents), source):
         protected_source(directory, directory=True)
     for name in ('update_catalog.py', 'update_install.py', 'update_space.py', 'verify_viewer_build.py'):

@@ -20,8 +20,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
 ROOT = Path(__file__).resolve().parents[1]
-SERVICE = ROOT / 'gateway/pi-service'
-WEB = ROOT / 'gateway/pi-web'
+SERVICE = ROOT / 'gateway/service'
+WEB = ROOT / 'gateway/web'
 sys.path[:0] = [str(SERVICE), str(WEB)]
 from verify_viewer_build import ViewerBuildError, validate_viewer_dist
 from update_catalog import (CATALOG_NAME, COMPONENTS, MAX_AGE, REPOSITORY, TAG, canonical,
@@ -62,19 +62,19 @@ def viewer_assets(directory):
 
 def release_paths(component):
     if component == 'gateway':
-        paths = {path: 'pi-service/' + path.name for path in SERVICE.glob('*.py')}
-        paths[SERVICE / 'rak_policy.json'] = 'pi-service/rak_policy.json'
-        paths[ROOT / 'shared/backup/archive.py'] = 'pi-service/backup_archive.py'
-        paths[ROOT / 'server/consumer/durable_queue.py'] = 'pi-service/durable_queue.py'
-        paths[ROOT / 'server/api/node_replacement_ticket.py'] = 'pi-service/node_replacement_ticket.py'
-        paths.update({path: 'pi-web/' + path.name for path in WEB.glob('*.py')})
-        paths[WEB / 'firmware-attempts.es.json'] = 'pi-web/firmware-attempts.es.json'
-        paths[WEB / 'static/rak-onboarding.js'] = 'pi-web/static/rak-onboarding.js'
+        paths = {path: 'service/' + path.name for path in SERVICE.glob('*.py')}
+        paths[SERVICE / 'rak_policy.json'] = 'service/rak_policy.json'
+        paths[ROOT / 'shared/backup/archive.py'] = 'service/backup_archive.py'
+        paths[ROOT / 'server/consumer/durable_queue.py'] = 'service/durable_queue.py'
+        paths[ROOT / 'server/api/node_replacement_ticket.py'] = 'service/node_replacement_ticket.py'
+        paths.update({path: 'web/' + path.name for path in WEB.glob('*.py')})
+        paths[WEB / 'firmware-attempts.es.json'] = 'web/firmware-attempts.es.json'
+        paths[WEB / 'static/rak-onboarding.js'] = 'web/static/rak-onboarding.js'
         for file in (WEB / 'static/locales').glob('*.json'):
             if file.is_file() and not file.name.startswith('.'):
-                paths[file] = 'pi-web/static/locales/' + file.name
+                paths[file] = 'web/static/locales/' + file.name
         for file in viewer_assets(WEB / 'frontend/dist'):
-            paths[file] = 'pi-web/' + file.relative_to(WEB).as_posix()
+            paths[file] = 'web/' + file.relative_to(WEB).as_posix()
     else:
         server = ROOT / 'server'
         paths = {path: 'api/' + path.name for path in (server / 'api').glob('*.py')}
@@ -260,7 +260,7 @@ def verify_viewer_package(directory, reference, commit):
     archive = directory / package['asset']
     if not package_matches(archive, package):
         raise ValueError('update_viewer_archive_mismatch')
-    prefix = 'pi-web/frontend/dist/'
+    prefix = 'web/frontend/dist/'
     expected = {prefix + path.relative_to(reference).as_posix(): path for path in viewer_assets(reference)}
     count = len(expected)
     with tarfile.open(archive, 'r:gz') as stream:

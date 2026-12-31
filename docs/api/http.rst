@@ -40,7 +40,7 @@ que el controlador valida al recibirla.
 Gateway
 -------
 
-El objeto ``app`` de ``gateway/pi-web/web_service.py`` agrupa autenticación,
+El objeto ``app`` de ``gateway/web/web_service.py`` agrupa autenticación,
 puesta en servicio y operaciones del visor. Las rutas protegidas comprueban
 la sesión y los permisos vigentes. Una respuesta 401 exige recuperar la
 sesión. Una respuesta 403 puede indicar falta de permiso o un origen de

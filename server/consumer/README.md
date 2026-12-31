@@ -8,7 +8,7 @@ Se utiliza el sobre JSON 4.0 y el espacio `modulinkr/v2/<deployment_id>/`. El co
 
 Se comprueba el despliegue del tema frente al sobre, su versión y el rango del publicador. En el catálogo se cotejan el tipo de publicación, la huella y el índice de fragmento con el tema. La telemetría conserva el origen en cada muestra y valida el rango numérico de PostgreSQL. La asignación física del publicador se comprueba en el observador del Gateway. Los límites completos están en [`batch-format.md`](../../shared/protocol/batch-format.md).
 
-El catálogo binario MQTT se reensambla por UID y huella y se comprueba antes de interpretar sus campos. Sus extensiones de escrituras, operaciones, identidad, medidas y Modbus RAW se leen con [`modbus_command.catalog_tail`](../../gateway/pi-service/modbus_command.py), el mismo lector utilizado por el Gateway. La extensión de ubicación se retira y valida por separado. No se calcula la posición de las medidas desde el final del catálogo, porque puede haber extensiones posteriores. Los instaladores del consumidor y los paquetes de identidad incluyen ambos módulos compartidos.
+El catálogo binario MQTT se reensambla por UID y huella y se comprueba antes de interpretar sus campos. Sus extensiones de escrituras, operaciones, identidad, medidas y Modbus RAW se leen con [`modbus_command.catalog_tail`](../../gateway/service/modbus_command.py), el mismo lector utilizado por el Gateway. La extensión de ubicación se retira y valida por separado. No se calcula la posición de las medidas desde el final del catálogo, porque puede haber extensiones posteriores. Los instaladores del consumidor y los paquetes de identidad incluyen ambos módulos compartidos.
 
 ## Procesamiento y confirmación
 

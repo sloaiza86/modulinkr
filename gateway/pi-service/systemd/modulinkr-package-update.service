@@ -1,9 +1,0 @@
-[Unit]
-Description=Apply a signed ModuLinkr Gateway update
-After=local-fs.target modulinkr-package-recovery.service
-
-[Service]
-Type=oneshot
-ExecStart=/opt/modulinkr/pi-web/.venv/bin/python -B /usr/local/libexec/modulinkr-updates/update_install.py gateway
-TimeoutStartSec=15min
-UMask=0077

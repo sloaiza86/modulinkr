@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / folder) for folder in ('gateway/pi-web', 'gateway/pi-service', 'tools', 'tools/tests')]
+sys.path[:0] = [str(ROOT / folder) for folder in ('gateway/web', 'gateway/service', 'tools', 'tools/tests')]
 import gui_v2
 import release_packages
 import update_install
@@ -23,7 +23,7 @@ from viewer_fixture import FILES, MESSAGES, write_viewer
 class ViewerTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.dist = self.root / 'pi-web/frontend/dist'
+        self.dist = self.root / 'web/frontend/dist'
         write_viewer(self.dist)
         self.responses = {'/' + name: body for name, body in FILES.items() if name.startswith('assets/')}
         self.requests = []
@@ -86,9 +86,9 @@ class ViewerTests(unittest.TestCase):
 
     def test_missing_nested_module_prevents_native_copy_and_archive_activation(self):
         (self.dist / 'assets/new-hash.js').unlink()
-        installer = ROOT / 'gateway/pi-service/installer/lib/install_runtime.py'
-        destination = self.root / 'install/pi-service'
-        service = self.root / 'pi-service'
+        installer = ROOT / 'gateway/service/installer/lib/install_runtime.py'
+        destination = self.root / 'install/service'
+        service = self.root / 'service'
         service.mkdir()
         result = subprocess.run([sys.executable, '-IB', str(installer), str(service), str(destination), str(self.dist)],
                                 text=True, capture_output=True)
@@ -99,7 +99,7 @@ class ViewerTests(unittest.TestCase):
             release_packages.viewer_assets(self.dist)
         archive = self.root / 'gateway.tar.gz'
         with tarfile.open(archive, 'w:gz') as package:
-            for name in ('pi-service/gateway_service.py', 'pi-web/web_service.py'):
+            for name in ('service/gateway_service.py', 'web/web_service.py'):
                 package.addfile(tarfile.TarInfo(name))
             for path in self.dist.rglob('*'):
                 if path.is_file():
@@ -117,7 +117,7 @@ class ViewerTests(unittest.TestCase):
         def compare(entries, commit=metadata['commit']):
             with tarfile.open(archive, 'w:gz') as package:
                 for name, body in entries:
-                    entry = tarfile.TarInfo('pi-web/frontend/dist/' + name)
+                    entry = tarfile.TarInfo('web/frontend/dist/' + name)
                     entry.size = len(body)
                     package.addfile(entry, io.BytesIO(body))
             metadata.update(size=archive.stat().st_size, sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
@@ -151,6 +151,6 @@ class ViewerTests(unittest.TestCase):
 
     def test_image_and_installer_use_the_prepared_esptool(self):
         for name in ('deploy/gateway/Dockerfile', 'deploy/raspberry-pi/build-image.sh',
-                     'gateway/pi-service/installer/lib/gateway.sh', 'gateway/pi-service/install_radio_firmware.sh'):
+                     'gateway/service/installer/lib/gateway.sh', 'gateway/service/install_radio_firmware.sh'):
             with self.subTest(name=name):
                 self.assertIn("'esptool==5.6.0'", (ROOT / name).read_text())

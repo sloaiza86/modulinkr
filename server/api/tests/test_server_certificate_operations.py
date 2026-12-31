@@ -22,7 +22,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / 'deploy/server'))
-sys.path.insert(0, str(REPO / 'gateway/pi-service'))
+sys.path.insert(0, str(REPO / 'gateway/service'))
 
 import renew_certificate
 from renew_certificate import PublicCertificateOperations, fingerprint

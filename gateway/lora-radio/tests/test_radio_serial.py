@@ -109,7 +109,7 @@ class RadioSerialTests(unittest.TestCase):
 
         gateway = Path(__file__).resolve().parents[2]
         self.addCleanup(sys.path.__setitem__, slice(None), sys.path.copy())
-        sys.path[:0] = [str(gateway / 'pi-service'), str(gateway / 'pi-web')]
+        sys.path[:0] = [str(gateway / 'service'), str(gateway / 'web')]
         import gateway_service
         import settingsapi
 

@@ -25,11 +25,11 @@ COPY server/requirements-mcp.txt ./
 COPY server/consumer/ consumer/
 COPY server/db/ db/
 COPY server/keycloak/ keycloak/
-COPY gateway/pi-service/update_catalog.py gateway/pi-service/node_locations.py ./
-COPY gateway/pi-service/modbus_command.py gateway/pi-service/node_locations.py gateway/pi-web/host_resources.py consumer/
+COPY gateway/service/update_catalog.py gateway/service/node_locations.py ./
+COPY gateway/service/modbus_command.py gateway/service/node_locations.py gateway/web/host_resources.py consumer/
 COPY deploy/server/container_runtime.py /opt/modulinkr/container_runtime.py
 COPY deploy/server/renew_certificate.py /opt/modulinkr/renew_certificate.py
-COPY gateway/pi-service/setup_tls.py gateway/pi-service/certificate_root_transition.py /opt/modulinkr/
+COPY gateway/service/setup_tls.py gateway/service/certificate_root_transition.py /opt/modulinkr/
 RUN python3 -m venv /opt/modulinkr/.venv \
     && /opt/modulinkr/.venv/bin/pip install --no-cache-dir -r requirements-mcp.txt paho-mqtt \
     && /opt/modulinkr/.venv/bin/python -B -c 'import api.mcp_service'
