@@ -19,7 +19,6 @@ import { FilterOption, InlineSelection } from './nodes.jsx'
 import { fieldMessages, toolbarLabels } from './labels.js'
 import { NodeSearch, Pager } from './fleet.jsx'
 import { hostLabels } from './protocols.js'
-import { EquipmentIcon } from './overview.jsx'
 import { WorkspaceButton, WorkspaceCard } from './controls.jsx'
 import { Spinner } from '@/components/ui/spinner'
 import { activeNodes, settingsViews } from './settings-registry.js'
@@ -105,7 +104,7 @@ const radioGroups = [
   [1, [`r-netid`, `r-ttl`], WorkflowIcon],
   [2, [`r-sec`, `r-seckey`], LockKeyholeIcon],
 ]
-function RadioNetworkDiagram({ base: t, changed, busy, rev, aim }) {
+function NetworkProfile({ base: t, inUse }) {
   const count = activeNodes.length
   const label = count === 1 ? hostLabels[2] : toolbarLabels.nodes
   const l =
@@ -116,17 +115,9 @@ function RadioNetworkDiagram({ base: t, changed, busy, rev, aim }) {
     }).format(Number(t[`r-freq`]) / 1e6) +
     ` MHz`
   return (
-    <div className={['compactFlow', 'aim-' + (aim || 'rest'), busy && 'test', changed && 'dirty'].filter(Boolean).join(' ')}>
-      <div className="rootDevice">
-        <EquipmentIcon type={0} />{hostLabels[0]}<small>{l}</small>
-      </div>
-      <div className="connector direct6" aria-hidden="true">
-        <span><i className="flowDot23" key={[busy, rev].join('-')} /></span>
-      </div>
-      <div className="targetDevice">
-        <EquipmentIcon type={2} /><b className="countRoll" key={count}>{count}</b>{' '}{label.toLocaleLowerCase(viewerLocale)}
-      </div>
-    </div>
+    <p className="networkProfile">
+      {inUse && <>{inUse} · </>}{l} · {count} {label.toLocaleLowerCase(viewerLocale)}
+    </p>
   )
 }
 function RadioAction({
@@ -137,15 +128,10 @@ function RadioAction({
   waiting: i,
   complete: a,
   busy: o,
-  preview: s,
 }) {
   return (
     <WorkspaceButton
       className={`actionKey ` + e + (a ? ` completed` : ``)}
-      onPointerEnter={() => s(e)}
-      onPointerLeave={() => s(``)}
-      onFocus={() => s(e)}
-      onBlur={() => s(``)}
       onClick={r}
       disabled={!!o}
       aria-busy={!!i}
@@ -162,8 +148,6 @@ function NetworkSettings({ visible39, mark39, resetMesh39 }) {
   const { base: i, values: o, active: f, busy: m, completed: g, scheduled: scheduled41, changed: w } = mesh
   const [c, l] = React.useState({})
   const [u, d] = React.useState(null)
-  const [v, y] = React.useState(0)
-  const [b, S] = React.useState('')
   const T = settingsLabels.mesh
   const copy41 = interfaceCopy.radioNetwork
   const panel41 = React.useRef(null)
@@ -252,10 +236,8 @@ function NetworkSettings({ visible39, mark39, resetMesh39 }) {
   async function k(id) {
     if (m || mesh.blocked) return
     requestAudioContext()
-    y((rev) => rev + 1)
     const ok = await mesh.submit(id)
     playCue(ok ? 'success' : 'error')
-    y((rev) => rev + 1)
     if (ok && ['close', 'abort'].includes(id))
       requestAnimationFrame(() => actions41.current?.querySelector('button')?.focus())
   }
@@ -325,14 +307,6 @@ function NetworkSettings({ visible39, mark39, resetMesh39 }) {
       <WorkspaceCard className="settingsPaper mesh">
         <div className="formHead">
           <div className="formTitle">{[<h2 key="h2-1">{sectionTitles.mesh}</h2>]}</div>
-          <RadioNetworkDiagram
-            base={i}
-            changed={!f && !!w.length}
-            busy={m}
-            rev={v}
-            aim={m || b}
-            key={visible39 ? 'active' : 'idle'}
-          />
         </div>
         <div className="formRight">
           <div className="formFields">
@@ -348,6 +322,7 @@ function NetworkSettings({ visible39, mark39, resetMesh39 }) {
                       ? copy41.changes + ' · ' + w.length
                       : copy41.normal}
               </span>
+              <NetworkProfile base={i} inUse={w.length || scheduled41 || mesh.rescuing ? copy41.normal : null} />
             </div>
             <FieldHelpContext.Provider value={c}>
               {radioGroups.map(([t, n, Element]) => (
@@ -399,7 +374,6 @@ function NetworkSettings({ visible39, mark39, resetMesh39 }) {
                 complete={g === e}
                 action={() => j(e, t)}
                 busy={mesh.blocked || !!f || !w.length}
-                preview={S}
                 key={e}
               />
             ))}
