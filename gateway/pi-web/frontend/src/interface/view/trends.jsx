@@ -2,10 +2,12 @@ import { LoadingPanel } from '@/components/ui/workspace-loading'
 import { ChevronRight as ChevronRightIcon, X as XIcon } from 'lucide-react'
 import { getHistory, getStrictHistoryBatch, historySeries, SessionExpired } from '@/lib/network-api'
 import { historyInterpolation, minMaxHistory } from '@/lib/history-downsampling'
+import { equipmentPercentAxis, equipmentTrace } from '@/lib/equipment-trace'
 import { percent } from '@/lib/system-readings'
 import { transportHistory } from '@/lib/history-transport'
-import { networkText } from './labels.js'
-import { equipmentPercentDomain, isNodeCountChannel, nodeCountAxis } from '@/lib/equipment-history'
+import { usesSingular } from '@/lib/locale'
+import { geoLabels, networkText } from './labels.js'
+import { isNodeCountChannel, nodeCountAxis } from '@/lib/equipment-history'
 import { nodeHistoryCache } from '@/lib/node-history-cache'
 import * as React from 'react'
 import {
@@ -617,6 +619,55 @@ export function SourceLegend({ entries }) {
   )
 }
 
+const equipmentTime = resolveDateLocale({ hour: '2-digit', minute: '2-digit', second: '2-digit' })
+
+export function EquipmentTooltip({ active, payload, unit }) {
+  const point = payload?.[0]?.payload
+  if (!active || !Number.isFinite(point?.value)) return null
+  const suffix = unit || (usesSingular(point.value) ? geoLabels.single : geoLabels.many)
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-border/50 bg-background px-2 py-1 text-xs tabular-nums text-foreground shadow-sm">
+      <span className="text-muted-foreground">{equipmentTime.format(point.timestamp)}</span>
+      <strong>{formattedValue(historyNumber.format(point.value), suffix)}</strong>
+    </div>
+  )
+}
+
+export function EquipmentLine({ points, stepped, color }) {
+  const gradient = `equipment-${React.useId().replaceAll(':', '')}`
+  const last = points.findLastIndex(point => point.value != null)
+  return (
+    <>
+      <defs>
+        <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity={0.29} />
+          <stop offset="100%" stopColor={color} stopOpacity={0.006} />
+        </linearGradient>
+      </defs>
+      <Area
+        dataKey="value"
+        type={stepped ? 'stepAfter' : 'monotone'}
+        stroke={color}
+        strokeWidth={2.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill={`url(#${gradient})`}
+        fillOpacity={1}
+        pointerEvents="none"
+        isAnimationActive={false}
+        connectNulls={false}
+        dot={({ cx, cy, index }) => {
+          const isolated = points[index - 1]?.value == null && points[index + 1]?.value == null
+          return (index === last || isolated) && Number.isFinite(cy)
+            ? <Dot key={index} pointerEvents="none" cx={cx} cy={cy} r={index === last ? 4.3 : 3} fill={color} stroke="var(--tile, var(--background))" strokeWidth={2} />
+            : <React.Fragment key={index} />
+        }}
+        activeDot={{ pointerEvents: 'none', r: 5, fill: color, stroke: 'var(--tile, var(--popover))', strokeWidth: 2 }}
+      />
+    </>
+  )
+}
+
 function ReadingHistoryChart({
   label: e,
   data: t,
@@ -627,16 +678,20 @@ function ReadingHistoryChart({
   scaleMaximum: o,
   percentageAxis = false,
   stepped = false,
+  equipment = false,
   referenceLine: s,
 }) {
   let c = `history-fill-${React.useId().replace(/:/g, ``)}`
   const [width, setWidth] = React.useState(800)
   const plotWidth = Math.max(1, width - 64)
+  const axis = React.useMemo(() => equipment && !stepped ? equipmentPercentAxis(t, o) : null, [equipment, stepped, t, o])
   // MinMax puede desplazar el regreso al recuento anterior dentro de una misma ventana.
-  let p = React.useMemo(() => stepped ? t : minMaxHistory(t, plotWidth), [t, plotWidth, stepped])
+  const p = React.useMemo(() => equipment
+    ? equipmentTrace(t, plotWidth, false, stepped)
+    : stepped ? t : minMaxHistory(t, plotWidth), [t, plotWidth, stepped, equipment])
   let m = React.useMemo(() => (i ? transportHistory(t, i, plotWidth, a) : null), [t, i, plotWidth, a])
   const reduced = m ? m.reduced : p.length < t.length
-  const curve = reduced ? 'linear' : historyInterpolation(m?.points ?? p, (r.end - r.start) / plotWidth)
+  const curve = equipment || reduced ? 'linear' : historyInterpolation(m?.points ?? p, (r.end - r.start) / plotWidth)
   return t.some(({ value: e }) => e !== null && Number.isFinite(e)) ? (
     <MetricTransition motionKey={`${r.start}:${r.end}`}>
       <Chart
@@ -674,18 +729,19 @@ function ReadingHistoryChart({
             left: 0,
           }}
         >
-          <defs>
+          {!equipment && <defs>
             {[`value`, `lora`, `nbiot`].map((e) => (
               <linearGradient id={`${c}-${e}`} x1="0" y1="0" x2="0" y2="1" key={e}>
                 <stop offset="0%" stopColor={`var(--color-${e})`} stopOpacity={0.18} />
                 <stop offset="100%" stopColor={`var(--color-${e})`} stopOpacity={0} />
               </linearGradient>
             ))}
-          </defs>
-          <CartesianGrid {...gridOptions} />
+          </defs>}
+          <CartesianGrid {...gridOptions} pointerEvents={equipment ? 'none' : undefined} />
           <XAxis
             dataKey="timestamp"
             type="number"
+            padding={equipment ? { right: 4 } : undefined}
             domain={[r.start, r.end]}
             ticks={timeTicks(r, width)}
             tick={{
@@ -701,8 +757,8 @@ function ReadingHistoryChart({
           />
           <YAxis
             width="auto"
-            {...(stepped ? nodeCountAxis : {
-              domain: percentageAxis ? equipmentPercentDomain : o === void 0 ? [`dataMin - 1`, `dataMax + 1`] : [0, (e) => Math.max(o, e)],
+            {...(stepped ? nodeCountAxis : axis ?? {
+              domain: o === void 0 ? [`dataMin - 1`, `dataMax + 1`] : [0, (e) => Math.max(o, e)],
             })}
             tick={{
               fill: `var(--muted-foreground)`,
@@ -728,7 +784,7 @@ function ReadingHistoryChart({
           )}
           <RechartsTooltip
             isAnimationActive={false}
-            content={({ active: t, payload: r }) => (
+            content={equipment ? <EquipmentTooltip unit={n} /> : ({ active: t, payload: r }) => (
               <ChartTooltipContent
                 active={t}
                 payload={r?.filter(
@@ -808,6 +864,8 @@ function ReadingHistoryChart({
                 />
               </React.Fragment>
             ))
+          ) : equipment ? (
+            <EquipmentLine points={p} stepped={stepped} color="var(--color-value)" />
           ) : (
             <Area
               dataKey="value"
@@ -837,7 +895,7 @@ const ReadingHistoryView = React.lazy(() =>
     default: ReadingHistoryChart,
   })),
 )
-function ChannelHistory({ channel: e, label: t, unit: n, period: r, maximum: i }) {
+function ChannelHistory({ channel: e, label: t, unit: n, period: r, maximum: i, equipment = false }) {
   let a = React.useSyncExternalStore(
     nodeHistoryCache.subscribe,
     nodeHistoryCache.scope,
@@ -895,6 +953,7 @@ function ChannelHistory({ channel: e, label: t, unit: n, period: r, maximum: i }
             data={s.points}
             unit={n}
             period={r}
+            equipment={equipment}
             stepped={isNodeCountChannel(e)}
             sources={e > 0 ? s.sources : void 0}
             bucketSeconds={s.bucketSeconds}

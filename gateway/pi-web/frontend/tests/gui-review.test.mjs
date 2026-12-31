@@ -861,3 +861,15 @@ test('las dos columnas de instalación se distinguen de los destinos y certifica
   section.certificates = [{dy:0,x:20,end:300,below:true},{dy:0,x:20,end:290,below:true}]
   assert.deepEqual(alignmentIssues(section,320,'certificates'),['certificate rows'])
 })
+
+test('las casillas comparten centro con el control contiguo y conservan la etiqueta al apilarse', () => {
+  const check = (peers, clipped = false, collision = false) => alignmentIssues({
+    pairs: [], segments: [], dimensions: [],
+    checkboxRows: [{ label: 'Casilla', peers, clipped, collision }],
+  }, 1350, '')
+  for (const dy of [12, 14, 5, 6, -12.9]) assert.deepEqual(check([{ dy }]), ['checkbox Casilla'])
+  assert.deepEqual(check([{ dy: 0 }, { dy: -0.5 }]), [])
+  assert.deepEqual(check([]), [])
+  assert.deepEqual(check([], true), ['checkbox Casilla'])
+  assert.deepEqual(check([], false, true), ['checkbox Casilla'])
+})
