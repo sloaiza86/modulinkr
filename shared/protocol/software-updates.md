@@ -14,6 +14,8 @@ El [flujo de publicación](../../.github/workflows/release.yml) se inicia al sub
 
 Antes de etiquetar se revisa la [selección de paquetes](../../.github/release-packages.json) en la misma revisión. Se incluye cada componente que se vaya a publicar con sus requisitos mínimos comprobados en `requires` y sus notas en `notes`. Si se incluyen el Servidor, el Gateway, los nodos y la radio, se generan también los instaladores para Raspberry Pi, Linux y Docker Compose. Con una selección parcial se publican las actualizaciones elegidas y se mantienen en el catálogo las entradas anteriores de los demás componentes.
 
+Si el firmware de la radio se conserva, se indica la etiqueta de origen en la selección, por ejemplo `"radio": {"reuse": "v1.0.0"}`. El empaquetador compara las fuentes con la revisión que identifica el catálogo anterior firmado. En la 1.0.0 se admite la retirada de `oled_symbol.h`, que no intervenía en la compilación. Se comprueban el tamaño, la huella y la versión del binario descargado. Los instaladores incluyen el archivo original y el catálogo mantiene su procedencia. El binario se sigue descargando desde la publicación de origen.
+
 Se conserva la ejecución manual desde `main` para una etiqueta aprobada que todavía no tenga una versión publicada. En ese caso se utilizan los datos introducidos en `packages` y la opción `installers`. Para generar instaladores se requieren los cuatro componentes.
 
 El [empaquetador](../../tools/release_packages.py) obtiene la versión de cada firmware de los archivos verificados. El Gateway y el Servidor toman la versión de la etiqueta, salvo que se indique su versión de componente. Cada paquete nuevo debe superar la versión anterior de ese componente. Para renovar únicamente un catálogo firmado existente se indica `{}`. En la ejecución manual se deja desactivada la opción `installers`. Las referencias a los componentes conservados mantienen la etiqueta y la revisión que produjeron cada paquete.
@@ -31,6 +33,8 @@ Se reserva espacio para completar la retención del búfer a partir de la capaci
 En el [índice de versiones](https://github.com/sloaiza86/modulinkr/releases) se ofrece también `licenses.tar.gz`. El archivo reúne la licencia de ModuLinkr, las condiciones de uso y los avisos de terceros de la revisión publicada. Se incluye en la lista de huellas firmada. Al distribuir un componente por separado, se adjuntan las licencias y los avisos aplicables. Por ejemplo, la radio del Gateway utiliza una fuente derivada de Arimo y su distribución incluye el aviso de autoría y la licencia de la fuente.
 
 Para una instalación inicial se verifican también la firma de `SHA256SUMS` y la entrada del archivo descargado. La [guía de instalación](../../docs/help/installation/es.md) describe la comprobación y la elección del paquete. La verificación del catálogo de actualizaciones y la de la lista de huellas son operaciones distintas.
+
+El paquete de mantenimiento `update-tools.tar.gz` incluye la [herramienta de renovación](../../tools/install_update_runtime.py) y los módulos del actualizador nativo de ambos equipos. Antes de extraerlo se verifica la firma de `SHA256SUMS` con la clave pública de confianza de la instalación y se coteja la huella del archivo. La clave se obtiene por un canal independiente de la descarga.
 
 ## Consulta pública y conexión con el Gateway
 

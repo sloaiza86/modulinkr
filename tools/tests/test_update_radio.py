@@ -1,5 +1,6 @@
 """Comprueba la selección de la imagen de radio después de compilar en Actions."""
 
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -44,6 +45,39 @@ class RadioPackageTests(unittest.TestCase):
         self.image.write_bytes(self.original.replace(b'MLFW:' + self.version.encode() + b'\0',
                                                      b'MLFW:' + version.encode() + b'\0'))
         self.record.write_text(json.dumps(radio_package.manifest(self.root, self.image)))
+
+    def test_existing_radio_uses_the_signed_release_image_and_unchanged_sources(self):
+        destination = self.root / 'install'
+        destination.mkdir()
+        package = {'tag': 'v1.0.0', 'asset': self.image.name, 'commit': 'b' * 40,
+                   'size': len(self.original), 'sha256': hashlib.sha256(self.original).hexdigest(),
+                   'version': radio_package.image_version(self.image)}
+        image = destination / self.image.name
+
+        def download(command, *, check):
+            self.assertTrue(check)
+            self.assertEqual(command[:4], ['gh', 'release', 'download', package['tag']])
+            self.assertEqual(command[-1], str(image))
+            image.write_bytes(self.original)
+
+        with patch.object(release_packages, 'ROOT', self.root), \
+                patch.object(subprocess, 'check_output', return_value='') as diff, \
+                patch.object(subprocess, 'run', side_effect=download) as fetch:
+            with self.assertRaisesRegex(ValueError, 'origin_mismatch'):
+                release_packages.reuse_radio(destination, 'v1.0.1', package)
+            diff.return_value = 'M\tshared/firmware_identity.h\n'
+            with self.assertRaisesRegex(ValueError, 'sources_changed'):
+                release_packages.reuse_radio(destination, package['tag'], package)
+            fetch.assert_not_called()
+            diff.return_value = 'D\tgateway/lora-radio/src/oled_symbol.h\n'
+            release_packages.reuse_radio(destination, package['tag'], package)
+            self.assertEqual(radio_package.verify_distribution(self.root, image), package['version'])
+            self.assertEqual(image.read_bytes(), self.original)
+            diff.return_value = ''
+            with self.assertRaisesRegex(ValueError, 'image_mismatch'):
+                release_packages.reuse_radio(destination, package['tag'], dict(package, sha256='a' * 64))
+            with self.assertRaisesRegex(ValueError, 'version_mismatch'):
+                release_packages.reuse_radio(destination, package['tag'], dict(package, version='0.0.1'))
 
     def test_radio_package_and_external_record_are_rechecked_before_use(self):
         self.stage_profile_radio()
