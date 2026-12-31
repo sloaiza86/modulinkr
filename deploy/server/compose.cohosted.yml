@@ -1,0 +1,17 @@
+# La entrada pública de HTTPS pertenece al Gateway. Keycloak conserva TLS en la red privada.
+services:
+  entry:
+    networks:
+      default: {}
+      identity:
+        aliases: [modulinkr-identity]
+    ports: !override
+      - "${MODULINKR_SERVER_BIND:-0.0.0.0}:8444:8444"
+      - "${MODULINKR_SERVER_BIND:-0.0.0.0}:8883:8883"
+      - "${MODULINKR_SERVER_BIND:-0.0.0.0}:8885:8885"
+      - "${MODULINKR_SERVER_BIND:-0.0.0.0}:2222:2222"
+
+networks:
+  identity:
+    external: true
+    name: modulinkr-gateway-identity

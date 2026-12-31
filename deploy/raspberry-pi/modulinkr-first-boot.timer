@@ -1,0 +1,9 @@
+[Unit]
+Description=Start ModuLinkr initial installation
+
+[Timer]
+OnBootSec=15s
+Unit=modulinkr-first-boot.service
+
+[Install]
+WantedBy=timers.target

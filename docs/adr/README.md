@@ -1,0 +1,22 @@
+# Decisiones de arquitectura
+
+Se recogen decisiones que explican el comportamiento actual del producto. La fecha de cada registro corresponde a la decisión o a su comprobación documentada. La redacción es retrospectiva. Las alternativas permiten entender el criterio seguido e incluyen comparaciones que se deducen del problema. Solo se indica una evaluación cuando se conserva constancia de ella.
+
+| Registro | Decisión | Antecedente documentado |
+|---|---|---|
+| ADR-001 | [Rutas directas, repetidores y respaldo celular](001-mesh-routing.md) | 4 y 5 de julio de 2026 |
+| ADR-002 | [Confirmación de custodia en el Gateway](002-gateway-custody.md) | 6 de julio de 2026 |
+| ADR-003 | [Protección del intercambio por radio](003-radio-security.md) | 11 de julio de 2026 |
+| ADR-004 | [Almacenamiento central por punto de medida](004-postgresql.md) | 12 de julio de 2026 |
+| ADR-005 | [Identificación de una misma captura por varias rutas](005-measurement-identity.md) | 16 de julio de 2026, con contraste del 21 de diciembre de 2026 |
+| ADR-006 | [Separación de dirección e identidad física](006-equipment-identity.md) | 14 de octubre de 2026 |
+| ADR-007 | [Consultas del Gateway a través del Servidor](007-server-boundary.md) | 31 de octubre de 2026 |
+| ADR-008 | [Cuentas individuales y autorización por operación](008-user-identity.md) | 31 de octubre de 2026 |
+| ADR-009 | [Separación de compilación y publicación firmada](009-signed-updates.md) | 28 de noviembre de 2026 |
+| ADR-010 | [Copias independientes del Gateway y del Servidor](010-backup-scope.md) | 30 de noviembre de 2026 |
+| ADR-011 | [Acceso externo limitado por aplicación y punto](011-external-access.md) | 13 de diciembre de 2026 |
+| ADR-012 | [Recuperación de transacciones locales](012-sqlite-recovery.md) | 27 de diciembre de 2026 |
+| ADR-013 | [Acceso de Lirki mediante la API configurada](013-ai-provider.md) | 30 de diciembre de 2026 |
+| ADR-014 | [Un solo Gateway por despliegue](014-single-gateway.md) | 1 de noviembre de 2026 |
+
+Cuando una decisión se sustituye, se enlaza el nuevo registro y se conserva la explicación anterior. El [diseño funcional](../functional-design/README.md) describe lo que se espera del sistema. Los contratos y la implementación enlazados en cada registro determinan el detalle de la revisión actual.

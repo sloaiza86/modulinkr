@@ -1,0 +1,102 @@
+{
+  "package": "@base-ui/react",
+  "version": "1.9.0",
+  "files": [
+    {
+      "file": "combobox/root/AriaCombobox.mjs",
+      "originalSha256": "02a4af3ea1fab532f0809b38e135318ea9891d64a3142c168f7e932dd8f4c9c3",
+      "patchedSha256": "a60d0a27eee92f49b2c0795d0797aa95aaaeb8be6b0050c22bb4e8e52d270039",
+      "replacements": [
+        {
+          "search": "    modal = false,",
+          "replace": "    modal = false,\n    dismissLabel = 'Dismiss',"
+        },
+        {
+          "search": "  const fieldRawValue =",
+          "replace": "  store.context.dismissLabel = dismissLabel;\n  const fieldRawValue ="
+        }
+      ]
+    },
+    {
+      "file": "combobox/utils/ComboboxInternalDismissButton.mjs",
+      "originalSha256": "4aca92ae1876a10c17f92448770a9aeda6f167053cc0f386be8b731d06abd5f8",
+      "patchedSha256": "a32263096bf6491910cfc4bac08441f1b252e0802626a9b4b50c9146143e4fb3",
+      "replacements": [
+        {
+          "search": "\"aria-label\": \"Dismiss\",",
+          "replace": "\"aria-label\": store.context.dismissLabel ?? \"Dismiss\","
+        }
+      ]
+    },
+    {
+      "file": "combobox/root/AriaCombobox.js",
+      "originalSha256": "7b140673dcf101e0bb4d38d72ca5b86198697977c57f773c34ba4657d23b10f5",
+      "patchedSha256": "859300dce34126945a421fca51ab1cf3b880459960ad726085954a4bf8c98b6b",
+      "replacements": [
+        {
+          "search": "    modal = false,",
+          "replace": "    modal = false,\n    dismissLabel = 'Dismiss',"
+        },
+        {
+          "search": "  const fieldRawValue =",
+          "replace": "  store.context.dismissLabel = dismissLabel;\n  const fieldRawValue ="
+        }
+      ]
+    },
+    {
+      "file": "combobox/utils/ComboboxInternalDismissButton.js",
+      "originalSha256": "1b3c86193bdc35e2cbcd3542510b4cd3dac8fd4ac58896d066a4f26c72b7f27e",
+      "patchedSha256": "7dd57d1bb87e9294fced482c1d3a34fdbc39fa26b5d77d89dc12b6d0c5b47da0",
+      "replacements": [
+        {
+          "search": "\"aria-label\": \"Dismiss\",",
+          "replace": "\"aria-label\": store.context.dismissLabel ?? \"Dismiss\","
+        }
+      ]
+    },
+    {
+      "file": "combobox/root/AriaCombobox.d.ts",
+      "originalSha256": "1d2d87a2e9a3f3ec074402bd4c99e9258bcb6d330747757ccebdca0d3740f33e",
+      "patchedSha256": "d7f116a9aca1e5f85c967559c0cde258e7db0f90e214714aa8742e5ee05a0f47",
+      "replacements": [
+        {
+          "search": "interface ComboboxRootProps<ItemValue, Item = ItemValue> {",
+          "replace": "interface ComboboxRootProps<ItemValue, Item = ItemValue> {\n  dismissLabel?: string | undefined;"
+        }
+      ]
+    },
+    {
+      "file": "combobox/store.d.ts",
+      "originalSha256": "e7a0993a1376555256d79e5ab161d0e9f3c39be06785fd002c2c31898bf77e7e",
+      "patchedSha256": "b2eb355283de2829c5a98c4ffae1093d5adf778f47986e1dee4059496cc45285",
+      "replacements": [
+        {
+          "search": "export type ComboboxStoreContext = {",
+          "replace": "export type ComboboxStoreContext = {\n  dismissLabel?: string | undefined;"
+        }
+      ]
+    },
+    {
+      "file": "combobox/root/AriaCombobox.d.mts",
+      "originalSha256": "9cb7b4f0fee2cf9800ed1b8e1b7c89ce13cc9e1b7a201eeedefd75237722d8cd",
+      "patchedSha256": "58e401108f651356e42cc81d893cf4b836a8f850c5dc40ab34ad43aba18251bf",
+      "replacements": [
+        {
+          "search": "interface ComboboxRootProps<ItemValue, Item = ItemValue> {",
+          "replace": "interface ComboboxRootProps<ItemValue, Item = ItemValue> {\n  dismissLabel?: string | undefined;"
+        }
+      ]
+    },
+    {
+      "file": "combobox/store.d.mts",
+      "originalSha256": "1b3471437931417a937c0f281a06c4d2a42f3e3ebb4eea67c8bc28986d0e8a0c",
+      "patchedSha256": "8d0e03a5e15fcb2c10dcd9ed33bc9ff685ae7ddde76431266a9250e30c6630e1",
+      "replacements": [
+        {
+          "search": "export type ComboboxStoreContext = {",
+          "replace": "export type ComboboxStoreContext = {\n  dismissLabel?: string | undefined;"
+        }
+      ]
+    }
+  ]
+}

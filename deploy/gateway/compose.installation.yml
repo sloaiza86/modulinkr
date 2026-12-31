@@ -1,0 +1,9 @@
+services:
+  gateway:
+    volumes:
+      - type: bind
+        source: ${MODULINKR_INSTALL_MATERIAL:?signed_installation_directory_required}
+        target: /opt/modulinkr/install-material
+        read_only: true
+        bind:
+          create_host_path: false

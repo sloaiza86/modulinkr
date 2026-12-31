@@ -1,0 +1,55 @@
+{
+  "loading": "Consultando la configuración SMTP…",
+  "preview": "La configuración SMTP se consulta desde un Gateway conectado.",
+  "loadError": "No se pudo consultar la configuración SMTP.",
+  "retry": "Vuelve a intentarlo para consultar la configuración actual.",
+  "forbidden": "Solo los administradores pueden acceder a esta configuración.",
+  "server": "Servidor de correo",
+  "test": "Correo de prueba",
+  "states": {
+    "configured": "Configuración guardada",
+    "unconfigured": "Sin configurar"
+  },
+  "fields": {
+    "host": "Servidor SMTP",
+    "port": "Puerto",
+    "security": "Cifrado",
+    "sender_address": "Correo del remitente",
+    "sender_name": "Nombre del remitente (opcional)",
+    "username": "Usuario SMTP (opcional)",
+    "password": "Contraseña SMTP",
+    "recipient": "Destinatario de prueba"
+  },
+  "security": {
+    "starttls": "STARTTLS",
+    "tls": "TLS directo"
+  },
+  "passwordSaved": "La contraseña guardada se conserva si dejas este campo vacío y mantienes el servidor, el puerto, el cifrado y el usuario.",
+  "saveBeforeTest": "Guarda la configuración para enviar el correo de prueba.",
+  "saveChangesBeforeTest": "Guarda los cambios para que la prueba use la configuración nueva.",
+  "save": "Guardar configuración",
+  "saving": "Guardando la configuración…",
+  "send": "Enviar correo de prueba",
+  "sending": "Enviando el correo de prueba…",
+  "accepted": "Aceptado por el servidor SMTP",
+  "acceptanceHelp": "Comprueba la bandeja del destinatario para confirmar la recepción.",
+  "saveFailed": "No se pudo guardar la configuración SMTP.",
+  "testFailed": "No se pudo comprobar el envío de prueba.",
+  "errors": {
+    "smtp_revision_conflict": "La configuración cambió en otra sesión. Vuelve a cargar la página antes de continuar.",
+    "request_invalid": "Revisa los datos introducidos.",
+    "smtp_password_required": "Introduce la contraseña para el servidor y el usuario indicados.",
+    "smtp_unreachable": "No se pudo establecer la conexión SMTP desde el Servidor. Revisa la dirección y el puerto.",
+    "smtp_tls_failed": "No se pudo establecer una conexión cifrada. Revisa el cifrado y el certificado del servidor.",
+    "smtp_auth_failed": "El servidor rechazó el usuario o la contraseña SMTP.",
+    "smtp_recipient_rejected": "El servidor rechazó el destinatario de prueba.",
+    "smtp_delivery_rejected": "El servidor SMTP rechazó el mensaje. Revisa el remitente y las condiciones de envío.",
+    "smtp_test_unconfirmed": "El servidor no confirmó el envío. Comprueba la bandeja antes de repetir la prueba.",
+    "smtp_not_configured": "Guarda la configuración antes de enviar la prueba.",
+    "smtp_test_conflict": "Esta solicitud de prueba ya corresponde a otro envío.",
+    "smtp_test_rate_limited": "Espera unos segundos antes de enviar otro correo de prueba.",
+    "smtp_store_unavailable": "El Servidor no puede consultar o guardar la configuración SMTP en este momento.",
+    "user_administration_required": "Esta configuración está reservada a administradores.",
+    "permission_denied": "Esta configuración está reservada a administradores."
+  }
+}

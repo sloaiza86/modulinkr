@@ -1,0 +1,29 @@
+[Unit]
+Description=ModuLinkr deployment API
+After=postgresql.service modulinkr-pki.service
+Wants=modulinkr-pki.service
+
+[Service]
+Type=simple
+User=modulinkr-api
+Group=modulinkr-api
+WorkingDirectory=/opt/modulinkr
+RuntimeDirectory=modulinkr-diagnostics modulinkr-management
+RuntimeDirectoryMode=0755
+EnvironmentFile=/etc/modulinkr/api.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=MODULINKR_USER_MANAGEMENT_CONFIG=/run/modulinkr-management/user-management.json
+ExecStartPre=!/usr/bin/python3 -I -B -S /opt/modulinkr/api/initial_admin.py
+ExecStart=/opt/modulinkr/api/.venv/bin/uvicorn api.app:create_app --factory --host 127.0.0.1 --port 8081 --workers 1 --timeout-keep-alive 65 --no-proxy-headers --no-access-log
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/modulinkr-api
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

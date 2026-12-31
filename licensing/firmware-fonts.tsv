@@ -1,0 +1,3 @@
+font	version	license_evidence	notice_ids	source	source_sha256
+Arimo	1.341	OFL-1.1	FW-6fbe364a67f5	https://github.com/googlefonts/Arimo/blob/4a6255f269916ae7ad3fc2706b0935e7621396b8/fonts/variable/Arimo%5Bwght%5D.ttf	e43898b143ec826ac8cb4034816458a7047fbe0836558de2a1f8c6223ae3e0ca
+Misc Fixed	6x10	Public domain declaration in BDF copyright property	FW-9b1117cb52ce	https://github.com/olikraus/u8g2/blob/8d8be1800732fecaa37c0dd02774396ae18c4ec8/tools/font/bdf/6x10.bdf	d61fc0a144077b59599d128f31de5c01a7a8a426cf2456d581ba4421af092e19

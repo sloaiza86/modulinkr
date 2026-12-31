@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh ModuLinkr public TLS inventory
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=15min
+AccuracySec=30s
+Unit=modulinkr-certificate-inventory.service
+
+[Install]
+WantedBy=timers.target

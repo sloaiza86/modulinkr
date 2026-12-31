@@ -1,0 +1,22 @@
+[Unit]
+Description=ModuLinkr Server certificate operations
+After=network-online.target mosquitto.service nginx.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+UMask=0077
+WorkingDirectory=/opt/modulinkr
+Environment=PYTHONPATH=/opt/modulinkr/server-tls
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/modulinkr/api.env
+EnvironmentFile=-/etc/modulinkr/public-tls-probe.env
+RuntimeDirectory=modulinkr-certificates
+StateDirectory=modulinkr-server-certificates
+StateDirectoryMode=0700
+ExecStart=/opt/modulinkr/api/.venv/bin/python -m api.certificate_operation_worker --directory /var/lib/modulinkr-server-certificates --socket /run/modulinkr-certificates/operations.sock
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

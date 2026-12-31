@@ -1,0 +1,10 @@
+Velocity Toast, EasyUI. https://easyui.site/components/velocity-toast
+Fuente consultada mediante shadcn view Surajmaurya1/easyui/velocity-toast el 2026-10-28.
+Adaptación: Toast de shadcn/Base UI conserva gestión, textos y superficie; la entrada usa springSnappy del componente original. La barra recibe fragmentos confirmados y no utiliza su cuenta atrás de cierre. No se incorpora el tema de EasyUI.
+Licencia MIT incluida en LICENSE.txt.
+
+Animated File Upload: https://easyui.site/components/animated-file-upload
+Fuente consultada mediante shadcn view Surajmaurya1/easyui/animated-file-upload.
+Se adapta la zona de selección, el estado del archivo y el movimiento. El progreso
+corresponde a FileReader; no se incorporan los temporizadores de carga simulada.
+Los avisos utilizan el Toast existente de ModuLinkr.

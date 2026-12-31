@@ -1,0 +1,24 @@
+[Unit]
+Description=ModuLinkr external MCP
+After=postgresql.service modulinkr-keycloak.service
+
+[Service]
+Type=simple
+User=modulinkr-mcp
+Group=modulinkr-mcp
+WorkingDirectory=/opt/modulinkr
+EnvironmentFile=/etc/modulinkr/external-mcp.env
+LoadCredential=issuer-ca.pem:/etc/modulinkr-bootstrap/tls-ca.pem
+Environment=MODULINKR_MCP_CA=%d/issuer-ca.pem
+ExecStart=/opt/modulinkr/api/.venv/bin/python -B -m api.mcp_service
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

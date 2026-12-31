@@ -1,0 +1,13 @@
+@import "../src/index.css";
+
+html body .workspace[data-navigation=workspace][data-panel=live] { min-height: 0; }
+html body .workspace[data-navigation=workspace][data-panel=live] .rail { height: min(760px, 85dvh); }
+
+/* Solo el catálogo muestra estados del mismo botón sin requerir ratón ni mover el foco. */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover { @slot; }
+  }
+  &[data-preview-state="hover"] { @slot; }
+}
+@custom-variant focus-visible (&:is(:focus-visible, [data-preview-state="focus"]));

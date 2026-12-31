@@ -1,0 +1,6 @@
+{
+  "completed": "Actualización por red completada",
+  "expired": "Se agotó el plazo para actualizar por red",
+  "radio_reservation_lost": "Se perdió la reserva de radio para firmware",
+  "result": "{confirmed} de {total} nodos con arranque confirmado. Consulta el detalle en Actualizar nodos."
+}

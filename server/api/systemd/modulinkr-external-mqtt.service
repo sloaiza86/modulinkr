@@ -1,0 +1,32 @@
+[Unit]
+Description=ModuLinkr external MQTT service
+After=postgresql.service modulinkr-api.service network-online.target
+Wants=modulinkr-api.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/modulinkr
+EnvironmentFile=/etc/modulinkr/api.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/modulinkr/api/.venv/bin/python -m api.external_mqtt_service
+Restart=always
+RestartSec=3
+RuntimeDirectory=modulinkr-external-mqtt
+RuntimeDirectoryMode=0755
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+CapabilityBoundingSet=CAP_SETGID CAP_SETUID CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+ReadWritePaths=/var/lib/modulinkr-api /run/modulinkr-external-mqtt
+InaccessiblePaths=-/etc/mosquitto/certs/ca.key
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
+

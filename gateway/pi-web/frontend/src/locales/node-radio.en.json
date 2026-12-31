@@ -1,0 +1,12 @@
+{
+  "label": "Node LoRa base",
+  "choose": "Select the base model",
+  "as923": "AS923-compatible base",
+  "antenna": "I have checked that the antenna supports {region}.",
+  "errors": {
+    "radio_variant_unconfirmed": "Check the base model and select it before sending the configuration.",
+    "radio_variant_incompatible": "The selected base does not support the Gateway region. Check the base model.",
+    "radio_antenna_unconfirmed": "Confirm that the antenna supports the Gateway region."
+  },
+  "logFailed": "The attempt could not be logged."
+}

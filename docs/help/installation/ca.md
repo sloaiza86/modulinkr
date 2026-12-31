@@ -1,0 +1,299 @@
+# Instal·lació del Gateway ModuLinkr
+
+Prepara el Gateway en una Raspberry Pi, en un PC amb Linux o amb Docker Compose i obre l’assistent de posada en marxa.
+
+## 1. Comprovar els requisits
+
+Prepara l’equip, la ràdio LoRa compatible i la seva antena. Comprova que tens accés a la xarxa.
+
+Per a Raspberry Pi Zero 2 W cal una microSD, un lector per a l’ordinador, una font d’alimentació adequada per a la Pi, un adaptador OTG de micro-USB a USB-A femella i un únic cable de dades USB-A a USB-C. Si també necessites un adaptador Ethernet USB, un teclat o altres perifèrics, cal un concentrador OTG amb prou ports per a tots en lloc de l’adaptador simple.
+
+Per al contenidor cal un amfitrió amb Docker i Docker Compose, alimentació adequada per a l’amfitrió, accés al terminal i al dispositiu USB, i un cable USB de dades adequat per a la ràdio.
+
+A la Raspberry Pi Zero 2 W, la pantalla HDMI és opcional si pots obtenir l’empremta TLS del mateix Gateway per un altre canal independent i fiable. Si no, prepara una pantalla amb entrada HDMI i un cable o adaptador de mini HDMI a HDMI per consultar la consola local.
+
+Les imatges i els paquets d’instal·lació encara no es poden descarregar públicament. Quan es publiquin, tria a l’[índex de versions de ModuLinkr](https://github.com/sloaiza86/modulinkr/releases) el fitxer adequat per al teu equip.
+
+- PC amb Linux · `gateway-linux.tar.gz`
+- Raspberry Pi · `modulinkr-gateway.img.xz`, `imager.json`
+- Docker Compose en un amfitrió Linux · `compose-amd64.tar.gz`, `compose-arm64.tar.gz`. Tria el paquet que correspongui a l’arquitectura de l’amfitrió.
+
+`nodes.tar.gz` conté el firmware dels nodes i `lora-radio.bin` el de la ràdio Heltec. Cap dels dos fitxers instal·la el Gateway.
+
+**Verificar els fitxers abans de fer-los servir**
+
+Baixa també `SHA256SUMS` i `SHA256SUMS.sig` de la mateixa versió. Obtén la clau pública Ed25519 del catàleg, `update-catalog.pub`, per un canal de confiança independent de la baixada. La clau `firmware-release.pem` és per als nodes i no serveix per verificar aquesta llista.
+
+Desa els fitxers i la clau en un directori buit. Obre-hi un terminal Linux amb OpenSSL 3 o posterior i verifica primer la signatura de la llista.
+
+```bash
+openssl pkeyutl -verify -rawin -pubin -inkey update-catalog.pub \
+  -in SHA256SUMS -sigfile SHA256SUMS.sig
+```
+
+Continua només si OpenSSL confirma que la signatura és vàlida. Tot seguit, comprova cada fitxer amb l’entrada corresponent de la llista. Aquest exemple verifica el paquet de Linux.
+
+```bash
+entry=$(awk '$2 == "gateway-linux.tar.gz"' SHA256SUMS)
+test -n "$entry" && printf '%s\n' "$entry" | LC_ALL=C sha256sum -c -
+```
+
+Substitueix `gateway-linux.tar.gz` pel nom exacte de cada fitxer. Per a la Raspberry Pi, comprova per separat la imatge i el catàleg. Hi ha de constar el nom del fitxer seguit d’`OK`. Si falta la clau, la signatura o l’entrada, si l’ordre no mostra cap resultat o si falla cap comprovació, atura’t. No extreguis el fitxer ni el facis servir.
+
+La ràdio prevista per al Gateway és [Heltec WiFi LoRa 32 V3](https://docs.heltec.org/en/node/esp32/wifi_lora_32/hardware_update_log.html), amb SX1262 i firmware de ModuLinkr. Tria una variant i una antena per a la banda del lloc d’ús, compatibles amb els nodes i la normativa local. Comprova el model, la revisió, la banda i el firmware abans de connectar.
+
+<!-- figure:01 | Heltec, antena i un cable USB de dades. Opció A amb Raspberry Pi, microSD, lector, adaptador OTG i font d’alimentació. Opció B amb l’amfitrió Docker -->
+
+Abans de seleccionar, donar d’alta o recuperar un equip, llegeix la referència impresa a la Heltec V3 i a la base LoRa del node. Comprova a l’etiqueta o a la fitxa del fabricant que cada ràdio i la seva antena admeten la banda triada.
+
+EU868 requereix una Heltec HF i CN470 una Heltec LF. Per a AS923, comprova la variant regional i la referència de la base. Si la referència és il·legible o la banda no coincideix, atura el procés fins a identificar l’equip i l’antena.
+
+La confirmació només indica que la ràdio ha acceptat els paràmetres: no identifica l’antena ni demostra que la variant física sigui correcta. Una pèrdua d’enllaç en servei no demostra per si sola una incompatibilitat.
+
+El catàleg d’Imager enumera Raspberry Pi 5, Pi 4, Pi 3 i Zero 2 W. La presència al catàleg no acredita proves físiques de tots els models. El cablejat i l’alimentació il·lustrats usen la Zero 2 W com a exemple. En un altre model, consulta’n els ports i la font abans de connectar la ràdio. No pressuposis que necessita l’adaptador OTG o el port PWR IN de la Zero 2 W.
+
+## 2. Triar com instal·lar el Gateway
+
+Si tries Raspberry Pi, prepara la targeta al capítol 3, connecta la ràdio sense alimentació segons el capítol 5 i continua al 6. Si tries contenidor, segueix el capítol 4, que inclou la connexió de la ràdio, i continua al 6. El capítol 5 amplia els detalls de la connexió física. Connecta sempre l’antena abans d’alimentar la ràdio.
+
+La ràdio roman connectada al Gateway. El navegador pot funcionar en un altre ordinador de la mateixa xarxa.
+
+Tria la imatge si dedicaràs una Raspberry Pi al Gateway i pots esborrar la microSD. Tria Compose si ja disposes d’un amfitrió Linux amb Docker i prefereixes executar el Gateway en contenidors. Si vols instal·lar els serveis directament en un PC dedicat, segueix els passos d’aquest capítol.
+
+### Instal·lar el Gateway en un PC amb Linux
+
+Cal Debian o Ubuntu de 64 bits (amd64 o arm64), amb Python 3.11 o posterior del sistema, systemd i permisos d’administració. Reserva una adreça IPv4 estable, assegura’t que el port TCP 443 estigui lliure i comprova l’accés als repositoris de la distribució i a PyPI. Connecta el PC per Ethernet abans de començar. L’instal·lador afegeix el NetworkManager. Per recuperar la connexió per Wi-Fi cal un adaptador que admeti el mode de punt d’accés.
+
+Fes servir aquest procediment només per a la primera instal·lació. Per a la Raspberry Pi, utilitza la imatge del capítol 3. Si ja hi ha un Gateway configurat al PC, segueix el procediment d’actualització per conservar-ne les dades i la identitat.
+
+1. Fes servir `gateway-linux.tar.gz` tant per vincular un Servidor existent com per instal·lar-ne un de nou des de l’assistent. El paquet ja inclou l’instal·lador signat del Servidor.
+2. Abans d’extreure’l, verifica la signatura de `SHA256SUMS` i l’entrada del paquet tal com indica el capítol 1. L’inventari intern només detecta canvis posteriors a l’extracció.
+3. Amb el PC apagat, connecta primer l’antena a la Heltec i després la ràdio al PC amb un cable USB de dades (capítol 5, figura 06). Engega el PC. La ràdio ja ha de tenir el firmware de ModuLinkr. L’instal·lador del PC no la programa.
+4. Extreu el paquet en un directori buit que controlis. Obre un terminal privat en aquest directori del PC i executa l’instal·lador.
+
+```bash
+sudo bash ./install.sh
+```
+
+Si hi ha més d’un port, identifica el de la Heltec. Torna a executar l’ordre amb `--radio` seguit del camí del port. Si hi ha un enllaç estable a `/dev/serial/by-id/`, fes-lo servir. Si no apareix cap port, comprova el cable de dades i la connexió USB.
+
+Un cop comprovats els serveis, el terminal mostra `URL`, `TLS SHA-256` i `CODE`. El codi caduca al cap de 15 minuts. Si et cal consultar-lo i no hi ha cap sessió de configuració activa, executa `sudo bash ./install.sh --setup-code` al mateix directori, sense redirigir la sortida. Si ja tens una sessió oberta, continua-hi.
+
+Segueix el capítol 7 per verificar el certificat abans d’introduir el codi. A l’assistent, comprova la identitat del Gateway, identifica la ràdio, confirma la banda i vincula el Servidor. Amb un node configurat, comprova que el Gateway rep trames i que les lectures arriben al Servidor.
+
+Si la instal·lació inicial s’interromp, resol la incidència i repeteix l’ordre amb el mateix paquet verificat. Si el contingut ha canviat, torna a extreure’l en un directori buit. Conserva `/var/lib/modulinkr-native.pending`, les claus i les dades. Si el Gateway ja té una identitat, l’instal·lador no la substitueix.
+
+## 3. Preparar la Raspberry Pi
+
+Gravar la imatge esborra la microSD seleccionada. Desa abans les dades necessàries.
+
+1. Insereix la microSD al lector de l’ordinador. Obre Raspberry Pi Imager i selecciona el model que faràs servir, per exemple Raspberry Pi Zero 2 W.
+2. Verifica `modulinkr-gateway.img.xz` i `imager.json` tal com indica el capítol 1. A l’Imager, tria la imatge local verificada o selecciona **ModuLinkr Gateway** al catàleg verificat. Selecciona la microSD pel nom i la capacitat.
+3. Abans de gravar, prepara una connexió amb IPv4 d’administració disponible i estable, per exemple amb una reserva DHCP. Tria Wi-Fi de 2,4 GHz o Ethernet.
+   - Si Imager ofereix personalització Wi-Fi per a la imatge, introdueix el nom de xarxa, la contrasenya i el país. Si no l’ofereix, aconsegueix un catàleg que ho permeti o prepara Ethernet abans de la primera arrencada.
+   - Amb la Zero 2 W apagada, per a Ethernet connecta el cable de xarxa a un adaptador compatible i aquest al concentrador USB OTG que compartirà amb la ràdio. Si et cal un teclat local, connecta’l també al concentrador abans de la primera arrencada.
+4. Inicia la gravació, confirma l’esborrament i espera la verificació. Si falla, resol l’error abans de fer servir la targeta.
+5. Si Imager no l’ha expulsada, expulsa la targeta de manera segura. Insereix-la a la Raspberry Pi apagada segons l’orientació de la ranura.
+
+<!-- figure:02 | Inserció de la microSD a la Raspberry Pi apagada -->
+
+Amb la Raspberry Pi encara apagada, continua amb la connexió física del capítol 5 i després amb l’encesa del capítol 6.
+
+La gravació verificada prepara la targeta, però encara no inicia el Gateway. Després de connectar la ràdio i engegar la Pi, comprova que pots obrir l’assistent segons el capítol 7. Si falla la gravació, comprova el model i el suport abans d’engegar.
+
+## 4. Desplegar el Gateway en un contenidor
+
+Per instal·lar el paquet cal un amfitrió Linux amb una adreça IPv4 estable, `sudo`, systemd, `python3-venv`, Docker i Docker Compose. Cal tenir accés als repositoris de paquets i a PyPI. Per compartir l’amfitrió amb el Servidor cal Compose 2.24.4 o posterior amb suport per a `!override`.
+
+**Compilació a partir del codi font.** Segueix `docs/development/build.md` per preparar l’arbre de fonts complet i fer servir `--build`. Els fitxers YAML del paquet no són suficients. Els passos següents corresponen a les imatges preparades.
+
+### Preparar l’equip i les variables
+
+1. Amb l’amfitrió i la ràdio sense alimentació, revisa l’antena LoRa i connecta el cable USB de dades segons el capítol 5, figura 06.
+
+2. Obre un terminal al directori de baixades de l’amfitrió. Comprova l’arquitectura i la instal·lació de Docker.
+
+```bash
+uname -m
+sudo docker --version
+sudo docker compose version
+sudo docker info
+```
+
+Tria un sol paquet, `compose-amd64.tar.gz` per a `x86_64` o `compose-arm64.tar.gz` per a `aarch64`. Verifica la signatura i la suma de verificació segons el capítol 1. L’exemple és per a amd64. Per a arm64, canvia el nom del fitxer a les dues ordres `tar`.
+
+```bash
+tar -tvzf compose-amd64.tar.gz
+ls -ld /opt
+```
+
+Revisa la llista abans de l’extracció. Atura’t si hi ha enllaços, camins absoluts o components `..`. Comprova que `/opt` sigui un directori de `root` sense enllaços ni permisos d’escriptura per al grup o la resta d’usuaris. Si `/opt/modulinkr-compose` ja existeix, no el reutilitzis ni el sobreescriguis. Atura’t si hi ha cap error.
+
+```bash
+sudo mkdir -m 0755 /opt/modulinkr-compose &&
+sudo tar --no-same-owner --no-same-permissions -xzf compose-amd64.tar.gz \
+  -C /opt/modulinkr-compose &&
+sudo find /opt/modulinkr-compose \( ! -user root -o -perm /022 \
+  -o ! \( -type f -o -type d \) -o \( -type f -links +1 \) \) -print
+```
+
+L’ordre `find` no ha de mostrar res. Tots els fitxers i directoris han de pertànyer a `root`, sense enllaços ni permisos d’escriptura per al grup o la resta d’usuaris. Un cop comprovat, dona accés de lectura als fitxers d’instal·lació del Servidor.
+
+```bash
+sudo chmod 0755 /opt/modulinkr-compose /opt/modulinkr-compose/deploy \
+  /opt/modulinkr-compose/deploy/gateway /opt/modulinkr-compose/install-material &&
+sudo chmod 0644 /opt/modulinkr-compose/install-material/server-install.tar.gz \
+  /opt/modulinkr-compose/install-material/server-install.sig
+```
+
+Conserva `server-image` al costat d’`images.tar`. Abans de carregar les dues imatges, comprova si et cal conservar-ne d’altres amb les mateixes etiquetes locals. Si prepares un altre amfitrió només per al Servidor, acaba aquí un cop carregades les imatges.
+
+```bash
+sudo docker image load -i /opt/modulinkr-compose/images.tar
+```
+
+A l’amfitrió del Gateway, entra al directori de Compose i crea `.env` només si encara no existeix. El fitxer ha de pertànyer a `root` i tenir permisos `0600`.
+
+```bash
+cd /opt/modulinkr-compose/deploy/gateway &&
+test ! -e .env && test ! -L .env &&
+sudo install -o root -g root -m 0600 /dev/null .env
+```
+
+3. Al terminal de l’amfitrió Linux executa la consulta següent. Usa l’enllaç estable de la ràdio si existeix.
+
+```bash
+find /dev/serial/by-id -maxdepth 1 -type l -exec stat -Lc '%n %g' {} \;
+```
+
+Si el directori no existeix o no hi ha cap enllaç per a la ràdio, executa aquesta segona consulta al mateix amfitrió Linux.
+
+```bash
+find /dev -maxdepth 1 -type c \( -name 'ttyUSB*' -o -name 'ttyACM*' \) \
+  -exec stat -Lc '%n %g' {} \;
+```
+
+En totes dues sortides, la primera columna és el camí i la segona el número del grup. Un port sèrie pot pertànyer a un altre equip. Identifica la ràdio amb certesa i atura la configuració si no pots fer-ho. El camí tty pot canviar en tornar-la a connectar, per tant convé comprovar-lo.
+
+4. Fes servir `sudoedit .env` per completar la configuració. No hi desis contrasenyes. Defineix `MODULINKR_RADIO_DEVICE` amb la ruta real de la ràdio i `MODULINKR_RADIO_GROUP` amb el número obtingut.
+
+Afegeix la línia següent perquè el Gateway pugui trobar el paquet del Servidor i verificar-ne la signatura.
+
+`MODULINKR_INSTALL_MATERIAL=/opt/modulinkr-compose/install-material`
+
+A `.env` escriu una assignació per línia. Per exemple, `MODULINKR_WEB_PORT=8443` fixa el port extern 8443.
+
+5. Defineix `MODULINKR_SETUP_ORIGIN` com un únic origen HTTPS amb la IPv4 estable de l’amfitrió, sense `/setup`. El port extern predeterminat és 443. Si n’uses un altre, indica’l també a `MODULINKR_WEB_PORT` i afegeix-lo a l’origen. El servei web usa el 8443 dins del contenidor. Reserva la IPv4 a la xarxa.
+
+6. Conserva els volums `gateway-data`, `gateway-web` i `gateway-connections`, que guarden dades, estat web i connexions. No els eliminis per reiniciar. L’assistent instal·la després el Servidor al seu propi projecte. Si el Gateway i el Servidor usen Docker al mateix amfitrió, indica la mateixa IPv4 per al Servidor a l’assistent. Només si uses un nom addicional per a aquest amfitrió, declara’l a `MODULINKR_COHOSTED_SERVER_HOST`.
+
+### Arrencar i comprovar
+
+Desa `.env` i valida la configuració al mateix directori. Si falla la primera ordre, corregeix l’error abans d’iniciar els serveis.
+
+```bash
+sudo docker compose -f compose.yml -f compose.usb.yml \
+  -f compose.installation.yml \
+  config --quiet &&
+sudo docker compose -f compose.yml -f compose.usb.yml \
+  -f compose.installation.yml \
+  up -d --no-build --pull never --wait
+```
+
+Amb els serveis en marxa, activa les actualitzacions del Gateway a l’amfitrió. L’instal·lador afegeix `compose.updates.yml` i reinicia el contenidor del Gateway. Comprova que el servei d’actualitzacions estigui actiu.
+
+```bash
+sudo python3 -I /opt/modulinkr-compose/deploy/install_compose_updates.py gateway \
+  --compose-file /opt/modulinkr-compose/deploy/gateway/compose.yml \
+  --compose-file /opt/modulinkr-compose/deploy/gateway/compose.usb.yml \
+  --compose-file /opt/modulinkr-compose/deploy/gateway/compose.installation.yml \
+  --env-file /opt/modulinkr-compose/deploy/gateway/.env
+```
+
+```bash
+sudo systemctl is-active modulinkr-compose-updates-gateway.service
+```
+
+Si l’estat del servei no és `active`, resol la incidència abans de continuar. Inclou `-f compose.updates.yml` a totes les ordres posteriors de Compose.
+
+```bash
+sudo docker compose -f compose.yml -f compose.usb.yml \
+  -f compose.installation.yml \
+  -f compose.updates.yml ps
+```
+
+Comprova que `communications` està en execució. L’estat correcte del servei web no demostra la comunicació de ràdio. Si `communications` no arrenca o falta la ràdio, revisa el cable, el camí del dispositiu i el grup abans de repetir.
+
+Al mateix terminal i directori, amb la mateixa configuració, consulta l’URL, l’empremta i el codi. No comparteixis la sortida.
+
+```bash
+cd /opt/modulinkr-compose/deploy/gateway &&
+sudo docker compose -f compose.yml -f compose.usb.yml \
+  -f compose.installation.yml \
+  -f compose.updates.yml exec -T gateway /usr/local/bin/modulinkr-gateway code
+```
+
+La sortida mostra `URL` acabada en `/setup`, `TLS SHA-256` i `CODE`. Compara l’empremta del certificat presentat al navegador amb `TLS SHA-256` abans d’introduir el codi. El codi caduca al cap de 15 minuts. Si caduca o s’invalida sense una sessió activa, torna a executar l’ordre per obtenir-ne un de vigent.
+
+En l’exemple de Vega Clara, l’amfitrió Linux executa el Gateway i la ràdio hi roman connectada. El resultat esperat és l’assistent accessible a l’URL mostrada. Si no s’obre, revisa l’estat de Compose, el dispositiu USB i la xarxa abans de tornar-ho a provar.
+
+## 5. Connectar la ràdio LoRa
+
+Amb l’equip i la ràdio sense alimentació, revisa l’antena LoRa de la [Heltec WiFi LoRa 32 V3](https://heltec.org/project/wifi-lora-32-v3). En la revisió indicada, el petit connector IPEX/U.FL de LoRa és cap a l’extrem oposat a l’USB-C. Comprova les marques de la teva placa. La molla metàl·lica de la placa és l’antena de Wi-Fi i Bluetooth, no el connector LoRa.
+
+Si l’antena ja està muntada, comprova que la connexió està ben encaixada. Si està solta, centra el connector del cable o de l’antena sobre el connector de la placa i prem perpendicularment, sense forçar-lo. No l’enrosquis a la placa. Una antena de pala pot usar un cable adaptador amb una rosca a l’altre extrem. L’antena subministrada pot ser diferent. Comprova que sigui adequada per a la banda.
+
+Amb la Raspberry Pi Zero 2 W apagada, usa l’adaptador OTG de la figura 04. Si també vols connectar altres perifèrics, usa en lloc seu un concentrador OTG. Insereix l’extrem micro-USB de l’adaptador o del concentrador al port de dades marcat USB. Connecta l’extrem USB-A del cable de dades a la presa USB-A femella de l’adaptador o a un port USB-A del concentrador i l’extrem USB-C a la Heltec. Reserva PWR IN per a la font de la Pi, que connectaràs al capítol 6.
+
+Amb Linux natiu, connecta la ràdio al PC. Amb Docker Compose, connecta-la a l’amfitrió.
+
+La figura 04 correspon al muntatge amb Raspberry Pi i la figura 06 a l’amfitrió físic del Gateway, també quan s’executa en contenidor. En cadascuna, el número 1 mostra l’antena i el 2 la connexió USB.
+
+En tots dos casos utilitza un sol cable de dades. L’extrem de la Heltec és USB-C. El de l’amfitrió pot ser USB-A o USB-C segons el port, de manera que el cable serà USB-A a USB-C o USB-C a USB-C.
+
+<!-- figure:03 | Vista ampliada de la Heltec girada per mostrar la presa LoRa i la connexió de l’antena -->
+<!-- figure:04 | Dues vistes numerades dins de cercles. 1, detall de la figura 03 amb l’antena LoRa a la Heltec girada. 2, adaptador OTG de micro-USB a USB-A femella al port USB de dades de la Raspberry Pi i cable USB-A a USB-C fins a la Heltec -->
+<!-- figure:06 | Dues vistes numerades dins de cercles. 1, detall comú de la figura 03 amb l’antena LoRa a la Heltec girada. 2, un cable USB de dades a l’amfitrió físic. Dibuix principal amb USB-A a l’amfitrió i ampliació amb les alternatives USB-A a USB-C i USB-C a USB-C -->
+
+Amb Linux natiu, engega el PC i torna al pas 4 del capítol 2. En el muntatge en contenidor, un cop connectada la ràdio a l’amfitrió, encén-lo. Quan Linux hagi arrencat, continua al pas 2 del capítol 4. Si uses Raspberry Pi, mantén-la apagada i segueix el capítol 6.
+
+Per a una altra Raspberry Pi, consulta els ports i l’alimentació d’aquell model. Amb l’equip apagat, connecta l’antena i després la ràdio a un port USB de dades adequat. Prepara la font i la pantalla segons la documentació del fabricant abans d’engegar.
+
+## 6. Engegar el Gateway per primer cop
+
+Si uses Raspberry Pi Zero 2 W, comprova que la microSD està inserida i que la Heltec està connectada al port de dades mitjançant OTG, segons el capítol 5. Si uses una pantalla HDMI per consultar la consola, connecta-la al mini HDMI abans de donar alimentació.
+
+1. Connecta una font adequada al port micro-USB marcat PWR IN de la Raspberry Pi Zero 2 W.
+2. Endolla la font a la presa de corrent. La Raspberry Pi arrenca quan rep alimentació.
+
+L’instal·lador pot comprovar la ràdio i actualitzar-ne el firmware. La consola HDMI pot mostrar l’URL, `TLS SHA-256` i `CODE`. Mantén l’alimentació i l’USB connectats durant el procés. L’OLED de la ràdio pot mostrar l’adreça IPv4 i el codi mentre sigui vigent. No mostra l’empremta TLS. Sense una referència independent i fiable de l’empremta, necessites la consola HDMI per verificar-la abans de continuar.
+
+<!-- figure:05 | La Heltec està connectada a la Raspberry Pi mitjançant OTG. Es connecta la font a PWR IN i després a la presa de corrent. Una pantalla HDMI és opcional si pots verificar l’empremta TLS per un altre canal independent i fiable -->
+
+\* La pantalla HDMI és opcional. L’OLED de la Heltec pot mostrar l’adreça i el codi de configuració.
+
+Si uses Docker Compose, l’amfitrió i els serveis ja s’han iniciat al capítol 4. Comprova’n allà l’estat i usa l’ordre indicada per veure l’URL, l’empremta i el codi. No els reiniciïs només per consultar aquestes dades.
+
+A la Raspberry Pi, si el codi ha caducat o s’ha invalidat i no hi ha cap sessió de configuració activa, necessites accés administratiu a la Pi per renovar-lo. Usa un terminal amb `sudo`, mitjançant una sessió remota ja disponible o una pantalla HDMI i un teclat local en un port adequat. A la Zero 2 W, usa el concentrador OTG que comparteix amb la ràdio. Executa aquesta ordre. El resultat del servei apareix a la consola HDMI, no a la sessió remota. L’OLED pot tornar a mostrar el codi si la ràdio està connectada.
+
+```bash
+sudo systemctl restart modulinkr-setup-console.service
+```
+
+## 7. Obrir l'assistent
+
+Connecta l’ordinador a una xarxa des de la qual puguis accedir al Gateway. A Raspberry Pi, si l’OLED mostra l’adreça IPv4, escriu `https://` seguit d’aquesta adreça i `/setup` al navegador. Si l’OLED no mostra l’adreça, comprova la connexió de xarxa o consulta la consola HDMI. Si uses la consola HDMI o un Gateway en contenidor, introdueix l’URL indicada a la consola o al terminal. Si has instal·lat el Gateway directament al PC amb Linux, obre l’URL que mostra l’instal·lador al terminal.
+
+Abans d’introduir un codi o credencials, compara l’empremta SHA-256 del certificat del Gateway o de la seva autoritat de confiança, segons correspongui, amb `TLS SHA-256` de la consola o amb una referència independent i fiable del mateix Gateway.
+
+El valor `TLS SHA-256` pot correspondre a una autoritat certificadora. En aquest cas, comprova també que el certificat del Gateway formi una cadena vàlida fins a aquesta autoritat i cobreixi l’adreça d’accés.
+
+Si no pots comprovar això, no tens una referència fiable o l’empremta no coincideix, atura el procés. Si coincideixen, continua fins a la selecció d’idioma.
+
+<!-- screen:installation-open-setup | Pantalla inicial de l'assistent amb selecció d'idioma -->
+
+## 8. Resoldre problemes d'instal·lació
+
+Si la Raspberry Pi no arrenca, comprova l’alimentació, que la imatge gravada correspongui al model de Raspberry Pi, l’orientació de la microSD i la verificació d’Imager. Si el navegador no obre la pàgina, comprova la xarxa dels dos equips i usa la IPv4 i el port indicats pel Gateway. Si el navegador adverteix sobre el certificat, contrasta'n l'empremta. No acceptis una identitat diferent.
+
+Si la ràdio no apareix, revisa l’antena i el cable USB de dades. A Raspberry Pi comprova que la ràdio està connectada al port USB de dades i, si uses un adaptador o concentrador OTG, revisa’n la connexió. Si uses Docker Compose, comprova també l'assignació del dispositiu, el grup i el servei de comunicacions. Si un servei no arrenca, consulta l'estat de Compose i corregeix el requisit indicat. No eliminis volums per resoldre l'arrencada.

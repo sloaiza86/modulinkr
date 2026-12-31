@@ -1,0 +1,18 @@
+{
+  "product": "ModuLinkr",
+  "author": "Santiago Loaiza Vásquez",
+  "copyright": "© 2026 Santiago Loaiza Vásquez",
+  "authorProfile": "https://github.com/sloaiza86",
+  "repository": "https://github.com/sloaiza86/modulinkr",
+  "institutions": "Universidad de Sevilla · Escuela Internacional de Posgrado",
+  "supervisors": {
+    "diego": {
+      "name": "Diego Francisco Larios Marín",
+      "profile": "https://investigacion.us.es/sisius/sis_showpub.php?idpers=11651"
+    },
+    "enrique": {
+      "name": "Enrique Personal Vázquez",
+      "profile": "https://investigacion.us.es/sisius/sis_showpub.php?idpers=11652"
+    }
+  }
+}

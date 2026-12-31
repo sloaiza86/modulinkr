@@ -1,0 +1,22 @@
+PROJECT_NAME           = ModuLinkr
+OUTPUT_LANGUAGE        = Spanish
+INPUT                  = shared/firmware_identity.h shared/firmware_network_wire.h \
+                         shared/diagnostic_log.h shared/serial_startup_delay.h \
+                         nodo/src gateway/lora-radio/src/protocol.h
+FILE_PATTERNS          = *.h
+EXCLUDE_PATTERNS       = */secrets.h */rak_policy.h
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = NO
+SOURCE_BROWSER         = NO
+VERBATIM_HEADERS       = NO
+SHOW_INCLUDE_FILES     = NO
+SHOW_FILES             = YES
+FULL_PATH_NAMES        = YES
+STRIP_FROM_PATH        = .
+MAX_INITIALIZER_LINES  = 0
+GENERATE_HTML          = YES
+HTML_OUTPUT            = cpp
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+QUIET                  = YES

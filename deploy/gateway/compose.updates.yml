@@ -1,0 +1,11 @@
+services:
+  gateway:
+    environment:
+      MODULINKR_GATEWAY_UPDATE_SOCKET: /run/modulinkr-container-updates/control.sock
+    volumes:
+      - type: bind
+        source: /run/modulinkr-compose-updates/gateway
+        target: /run/modulinkr-container-updates
+        read_only: true
+        bind:
+          create_host_path: false

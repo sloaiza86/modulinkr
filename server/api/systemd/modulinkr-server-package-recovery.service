@@ -1,0 +1,13 @@
+[Unit]
+Description=Recover interrupted ModuLinkr server software files
+After=local-fs.target
+Before=modulinkr-api.service modulinkr-consumer.service modulinkr-alarms.service modulinkr-update-distribution.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/modulinkr/api/.venv/bin/python -B /usr/local/libexec/modulinkr-updates/update_install.py server --recover
+RemainAfterExit=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

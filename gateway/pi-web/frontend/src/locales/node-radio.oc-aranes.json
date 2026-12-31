@@ -1,0 +1,12 @@
+{
+  "label": "Basa LoRa deth nòde",
+  "choose": "Triga era referéncia dera basa",
+  "as923": "Basa compatibla damb AS923",
+  "antenna": "È verificat qu’era antena ei compatibla damb {region}.",
+  "errors": {
+    "radio_variant_unconfirmed": "Verifica era referéncia dera basa e selecciona-la abans d’enviar era configuracion.",
+    "radio_variant_incompatible": "Era basa seleccionada non ei compatibla damb era region deth Gateway. Verifica era referéncia dera basa.",
+    "radio_antenna_unconfirmed": "Confirma qu’era antena ei compatibla damb era region deth Gateway."
+  },
+  "logFailed": "Non s’a pogut registrar er intent."
+}

@@ -1,0 +1,51 @@
+{
+  "fields": {
+    "identity": "Identidad del Gateway",
+    "expiry": "Vencimiento del certificado",
+    "certificate": "Certificado"
+  },
+  "states": {
+    "missing": "Sin certificado",
+    "issued": "Emitido",
+    "installed": "Instalado",
+    "connected": "Conexión comprobada",
+    "generating": "Generando identidad",
+    "renewal_failed": "Renovación sin confirmar",
+    "expired": "Caducado",
+    "unknown": "Sin datos"
+  },
+  "progress": {
+    "requesting": "Generando la identidad MQTT…",
+    "issuing": "Solicitando el certificado al Servidor…",
+    "installing": "Instalando el certificado MQTT…",
+    "installed": "Certificado MQTT instalado"
+  },
+  "errors": {
+    "mqtt_identity_unavailable": "No se pudo generar la identidad MQTT. Vuelve a intentarlo.",
+    "mqtt_identity_busy": "El equipo está generando su identidad MQTT.",
+    "mqtt_identity_memory_unavailable": "El equipo no tiene memoria disponible para generar la identidad MQTT.",
+    "mqtt_request_encoding_failed": "No se pudo leer la solicitud del certificado. Vuelve a intentarlo.",
+    "mqtt_identity_install_rejected": "El equipo rechazó el certificado. Vuelve a identificarlo por USB.",
+    "mqtt_install_request_invalid": "No se pudo transferir el certificado. Vuelve a intentarlo.",
+    "mqtt_identity_pending": "Falta el certificado MQTT del Gateway.",
+    "mqtt_identity_revoked": "El certificado fue revocado. Se necesita una identidad MQTT nueva.",
+    "mqtt_identity_reset_failed": "No se pudo restablecer la identidad MQTT.",
+    "mqtt_endpoint_unavailable": "El Servidor aún no está listo para aceptar conexiones MQTT.",
+    "mqtt_security_pending": "El Servidor todavía no ha activado los certificados MQTT.",
+    "mqtt_binding_conflict": "La identidad MQTT está asignada a otro nodo.",
+    "mqtt_binding_required": "El Servidor no reconoce la identidad MQTT del supernodo.",
+    "mqtt_renewal_identity_required": "Conecta el equipo por USB para recuperar su identidad MQTT.",
+    "mqtt_identity_csr_mismatch": "La solicitud no corresponde al equipo conectado. Vuelve a identificarlo.",
+    "mqtt_identity_installation_unconfirmed": "No se pudo comprobar la instalación del certificado. Vuelve a leer el equipo por USB.",
+    "mqtt_identity_firmware_required": "Actualiza el nodo para instalar su certificado MQTT.",
+    "mqtt_device_changed": "El equipo conectado ha cambiado. Vuelve a identificarlo.",
+    "mqtt_configuration_invalid": "Comprueba la dirección y el puerto del servidor MQTT.",
+    "mqtt_connection_failed": "No se pudo comprobar la conexión MQTT.",
+    "enrollment_rate_limited": "Se han realizado demasiadas solicitudes. Espera un minuto y vuelve a intentarlo.",
+    "fallback": "No se pudo completar la operación del certificado MQTT. Vuelve a intentarlo."
+  },
+  "messages": {
+    "mqtt_connection_verified": "Conexión MQTT comprobada",
+    "mqtt_configuration_saved": "Conexión MQTT guardada"
+  }
+}

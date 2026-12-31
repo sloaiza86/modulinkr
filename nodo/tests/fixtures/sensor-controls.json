@@ -1,0 +1,143 @@
+{
+  "schema_version": "3.8",
+  "node": {
+    "id": 1,
+    "type": "node",
+    "name": "Sensor",
+    "description": "Equipo simulado para una prueba local"
+  },
+  "transport": {
+    "lora": {
+      "region": "EU868",
+      "frequency_hz": 868100000,
+      "sf": 7,
+      "bw_khz": 125,
+      "tx_power_dbm": 12,
+      "network_id": 42,
+      "send_interval_ms": 30000,
+      "ack_enabled": true,
+      "ack_timeout_ms": 2500,
+      "max_retries": 2,
+      "security": {
+        "enabled": true
+      },
+      "max_ttl": 4
+    },
+    "mesh": {
+      "relay_enabled": true,
+      "beacon_timeout_ms": 90000,
+      "parent_min_rssi": -110,
+      "parent_hysteresis_db": 6,
+      "parent_missed_frames": 3,
+      "sn_offer_wait_ms": 4000
+    }
+  },
+  "modbus": {
+    "baudrate": 9600,
+    "parity": "N",
+    "stopbits": 1,
+    "devices": [
+      {
+        "slave_id": 1,
+        "name": "XY-MD02",
+        "description": "Simulador Modbus",
+        "reads": [
+          {
+            "id": "temp",
+            "name": "temperature",
+            "function": "read_input_registers",
+            "address": 1,
+            "type": "int16",
+            "scale": 0.1,
+            "unit": "°C"
+          },
+          {
+            "id": "hum",
+            "name": "humidity",
+            "function": "read_input_registers",
+            "address": 2,
+            "type": "uint16",
+            "scale": 0.1,
+            "unit": "% HR"
+          },
+          {
+            "id": "ctemp",
+            "name": "Correccion temperatura",
+            "function": "read_holding_registers",
+            "address": 259,
+            "type": "int16",
+            "scale": 0.1,
+            "unit": "°C"
+          },
+          {
+            "id": "chum",
+            "name": "Correccion humedad",
+            "function": "read_holding_registers",
+            "address": 260,
+            "type": "int16",
+            "scale": 0.1,
+            "unit": "% HR"
+          }
+        ],
+        "writes": [
+          {
+            "id": "tc06",
+            "name": "Corrección de temperatura",
+            "function": "write_single_register",
+            "address": 259,
+            "count": 1,
+            "type": "int16",
+            "scale": 0.1,
+            "unit": "°C",
+            "ui": {
+              "min": -10,
+              "max": 10,
+              "step": 0.1
+            }
+          },
+          {
+            "id": "hc06",
+            "name": "Corrección de humedad",
+            "function": "write_single_register",
+            "address": 260,
+            "count": 1,
+            "type": "int16",
+            "scale": 0.1,
+            "unit": "% HR",
+            "ui": {
+              "min": -10,
+              "max": 10,
+              "step": 0.1
+            }
+          },
+          {
+            "id": "tc10",
+            "name": "Correccion temperatura (10)",
+            "function": "write_multiple_registers",
+            "address": 259,
+            "count": 1,
+            "type": "int16",
+            "scale": 0.1,
+            "unit": "°C",
+            "ui": {
+              "advanced": true
+            }
+          },
+          {
+            "id": "th10",
+            "name": "Correcciones T/H (par bruto)",
+            "function": "write_multiple_registers",
+            "address": 259,
+            "count": 2,
+            "type": "uint32",
+            "scale": 1,
+            "byte_order": "ABCD",
+            "ui": {
+              "advanced": true
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

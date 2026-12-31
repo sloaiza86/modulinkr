@@ -1,0 +1,23 @@
+services:
+  api:
+    environment:
+      MODULINKR_SERVER_UPDATE_SOCKET: /run/modulinkr-container-updates/control.sock
+    volumes:
+      - type: bind
+        source: /run/modulinkr-compose-updates/server
+        target: /run/modulinkr-container-updates
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /run/modulinkr-updates
+        target: /run/modulinkr-updates
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /var/lib/modulinkr-updates
+        target: /var/lib/modulinkr-updates
+        read_only: true
+        bind:
+          create_host_path: false

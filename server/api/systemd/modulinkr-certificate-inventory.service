@@ -1,0 +1,21 @@
+[Unit]
+Description=Publish ModuLinkr public TLS inventory
+After=modulinkr-api.service
+
+[Service]
+Type=oneshot
+User=root
+Group=modulinkr-api
+WorkingDirectory=/opt/modulinkr
+EnvironmentFile=-/etc/modulinkr/api.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/modulinkr/api/.venv/bin/python -m api.publish_certificate_inventory
+StateDirectory=modulinkr-certificate-inventory
+StateDirectoryMode=0750
+TimeoutStartSec=30
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateNetwork=true
+ProtectSystem=strict
+ProtectHome=true

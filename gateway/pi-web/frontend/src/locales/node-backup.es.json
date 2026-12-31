@@ -1,0 +1,44 @@
+{
+  "resume": "Reanudar sustitución",
+  "sourceChanged": "La configuración del nodo cambió. Vuelve a leerla antes de guardar una copia.",
+  "confirmation": {
+    "resume": "Se comprobará el estado de la sustitución del nodo {node} con el equipo {uid} conectado por USB. La configuración no se volverá a enviar.",
+    "newBackup": "Se enviará al Servidor una copia de la configuración del nodo {node}.",
+    "save": "La configuración del nodo {node} sustituirá a la revisión {revision} como copia más reciente del Servidor.",
+    "restore": "La revisión {revision} del Servidor sustituirá la configuración del nodo {node} conectado por USB.",
+    "replace": "Se aplicará la revisión {revision} del Servidor al equipo {uid} conectado por USB. Este equipo sustituirá al nodo {node} cuando la red confirme el cambio."
+  },
+  "recovery": {
+    "retry": "No se pudo preparar la recuperación del nodo. Conecta el mismo nodo por USB y reinténtalo. No se volverá a enviar la configuración.",
+    "waiting": "El nodo está preparado. Falta que el Servidor confirme la inscripción.",
+    "enrolled": "El Servidor confirmó la inscripción del nodo para la recuperación.",
+    "unauthorized": "Se necesita una cuenta de administrador para preparar la recuperación del nodo."
+  },
+  "activation": {
+    "disable": "Dar de baja",
+    "enable": "Reactivar",
+    "inactive": "De baja",
+    "stopDetail": "Dejarás de recibir lecturas de este nodo. Podrás seguir consultando su histórico.",
+    "startDetail": "Volverás a recibir lecturas de este nodo sin perder su histórico.",
+    "stopped": "Se ha dado de baja el nodo.",
+    "started": "Se ha reactivado el nodo.",
+    "inUse": "Otro equipo usa este número de nodo.",
+    "checkFailed": "No se ha podido confirmar el cambio. Comprueba el estado del nodo antes de volver a intentarlo.",
+    "unavailable": "No se ha podido consultar el estado de los nodos.",
+    "resume": "Reintentar"
+  },
+  "save": "Guardar configuración del nodo",
+  "restore": "Aplicar copia del Servidor",
+  "different": "La configuración del nodo difiere de la copia del Servidor.",
+  "replacementReady": "El Servidor tiene una copia para este nodo.",
+  "missing": "El Servidor todavía no tiene una copia de este nodo.",
+  "partial": "La lectura remota omite las credenciales. Conecta el nodo por USB para comprobar la copia completa.",
+  "pending": "La configuración del nodo está pendiente de sincronizar con el Servidor.",
+  "waitingForUsb": "Vuelve a conectar el nodo por USB para confirmar y guardar la configuración.",
+  "conflict": "La copia del Servidor cambió durante la sincronización. Vuelve a leer el nodo para revisar las diferencias.",
+  "unavailable": "No se pudo consultar la copia del Servidor. Comprueba la conexión y vuelve a intentarlo.",
+  "incomplete": "La copia del Servidor está incompleta.",
+  "identityChanged": "El equipo conectado cambió. Vuelve a leer el nodo.",
+  "unconfirmed": "El nodo todavía está comprobando la configuración. Vuelve a conectarlo por USB para confirmarla.",
+  "restored": "Se aplicó la copia del Servidor y se verificó la lectura del nodo."
+}

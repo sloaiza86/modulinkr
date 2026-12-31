@@ -1,0 +1,27 @@
+[Unit]
+Description=ModuLinkr deployment alarms
+After=postgresql.service modulinkr-api.service
+
+[Service]
+Type=simple
+User=modulinkr-api
+Group=modulinkr-api
+WorkingDirectory=/opt/modulinkr
+EnvironmentFile=/etc/modulinkr/api.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+RuntimeDirectory=modulinkr-alarms
+RuntimeDirectoryMode=0755
+Environment=MODULINKR_ALARM_HEARTBEAT=/run/modulinkr-alarms/heartbeat
+ExecStart=/opt/modulinkr/api/.venv/bin/python -m api.alarm_worker
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/modulinkr-api
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+{
+  "manual": "Manual d’usuari",
+  "setup": "Ajuda per a la posada en marxa",
+  "search": "Cerca a l’ajuda",
+  "index": "Índex",
+  "results": "Resultats de la cerca",
+  "empty": "No s’han trobat resultats. Prova amb una altra paraula.",
+  "back": "Torna a l’índex",
+  "newTab": "S’obre en una altra pestanya",
+  "loading": "S’està carregant l’ajuda…",
+  "unavailable": "No s’ha pogut carregar l’ajuda.",
+  "retry": "Torna-ho a provar",
+  "close": "Tanca",
+  "enlarge": "Amplia la imatge",
+  "zoomIn": "Apropa",
+  "fitWidth": "Ajusta a l’amplada"
+}

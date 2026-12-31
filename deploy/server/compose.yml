@@ -1,0 +1,146 @@
+name: modulinkr-server
+
+x-server: &server
+  image: ${MODULINKR_SERVER_IMAGE:-modulinkr/server:local}
+  init: true
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  volumes:
+    - configuration:/etc/modulinkr
+    - identity-configuration:/etc/modulinkr-keycloak
+    - identity-state:/var/lib/modulinkr-keycloak
+    - state:/var/lib/modulinkr
+    - database-socket:/var/run/postgresql
+
+x-internal: &internal
+  <<: *server
+  network_mode: service:entry
+
+services:
+  entry:
+    <<: *server
+    build:
+      context: ../..
+      dockerfile: deploy/server/Dockerfile
+    command: [namespace]
+    ports:
+      - "${MODULINKR_SERVER_BIND:-0.0.0.0}:443:443"
+      - "${MODULINKR_SERVER_BIND:-0.0.0.0}:8444:8444"
+      - "${MODULINKR_SERVER_BIND:-0.0.0.0}:8883:8883"
+      - "${MODULINKR_SERVER_BIND:-0.0.0.0}:8885:8885"
+      - "${MODULINKR_SERVER_BIND:-0.0.0.0}:2222:2222"
+  database:
+    <<: *internal
+    command: [database]
+  authority:
+    <<: *internal
+    command: [authority]
+  identity:
+    <<: *internal
+    command: [identity]
+    healthcheck:
+      test: [CMD, python3, -c, "import json, urllib.request; response = urllib.request.urlopen('http://127.0.0.1:9180/health/ready', timeout=2); raise SystemExit(json.load(response).get('status') != 'UP')"]
+      interval: 5s
+      timeout: 4s
+      start_period: 18m
+      retries: 12
+  proxy:
+    <<: *internal
+    command: [proxy]
+    healthcheck:
+      test: [CMD, python3, -c, "import socket; socket.create_connection(('127.0.0.1', 8444), 2).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  broker:
+    <<: *internal
+    command: [broker]
+    healthcheck:
+      test: [CMD, python3, -c, "import socket; socket.create_connection(('127.0.0.1', 8883), 2).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  api:
+    <<: *internal
+    command: [api]
+    healthcheck:
+      test: [CMD, python3, -m, consumer.server_health, --check, api]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  query-access:
+    <<: *internal
+    command: [query-access]
+    healthcheck:
+      test: [CMD, /opt/modulinkr/.venv/bin/python, -m, api.query_access, --health]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  external-mcp:
+    <<: *internal
+    command: [external-mcp]
+    healthcheck:
+      test: [CMD, python3, -c, "import socket; socket.create_connection(('127.0.0.1', 8082), 2).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  external-mqtt:
+    <<: *internal
+    command: [external-mqtt]
+    healthcheck:
+      test: [CMD, /opt/modulinkr/.venv/bin/python, -m, api.external_mqtt_service, --health]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  alarms:
+    <<: *internal
+    command: [alarms]
+    healthcheck:
+      test: [CMD, python3, -m, consumer.server_health, --check, alarms]
+      interval: 30s
+      timeout: 4s
+      retries: 3
+  monitor:
+    <<: *internal
+    command: [monitor]
+    healthcheck:
+      test: [CMD, python3, -m, consumer.server_health, --check, monitor]
+      interval: 10s
+      timeout: 4s
+      retries: 9
+  consumer:
+    <<: *internal
+    command: [consumer]
+    healthcheck:
+      test: [CMD, python3, -m, consumer.server_health, --check, consumer]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  maintenance:
+    <<: *internal
+    command: [maintenance]
+    healthcheck:
+      test: [CMD, python3, -m, consumer.server_health, --check, maintenance]
+      interval: 30s
+      timeout: 4s
+      retries: 3
+  tls-renewal:
+    <<: *internal
+    command: [tls-renewal]
+    healthcheck:
+      test: [CMD, python3, -c, "import socket; client = socket.socket(socket.AF_UNIX); client.settimeout(2); client.connect('/var/lib/modulinkr/certificate-operations/certificates.sock'); from pathlib import Path; Path('/var/lib/modulinkr/health-certificates').touch()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  bootstrap:
+    <<: *internal
+    restart: "no"
+    profiles: [bootstrap]
+    command: [prepare]
+
+volumes:
+  configuration:
+  identity-configuration:
+  identity-state:
+  state:
+  database-socket:

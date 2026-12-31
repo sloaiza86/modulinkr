@@ -1,0 +1,7 @@
+services:
+  entry:
+    ports:
+      - "${MODULINKR_SERVER_BIND:-0.0.0.0}:${MODULINKR_PUBLIC_TLS_PROBE_PORT:?Puerto de comprobación requerido}:${MODULINKR_PUBLIC_TLS_PROBE_PORT}"
+  tls-renewal:
+    environment:
+      MODULINKR_PUBLIC_TLS_PROBE_PORT: "${MODULINKR_PUBLIC_TLS_PROBE_PORT}"
