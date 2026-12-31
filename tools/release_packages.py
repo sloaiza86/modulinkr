@@ -203,9 +203,16 @@ def sign(directory, tag, commit, metadata, public_key, signing_key, radio_record
                                    'requires': details['requires'], 'notes': details['notes']}
         if component == 'nodes':
             packages[component]['application_sha256'] = application_digest
+        if component == 'gateway':
+            with tarfile.open(path, 'r:gz') as archive:
+                entries = archive.getmembers()
+                if any(not entry.isfile() or entry.sparse is not None for entry in entries):
+                    raise ValueError('update_archive_invalid')
+                packages[component].update(unpacked_size=sum(entry.size for entry in entries), file_count=len(entries))
     now = int(time.time())
     sequence = max(now, previous['sequence'] + 1) if previous else now
-    value = validate_catalog({'schema': 1, 'repository': REPOSITORY, 'tag': tag, 'sequence': sequence,
+    schema = 2 if 'unpacked_size' in packages.get('gateway', {}) else 1
+    value = validate_catalog({'schema': schema, 'repository': REPOSITORY, 'tag': tag, 'sequence': sequence,
                               'published_at': now, 'expires_at': now + MAX_AGE, 'packages': packages})
     payload = canonical(value)
     envelope = canonical({'payload': base64.b64encode(payload).decode(),

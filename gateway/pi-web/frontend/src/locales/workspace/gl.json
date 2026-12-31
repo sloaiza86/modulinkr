@@ -6121,6 +6121,8 @@
       "update_server_administrator_required": "Requírese unha conta de administrador para actualizar o servidor.",
       "update_server_busy": "O servidor xa está a instalar unha actualización.",
       "update_dependency_required": "Comproba a versión do dispositivo requirido.",
+      "update_space_insufficient": "Libera polo menos {amount} MiB no volume «{volume}» e téntao de novo.",
+      "update_space_unavailable": "Non se puido comprobar o espazo libre. Comproba o almacenamento do Gateway antes de tentalo de novo.",
       "update_installer_unavailable": "O instalador de actualizacións aínda non está preparado no Gateway.",
       "update_package_changed": "Cambiou a versión dispoñible. Busca actualizacións de novo.",
       "update_package_not_downloaded": "Descarga a actualización antes de instalala.",

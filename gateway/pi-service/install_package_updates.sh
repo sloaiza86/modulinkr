@@ -34,7 +34,7 @@ install -d -o root -g root -m 0755 "$runtime" /opt/modulinkr/update-versions /va
 if [ "$public_key" != /etc/modulinkr/update-catalog.pub ]; then
     install -v -o root -g root -m 0644 "$public_key" /etc/modulinkr/update-catalog.pub
 fi
-install -v -o root -g root -m 0644 "$service/verify_viewer_build.py" "$service/"update_{catalog,install}.py "$runtime/"
+install -v -o root -g root -m 0644 "$service/verify_viewer_build.py" "$service/"update_{catalog,install,space}.py "$runtime/"
 
 if [ "$1" = gateway ]; then
     install -v -o root -g root -m 0644 "$service/systemd/"modulinkr-package-{update,recovery}.service /etc/systemd/system/

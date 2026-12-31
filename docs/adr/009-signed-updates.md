@@ -14,6 +14,8 @@ Se separó la construcción automática de los candidatos de la autorización pa
 
 Se identifica cada paquete mediante destino, versión, requisitos, tamaño y huella. La publicación autorizada firma el catálogo. El receptor comprueba la firma, secuencia y compatibilidad y verifica el material antes de aplicarlo. Se conservan las comprobaciones propias del firmware.
 
+En el esquema 2 se sustituye el límite fijo del paquete del Gateway por la comprobación del espacio disponible en cada volumen. El tamaño comprimido por sí solo no permite calcular cuánto ocuparán la extracción, la activación y el retorno. Por eso se firman también el tamaño extraído y el número de archivos. Se mantiene la reserva para las lecturas y se conservan los límites propios del Servidor y del firmware.
+
 ## Consecuencias
 
 Las claves de firma se mantienen fuera del código y de las compilaciones de contribuciones. Un catálogo que no supera la validación no autoriza una instalación. Una compilación existente puede no haberse publicado.

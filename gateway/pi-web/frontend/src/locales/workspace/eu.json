@@ -6121,6 +6121,8 @@
       "update_server_administrator_required": "Administratzaile-kontu bat behar da zerbitzaria eguneratzeko.",
       "update_server_busy": "Zerbitzaria eguneratze bat instalatzen ari da.",
       "update_dependency_required": "Egiaztatu beharrezko gailuaren bertsioa.",
+      "update_space_insufficient": "Askatu gutxienez {amount} MiB «{volume}» bolumenean eta saiatu berriro.",
+      "update_space_unavailable": "Ezin izan da egiaztatu zenbat leku dagoen libre. Egiaztatu Gatewayaren biltegiratzea berriro saiatu aurretik.",
       "update_installer_unavailable": "Eguneratzeen instalatzailea ez dago oraindik prest Gatewayan.",
       "update_package_changed": "Bertsio erabilgarria aldatu da. Bilatu eguneratzeak berriro.",
       "update_package_not_downloaded": "Deskargatu eguneratzea instalatu aurretik.",
