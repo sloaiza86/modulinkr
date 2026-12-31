@@ -1121,6 +1121,24 @@ def adoption_operation(operation, revision, reference=None):
     return uuid.uuid5(uuid.UUID(hex=operation), name).hex
 
 
+def _retain_earlier_usb(conn, scope, node_id, uid, operation):
+    # La hora del reintento puede ser posterior a la de un cambio ya aplicado por radio.
+    if not conn.execute("SELECT 1 FROM sqlite_schema WHERE name='node_remote_backup_work'").fetchone():
+        return False
+    later = conn.execute("""SELECT 1 FROM node_remote_backup_work w JOIN config_push p ON p.id=w.push_id
+        WHERE w.deployment_id=? AND w.node_id=? AND w.device_uid=? AND w.effective_hash IS NOT NULL
+        AND w.state IN ('ack_pending','delivered','usb_captured') AND p.created_ts > (
+            SELECT min(occurred_at) FROM operational_events WHERE origin=? AND device_uid=?
+            AND code IN ('node.config.usb.requested','node.config.usb.confirmed')
+            AND json_extract(data_json,'$.operation_id')=?) LIMIT 1""", (scope,node_id,uid,node_id,uid,operation)).fetchone()
+    if later:
+        conn.execute(f"""UPDATE {OUTBOX_TABLE} SET state='archived'
+            WHERE scope=? AND node_id=? AND device_uid=? AND operation_id=? AND state='pending'
+            AND attempts=0 AND expected_revision IS NULL AND encrypted IS NOT NULL""", (scope,node_id,uid,operation))
+    return bool(conn.execute(f"""SELECT 1 FROM {OUTBOX_TABLE} WHERE scope=? AND operation_id=?
+                               AND state='archived'""", (scope,operation)).fetchone())
+
+
 def usb_capture(node_id, value, *, expected_revision=None, expected_backup=None, previous_device_uid=None):
     uid, operation = value['device_uid'], value['operation_id']
     if not OPERATION.fullmatch(operation):
@@ -1138,9 +1156,11 @@ def usb_capture(node_id, value, *, expected_revision=None, expected_backup=None,
                        expected_revision=expected_revision, previous_device_uid=previous_device_uid,
                        expected_backup=expected_backup,
                        source_operation_id=operation if expected_backup is not None else None, conn=conn)
+        if expected_revision is None and _retain_earlier_usb(conn, scope, node_id, uid, operation):
+            return {'state': 'archived', 'operation_id': operation}
         if expected_revision is not None:
             earlier = conn.execute(f'''SELECT operation_id, expected_revision, state, encrypted FROM {OUTBOX_TABLE}
-                WHERE scope=? AND node_id=? AND device_uid=? AND state NOT IN ('synced','discarded')
+                WHERE scope=? AND node_id=? AND device_uid=? AND state NOT IN ('synced','discarded','archived')
                     AND operation_id<>?''', (scope, node_id, uid, queued_operation)).fetchall()
             for candidate, revision, state, encrypted in earlier:
                 if (candidate not in (operation, adoption_operation(operation, revision))

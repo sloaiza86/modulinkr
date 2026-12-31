@@ -20,7 +20,7 @@ export type NodeRecovery = {
 export type NodeBackupState = {
   nodeId: number
   deviceUid: string
-  state: 'partial' | 'replacementReady' | 'pending' | 'waitingForUsb' | 'waitingForNetwork' | 'conflict' | 'unavailable' | 'match' | 'missing' | 'different' | 'device_mismatch'
+  state: 'partial' | 'replacementReady' | 'pending' | 'usbPending' | 'waitingForUsb' | 'waitingForNetwork' | 'conflict' | 'unavailable' | 'match' | 'missing' | 'different' | 'device_mismatch'
   revision?: NodeBackupRevision | null
   canSave?: boolean
   sourceReceipt?: { operation_id: string; config_hash: string }
@@ -52,7 +52,7 @@ export async function nodeBackupPost<T>(nodeId: number, action: string, data: un
 
 export function recordUsbNodeBackup(receipt: ConfirmedNodeRead, configuration: string, expectedBackup?: NodeBackupRevision | null) {
   const explicit = expectedBackup !== undefined
-  const result = nodeBackupPost<{ state: 'queued'; operation_id: string }>(
+  const result = nodeBackupPost<{ state: 'queued' | 'archived'; operation_id: string }>(
     receipt.origin, explicit ? 'adopt' : 'usb-confirmations', {
       device_uid: receipt.device_uid,
       operation_id: receipt.operation_id,

@@ -1,6 +1,8 @@
 import type { Values } from '../review/admin-primitives'
 import { summaryPath } from './initial-network-summary.ts'
-import { gatewayRequest, gatewayPost, jobFailureMessage } from './workspace-api.ts'
+import { operationUuid } from './operation-uuid.ts'
+import { operationText } from './node-operations.ts'
+import { GatewayRequestError, gatewayRequest, gatewayPost, jobFailureMessage } from './workspace-api.ts'
 import workspaceOperationsCopy from '../locales/workspace-operations.catalog.ts'
 import atomUsbCopy from '../locales/atom-usb.catalog.ts'
 
@@ -60,16 +62,45 @@ export const saveSettings = (page: string, values: Values) => {
   if (!savePaths[page]) throw new Error(workspaceOperationsCopy.configuration.unavailable)
   return gatewayPost<Data>(savePaths[page], settingsBody(page, values))
 }
+export async function queueConfiguration(path: string, body: Data, signal: AbortSignal) {
+  const request = { ...body, request_id: operationUuid().replaceAll('-', '') }
+  const send = async () => {
+    const job = await gatewayPost<{ id: number; transport?: string }>(path, request)
+    if (!Number.isSafeInteger(job?.id) || job.id < 1) throw new TypeError()
+    return job
+  }
+  try { return await send() } catch (error) {
+    signal.throwIfAborted()
+    if (error instanceof GatewayRequestError && error.status < 500) throw error
+    if (!(error instanceof TypeError || error instanceof DOMException || error instanceof GatewayRequestError)) throw error
+    try { return await send() } catch {
+      throw new Error(operationText({ outcome: 'unconfirmed' }, path.endsWith('/leer')).message)
+    }
+  }
+}
+
 export async function pollJob(path: string, id: number, signal: AbortSignal, report: (state: Data) => void, read = false): Promise<Data> {
   for (;;) {
     signal.throwIfAborted()
-    const state = await gatewayRequest<Data>(`${path}?id=${id}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]) })
+    const get = () => gatewayRequest<Data>(`${path}?id=${id}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]) })
+    let state: Data
+    try { state = await get() } catch (error) {
+      signal.throwIfAborted()
+      if (error instanceof GatewayRequestError && error.status < 500) throw error
+      try { state = await get() } catch {
+        signal.throwIfAborted()
+        throw new Error(operationText({ outcome: 'unconfirmed' }, read).message)
+      }
+    }
+    if (state.id != null && state.id !== id) throw new Error(operationText({ outcome: 'unconfirmed' }, read).message)
     report(state)
+    if (state.outcome === 'rejected' || state.outcome === 'unconfirmed') throw new Error(operationText(state, read).message)
+    if (state.outcome === 'applied') return state
     if (read && state.state === 'cancelled') return state
     if (['failed', 'error', 'cancelled', 'timeout', 'rejected'].includes(string(state.state))) {
       throw new Error(jobFailureMessage(state.code, read))
     }
-    if ((read && state.config) || ['done', 'ok', 'applied', 'ready'].includes(string(state.state))) return state
+    if (!state.viva && ((read && state.config) || ['done', 'ok', 'applied', 'ready'].includes(string(state.state)))) return state
     signal.throwIfAborted()
     await new Promise<void>((resolve, reject) => {
       const stop = () => { clearTimeout(timer); reject(signal.reason) }

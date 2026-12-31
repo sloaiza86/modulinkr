@@ -1,3 +1,4 @@
+import operationLabels from '@/locales/node-operations.catalog';
 import { Changes52 } from "@/interface/settings/Work52.jsx";
 import { AtomUsbPicker } from '@/components/atom-usb-picker';
 import { useLiveSettings } from '@/hooks/use-live-settings';
@@ -58,7 +59,13 @@ export function Nodes39({ go, onDirty, equipment, onBusy52 }) {
     const networkData = useCurrentNetwork();
     const host = useRef(null);
     const taskTarget = equipment?.live;
-    const firstRadio = taskTarget?.radio && taskTarget.origin;
+    const [restore] = useState(() => {
+        if (equipment || workspaceTab('nodes') !== 'edit') return null;
+        const params = new URLSearchParams(location.search);
+        const node = Number(params.get('readNode')), id = Number(params.get('readId'));
+        return Number.isInteger(node) && node > 0 && node < 255 && Number.isSafeInteger(id) && id > 0 ? { node, id } : null;
+    });
+    const firstRadio = restore?.node || (taskTarget?.radio && taskTarget.origin);
     const editing = taskTarget ? !!taskTarget.origin : workspaceTab('nodes') === 'edit';
     const initial = firstRadio ? 'edit:lora:' + firstRadio : editing ? 'edit:local' : 'new';
     const [key, setKey] = useState(initial);
@@ -147,7 +154,7 @@ export function Nodes39({ go, onDirty, equipment, onBusy52 }) {
         if (edit && config) move('edit:local', makeDraft(remote.data?.values, 'local', '', config));
         else move('new', makeDraft(remote.data?.values));
     }
-    async function read(prepare, selectedId) {
+    async function read(prepare, selectedId, originalRead) {
         if (lock.current || !network.valid) return null;
         const selected = local ? '' : String(selectedId ?? values['f-lora-nodo']);
         const device = options.find(row => row.value === selected);
@@ -158,7 +165,9 @@ export function Nodes39({ go, onDirty, equipment, onBusy52 }) {
         lock.current = true;
         setReading(true);
         try {
-            const config = await remote.readNode({ ...values, 'f-lora-nodo': selected }, true, prepare);
+            let summary;
+            const config = await remote.readNode({ ...values, 'f-lora-nodo': selected }, true, prepare, originalRead,
+                message => { summary = message; });
             if (!config) return null;
             const configured = !!Object.keys(record(config.node)).length;
             const id = Number(record(config.node).id);
@@ -172,14 +181,22 @@ export function Nodes39({ go, onDirty, equipment, onBusy52 }) {
                 if (equipment?.answer.action === 'device_config') entry.step = 2;
                 move(local ? 'edit:local' : 'edit:lora:' + selected, entry);
             }
-            notice(configured ? copy.configurationRead.complete : copy.configurationRead.selected);
+            notice(summary || (configured ? copy.configurationRead.complete : copy.configurationRead.selected));
             return { configured };
         } catch { notice(copy.node.invalidJson); return null; }
         finally { lock.current = false; setReading(false); }
     }
-    function identify(_, prepare, selectedId) {
+    const restored = useRef(false);
+    useEffect(() => {
+        if (!restore || restored.current || !network.valid || busy || dirty || key !== initial ||
+            !options.some(item => item.value === String(restore.node))) return;
+        restored.current = true;
+        void read(false, restore.node, restore.id);
+    });
+    function identify(_, prepare, selectedId, originalRead) {
         const nextKey = local ? key : 'edit:lora:' + selectedId;
-        if (!cache[nextKey] || !changed(cache[nextKey])) return read(prepare, selectedId);
+        if (!cache[nextKey] || !changed(cache[nextKey])) return read(prepare, selectedId, originalRead);
+        if (originalRead) { notice(operationLabels.draft); return null; }
         return new Promise(resolve => {
             let started = false;
             ask({ title: transferCopy.resetTitle, detail: transferCopy.resetDetail, confirm: copy.node.import, source42: source,

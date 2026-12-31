@@ -5098,7 +5098,11 @@ html body .trial.v3 .network39 :is(.node-heading41,.cert43Heading,.firmware39,.t
   color:var(--fg);
   margin:0;
 }
-.network39 .nodes39 .node-head44 .node-origin41 {max-width:100%}
+.network39 .nodes39 .node-head44 .node-origin41 {max-width:100%;flex-wrap:wrap;flex:0 1 460px}
+.network39 .nodes39 .node-head44 .node-origin41>[data-slot=field] {width:min(248px,100%)}
+@container nodefields (max-width:480px) {
+  .network39 .nodes39 .node-head44 .node-origin41>[data-slot=field] {width:100%}
+}
 .network39 .nodes39 .node-head44 .node-open41 {
   width:auto;
   min-width:192px;
@@ -5115,6 +5119,8 @@ html body .trial.v3 .network39 :is(.node-heading41,.cert43Heading,.firmware39,.t
 }
 @container nodefields (max-width:520px) {
   .network39 .nodes39 .node-head44 {flex-direction:column;align-items:stretch;gap:12px}
+  .network39 .nodes39 .node-head44 .node-origin41 {flex:none}
+  .network39 .nodes39 .node-form39[data-stage="3"] .node-footer39 {padding-inline-end:36px;flex-wrap:wrap}
   .network39 .nodes39 .node-head44 .node-open41 {min-width:0;flex:1}
 }
 @container nodes39 (max-width:480px) {

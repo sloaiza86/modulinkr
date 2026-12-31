@@ -1,3 +1,4 @@
+import operationLabels from '../locales/node-operations.catalog.ts'
 import { operationUuid } from './operation-uuid.ts'
 import '../../../static/rak-onboarding.js'
 import { GatewayRequestError, gatewayPost, gatewayRequest } from './workspace-api.ts'
@@ -334,6 +335,23 @@ export class UsbConfig {
     const capturedHash = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('')
     return capturedHash === receipt.config_hash ? { receipt, readback } : null
   }
+  private async confirmBackup(identity: Data, backup: { receipt: ConfigurationReceipt; readback: string }) {
+    const { receipt, readback } = backup
+    if (identity.device_uid !== receipt.device_uid) throw new Error(usbCopy.deviceChanged)
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const registered = await recordUsbNodeBackup(receipt, readback)
+        if (!registered || !['queued', 'archived'].includes(registered.state) || registered.operation_id !== receipt.operation_id) continue
+        await this.acknowledgeUsbBackup(identity, receipt)
+        return
+      } catch {
+        if (attempt || !this.isOpen()) break
+        const current = await this.hello()
+        if (current.device_uid !== receipt.device_uid) throw new Error(usbCopy.deviceChanged)
+      }
+    }
+    throw new Error(operationLabels.usbPending)
+  }
   private async acknowledgeUsbBackup(identity: Data, receipt: ConfigurationReceipt) {
     if (identity.usb_config_backup_ack !== 1) return
     this.lines = []
@@ -610,9 +628,8 @@ export class UsbConfig {
       if (receipt.state === 'confirmed') {
         const backup = await this.confirmedBackupReceipt(identity, undefined, receipt)
         if (backup) {
-          await recordUsbNodeBackup(backup.receipt, backup.readback)
-          await this.acknowledgeUsbBackup(identity, backup.receipt)
-        }
+          await this.confirmBackup(identity, backup)
+        } else if (identity.usb_config_backup_pending === true) throw new Error(operationLabels.usbPending)
       }
     }
     if (identity.configured === true && typeof identity.node_id === 'number') {
@@ -646,8 +663,7 @@ export class UsbConfig {
       const backup = await this.confirmedBackupReceipt(identity)
       if (backup) {
         await logConfiguration(backup.receipt)
-        await recordUsbNodeBackup(backup.receipt, backup.readback)
-        await this.acknowledgeUsbBackup(identity, backup.receipt)
+        await this.confirmBackup(identity, backup)
       }
     }
     const origin = previousOrigin(identity, config)
@@ -717,7 +733,8 @@ export class UsbConfig {
     const savedRecord = stored ? logConfiguration(saved).then(() => true, () => false) : true
     const result = recovered ?? await this.confirmConfiguration(saved) ?? saved
     const savedRecorded = await savedRecord
-    const finalRecorded = result.state === 'saved' || await logConfiguration(result).then(() => true, () => false)
+    const finalRecorded = result.state === 'saved' || await logConfiguration(result)
+      .catch(() => logConfiguration(result)).then(() => true, () => false)
     const recorded = savedRecorded && finalRecorded
     const message = [configurationMessage(result.state, result.reason), recorded ? '' : usbConfigurationCopy.recordUnavailable].filter(Boolean).join(' ')
     if (result.state !== 'saved' && result.state !== 'confirmed') throw new Error(message)
@@ -728,14 +745,14 @@ export class UsbConfig {
         if (active.device_uid === expectedUid) await this.configureReplacementAuthority(active).catch(() => {})
         const backup = active.device_uid === expectedUid ? await this.confirmedBackupReceipt(active, undefined, result) : null
         if (backup?.receipt.operation_id === operationId) {
-          await recordUsbNodeBackup(backup.receipt, backup.readback)
+          await this.confirmBackup(active, backup)
           backupQueued = true
-          await this.acknowledgeUsbBackup(active, backup.receipt)
         }
       } catch { /* La confirmación del dispositivo queda disponible al reconectar. */ }
     }
     const recovery = result.state === 'confirmed' ? await this.prepareRecovery(operation.origin, expectedUid) : null
-    return { state: result.state, message, backupQueued, recovery }
+    return { state: result.state, message: result.state === 'confirmed' && !backupQueued ? operationLabels.usbPending : message,
+      backupQueued, recovery }
   }
 }
 export function nodeFlashParts(bytes: Uint8Array) {

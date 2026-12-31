@@ -11,6 +11,7 @@ import time
 import identity
 from modbus_command import valid_path
 import node_commands
+from operational_events import configuration_rejection
 import protocol
 
 FRAGMENT = 144
@@ -236,12 +237,12 @@ def tick(service, now=None):
     if operations is None:
         operations = service._cellular_config = {}
     for table in ('config_push', 'config_read'):
-        rows = c.execute(f"SELECT id,origin,created_ts,route_json,publisher FROM {table} WHERE transport='nbiot' AND state NOT IN ('done','failed') ORDER BY id").fetchall()
+        rows = c.execute(f"SELECT id,origin,created_ts,route_json,publisher FROM {table} WHERE transport='nbiot' AND state NOT IN ('done','failed','cancelled') ORDER BY id").fetchall()
         for request_id, origin, created, route_json, publisher in rows:
             key = (table, request_id)
             if now > created + TIMEOUT_S or identity.operations_blocked(c, origin):
                 with transaction(c):
-                    c.execute(f"UPDATE {table} SET state='failed',detail=? WHERE id=?", ('Sin confirmación por Red Mesh dentro del plazo.', request_id))
+                    c.execute(f"UPDATE {table} SET state='failed',updated_ts=?,detail=? WHERE id=?", (now, 'Sin confirmación por Red Mesh dentro del plazo.', request_id))
                 operations.pop(key, None)
                 LOG.warning('event=config_mesh.failed operation=%s id=%s origin=%s reason=expired_or_blocked', table, request_id, origin)
                 continue
@@ -257,7 +258,7 @@ def tick(service, now=None):
                 path = json.loads(route_json)
                 if not valid_path(path, publisher, origin):
                     with transaction(c):
-                        c.execute(f"UPDATE {table} SET state='failed',detail='Recorrido inválido.' WHERE id=?", (request_id,))
+                        c.execute(f"UPDATE {table} SET state='failed',updated_ts=?,detail='Recorrido inválido.' WHERE id=?", (now, request_id))
                     continue
                 op = dict(origin=origin, publisher=publisher, path=path, created=created,
                           next=0, token=secrets.randbits(32) or 1, mask=0, frags={})
@@ -267,12 +268,12 @@ def tick(service, now=None):
                         restricted = len(path) > 1 and has_credentials(text)
                     except (ValueError, TypeError):
                         with transaction(c):
-                            c.execute("UPDATE config_push SET state='failed',detail='Configuración inválida.' WHERE id=?", (request_id,))
+                            c.execute("UPDATE config_push SET state='failed',updated_ts=?,detail='Configuración inválida.' WHERE id=?", (now, request_id))
                         continue
                     if restricted:
                         with transaction(c):
-                            c.execute("UPDATE config_push SET state='failed',detail=? WHERE id=?",
-                                      (UNPROTECTED_CREDENTIALS, request_id))
+                            c.execute("UPDATE config_push SET state='failed',updated_ts=?,detail=? WHERE id=?",
+                                      (now, UNPROTECTED_CREDENTIALS, request_id))
                         continue
                     data = text.encode('utf-8')
                     op.update(data=data, sha=hashlib.sha256(data).digest(), apply_at=apply_at or 0)
@@ -280,7 +281,7 @@ def tick(service, now=None):
                     op['total'] = (len(data) + FRAGMENT - 1) // FRAGMENT
                     if not 1 <= op['total'] <= 32:
                         with transaction(c):
-                            c.execute("UPDATE config_push SET state='failed',detail='Configuración demasiado grande.' WHERE id=?", (request_id,))
+                            c.execute("UPDATE config_push SET state='failed',updated_ts=?,detail='Configuración demasiado grande.' WHERE id=?", (now, request_id))
                         continue
                 operations[key] = op
             if now < op['next']:
@@ -306,8 +307,8 @@ def tick(service, now=None):
                         if isinstance(cause, sqlite3.Error):
                             raise cause
                         with transaction(c):
-                            c.execute("UPDATE config_push SET state='failed',detail=? WHERE id=?",
-                                      (BACKUP_PREPARATION_FAILED, request_id))
+                            c.execute("UPDATE config_push SET state='failed',updated_ts=?,detail=? WHERE id=?",
+                                      (now, BACKUP_PREPARATION_FAILED, request_id))
                         operations.pop(key, None)
                         return
                     body += suffix
@@ -409,14 +410,18 @@ def receive(service, publisher, result):
             complete = False
             with transaction(c):
                 if table == 'config_push' and frame_type == 0x14 and len(body) == 9 and body[4] == op['total']:
+                    c.execute('UPDATE config_push SET updated_ts=? WHERE id=?', (time.time(), request_id))
                     op['mask'] = struct.unpack_from('<I', body, 5)[0]
                     op['next'] = 0
                 elif table == 'config_push' and frame_type == 0x16 and len(body) >= 5 and op['mask'] == (1 << op['total']) - 1:
-                    c.execute('UPDATE config_push SET state=?,detail=? WHERE id=?',
-                              ('done' if body[4] == 0 else 'failed', body[5:].decode('utf-8', errors='replace'), request_id))
+                    c.execute('UPDATE config_push SET updated_ts=?,state=?,detail=? WHERE id=?',
+                              (time.time(), 'done' if body[4] == 0 else 'failed',
+                               ('' if body[4] == 0 else protocol.CFG_RESULT_NAMES.get(body[4], 'rejected') + ': ')
+                               + body[5:].decode('utf-8', errors='replace'), request_id))
                     complete = True
                 elif table == 'config_read' and frame_type == 0x16 and len(body)>=5 and body[4]!=0:
-                    c.execute("UPDATE config_read SET state='failed',detail=? WHERE id=?",('El nodo rechazó la lectura de configuración: '+str(body[4]),request_id))
+                    c.execute("UPDATE config_read SET updated_ts=?,state='failed',detail=? WHERE id=?",
+                              (time.time(), 'El nodo rechazó la lectura de configuración: '+str(body[4]),request_id))
                     complete = True
                 elif table == 'config_read' and frame_type == 0x18 and len(body) > 8:
                     idx, total, offset = struct.unpack_from('<BBH', body, 4)
@@ -440,10 +445,60 @@ def receive(service, publisher, result):
                         complete = True
                 else:
                     return
-                c.execute(f'UPDATE {table} SET updated_ts=? WHERE id=?', (time.time(), request_id))
             if complete:
                 del service._cellular_config[(table, request_id)]
             LOG.info('event=config_mesh.response operation=%s id=%s origin=%s frame=%s', table, request_id, op['origin'], frame_type)
             return
     except (ValueError, TypeError, KeyError, struct.error):
         return
+
+
+def _has_table(conn, table):
+    return bool(conn.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?", (table,)).fetchone())
+
+
+def configuration_result(conn, table, identifier, now):
+    """La entrega de los fragmentos y la aplicación tras el reinicio son hechos distintos."""
+    if table not in identity.ACTIVE_CONFIGURATION_STATES:
+        raise ValueError('invalid_configuration_table')
+    write = table == 'config_push'
+    deferred = 'apply_at,NULL,NULL' if write else '0,received_fragments,total_fragments'
+    row = conn.execute(f"""SELECT origin,state,detail,created_ts,updated_ts,transport,{deferred}
+                            FROM {table} WHERE id=?""", (identifier,)).fetchone()
+    if not row:
+        return None
+    origin, state, detail, created, updated, transport, apply_at, received, total = row
+    if _has_table(conn, 'node_configuration_requests'):
+        request = conn.execute("""SELECT device_uid,device_epoch,gateway_uid,gateway_epoch
+            FROM node_configuration_requests WHERE kind=? AND job_id=?""", (table, identifier)).fetchone()
+        if request and not conn.execute("""SELECT 1 FROM identity_bindings n JOIN identity_bindings g ON g.origin=255
+            WHERE n.origin=? AND n.uid=? AND n.first_seen=? AND g.uid=? AND g.first_seen=?
+            AND n.conflict=0 AND g.conflict=0""", (origin, *request)).fetchone():
+            return None
+    receipt = None
+    if write and _has_table(conn, 'node_remote_backup_work'):
+        receipt = conn.execute("""SELECT state,effective_hash FROM node_remote_backup_work
+            WHERE push_id=? AND node_id=?""", (identifier, origin)).fetchone()
+    code = None
+    if receipt and receipt[0] in ('ack_pending', 'usb_captured', 'delivered') and receipt[1]:
+        outcome = 'applied'
+    elif receipt and receipt[0] in ('reverted', 'failed'):
+        outcome, code = 'rejected', receipt[0]
+    elif state in identity.ACTIVE_CONFIGURATION_STATES[table]:
+        outcome = 'pending' if state == 'pending' else 'transferring'
+    elif state == 'cancelled':
+        outcome = 'cancelled'
+    elif not write and state == 'done':
+        outcome = 'received'
+    elif state == 'done' and receipt and receipt[0] in ('waiting', 'pending', 'unknown') and (
+            now < max(updated or created, apply_at or 0) + TIMEOUT_S):
+        outcome = 'transferring'
+    elif state == 'failed' and detail in ('Configuración inválida.', 'El nodo devolvió una configuración inválida.'):
+        outcome, code = 'unconfirmed', 'invalid'
+    elif state == 'failed' and (reason := configuration_rejection(detail)):
+        outcome, code = 'rejected', reason
+    else:
+        outcome, code = 'unconfirmed', 'no_response'
+    return dict(id=identifier, origin=origin, state=state, created_ts=created, updated_ts=updated,
+                transport=transport, outcome=outcome, code=code, hace_s=round(now - (updated or created), 1),
+                received_fragments=received, total_fragments=total, viva=outcome in ('pending', 'transferring'))

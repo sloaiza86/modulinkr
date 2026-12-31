@@ -1,3 +1,4 @@
+import { configurationNotice } from '@/lib/node-operations'
 import { activeLocale } from '../lib/locale.ts'
 import { notificationText } from '@/lib/notification-copy'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -34,14 +35,15 @@ export function useNotifications(actor: string | undefined, overviewCatalog?: No
   if (data && archive.data !== data) setArchive({ data, events: updateNotificationArchive(archive.events, archive.data?.inbox_revision, data) })
   const events = archive.events
   const timelines = useMemo(() => notificationTimelines(events, event =>
-    notificationText(event.title_message, event.title)), [events])
+    configurationNotice(event.key)?.heading ?? notificationText(event.title_message, event.title)), [events])
   const items = useMemo(() => events.map(event => {
-    const node = notificationNodeTarget(event.key, catalogNodes ?? [], copy.notification.nodeFallback)
-    const destination = node ? `node:${node.origin}:${node.tab}` : notificationDestination(event.href)
+    const operation = configurationNotice(event.key)
+    const node = notificationNodeTarget(operation ? 'node.' + operation.origin + '.configuration' : event.key, catalogNodes ?? [], copy.notification.nodeFallback)
+    const destination = operation ? operation.destination : node ? `node:${node.origin}:${node.tab}` : notificationDestination(event.href)
     const activeItem = (data?.active ?? []).find(item => item.episode === event.episode)
     const active = !!activeItem
-    const title = notificationText(event.title_message, event.title)
-    const detail = notificationText(event.detail_message, event.detail)
+    const title = operation?.heading ?? notificationText(event.title_message, event.title)
+    const detail = operation ? [operation.reference, operation.action].filter(Boolean).join(' · ') : notificationText(event.detail_message, event.detail)
     return { id: event.id, episode: event.episode, title, detail, severity: event.kind === 'recovered' ? 'recovery' : event.severity, active, observable: !resource.error && (!activeItem || (activeItem as typeof activeItem & { observable?: boolean }).observable !== false), read: event.read,
       target: node?.name ?? copy.pages.find(page => page.id === destination.split(':')[0])?.title ?? copy.system.gateway,
       age: elapsedAgo(Math.max(0, resource.receivedAt / 1000 - event.at)) ?? copy.unknown,

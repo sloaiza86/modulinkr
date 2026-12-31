@@ -3552,7 +3552,7 @@
           },
           {
             "value": "lora",
-            "label": "Network"
+            "label": "Network (LoRa or NB-IoT)"
           }
         ]
       },

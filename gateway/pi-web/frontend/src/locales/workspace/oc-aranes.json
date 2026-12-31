@@ -3596,7 +3596,7 @@
           },
           {
             "value": "lora",
-            "label": "Per hilat"
+            "label": "Per hilat (LoRa o NB-IoT)"
           }
         ]
       },
