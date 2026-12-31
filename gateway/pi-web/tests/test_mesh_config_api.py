@@ -245,6 +245,77 @@ class MeshApiTests(unittest.TestCase):
         self.assertEqual(response.status_code,200,response.text)
         row=self.buf.conn.execute('SELECT transport,route_json,publisher FROM config_push').fetchone()
         self.assertEqual((row[0],json.loads(row[1]),row[2]),('nbiot',[3,1],3))
+    def test_configuration_result_is_scoped_durable_and_safe_to_retry(self):
+        from supervision import Notifications
+        db = self.buf.conn
+        body = dict(origin=1, config=encode(example()), request_id='a' * 32)
+        with patch.object(api, '_mesh_route', return_value=('nbiot',[3,1],3)) as route:
+            first = self.client.post('/api/config/mesh/enviar', json=body).json()
+            job = first['id']
+            self.assertEqual(self.client.post('/api/config/mesh/enviar', json=body).json()['id'], job)
+            self.assertEqual(route.call_count, 1)
+        path = '/api/config/lora/estado?id=' + str(job)
+        self.assertEqual(self.client.get(path).json()['outcome'], 'pending')
+        store = Notifications(Path(self.tmp.name) / 'notifications.json')
+        for state, detail, outcome in [('done', 'saved', 'transferring'),
+                ('failed', 'timeout', 'unconfirmed'), ('failed', 'fallo de escritura: usb_config_backup_pending', 'rejected'),
+                ('done', None, 'applied')]:
+            with db:
+                db.execute('UPDATE config_push SET state=?,detail=?,updated_ts=? WHERE id=?', (state,detail,time.time(),job))
+                db.execute('UPDATE node_remote_backup_work SET state=?,effective_hash=? WHERE push_id=?',
+                           ('ack_pending' if outcome == 'applied' else 'waiting', b'a'*32 if outcome == 'applied' else None, job))
+            result = self.client.get(path).json()
+            self.assertEqual(result['outcome'], outcome)
+            self.assertEqual(result['transport'], 'nbiot')
+            self.assertEqual(self.client.get('/api/config/lora/ultima?origin=1').json()['envio']['id'], job)
+            if outcome == 'rejected':
+                self.assertEqual(result['code'], 'usb_config_backup_pending')
+            store.operations(db, time.time())
+            store.operations(db, time.time())
+        self.assertFalse(store.snapshot()['events'])
+        self.assertEqual(len(store.snapshot(viewer=('local:test',True))['events']), 3)
+        self.assertEqual(db.execute('SELECT count(*) FROM config_push').fetchone()[0], 1)
+        with db:
+            db.execute('UPDATE identity_bindings SET first_seen=first_seen+1 WHERE origin=1')
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertEqual(self.client.post('/api/config/mesh/enviar', json=body).status_code, 409)
+
+    def test_original_read_restored_by_id_after_page_close(self):
+        body = dict(origin=1, request_id='b' * 32)
+        with patch.object(api, '_configuration_route',return_value=('lora',None,None)) as probe:
+            job = self.client.post('/api/config/mesh/leer', json=body).json()['id']
+            with self.buf.conn as db:
+                db.execute("UPDATE config_read SET state='done',updated_ts=?,config=? WHERE id=?",
+                           (time.time(), encode(example()), job))
+            self.assertEqual(self.client.post('/api/config/mesh/leer',json=body).json()['id'],job)
+            self.assertEqual(probe.call_count, 1)
+        last = self.client.get('/api/config/lora/ultima?origin=1').json()['lectura']
+        self.assertEqual((last['id'], last['transport'], last['outcome']), (job, 'lora', 'received'))
+        result = self.client.get('/api/config/lora/leer/estado?id=' + str(job)).json()
+        self.assertNotIn('"key"',result['config'])
+        self.assertNotIn('apn_pass',result['config'])
+        self.assertEqual(result['updated_ts'], last['updated_ts'])
+
+    def test_read_notice_survives_restart_and_requires_both_permissions(self):
+        from supervision import Notifications
+        path = Path(self.tmp.name) / 'notices.json'
+        job = self.queue_lora_read()
+        store = Notifications(path)
+        store.operations(self.buf.conn, time.time())
+        store.save(time.time())
+        with self.buf.conn as db:
+            db.execute("UPDATE config_read SET state='failed',detail='timeout',updated_ts=? WHERE id=?", (time.time(), job))
+        for _ in range(2):
+            store = Notifications(path)
+            store.operations(self.buf.conn, time.time())
+            store.save(time.time())
+            self.assertFalse(store.snapshot(viewer=('local:test', False, ['nodes.configure']))['events'])
+            viewer = ('local:test', False, ['nodes.configure', 'readings.view'])
+            self.assertEqual([item['key'] for item in store.snapshot(viewer=viewer)['events']],
+                             [f'configuration.1.read.{job}.lora.unconfirmed.no_response'])
+            self.assertNotIn('request_id', store.snapshot(viewer=viewer))
+        self.assertEqual(self.buf.conn.execute("SELECT COUNT(*) FROM config_read").fetchone()[0], 1)
+
     def test_read_progress_exposes_only_confirmed_counts(self):
         request = self.buf.conn.execute(
             "INSERT INTO config_read(origin,created_ts,state,transport) VALUES(1,?,'reading','nbiot')",

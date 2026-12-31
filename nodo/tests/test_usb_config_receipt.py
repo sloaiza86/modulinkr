@@ -720,7 +720,9 @@ void testUsbBackupAck() {
     assert(configstore::usbBackupPending() && !configstore::usbBackupNeedsRecovery());
     assert(configstore::begin() && configstore::usbBackupPending());
     bool guarded=true;
+    failRename("/config.usb.json");
     assert(!strcmp(saveRemote(8),"usb_config_backup_pending"));
+    assert(configstore::usbBackupPending());
     assert(!strcmp(configstore::saveCandidate("edited",6,nullptr,guarded),"usb_config_backup_pending"));
     assert(!configstore::writePending("edited",6,1800000000U) && !configstore::remove());
     const auto replacement=replacementReceipt(replacement_json);
@@ -732,6 +734,10 @@ void testUsbBackupAck() {
     handleConfigBackup((id+" "+std::string(64,'c')).c_str(),true);
     expect("CFG:ERR usb_config_backup_ack_rejected");
     const auto command=id+" "+digest;
+    assert(!saveRemote(8) && configstore::begin() && configstore::confirmTrial(262));
+    assert(!saveRemote(9) && configstore::begin() && configstore::confirmTrial(263));
+    const auto newest = active();
+    assert(configstore::usbBackupPending());
     handleConfigBackup(command.c_str(),false);
     expect("CFG:CONFIG.BACKUP.DATA new");
     failRename("/config.trial");
@@ -743,7 +749,7 @@ void testUsbBackupAck() {
     assert(configstore::begin() && !configstore::usbBackupPending());
     handleConfigBackup(command.c_str(),true);
     expect("CFG:CONFIG.BACKUP.ACK.OK");
-    assert(!saveRemote(8));
+    assert(active()==newest && !LittleFS.exists("/config.usb.json"));
 }
 
 void testUsbBackupLegacy(bool with_remote) {

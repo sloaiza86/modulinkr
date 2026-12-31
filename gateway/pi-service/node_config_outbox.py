@@ -37,7 +37,7 @@ _SERVER_CODES = frozenset((
     'node_configuration_credentials_incomplete', 'node_configuration_too_large',
     'node_configuration_gateway_required', 'api_deployment_mismatch',
 ))
-_PENDING_STATES = frozenset(('pending', 'sending', 'retrying', 'conflict', 'failed'))
+_PENDING_STATES = frozenset(('pending', 'sending', 'retrying', 'conflict', 'failed', 'archived'))
 _PENDING_CODES = _SERVER_CODES | {
     'node_configuration_delivery_unavailable', 'node_configuration_receipt_invalid',
     'node_configuration_queue_key_unavailable', 'node_configuration_queue_unreadable',
@@ -284,7 +284,8 @@ def _verify_pending_row(row, scope, key, cipher):
             or (state in ('sending', 'retrying')) != (next_at > 0)
             or (state == 'sending') != (lease is not None)
             or (lease is not None and (not isinstance(lease, str) or not _OPERATION.fullmatch(lease)))
-            or (state != 'pending' and not attempts) or (attempts and expected is None)
+            or (state not in ('pending', 'archived') and not attempts) or (attempts and expected is None)
+            or (state == 'archived' and (attempts or expected is not None or code is not None))
             or (state in ('retrying', 'conflict', 'failed') and code is None)
             or not _valid_revision(expected)
             or type(mac) is not bytes or len(mac) != 32
@@ -420,7 +421,7 @@ class NodeConfigOutbox:
                 WHERE q.scope=? AND q.state IN ('pending','retrying','sending') AND q.next_at<=?
                   AND q.id=(SELECT min(p.id) FROM {OUTBOX_TABLE} p
                             WHERE p.scope=q.scope AND p.node_id=q.node_id
-                              AND p.state NOT IN ('synced','discarded'))
+                              AND p.state NOT IN ('synced','discarded','archived'))
                 ORDER BY q.id LIMIT 1''', (scope, now)).fetchone()
             if row is None:
                 return None
@@ -528,7 +529,7 @@ class NodeConfigOutbox:
             confirmed = conn.execute(f'''SELECT revision,device_uid,operation_id,configuration_hash,credentials_complete
                 FROM {SYNC_HEAD_TABLE} WHERE scope=? AND node_id=?''', (scope, node_id)).fetchone()
             pending = conn.execute(f'''SELECT state,code,operation_id,count(*) OVER () AS pending_count
-                FROM {OUTBOX_TABLE} WHERE scope=? AND node_id=? AND state NOT IN ('synced','discarded')
+                FROM {OUTBOX_TABLE} WHERE scope=? AND node_id=? AND state NOT IN ('synced','discarded','archived')
                 ORDER BY id LIMIT 1''', (scope, node_id)).fetchone()
         metadata = dict(confirmed) if confirmed else None
         if metadata is not None:

@@ -192,7 +192,7 @@ def history(gateway, points, period, graph):
 
 
 def alarms(request, gateway, points=None):
-    if not request.state.identity_can_manage:
+    if not request.state.identity_can_manage and 'alarms.view' not in request.state.ai_permissions:
         return []
     try:
         active = request.state.ai_alarms()

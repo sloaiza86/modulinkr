@@ -365,6 +365,7 @@ function HostResourceMetric({ hostName, host, id, label, value, maximum, display
     if (id === 'online' || id === 'dutyCycle')
       return (
         <ChannelHistory
+          equipment
           channel={channel}
           label={label}
           unit={unit}
@@ -378,6 +379,7 @@ function HostResourceMetric({ hostName, host, id, label, value, maximum, display
       return <AvailabilityHistoryView label={historyTitle} observedBars={history.bars} period={period} />
     return (
       <ResourceHistoryView
+        equipment
         label={historyTitle}
         data={history.points ?? []}
         unit={unit}

@@ -1,4 +1,3 @@
-import { messages } from './formatting.js'
 import {
   ArrowUpRight as ArrowUpRightIcon,
   CircleCheck as CircleCheckIcon,
@@ -10,17 +9,17 @@ import {
 } from 'lucide-react'
 import { useIndicatorTrend, nodeTimes, linkState } from '../network'
 import { formatMeasurement, measurementLocale } from '@/lib/measurement'
-import { historyInterpolation } from '@/lib/history-downsampling'
 import * as React from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ResponsiveContainer, Tooltip, CartesianGrid, Area, XAxis, YAxis, AreaChart } from 'recharts'
+import { ResponsiveContainer, Tooltip, CartesianGrid, XAxis, YAxis, AreaChart } from 'recharts'
 import { settingsRoutes, workspaceLabels, overviewLabels } from './labels.js'
 import { panelTransition, navigationIcons, artwork } from './protocols.js'
 import { ProtocolIndicator, WorkspaceButton } from './controls.jsx'
 import { HeaderButton } from './toolbar.jsx'
 import { WorkspaceContext } from './context.js'
 import { AnimatedBands, HostResourceMetric } from './availability.jsx'
-import { HistoryStatus } from './trends.jsx'
+import { equipmentPercentAxis, equipmentTrace } from '@/lib/equipment-trace'
+import { EquipmentLine, EquipmentTooltip, HistoryStatus } from './trends.jsx'
 import { playCue } from './audio.js'
 import { availabilityMinimum } from '@/lib/system-readings'
 import { availabilityCritical, availabilityObjective, coverageCritical } from '@/lib/metric-levels'
@@ -141,79 +140,26 @@ const relativeReadingTime = (e, t, reference) =>
           month: `short`,
         })
       : readingTime(reference + e * hourMilliseconds)
-function TrendTooltip({ active: e, payload: t, unit: n, p: r, kind: i }) {
-  let a = t?.[0]?.payload
-  return e && a ? (
-    <div className="cursor">
-      <span>{readingTime(a.timestamp, r > 0)}</span>
-      <strong>
-        {n === `%` && a.value != null
-          ? formatMeasurement(formatResource(a.value), n)
-          : formatResource(a.value) + ` ` + n}
-      </strong>
-      {i === `online` && a.lora != null && a.nbiot != null && (
-        <small>
-          {`${messages.operationalLog.lora} `}
-          {a.lora}
-          {` · ${messages.operationalLog.nbiot} `}
-          {a.nbiot}
-        </small>
-      )}
-    </div>
-  ) : null
-}
 function TrendLine({ item: e, p: t = 1, tiny: n = false, shade: r = `var(--aqua)`, expanded: i = false }) {
-  useReducedMotion()
   const referenceTime = e.reference
-  const [width, setWidth] = React.useState(320)
-  let a = `series` + React.useId().replaceAll(`:`, ``)
   let o = e.unit ?? (e.id === `online` ? `` : `%`)
   let s = e.trend
   let c = n ? 58 : i ? 246 : 133
-  let d = []
-  let f = s
-    .concat(d)
-    .map((e) => e.value)
-    .filter((e) => e != null)
-  let p = f.length ? Math.min(...f) : 0
-  let m = f.length ? Math.max(...f) : 1
-  let h = Math.max(m - p, 0.1)
-  let g = n ? 0.14 : 0.24
-  let _ = Math.max(0, Math.floor((p - h * g) * 10) / 10)
-  let onlineMax = Math.max(1, e.fleet?.length ?? 0, m)
-  let v = e.id === 'online' ? onlineMax : Math.ceil((m + h * g) * 10) / 10
-  let y =
-    e.id === 'online'
-      ? Math.ceil(onlineMax / 4)
-      : h < 0.55
-        ? 0.25
-        : h < 1.6
-          ? 0.5
-          : h < 3
-            ? 1
-            : h < 5
-              ? 2
-              : h < 10
-                ? 2.5
-                : h < 16
-                  ? 5
-                  : h < 52
-                    ? 10
-                    : Math.min(25, Math.ceil(h / 30) * 10)
-  let b = e.id === 'online' ? 0 : Math.max(0, Math.floor(_ / y) * y)
-  let S =
-    e.id === 'online' ? Math.ceil(onlineMax / y) * y : Math.min(100, Math.max(b + y, Math.ceil(v / y) * y))
-  let C = Array.from(
-    {
-      length: Math.max(2, Math.round((S - b) / y) + 1),
-    },
-    (e, t) => b + y * t,
-  )
+  const online = e.id === 'online'
+  const stepped = online || e.id === 'availability'
+  const [width, setWidth] = React.useState(320)
+  const data = React.useMemo(() => equipmentTrace(s, Math.max(1, width - 63), true, stepped), [s, width, stepped])
+  const axis = React.useMemo(() => {
+    if (!online) return equipmentPercentAxis(s, e.id === 'dutyCycle' ? e.maximum : undefined)
+    const maximum = Math.max(1, e.fleet?.length ?? 0, ...s.map(point => point.value ?? 0))
+    const step = Math.ceil(maximum / 4)
+    const ticks = Array.from({ length: Math.ceil(maximum / step) + 1 }, (_, index) => index * step)
+    return { ticks, domain: [0, ticks.at(-1)] }
+  }, [s, online, e.id, e.fleet, e.maximum])
   let w =
     intervalHours[t] === 24
       ? [-24, -18, -12, -6, 0]
       : [0, 0.25, 0.5, 0.75, 1].map((e) => (e - 1) * intervalHours[t])
-  let T = e.id === `online` || e.id === `availability`
   return (
     <div
       className={`plot ` + (n ? `spark` : `story`)}
@@ -227,7 +173,7 @@ function TrendLine({ item: e, p: t = 1, tiny: n = false, shade: r = `var(--aqua)
       <div className="reveal" key={e.id + t}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0} debounce={0} onResize={setWidth}>
           <AreaChart
-            data={s}
+            data={data}
             margin={
               n
                 ? {
@@ -244,16 +190,11 @@ function TrendLine({ item: e, p: t = 1, tiny: n = false, shade: r = `var(--aqua)
                   }
             }
           >
-            <defs>
-              <linearGradient id={a} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor={r} stopOpacity={n ? 0.22 : 0.29} />
-                <stop offset="100%" stopColor={r} stopOpacity={0.006} />
-              </linearGradient>
-            </defs>
-            {!n && <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 4" />}
+            {!n && <CartesianGrid pointerEvents="none" vertical={false} stroke="var(--grid)" strokeDasharray="3 4" />}
             <XAxis
               hide={n}
               dataKey="h"
+              padding={{ right: 4 }}
               type="number"
               ticks={w}
               domain={[-intervalHours[t], 0]}
@@ -270,9 +211,7 @@ function TrendLine({ item: e, p: t = 1, tiny: n = false, shade: r = `var(--aqua)
             />
             <YAxis
               hide={n}
-              domain={n ? [_, v] : [b, C.at(-1)]}
-              ticks={C}
-              allowDataOverflow
+              {...axis}
               width={e.id === `pressure` ? 55 : 40}
               tick={{
                 fill: `var(--mut)`,
@@ -290,36 +229,10 @@ function TrendLine({ item: e, p: t = 1, tiny: n = false, shade: r = `var(--aqua)
                   stroke: `var(--mut)`,
                   strokeDasharray: `3 4`,
                 }}
-                content={<TrendTooltip unit={o} p={t} kind={e.id} />}
+                content={<EquipmentTooltip unit={o} />}
               />
             )}
-            <Area
-              dataKey="value"
-              type={T ? `stepAfter` : historyInterpolation(s, intervalHours[t] * hourMilliseconds / Math.max(1, width))}
-              stroke={r}
-              baseValue={n ? _ : b}
-              fill={`url(#` + a + `)`}
-              strokeWidth={n ? 2 : 2.6}
-              isAnimationActive={false}
-              dot={
-                n
-                  ? false
-                  : ({ cx: e, cy: t, index: n }) =>
-                      n === s.length - 1 ? (
-                        <circle cx={e} cy={t} r="4.3" stroke="var(--tile)" strokeWidth="2" fill={r} key={n} />
-                      ) : (
-                        <g key={n} />
-                      )
-              }
-              activeDot={
-                !n && {
-                  r: 5,
-                  stroke: `var(--tile)`,
-                  strokeWidth: 2,
-                  fill: r,
-                }
-              }
-            />
+            <EquipmentLine points={data} stepped={stepped} color={r} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

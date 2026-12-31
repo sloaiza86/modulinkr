@@ -256,7 +256,7 @@ def notification_viewer(request):
     if not subject:
         return None
     actor = principal(getattr(request.state, 'identity_issuer', None), subject)
-    return actor, getattr(request.state, 'identity_can_manage', False) is True
+    return actor, getattr(request.state, 'identity_can_manage', False) is True, getattr(request.state, 'node_permissions', ())
 
 
 @router.get('/estado')

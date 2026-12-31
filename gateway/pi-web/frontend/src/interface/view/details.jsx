@@ -4,6 +4,7 @@ import {
   TriangleAlert as TriangleAlertIcon,
   X as XIcon,
 } from 'lucide-react'
+import { NodeOperations } from '../settings/NodeOperations.jsx'
 import { openNodeVisualization, workspaceNavigationEvent } from '@/lib/workspace-navigation'
 import {
   readingLabel,
@@ -661,6 +662,7 @@ function EquipmentDetail({
           if (t.searchParams.get(`detailNode`) === String(e.origin)) {
             t.searchParams.delete(`detailNode`)
             t.searchParams.delete(`detailTab`)
+            t.searchParams.delete('configuration')
             history.replaceState(null, ``, t)
           }
         }
@@ -770,6 +772,7 @@ function EquipmentDetail({
             ) : (
               <React.Fragment>
                 <WorkspaceTabsContent value="summary">
+                  {c && <NodeOperations origin={e.origin} />}
                   <div className="node-detail-summary min-w-0">
                     <ReadingValues readings={t} name={e.name} capturedAt={o ?? s} />
                     <Separator role="presentation" className="node-detail-summary-divider" />

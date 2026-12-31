@@ -9,8 +9,8 @@ Se describe el comportamiento de la base de código 1.0.0. La descripción se ha
 | Actor | Alcance de partida |
 |---|---|
 | Administrador | Configuración, equipos, acceso, operación y mantenimiento. Se exige segundo factor. |
-| Operación | Consulta de lecturas, escritura de controles, reinicio de nodos y confirmación de notificaciones. |
-| Consulta | Lectura de datos. |
+| Operación | Los permisos de Consulta y, además, el envío de escrituras, el reinicio de nodos y la confirmación de avisos. |
+| Consulta | Consulta de lecturas, históricos, alarmas, diagnósticos y estado de las integraciones. Exportación de datos. |
 | Aplicación externa | Se limita al servicio, la identidad y los puntos que se hayan autorizado. |
 | Equipo | Se identifica como nodo, Gateway o Servidor. Su identidad no permite iniciar una sesión humana. |
 
@@ -56,11 +56,15 @@ Probar cada instalador desde un equipo vacío, con y sin una instalación previa
 
 ### DF-02. Aplicar permisos a cada solicitud
 
-Una sesión identifica a una persona. Se evalúan el perfil y las excepciones tanto al consultar como al ordenar una operación. La sesión puede caducar por inactividad o por duración máxima. El cierre y la desactivación de la cuenta invalidan su uso posterior.
+Una sesión identifica a una persona. Se aplican el perfil y las excepciones de la cuenta en el visor, el Gateway y el Servidor, también al solicitar una operación mediante Lirki. Al ampliar el catálogo se conservan los permisos efectivos de las cuentas existentes. Los nuevos permisos predeterminados se aplican a las altas. En la ficha se comparan los permisos efectivos con los del perfil.
+
+Se reserva al administrador la restauración de copias, la configuración de SMTP, la gestión de usuarios y perfiles, las políticas de seguridad y el restablecimiento del sistema. Solo el administrador puede autorizar escrituras externas. Estas acciones no admiten excepciones individuales. Las modificaciones de los permisos quedan registradas en la auditoría.
+
+Con el permiso de creación de copias se pueden listar y descargar las copias creadas en la misma sesión. El administrador conserva el acceso a todas las copias guardadas. Se comprueban de nuevo los permisos al ejecutar una actualización programada. La sesión puede caducar por inactividad o por duración máxima. El cierre y la desactivación de la cuenta invalidan su uso posterior.
 
 **Criterio de aceptación**
 
-Una cuenta de Consulta puede leer una medida permitida. Si solicita directamente una escritura, se deniega sin enviar la orden. Una sesión cerrada no vuelve a autorizar peticiones.
+Una cuenta de Consulta puede leer una medida permitida. Si solicita una escritura directamente o mediante Lirki, se deniega sin enviar la orden. Al retirar un permiso, se rechaza la siguiente operación que lo requiera. Una sesión cerrada no vuelve a autorizar peticiones.
 
 **Pruebas relacionadas**
 
@@ -72,11 +76,13 @@ Contrastar caducidad y revocación en dos navegadores.
 
 ### DF-03. Gestionar cuentas y acceso
 
-Se da de alta mediante enlace o contraseña temporal. Si falla el correo, se permite reintentar el envío para la misma cuenta. No se puede eliminar la cuenta propia, la inicial ni la del último administrador activo.
+Se crea la cuenta con una contraseña temporal o mediante un enlace de activación. Se abre la ficha por el identificador de la cuenta, aunque el directorio cambie las mayúsculas del nombre. Se informa por separado del resultado del alta y del envío. Si falla el correo, se puede reenviar el enlace a la misma cuenta. Si se rechaza el alta, se indica el motivo conocido.
+
+Si falta la confirmación, se consulta la solicitud original. Mientras la cuenta no figure en el directorio, se muestra el alta pendiente y se puede consultar de nuevo su estado. No se puede eliminar la cuenta propia, la inicial ni la del último administrador activo.
 
 **Criterio de aceptación**
 
-Reintentar una invitación fallida sin duplicar la cuenta. Al eliminar una cuenta admisible, se conservan las mediciones y la actividad y se retira su acceso.
+Comprobar el alta con contraseña temporal, el envío del enlace, el fallo del correo y el rechazo del alta. Repetir la pulsación, retrasar la aparición de la cuenta en el directorio y reenviar una invitación fallida sin duplicar la cuenta. Al eliminar una cuenta admisible, se conservan las mediciones y la actividad y se retira su acceso.
 
 **Pruebas relacionadas**
 
@@ -106,13 +112,15 @@ Comprobar el intercambio físico con dos equipos de ensayo.
 
 Se prepara el catálogo con el dispositivo, la dirección, el tipo, la escala y la unidad. El borrador local, el envío y la configuración confirmada son estados distintos. Una lectura de comprobación permite contrastar la interpretación del registro.
 
+La [configuración por red](../../shared/protocol/node-config.md#seguimiento-por-red) continúa en el Gateway al salir del editor. La ficha y la campana permiten recuperar la operación con la vía utilizada y su resultado. Se conserva el borrador modificado. Si falta la confirmación del envío se consulta la operación y se comparan los valores antes de repetirlo. La copia pendiente de una configuración por USB se conserva de forma independiente.
+
 **Criterio de aceptación**
 
 Rechazar una configuración inválida. Una solicitud que aún espera confirmación no debe aparecer como aplicada. Con escala 0,1 y sin desplazamiento, el registro 215 se presenta como 21,5.
 
 **Pruebas relacionadas**
 
-[test_config_validation.py](../../nodo/tests/test_config_validation.py), [test_node_config_outbox.py](../../gateway/pi-service/tests/test_node_config_outbox.py), [test_config_responses.py](../../gateway/pi-service/tests/test_config_responses.py).
+[test_config_validation.py](../../nodo/tests/test_config_validation.py), [test_node_config_outbox.py](../../gateway/pi-service/tests/test_node_config_outbox.py), [test_config_responses.py](../../gateway/pi-service/tests/test_config_responses.py), [test_mesh_config_api.py](../../gateway/pi-web/tests/test_mesh_config_api.py), [test_usb_config_receipt.py](../../nodo/tests/test_usb_config_receipt.py).
 
 **Pendiente de validación integral**
 
@@ -232,7 +240,9 @@ Verificar descubrimiento y operación con un cliente independiente en la misma r
 
 ### DF-13. Delegar acceso a otras aplicaciones
 
-MQTT externo y MCP limitan el acceso por cliente y punto. Los permisos de escritura requieren una decisión expresa. El acceso de consulta de PostgreSQL solo expone las vistas permitidas. Se puede revocar cada cliente sin retirar a los demás.
+Los permisos de BACnet/IP, MQTT externo, PostgreSQL externo y MCP se conceden por separado. Para operar sobre un servicio se necesita consultar su estado. El permiso de activación solo permite activar y desactivar el servicio. Si se conservan escrituras autorizadas, solo el administrador puede reactivarlo. En PostgreSQL externo se habilita el acceso al crear el primer cliente y se exige el permiso de gestión de accesos y credenciales.
+
+MQTT externo y MCP limitan el acceso por cliente y punto. Para seleccionar puntos al crear un cliente se requieren los permisos de configuración y gestión de accesos. La autorización de escrituras externas es independiente del envío de escrituras desde el visor. El acceso de consulta de PostgreSQL solo expone las vistas permitidas. Se puede revocar cada cliente sin retirar a los demás.
 
 **Criterio de aceptación**
 

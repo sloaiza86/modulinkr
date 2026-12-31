@@ -145,6 +145,16 @@ class ExternalTests(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT count(*) FROM commands WHERE state='pending'").fetchone()[0], 1)
         self.assertFalse(resumed.pending)
 
+    def test_delegated_toggle_cannot_reactivate_existing_writers(self):
+        self.store.configure(DEPLOYMENT, False, allow_writes=False)
+        with self.assertRaises(ApiError) as error:
+            self.store.configure(DEPLOYMENT, True, allow_writes=False)
+        self.assertEqual(error.exception.status_code,403)
+        self.assertFalse(self.store.status(DEPLOYMENT)['enabled'])
+        self.store.revoke(DEPLOYMENT,self.client)
+        self.store.configure(DEPLOYMENT, True, allow_writes=False)
+        self.assertTrue(self.store.status(DEPLOYMENT)['enabled'])
+
     def test_reactivation_does_not_authorize_requests_from_before_shutdown(self):
         bridge = self.bridge()
         with patch.object(worker.time, 'time', return_value=self.now+1):
@@ -285,7 +295,7 @@ class ExternalRoutesTests(unittest.TestCase):
         registry = IdentityRegistry(settings.registry_path)
         self.management = Mock()
         self.management.store.connection.side_effect = lambda: nullcontext(None)
-        self.management.actor.return_value = {'user': {'id': 'admin'}}
+        self.management.actor.return_value = {'profile': {'administrator': True}, 'user': {'id': 'admin'}}
         app = create_app(settings, NoDatabase(), registry, LocalIssuer(factory),
                          mqtt_endpoint=dict(host='broker.example.test', port=8883, server_ca=factory.root()),
                          user_management=self.management)
@@ -310,13 +320,36 @@ class ExternalRoutesTests(unittest.TestCase):
         self.assertEqual(self.client.post(BASE + '/commands/claim', headers=self.headers[OTHER]).status_code, 403)
         self.assertEqual(self.client.post(BASE + '/commands/claim', headers=self.gateway).json(), {'command': None, 'enabled': False})
 
+    def test_direct_delegated_toggle_hides_clients_and_rechecks_writes(self):
+        read, write = self.points
+        self.store.heartbeat(0,False)
+        self.store.add(DEPLOYMENT,'Vega',[read],[write],self.points)
+        grants = {'integrations.mqtt.view','integrations.mqtt.toggle'}
+        def actor(*args,permissions):
+            if not set(permissions) <= grants:
+                raise ApiError(403,'user_operation_forbidden')
+            return dict(profile=dict(administrator=False),permissions=grants,user=dict(id='operator'))
+        self.management.actor.side_effect = actor
+        status = self.client.get(BASE+'/status',headers=self.admin).json()
+        self.assertTrue(status['has_writes'])
+        self.assertEqual(status['clients'], [])
+        self.assertEqual(status['points'], [])
+        enable = self.client.put(BASE+'/settings',headers=self.admin,json=dict(enabled=True))
+        self.assertEqual(enable.status_code,403)
+        grants.update({'integrations.mqtt.configure','integrations.mqtt.credentials'})
+        grant = dict(name='Reader',read_points=[read],write_points=[write])
+        self.assertEqual(self.client.post(BASE+'/clients',headers=self.admin,json=grant).status_code,403)
+        reply = self.client.post(BASE+'/clients',headers=self.admin,json=grant | dict(write_points=[]))
+        self.assertEqual(reply.status_code,200)
+        self.assertTrue(all(p['direction']=='read' for p in reply.json()['status']['points']))
+
     def test_administration_events_identify_only_the_authorized_actor(self):
         read, write = self.points
         self.store.heartbeat(0, False)
         with self.assertLogs('modulinkr.api', level='INFO') as captured:
             response = self.client.put(BASE + '/settings', headers=self.admin, json=dict(enabled=True))
             self.assertEqual(response.status_code, 200)
-            self.management.actor.return_value = {'user': {'id': 'second'}}
+            self.management.actor.return_value = {'profile': {'administrator': True}, 'user': {'id': 'second'}}
             response = self.client.post(BASE + '/clients', headers=self.admin,
                                         json=dict(name='Building', read_points=[read], write_points=[write]))
             self.assertEqual(response.status_code, 200)

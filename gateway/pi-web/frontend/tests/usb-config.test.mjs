@@ -208,7 +208,7 @@ test('una confirmación tras el reinicio exige la operación y la huella del mis
     if (path === '/auth/session') return new Response(JSON.stringify({ csrf_token: 'fixture-csrf' }))
     if (path === '/api/node-backups/7/usb-confirmations') {
       copies.push(JSON.parse(options.body))
-      return new Response(JSON.stringify({ state: 'queued' }))
+      return new Response(JSON.stringify({ state: 'queued', operation_id: operation }))
     }
     events.push(JSON.parse(options.body))
     return new Response(JSON.stringify({ state: 'recorded' }))

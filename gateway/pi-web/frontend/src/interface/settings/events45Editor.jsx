@@ -286,7 +286,7 @@ function Preview({ draft, options, disabled }) {
 function Facts({ items }) {
     return <dl className="ev45-data">{items.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>;
 }
-function Detail({ episode: e, options, title, back, time }) {
+function Detail({ episode: e, options, title, back, time, manage }) {
     const unit = e.condition.kind === 'resource_high' ? '%' : channelFor(e.condition, options)?.unit;
     const cert = e.kind === 'certificate_expiring', d = copy.detail, c = copy.columns;
     return <>
@@ -297,7 +297,7 @@ function Detail({ episode: e, options, title, back, time }) {
             [d.openedBy, reasonText(e.opening_reason)], [d.observed, time(e.observed_at)], [c.reason, reasonText(e.reason)],
             ...(e.value == null ? [] : [[cert ? certificatesCopy.fields.expiry : d.value, cert ? time(e.value) : formatMeasurement(formatter.format(e.value), unit || '')]]),
             ...(e.closed_at == null ? [] : [[d.ended, time(e.closed_at)], [d.closedBy, reasonText(e.close_reason)]])]}/>
-   <h3>{d.deliveries}</h3>
+   {manage && <><h3>{d.deliveries}</h3>
    {e.deliveries.length ? <Table aria-label={d.deliveries} className="ev45-table ev45-ship">
      <TableHeader><TableRow>{[c.recipient, c.transition, c.state, c.reason, c.attempts, c.updated].map(item => <TableHead key={item}>{item}</TableHead>)}</TableRow></TableHeader>
      <TableBody>{e.deliveries.map(row => <TableRow key={row.recipient_id + row.transition}>
@@ -308,13 +308,14 @@ function Detail({ episode: e, options, title, back, time }) {
        <TableCell data-label={c.attempts}>{row.attempts}</TableCell>
        <TableCell data-label={c.updated}>{time(row.updated_at)}</TableCell>
      </TableRow>)}</TableBody>
-   </Table> : <p>{copy.emptyDeliveries}</p>}
+   </Table> : <p>{copy.emptyDeliveries}</p>}</>}
  </>;
 }
 export function Alarms({ onDirty }) {
-    const [tab, setTab] = useState('active');
+    const [selectedTab, setTab] = useState('active');
     const [episode, setEpisode] = useState(null);
-    const { snapshot, choices: options, options: directory, detail, time } = useAlarmWorkspace(episode?.id);
+    const { manage, snapshot, choices: options, options: directory, detail, time } = useAlarmWorkspace(episode?.id);
+    const tab = !manage && selectedTab === 'rules' ? 'active' : selectedTab;
     const state = snapshot.data;
     const [editing, setEditing] = useState(null);
     const [draft, setDraft] = useState(() => draftFields(null));
@@ -415,6 +416,7 @@ export function Alarms({ onDirty }) {
         data-alarm-return="create-rule" onClick={() => start(null, 'create-rule')}>{copy.create}</Action43>;
     function emptyState() {
         if (snapshot.error) return null;
+        if (!manage && tab === 'active') return <p role="status">{copy.emptyActive}</p>;
         if (rules || tab === 'history') return <p role="status">{rules ? copy.emptyRules : copy.emptyHistory}</p>;
         if (!state.rules.length) return <div className="ev45-head">
           <p role="status">{copy.emptyRules}</p>{!directory.error && createAction}
@@ -428,14 +430,14 @@ export function Alarms({ onDirty }) {
     return <Card className="ev45 ev45-alarm" data-lock44={busy ? 'busy' : undefined}>
   <Tabs value={tab} onValueChange={next => { if (next !== tab)
         protect(() => showTab(next)); }}>
-   <div className="tabs44-head"><SettingsCategoryList aria-label={copy.title}>{tabs.map(key => <TabsTrigger key={key} value={key}>{copy.tabs[key]}</TabsTrigger>)}</SettingsCategoryList></div>
+   <div className="tabs44-head"><SettingsCategoryList aria-label={copy.title}>{tabs.filter(key => manage || key !== 'rules').map(key => <TabsTrigger key={key} value={key}>{copy.tabs[key]}</TabsTrigger>)}</SettingsCategoryList></div>
    <TabsContent key={tab} value={tab} className="ev45-body">
      {snapshot.error && <Alert><AlertTitle>{copy.loadFailed}</AlertTitle><AlertDescription>{copy.staleData}</AlertDescription></Alert>}
      {directory.error && <Alert><AlertTitle>{copy.loadOptionsFailed}</AlertTitle><AlertDescription>{directory.data ? copy.staleData : copy.unavailable}</AlertDescription></Alert>}
-     {state.smtp_state === 'unconfigured' && <Alert><InfoIcon /><AlertTitle>{copy.missingSmtp}</AlertTitle><AlertDescription>{copy.missingSmtpHelp}</AlertDescription></Alert>}
-     {state.smtp_state === 'unavailable' && <Alert><InfoIcon /><AlertTitle>{copy.smtpUnknown}</AlertTitle></Alert>}
-     {episode ? detail.data && detail.data.id === episode.id ? <Detail episode={detail.data} options={options} title={title} back={back} time={time}/> :
-         <div className="ev45-head">{detail.error ? <p role="alert">{copy.loadFailed}</p> : <LoadingPanel label={copy.loading}/>}<Action43 icon={ArrowLeftIcon} variant="outline" onClick={back}>{copy.back}</Action43></div> : editing ?
+     {manage && state.smtp_state === 'unconfigured' && <Alert><InfoIcon /><AlertTitle>{copy.missingSmtp}</AlertTitle><AlertDescription>{copy.missingSmtpHelp}</AlertDescription></Alert>}
+     {manage && state.smtp_state === 'unavailable' && <Alert><InfoIcon /><AlertTitle>{copy.smtpUnknown}</AlertTitle></Alert>}
+     {episode ? detail.data && detail.data.id === episode.id ? <Detail manage={manage} episode={detail.data} options={options} title={title} back={back} time={time}/> :
+         <div className="ev45-head">{detail.error ? <p role="alert">{copy.loadFailed}</p> : <LoadingPanel label={copy.loading}/>}<Action43 icon={ArrowLeftIcon} variant="outline" onClick={back}>{copy.back}</Action43></div> : manage && editing ?
             <RuleEditor remove={remove} dirty={dirty} draft={draft} options={options} busy={busy} error={error} title={title} editing={!!editing.rule} change={change} save={save} cancel={() => protect(back)}/> : <>
        {rules && <header className="ev45-head"><h2>{copy.tabs.rules}</h2>
          {createAction}</header>}

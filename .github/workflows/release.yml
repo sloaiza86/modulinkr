@@ -74,13 +74,19 @@ jobs:
               installers = os.environ['INSTALLERS'] == 'true'
           if not isinstance(data, dict) or not data.keys() <= names:
               raise SystemExit('invalid_components')
-          for item in data.values():
+          targets = set(data)
+          for name, item in data.items():
+              if name == 'radio' and isinstance(item, dict) and item.keys() == {'reuse'}:
+                  if not installers or not isinstance(item['reuse'], str) or item['reuse'] == os.environ['RELEASE_TAG']:
+                      raise SystemExit('invalid_radio_origin')
+                  targets.remove(name)
+                  continue
               if not isinstance(item, dict) or not {'requires', 'notes'} <= item.keys() <= {'requires', 'notes', 'version'}:
                   raise SystemExit('invalid_package_metadata')
           if installers and data.keys() != names:
               raise SystemExit('all_components_required_for_installation')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-              print('components=' + ' '.join(sorted(data)), file=output)
+              print('components=' + ' '.join(sorted(targets)), file=output)
               print('packages=' + json.dumps(data, separators=(',', ':')), file=output)
               print('installers=' + json.dumps(installers), file=output)
           PY
@@ -107,6 +113,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -140,7 +147,7 @@ jobs:
           destination="$RUNNER_TEMP/signed"
           mkdir "$destination"
           for pair in gateway:gateway.tar.gz server:server.tar.gz radio:lora-radio.bin; do
-            if jq -e --arg component "${pair%:*}" 'has($component)' "$metadata" > /dev/null; then
+            if jq -e --arg component "${pair%:*}" 'has($component) and (.[$component].reuse == null)' "$metadata" > /dev/null; then
               install -m 0644 "$source/${pair#*:}" "$destination/"
             fi
           done
@@ -153,7 +160,10 @@ jobs:
             "$metadata" gateway/pi-service/update-catalog.pub "$keys/catalog.pem" \
             --radio-record "$RUNNER_TEMP/update-build/radio-distribution.json"
           if [[ "$INSTALLERS" == true ]]; then
-            install -m 0644 "$source"/{source-commit.txt,radio-distribution.json,firmware-release.pem,server-install.tar.gz} "$destination/"
+            install -m 0644 "$source"/{source-commit.txt,firmware-release.pem,server-install.tar.gz} "$destination/"
+            if ! jq -e '.radio.reuse' "$metadata" > /dev/null; then
+              install -m 0644 "$source/radio-distribution.json" "$destination/"
+            fi
             python -IB tools/build_install_bundle.py sign "$destination/server-install.tar.gz" "$keys/catalog.pem" "$destination/server-install.sig"
             python -IB tools/build_install_bundle.py verify "$destination" gateway/pi-service/update-catalog.pub
           fi
@@ -197,6 +207,7 @@ jobs:
       - name: Select deliverables and sign their checksums
         env:
           INSTALLERS: ${{ needs.verify.outputs.installers }}
+          RADIO_ORIGIN: ${{ fromJSON(needs.verify.outputs.packages).radio.reuse }}
           CATALOG_SIGNING_PEM: ${{ secrets.MODULINKR_CATALOG_SIGNING_PEM }}
         run: |
           set -euo pipefail
@@ -207,6 +218,7 @@ jobs:
           mkdir "$RUNNER_TEMP/publish"
           cd "$RUNNER_TEMP/publish"
           for file in gateway.tar.gz server.tar.gz nodes.tar.gz lora-radio.bin; do
+            if [[ "$file" == lora-radio.bin && -n "$RADIO_ORIGIN" ]]; then continue; fi
             if [[ -f "../signed/$file" ]]; then install -m 0644 "../signed/$file" .; fi
           done
           install -m 0644 ../signed/modulinkr-updates.json .
@@ -215,6 +227,10 @@ jobs:
             'gateway/pi-web/frontend/*LICENSE.txt' 'gateway/pi-web/frontend/*NOTICE.txt' \
             'gateway/pi-web/frontend/*-notices.txt' > licenses.tar.gz
           if [[ "$INSTALLERS" == true ]]; then
+            git -C "$GITHUB_WORKSPACE" archive --format=tar.gz "$GITHUB_SHA" -- \
+              tools/install_update_runtime.py server/api/server_update_worker.py \
+              gateway/pi-service/{update_install.py,update_catalog.py,update_space.py,verify_viewer_build.py,set_lora_port.sh} \
+              > update-tools.tar.gz
             install -m 0644 ../signed/{server-install.tar.gz,server-install.sig,firmware-release.pem} .
             mv ../installs/{modulinkr-gateway_"${RELEASE_TAG#v}"_{amd64,arm64}.deb,compose-amd64.tar.gz,compose-arm64.tar.gz,modulinkr-gateway.img.xz,imager.json} .
           fi

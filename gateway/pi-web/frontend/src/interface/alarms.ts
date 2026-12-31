@@ -1,4 +1,5 @@
 import { useGatewayResource } from '@/hooks/use-gateway-resource'
+import { useSession } from '@/interface/session'
 import { accessSession, identityCsrf } from '@/lib/login-api'
 import { gatewayPost } from '@/lib/workspace-api'
 import { campaignTimezone } from '@/lib/firmware-campaign'
@@ -38,8 +39,10 @@ type Preview = {opened: Message; recovered: Message | null}
 
 export function useAlarmWorkspace(episode: string | null) {
   const snapshot = useGatewayResource<AlarmSnapshot>(endpoint, 15000, undefined, { visibleOnly: true })
-  const options = useGatewayResource<AlarmOptions>(endpoint + '/options')
-  const settings = useGatewayResource<{timezone: string}>('/api/ajustes')
+  const { access } = useSession()
+  const manage = access.allowed('alarms.manage')
+  const options = useGatewayResource<AlarmOptions>(endpoint + '/options', 0, undefined, {clearOnDenied: true})
+  const settings = useGatewayResource<{timezone: string}>(access.allowed('gateway.configure') ? '/api/ajustes' : null)
   const timezone = campaignTimezone(settings.data?.timezone) ?? 'UTC'
   const dateFormat = new Intl.DateTimeFormat(activeLocale, {dateStyle: 'short', timeStyle: 'short', timeZone: timezone})
 
@@ -49,7 +52,7 @@ export function useAlarmWorkspace(episode: string | null) {
     return Number.isFinite(date.getTime()) ? dateFormat.format(date) : copy.unknownValue
   }
   const detail = useGatewayResource<EpisodeDetail>(episode ? endpoint + '/episodes/' + encodeURIComponent(episode) : null, 15000, undefined, { visibleOnly: true })
-  return { snapshot, choices: options.data ?? emptyOptions, options, detail, time }
+  return { manage, snapshot, choices: options.data ?? emptyOptions, options, detail, time }
 }
 
 async function submit<T>(path: string, payload: unknown, signal?: AbortSignal) {

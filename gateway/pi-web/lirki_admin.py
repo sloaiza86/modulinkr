@@ -7,6 +7,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from assistant_sessions import SessionError
+from user_permissions import integration_permissions
 from lirki_workflow import Proposal, fact, field, modes, pick
 
 
@@ -44,7 +45,7 @@ def users(task):
         operation = 'unlock' if op=='user_unlock' else 'sessions'
         payload['data'] = {}
     else:
-        permissions = [p for group in state['permissionGroups'] for p in group['permissions'] if p!='users.manage']
+        permissions = [p for group in state['permissionGroups'] for p in group['permissions'] if p not in state.get('lockedPermissions', ('users.manage',))]
         operation = 'edit' if current else 'create'
         fields = []
         if not current:
@@ -96,12 +97,15 @@ def users(task):
                            dict(payload,data=payload['data'] | credentials))
         if result.get('requiresLogin'):
             return task.result('login_required')
+        if operation == 'create' and not any(u['id'] == result.get('createdAccountId') for u in result.get('accounts', [])):
+            result = task.post('/api/identity/operations/create_status',
+                               dict(revision=revision, requestId=payload['requestId'], data={}))
         confirmed = result.get('revision',0) > revision
         if operation in ('create','edit','state'):
             target = next((u for u in result.get('accounts',[]) if
-                (u['id']==payload['subject'] if current else u['username']==payload['data']['username'])),None)
+                u['id'] == (payload['subject'] if current else result.get('createdAccountId'))),None)
             confirmed = confirmed and target is not None and all(target[k]==v for k,v in payload['data'].items()
-                if k in ('enabled','profileId','overrides','factorRequirement','email','username'))
+                if k in ('enabled','profileId','overrides','factorRequirement','email') or k=='username' and current)
         if confirmed and operation == 'create' and payload['data']['delivery'] == 'email':
             outcome = target.get('initialDelivery')
             if outcome in ('sent', 'failed'):
@@ -168,16 +172,29 @@ def bacnet(task, requested):
               field('udp_port','integer',str(current['udp_port']),low=1024,high=65535),
               field('restrict_write_peers','boolean',current['restrict_write_peers']),
               field('write_peers',initial=', '.join(current['write_peers']),limit=300,optional=True)]
-    fields.extend(point_fields(live['points']))
+    configure = task.admin or 'integrations.bacnet.configure' in task.request.state.ai_permissions
+    toggle = task.admin or 'integrations.bacnet.toggle' in task.request.state.ai_permissions
+    if not task.admin:
+        fields = (fields[:1] if toggle else []) + (fields[1:4] if configure else [])
+    if configure:
+        fields.extend(point_fields(live['points'], task.admin))
     values = task.step(fields,revision)
     facts = [fact('integration','BACnet/IP')]
     reads,writes = selected_points(fields,values,facts)
     facts.extend(fact(k,v) for k,v in values.items())
+    if not task.admin:
+        writes = [p['key'] for p in live['points'] if p['direction']=='write' and p['selected']]
+        if not configure:
+            reads = [p['key'] for p in live['points'] if p['direction']=='read' and p['selected']]
+        if writes and values.get('enabled', current['enabled']) and not current['enabled']:
+            raise SessionError('chat_forbidden', 403)
+        values = current | values
     if values['instance']=='':
         if values['enabled']:
             raise SessionError('invalid_input',422)
         values['instance'] = None
-    values['write_peers'] = [ip.strip() for ip in values['write_peers'].split(',') if ip.strip()]
+    if task.admin:
+        values['write_peers'] = [ip.strip() for ip in values['write_peers'].split(',') if ip.strip()]
     if values['enabled'] and writes and values['restrict_write_peers'] and not values['write_peers']:
         raise SessionError('invalid_input',422)
     body = dict(revision=revision,settings=current | values,selected=reads+writes)
@@ -196,9 +213,22 @@ def integrations(task):
         choices.append('database')
     if op in ('integration_settings','integrations'):
         choices.append('bacnet')
+    if not task.admin:
+        grants = task.request.state.ai_permissions
+        def permitted(service):
+            if service == 'bacnet':
+                return 'integrations.bacnet.view' in grants and (op == 'integrations' or
+                    bool({'integrations.bacnet.toggle', 'integrations.bacnet.configure'}.intersection(grants)))
+            operation = {'integration_settings':'settings', 'access_create':'clients', 'access_revoke':'revoke'}.get(op)
+            return set(integration_permissions(service, operation)).issubset(grants)
+        choices = [service for service in choices if permitted(service)]
+        if not choices:
+            raise SessionError('chat_forbidden', 403)
     target, requested = integration_request(task.state['question']) if op == 'integration_settings' else (None, None)
     selected = target or task.state['literal'].lower()
     fixed = task.state.get('component') if op == 'integration_settings' else None
+    if (fixed or target) and (fixed or target) not in choices:
+        raise SessionError('chat_forbidden', 403)
     service = fixed or task.step([modes('integration',choices,selected if selected in choices else '')])['integration']
     if service != target:
         requested = None
@@ -223,7 +253,10 @@ def integrations(task):
             raise SessionError('chat_changed')
         initial = status['enabled'] if requested is None else requested
         enabled = True if fixed else task.step([field('enabled','boolean',initial)],status['enabled'],facts)['enabled']
-        facts.append(fact('registered',len(clients)))
+        if not task.admin and enabled and (status.get('has_writes') or any(c.get('write_points') for c in status['clients'])):
+            raise SessionError('chat_forbidden', 403)
+        if task.admin or f'integrations.{service}.credentials' in task.request.state.ai_permissions:
+            facts.append(fact('registered',len(clients)))
         def set_enabled(_):
             reply = task.post(base+'/settings',dict(enabled=enabled))
             return task.result('completed' if reply.get('enabled') is enabled else 'uncertain')
@@ -239,14 +272,14 @@ def integrations(task):
         return Proposal(facts+[fact('access',clients[key])],revoke,key,danger=True)
     fields = [field('name',limit=64)]
     body = {}
-    can_write = True
+    can_write = task.admin
     if service=='mcp':
         directory = task.get(base+'/directory')
         applications = {app['oauth_client_id']:app for app in directory['applications']}
         app = task.step([pick('application',[(k,v['name']) for k,v in applications.items()])],applications,facts)
         selected_app = applications[app['application']]
         body.update(oauth_client_id=app['application'],subject=selected_app['subject'])
-        can_write = selected_app['allow_writes']
+        can_write = task.admin and selected_app['allow_writes']
         facts.append(fact('application',selected_app['name']))
         accounts = {a['subject']:a['username'] for a in directory['accounts']}
         if body['subject'] is None:
@@ -271,7 +304,9 @@ def integrations(task):
     else:
         facts.append(fact('public_key',values['public_key']))
     body.update(values)
-    if service in ('mcp','mqtt') and not status['enabled']:
+    if (service in ('mcp','mqtt') and not status['enabled'] and
+            (task.admin or f'integrations.{service}.toggle' in task.request.state.ai_permissions
+             and not status.get('has_writes'))):
         task.require('integration_settings','disabledService',alternative='keepDisabled',
                      facts=facts,binding=body,component=service)
         facts.append(fact('enabled',False))

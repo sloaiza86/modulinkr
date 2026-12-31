@@ -6,7 +6,9 @@ import type { UsbFlashProgress } from '@/lib/usb-flash-progress'
 import { toast } from '@/components/ui/toast-manager'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useNodeBackupState } from './use-node-backup-state'
-import { loadSettings, pollJob, record, saveSettings, settingsBody, string, nodeNetworkDifferences } from '@/lib/settings-api'
+import { operationText } from '@/lib/node-operations'
+import operationLabels from '@/locales/node-operations.catalog'
+import { loadSettings, pollJob, queueConfiguration, record, saveSettings, settingsBody, string, nodeNetworkDifferences } from '@/lib/settings-api'
 import type { Data, SettingsData } from '@/lib/settings-api'
 import type { Values } from '@/review/admin-primitives'
 import { gatewayFailureText, GatewayRequestError, gatewayPost, gatewayRequest } from '@/lib/workspace-api'
@@ -38,6 +40,7 @@ export function useLiveSettings(page: string, enabled: boolean, notice: (text: s
     description: string
     value: number | null
     meshRead?: MeshRead
+    transport?: string
   } | null>(null)
   const [flashProgress, setFlashProgress] = useState<UsbFlashProgress | null>(null)
   const [firmwareInfo, setFirmwareInfo] = useState<Data>({})
@@ -321,10 +324,10 @@ export function useLiveSettings(page: string, enabled: boolean, notice: (text: s
       toast.add({ type: 'error', title: copy.configurationRead.cancelError })
     }
   }
-  const readNode = (values: Values, read: boolean, allowPreparation = false) => run(async () => {
-    const reportRead = (description: string, value: number | null = null, meshRead?: MeshRead) => {
+  const readNode = (values: Values, read: boolean, allowPreparation = false, originalRead?: number, onReceived?: (message: string) => void) => run(async () => {
+    const reportRead = (description: string, value: number | null = null, meshRead?: MeshRead, transport?: string) => {
       if (!read || lifetime.current.signal.aborted) return
-      setOperationProgress({ description, value, meshRead })
+      setOperationProgress({ description, value, meshRead, transport })
     }
     const backupGeneration = ++nodeBackupRead.current
     if (read) { setNodeBackupValue(null); setRecovery(null) }
@@ -355,7 +358,13 @@ export function useLiveSettings(page: string, enabled: boolean, notice: (text: s
         synchronize = !binding || (!binding.conflict && binding.device_uid === identity.device_uid)
       }
       if (synchronize && identity && usb.current === session && !lifetime.current.signal.aborted) {
-        const prepared = await session.recoverConfigurationResult(identity).catch(() => null)
+        const prepared = await session.recoverConfigurationResult(identity).catch(reason => {
+          if (reason instanceof Error && reason.message === operationLabels.usbPending) {
+            synchronize = false
+            setNodeBackupValue({ nodeId: Number(identity.node_id), deviceUid: string(identity.device_uid), state: 'usbPending' })
+          }
+          return null
+        })
         if (backupGeneration === nodeBackupRead.current) setRecovery(prepared ?? null)
       }
       if (allowPreparation && !identity?.device_uid) throw new Error(liveCopy.usbSelected)
@@ -372,22 +381,27 @@ export function useLiveSettings(page: string, enabled: boolean, notice: (text: s
     }
     const origin = Number(values['f-lora-nodo'])
     if (!Number.isInteger(origin) || origin < 1 || origin > 254) throw new Error(operationCopy.selectNode)
-    reportRead(copy.configurationRead.mesh)
-    const queued = await gatewayPost<{ id: number }>('/api/config/mesh/leer', { origin })
+    reportRead(operationLabels.pending)
+    const queued = originalRead ? { id: originalRead, transport: undefined }
+      : await queueConfiguration('/api/config/mesh/leer', { origin }, lifetime.current.signal)
+    reportRead(operationLabels.pending, null, { id: queued.id, queued: false }, queued.transport)
     const result = await pollJob('/api/config/lora/leer/estado', queued.id, lifetime.current.signal, state => {
-      const meshRead = { id: queued.id, queued: state.state === 'pending' }
-      if (meshRead.queued) return reportRead(copy.configurationRead.pending, null, meshRead)
+      const route = string(state.transport) || queued.transport
+      const meshRead = { id: queued.id, queued: state.state === 'pending' && route === 'lora' }
+      if (state.origin != null && state.origin !== origin) throw new Error(operationLabels.readMissing)
+      if (state.state === 'pending') return reportRead(copy.configurationRead.pending, null, meshRead, route)
       const received = state.received_fragments, total = state.total_fragments
       const known = typeof received === 'number' && typeof total === 'number' && total > 0 && received >= 0 && received <= total
-      const description = known ? copy.configurationRead.fragments.replace('{received}', String(received)).replace('{total}', String(total)) : copy.configurationRead.mesh
-      reportRead(description, known ? Math.floor(received / total * 100) : null, meshRead)
+      const description = known ? copy.configurationRead.fragments.replace('{received}', String(received)).replace('{total}', String(total)) : operationLabels.receiving
+      reportRead(description, known ? Math.floor(received / total * 100) : null, meshRead, route)
     }, true)
     if (result.state === 'cancelled') {
       notice(copy.configurationRead.cancelled)
       return null
     }
-    reportRead(copy.configurationRead.validating, 100)
+    reportRead(copy.configurationRead.validating, 100, undefined, string(result.transport) || queued.transport)
     const config = JSON.parse(string(result.config)) as Data
+    if (result.outcome === 'received') onReceived?.(operationText(result, true).message)
     setNodeBackupValue({ nodeId: origin, deviceUid: '', state: 'partial' })
     const transport = record(config.transport)
     const security = record(record(transport.lora).security)
@@ -439,7 +453,7 @@ export function useLiveSettings(page: string, enabled: boolean, notice: (text: s
   const saveNode = (values: Values, config: Data, existingUid?: string) => run(async () => {
     let completion = copy.configurationWrite.complete
     let waitingForRestart = false
-    setOperationProgress({ description: values['f-fuente'] === 'lora' ? copy.configurationWrite.mesh : copy.configurationWrite.usb, value: null })
+    setOperationProgress({ description: values['f-fuente'] === 'lora' ? operationLabels.pending : copy.configurationWrite.usb, value: null })
     const profile = await gatewayRequest<Data>('/api/config/red')
     if (profile.source !== 'gateway') throw new Error(liveCopy.networkUnknown)
     if (nodeNetworkDifferences(values, profile).length) throw new Error(operationCopy.networkChanged)
@@ -450,8 +464,15 @@ export function useLiveSettings(page: string, enabled: boolean, notice: (text: s
       delete security.key
       const body: Data = { origin: Number(values['f-lora-nodo']), config: JSON.stringify(candidate) }
       if (migration.activa && migration.state === 'programada' && Number(migration.faltan_s) > 0) body.apply_at = migration.apply_at
-      const queued = await gatewayPost<{ id: number }>('/api/config/mesh/enviar', body)
-      await pollJob('/api/config/lora/estado', queued.id, lifetime.current.signal, state => { setOperationProgress({ description: copy.configurationWrite.confirming, value: state.state === 'done' ? 100 : null }) })
+      const queued = await queueConfiguration('/api/config/mesh/enviar', body, lifetime.current.signal)
+      setOperationProgress({ description: operationLabels.pending, value: null, transport: queued.transport })
+      const result = await pollJob('/api/config/lora/estado', queued.id, lifetime.current.signal, state => {
+        if (state.origin != null && state.origin !== body.origin) throw new Error(operationLabels.no_response)
+        setOperationProgress({ description: state.state === 'pending' ? operationLabels.pending
+          : ['committing', 'done'].includes(string(state.state)) ? copy.configurationWrite.confirming : operationLabels.transferring,
+          value: state.outcome === 'applied' ? 100 : null, transport: string(state.transport) || queued.transport })
+      })
+      completion = operationText(result, false).message
     } else {
       if (!usb.current || !usbIdentity) throw new Error(operationCopy.selectUsbNode)
       if (!existingUid || existingUid !== nodeRadio.deviceUid) {
@@ -485,9 +506,9 @@ export function useLiveSettings(page: string, enabled: boolean, notice: (text: s
         setOperationProgress({ description: copy.configurationWrite.bytes.replace('{sent}', String(sent)).replace('{total}', String(total)), value: percent })
       }, setUsbIdentity, preflight)
       completion = result.message
-      waitingForRestart = result.state === 'saved'
+      waitingForRestart = result.state === 'saved' || !result.backupQueued
       setNodeBackupValue({ nodeId: Number(record(config.node).id), deviceUid: string(identity.device_uid),
-        state: result.backupQueued ? 'pending' : 'waitingForUsb' })
+        state: result.backupQueued ? 'pending' : result.state === 'confirmed' ? 'usbPending' : 'waitingForUsb' })
       setRecovery(result.recovery)
       if (!result.recovery || result.recovery.state === 'waiting') await releaseUsb()
     }

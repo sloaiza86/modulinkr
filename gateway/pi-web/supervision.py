@@ -41,6 +41,12 @@ def set_text(item, field, value):
 
 
 def notification_visible(item, firmware_attempts, software_updates, viewer=None):
+    if item['key'].startswith('configuration.'):
+        if not viewer:
+            return False
+        permissions = viewer[2] if len(viewer) > 2 else ()
+        return viewer[1] or ('nodes.configure' in permissions and (
+            '.read.' not in item['key'] or 'readings.view' in permissions))
     if 'recipient' in item:
         scope, separator, _ = item['recipient'].partition(':')
         if not viewer or not separator or viewer[0].partition(':')[0] != scope:
@@ -307,6 +313,40 @@ class Notifications:
 
     def operations(self, conn, now):
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if 'node_configuration_requests' in tables:
+            from mesh_config import configuration_result
+            # Una operación sin respuesta puede recibir su comprobante después de la notificación.
+            tracking = self.data['meta'].get('configuration', {})
+            position = tracking.get('position', 0)
+            markers = tracking.get('watch', {})
+            recent = {}
+            rows = conn.execute("""SELECT rowid,request_id,kind,job_id FROM node_configuration_requests
+                WHERE rowid>? OR request_id IN (SELECT key FROM json_each(?)) ORDER BY rowid""",
+                (position, json.dumps(markers)))
+            for index, request, table, identifier in rows:
+                position = max(position, index)
+                result = configuration_result(conn, table, identifier, now)
+                if not result or result['outcome'] == 'cancelled':
+                    continue
+                if result['viva']:
+                    recent[request] = markers.get(request)
+                    continue
+                operation = 'read' if table == 'config_read' else 'write'
+                base = f"configuration.{result['origin']}.{operation}.{identifier}"
+                outcome = result['outcome']
+                if operation == 'write' and outcome in ('unconfirmed', 'rejected') and conn.execute(
+                        "SELECT 1 FROM node_remote_backup_work WHERE push_id=? AND state IN ('waiting','unknown','pending','usb_required')",
+                        (identifier,)).fetchone():
+                    recent[request] = outcome
+                if markers.get(request) == outcome:
+                    continue
+                route = result['transport'] if result['transport'] in ('lora', 'nbiot') else 'network'
+                key = f"{base}.{route}.{outcome}.{result['code'] or 'ok'}"
+                severity = 'info' if outcome in ('applied', 'received') else 'warning'
+                self.event(key, 'ModuLinkr', {'lora': 'LoRa', 'nbiot': 'NB-IoT'}.get(route, ''),
+                           severity, '#/configuracion/nodos', result['updated_ts'] or result['created_ts'],
+                           episode=base)
+            self.data['meta']['configuration'] = dict(position=position, watch=recent)
         if 'firmware_campaign_deletions' in tables and 'identity_bindings' in tables:
             for key, active in tuple(self.data['active'].items()):
                 if not key.startswith('firmware.incident.'):

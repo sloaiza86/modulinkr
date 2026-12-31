@@ -20,7 +20,8 @@ import { NodeConfigurationSteps } from "@/interface/controls/review/node-configu
 import { SettingsCategoryList } from "@/interface/controls/review/settings-category-list.jsx";
 import { toast } from "@/interface/context.js";
 import { Button } from "@/components/ui/button.tsx";
-import { FieldGroup } from "@/components/ui/field.tsx";
+import fieldsCatalog from "@/review/admin-fields.catalog";
+import { FieldDescription, FieldGroup } from "@/components/ui/field.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { CodeBlock, CodeBlockContent, CodeBlockHeader, CodeBlockTitle } from "@/interface/controls/components/ui/code-block.jsx";
 import { Tabs, TabsTrigger, TabsContent } from "@/interface/controls/components/ui/tabs.jsx";
@@ -30,6 +31,8 @@ import { mqttIdentityRows } from "@/lib/mqtt-identity.ts";
 import { nodeBackupCopy } from '@/lib/node-backup';
 import { NodeActivation } from '@/review/node-activation';
 import { NodeRadioFields } from '@/review/node-radio-fields';
+import operationLabels from '@/locales/node-operations.catalog';
+import { JobResult } from '@/interface/settings/NodeOperations.jsx';
 import { activationTarget, nodeOperationStatus } from '@/lib/node-activation';
 import { useGatewayResource } from '@/hooks/use-gateway-resource';
 import messages from '@/locales/interface.catalog';
@@ -75,7 +78,7 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
     const editorReady = (source === 'lora'
         ? readTarget === target || Object.keys((base.node ?? {})).length > 0
         : usbSelected && (readTarget === target || task === 'edit' && Object.keys((base.node ?? {})).length > 0));
-    const readConfiguration = async (pendingId) => {
+    const readConfiguration = async (pendingId, originalRead) => {
         const request = ++readRequest.current;
         if (pendingId == null)
             setReadTarget(null);
@@ -83,7 +86,7 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
             notice(copy.node.imported);
             return;
         }
-        const completed = await identify(true, task === "new", pendingId);
+        const completed = await identify(true, task === "new", pendingId, originalRead);
         if (completed && request === readRequest.current) {
             setReadTarget(pendingId == null ? target : task + ":" + source + ":" + pendingId);
             if (task === "new") {
@@ -114,8 +117,8 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
     const connectedBackup = usbSelected && source !== 'lora' && !identityWarning;
     const backupCanRestore = backupState === 'different' || backupState === 'replacementReady';
     const backupAction = resumeReplacement ? 'resume' : 'restore';
-    const showBackup = backupState && backupState !== 'match' && backupState !== 'device_mismatch'
-        && (source === 'lora' ? backupState === 'partial' : backupState !== 'partial');
+    const networkRead = source === 'lora';
+    const showBackup = !networkRead && backupState && !['match', 'device_mismatch', 'partial'].includes(backupState);
     const confirmReplacement = connectedBackup && backupState === 'replacementReady' && !!backup?.revision?.credentials_complete;
     const restoreBackup = async () => {
         const restored = await nodeBackup?.[backupAction]();
@@ -208,7 +211,7 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
         {showBackup && <Alert>
           <InfoIcon />
           <AlertDescription>
-            {backupState === 'waitingForNetwork' ? copy.configurationWrite.confirming : nodeBackupCopy[backupState]}
+            {backupState === 'usbPending' ? operationLabels.usbPending : backupState === 'waitingForNetwork' ? copy.configurationWrite.confirming : nodeBackupCopy[backupState]}
             {connectedBackup && backupCanRestore && !backup?.revision?.credentials_complete &&
                 <p>{nodeBackupCopy.incomplete}</p>}
             {connectedBackup && (resumeReplacement || (backupCanRestore || backupState === 'missing') &&
@@ -238,7 +241,7 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
               <NodeSelectionActions key={selectedNode42} origin={retired ? 0 : Number(selectedNode42)}
                 activation={activation} canRead={canRead} retired={retired}
                 onActivation={() => { setSelecting41(false); resetTarget(); }}
-                onRead={() => { setSelecting41(false); void readConfiguration(selectedNode42); }}/>
+                onRead={id => { setSelecting41(false); void readConfiguration(selectedNode42, id); }}/>
               {registry?.error && <p role="alert" className="text-muted-foreground text-sm">{nodeBackupCopy.activation.unavailable}</p>}
             </PopoverContent>
            </Popover> :
@@ -259,14 +262,17 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
           <AdminSection title={copy.node.shared}>
             <Alert>
               <InfoIcon />
-              <AlertDescription>{copy.node.sharedHelp} <Button nativeButton={false} variant="link" className="h-auto self-start p-0" render={<a href="/?screen=settings&section=mesh" onClick={event => { event.preventDefault(); onNetwork(); }}/>}>{copy.node.sharedNetwork}</Button>.</AlertDescription>
+              <AlertDescription>{copy.node.sharedHelp} <Button nativeButton={false} variant="link" className="h-auto self-start p-0" render={<a href="/?screen=settings&section=mesh" onClick={event => { event.preventDefault(); onNetwork(); }}/>}>{copy.node.sharedNetwork}</Button>.
+                {networkRead && <> {nodeBackupCopy.changeKey.replace('{action}', copy.mesh.schedule)}</>}
+              </AlertDescription>
             </Alert>
             <AdminFields names={shared.slice(0, 6)} values={values} set={set} disabled={shared}/>
             <FieldGroup className="grid grid-cols-1 items-end gap-5 sm:grid-cols-2">
               <FieldGroup className="min-h-8 justify-center">
                 <AdminField name="f-sec" values={values} set={set} disabled/>
               </FieldGroup>
-              <AdminField name="f-seckey" values={values} set={set} disabled/>
+              <AdminField name="f-seckey" values={values} set={set} disabled
+                placeholder={networkRead && values["f-sec"] ? fieldsCatalog.fields["r-seckey"].placeholder : undefined}/>
             </FieldGroup>
             {values["f-type"] === "super_node" && <AdminSection title={copy.node.mqttShared}>
               {fs(['f-mbroker', 'f-mport'], ['f-mbroker', 'f-mport'])}
@@ -290,13 +296,14 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
         </AdminSection>
           {values["f-type"] === "super_node" && (<><Separator className="node-rule40"/><AdminSection title={copy.node.cellular}>
               {fs(["f-apn"])}
-                {fs([
-                    "f-apnuser",
-                    "f-apnpass",
-                    "f-mdebug",
-                    "f-nbrelay",
-                    "f-relayqueue",
-                ])}
+              {networkRead ? <>
+                <FieldGroup className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+                  <AdminField name="f-apnuser" values={values} set={set} describedBy="apn-credentials-help"/>
+                  <AdminField name="f-apnpass" values={values} set={set} description={false} describedBy="apn-credentials-help"/>
+                  <FieldDescription id="apn-credentials-help" className="col-span-full">{nodeBackupCopy.apnCredentials}</FieldDescription>
+                </FieldGroup>
+                {fs(["f-mdebug", "f-nbrelay", "f-relayqueue"])}
+              </> : fs(["f-apnuser", "f-apnpass", "f-mdebug", "f-nbrelay", "f-relayqueue"])}
             </AdminSection></>)}
         </>)}
       {step === 2 && (<>
@@ -314,7 +321,7 @@ export function NodeEditorReview({ review52, transfer, choices, registry, resetT
                 ],
                 [
                     copy.node.source,
-                    task !== "new" && values["f-fuente"] === "lora" ? copy.node.sourceNetwork : copy.node.sourceUsb,
+                    task !== "new" && values["f-fuente"] === "lora" ? operationLabels.network : copy.node.sourceUsb,
                 ],
                 [copy.node.devices, String(devices.length)],
             ]}/>
@@ -373,10 +380,12 @@ function NodeSelectionActions({ origin, retired, canRead, activation, onRead, on
     const blocked = selected && operation.blocked;
     const label = status.loading ? 'checking' : operation.key;
     return <>
-      {selected && <p role="status" className="text-sm text-muted-foreground">{messages.nodeOperation[label]}</p>}
+      {selected && status.data?.envio?.outcome && <JobResult job={status.data.envio} read={false}/>}
+      {selected && status.data?.lectura?.outcome && <JobResult job={status.data.lectura} read={true} onOpen={onRead} enabled={canRead}/>}
+      {selected && !status.data?.envio?.outcome && !status.data?.lectura?.outcome && <p role="status" className="text-sm text-muted-foreground">{messages.nodeOperation[label]}</p>}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {activation && <NodeActivation target={activation} disabled={blocked} onChange={onActivation}/>}
-        {!retired && <Button type="button" disabled={!canRead || !selected || blocked} onClick={onRead}>
+        {!retired && <Button type="button" disabled={!canRead || !selected || blocked} onClick={() => onRead()}>
           <RadioIcon aria-hidden="true" data-icon="inline-start"/>{liveCopy.node.openConfiguration}
         </Button>}
       </div>

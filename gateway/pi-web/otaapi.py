@@ -25,7 +25,7 @@ import identity
 import identityapi
 import node_contract
 import firmwaremeta
-from mesh_config import read_public_config
+from mesh_config import configuration_result, read_public_config
 from node_remote_backup import RemoteBackupError, RemoteNodeBackups, Target
 from sqlite_contention import gateway_connect
 
@@ -225,6 +225,50 @@ def _conn() -> sqlite3.Connection:
     return gateway_connect(DB_PATH, timeout=5.0)
 
 
+def _request_key(body, table, origin, payload=None):
+    key = body.get('request_id', uuid.uuid4().hex)
+    if not isinstance(key, str) or len(key) != 32 or any(ch not in '0123456789abcdef' for ch in key):
+        return None
+    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    return key, table, origin, digest
+
+
+def _original(request, conn=None):
+    if request is None:
+        return JSONResponse(status_code=400, content={'code': 'node_configuration_invalid'})
+    if conn is None:
+        try:
+            with closing(_conn()) as db:
+                db.execute('BEGIN')
+                return _original(request, db)
+        except sqlite3.Error:
+            return JSONResponse(status_code=503, content={'code': 'node_configuration_status_unavailable'})
+    if not conn.execute("SELECT 1 FROM sqlite_schema WHERE name='node_configuration_requests'").fetchone():
+        return None
+    row = conn.execute("""SELECT kind,origin,digest,job_id FROM node_configuration_requests
+                          WHERE request_id=?""", (request[0],)).fetchone()
+    if not row:
+        return None
+    if tuple(row[:3]) == request[1:]:
+        result = configuration_result(conn, row[0], row[3], time.time())
+        if result:
+            return {'id': result['id'], 'transport': result['transport']}
+    return JSONResponse(status_code=409, content={'code': 'node_configuration_operation_conflict'})
+
+
+def _track(conn, request, identifier):
+    conn.execute("""CREATE TABLE IF NOT EXISTS node_configuration_requests(
+        request_id TEXT PRIMARY KEY, kind TEXT NOT NULL, origin INTEGER NOT NULL, digest TEXT NOT NULL,
+        job_id INTEGER NOT NULL, device_uid TEXT NOT NULL, device_epoch REAL NOT NULL,
+        gateway_uid TEXT NOT NULL, gateway_epoch REAL NOT NULL, UNIQUE(kind,job_id))""")
+    cursor = conn.execute("""INSERT INTO node_configuration_requests
+        SELECT ?,?,?,?,?,n.uid,n.first_seen,g.uid,g.first_seen FROM identity_bindings n
+        JOIN identity_bindings g ON g.origin=255 WHERE n.origin=? AND n.conflict=0 AND g.conflict=0""",
+        (*request, identifier, request[2]))
+    if cursor.rowcount != 1:
+        raise sqlite3.IntegrityError('node_configuration_identity_missing')
+
+
 @router.post("/enviar")
 def enviar(body: dict = Body(...), mesh: bool = False):
     """Encola el envío a un nodo por la ruta disponible."""
@@ -236,10 +280,6 @@ def enviar(body: dict = Body(...), mesh: bool = False):
     except (TypeError, ValueError):
         return JSONResponse(status_code=400,
                             content={"error": "apply_at inválido"})
-    if apply_at and apply_at <= time.time():
-        return JSONResponse(status_code=400,
-                            content={"error": "apply_at ya ha pasado"})
-
     if type(origin) is not int or not 1 <= origin <= 254:
         return JSONResponse(status_code=400,
                             content={"error": "origin fuera de 1-254"})
@@ -255,6 +295,14 @@ def enviar(body: dict = Body(...), mesh: bool = False):
     if assigned['node']['id'] != origin:
         return JSONResponse(status_code=409,content={'error':'Para cambiar el identificador utiliza USB; las órdenes remotas conservan la asignación.'})
 
+    request = _request_key(body, 'config_push', origin, [assigned, apply_at])
+    previous = _original(request)
+    if previous is not None:
+        return previous
+    if apply_at and apply_at <= time.time():
+        return JSONResponse(status_code=400,
+                            content={"error": "apply_at ya ha pasado"})
+
     route = _configuration_route(origin, PROBE_CONFIG_WRITE, mesh)
     if isinstance(route, JSONResponse):
         return route
@@ -264,6 +312,9 @@ def enviar(body: dict = Body(...), mesh: bool = False):
         with closing(_conn()) as c, c:
             c.execute('BEGIN IMMEDIATE')
             identityapi.require(c,origin)
+            previous = _original(request, c)
+            if previous is not None:
+                return previous
             if identity.active_configuration_id(c, origin, 'config_read') is not None:
                 return _config_error('config_write_busy')
             bound=c.execute('SELECT uid FROM identity_bindings WHERE origin=?',(origin,)).fetchone()[0]
@@ -287,6 +338,7 @@ def enviar(body: dict = Body(...), mesh: bool = False):
                    VALUES (?, ?, ?, 'pending', ?, ?, ?, ?)""",
                 (origin, config, time.time(), apply_at, transport, json.dumps(path), publisher))
             push_id = cur.lastrowid
+            _track(c, request, push_id)
             remote_backup = RemoteNodeBackups(DB_PATH)
             remote_backup.register_push(push_id, Target(deployment, gateway, origin, bound), uuid.uuid4().hex, conn=c)
             c.commit()
@@ -311,6 +363,10 @@ def leer(body: dict = Body(...), mesh: bool = False):
     if type(origin) is not int or not 1 <= origin <= 254:
         return JSONResponse(status_code=400,
                             content={"error": "origin fuera de 1-254"})
+    request = _request_key(body, 'config_read', origin)
+    previous = _original(request)
+    if previous is not None:
+        return previous
     route = _configuration_route(origin, PROBE_CONFIG_READ, mesh)
     if isinstance(route, JSONResponse):
         return route
@@ -319,6 +375,9 @@ def leer(body: dict = Body(...), mesh: bool = False):
         with closing(_conn()) as c, c:
             c.execute('BEGIN IMMEDIATE')
             identityapi.require(c,origin)
+            previous = _original(request, c)
+            if previous is not None:
+                return previous
             if identity.active_configuration_id(c, origin, 'config_push') is not None:
                 return _config_error('config_read_busy')
             pending_id = identity.active_configuration_id(c, origin, 'config_read')
@@ -327,14 +386,15 @@ def leer(body: dict = Body(...), mesh: bool = False):
             cur = c.execute(
                 """INSERT INTO config_read (origin, created_ts, state, transport, route_json, publisher)
                    VALUES (?, ?, 'pending', ?, ?, ?)""", (origin, time.time(), transport, json.dumps(path), publisher))
-            c.commit()
             read_id = cur.lastrowid
+            _track(c, request, read_id)
+            c.commit()
     except sqlite3.Error as e:
         return JSONResponse(status_code=503,
                             content={"error": f"buffer no disponible: {e}"})
 
     LOG.info("event=config_read.enqueued id=%d origin=%d", read_id, origin)
-    return {"id": read_id}
+    return {"id": read_id, "transport": transport}
 
 
 @mesh_router.post("/leer/cancelar")
@@ -368,26 +428,31 @@ def leer_estado(id: int):
     """Estado de una lectura. Con `done`, `config` trae el JSON del nodo."""
     try:
         with closing(_conn()) as c, c:
+            c.execute('BEGIN')
             row = c.execute(
                 """SELECT origin, state, config, detail, created_ts, transport, updated_ts,
                             received_fragments, total_fragments
                      FROM config_read WHERE id = ?""", (id,)).fetchone()
+            result = configuration_result(c, 'config_read', id, time.time())
     except sqlite3.Error as e:
         return JSONResponse(status_code=503,
                             content={"error": f"buffer no disponible: {e}"})
-    if row is None:
+    if row is None or result is None:
         return JSONResponse(status_code=404,
                             content={"error": "lectura no encontrada"})
     origin, state, config, detail, created, transport, updated, received, total = row
-    if config is not None:
+    if state != 'done':
+        config = None
+    elif config is not None:
         try:
             config = read_public_config(config)
         except (ValueError, TypeError):
+            result.update(outcome="unconfirmed", code="invalid")
             state, config, detail = "failed", None, "El nodo devolvió una configuración inválida."
-    return {"id": id, "origin": origin, "state": state, "config": config,
-            "detail": detail, "elapsed_s": round(time.time() - created, 1),
+    return {**result, "state": state, "config": config,
+            "detail": result["code"], "elapsed_s": round(time.time() - created, 1),
             "transport": transport, "received_fragments": received, "total_fragments": total,
-            "last_response_ago_s": max(0, round(time.time()-updated, 1)) if transport=='nbiot' and updated is not None else None}
+            "last_response_ago_s": max(0, round(time.time()-updated, 1)) if transport=='nbiot' and updated is not None and state not in ('failed','cancelled') else None}
 
 
 # ----- Actualización de firmware por LoRa (frame-format.md `18) -----
@@ -1260,34 +1325,29 @@ def estado(id: int):
     """Estado de un envío encolado, para que el visor siga el progreso."""
     try:
         with closing(_conn()) as c, c:
+            c.execute('BEGIN')
             row = c.execute(
                 """SELECT origin, state, detail, created_ts, updated_ts, transport
                      FROM config_push WHERE id = ?""", (id,)).fetchone()
+            result = configuration_result(c, 'config_push', id, time.time())
     except sqlite3.Error as e:
         return JSONResponse(status_code=503,
                             content={"error": f"buffer no disponible: {e}"})
 
-    if row is None:
+    if row is None or result is None:
         return JSONResponse(status_code=404, content={"error": "envío no encontrado"})
 
     origin, state, detail, created, updated, transport = row
-    return {"id": id, "origin": origin, "state": state, "detail": detail,
+    return {**result, "state": state, "detail": result["code"],
             "created_ts": created, "updated_ts": updated,
             "transport": transport,
-            "last_response_ago_s": max(0, round(time.time()-updated, 1)) if transport=='nbiot' and updated is not None else None,
+            "last_response_ago_s": max(0, round(time.time()-updated, 1)) if transport=='nbiot' and updated is not None and state not in ('failed','cancelled') else None,
             "elapsed_s": round(time.time() - created, 1)}
 
 
 def _last_configuration(conn, origin, table, now):
-    states = identity.ACTIVE_CONFIGURATION_STATES[table]
-    row = conn.execute(
-        f"""SELECT id, state, detail, created_ts, updated_ts FROM {table}
-            WHERE origin = ? ORDER BY id DESC LIMIT 1""", (origin,)).fetchone()
-    if row is None:
-        return None
-    identifier, state, detail, created, updated = row
-    return {"id": identifier, "state": state, "detail": detail,
-            "hace_s": round(now - (updated or created), 1), "viva": state in states}
+    row = conn.execute(f"SELECT max(id) FROM {table} WHERE origin=?", (origin,)).fetchone()
+    return configuration_result(conn, table, row[0], now) if row[0] else None
 
 
 @router.get("/ultima")

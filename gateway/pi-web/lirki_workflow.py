@@ -266,7 +266,8 @@ def resolve(task, registry, *, committing=False):
     if not task.admin and (permissions is None or
             not set(permissions).issubset(task.request.state.ai_permissions)):
         raise SessionError('chat_forbidden', 403)
-    required = 2 if permissions is None else 1
+    # Un cambio de perfil no debe exponer las propuestas administrativas de la sesión anterior.
+    required = 2 if task.admin and (permissions is None or task.action.startswith(('alarm_', 'access_', 'integration', 'backup', 'deliveries'))) else 1
     try:
         proposal = handler(task)
     except Prerequisite as step:

@@ -1,7 +1,8 @@
-import { useSyncExternalStore as useSize47 } from 'react';
+import { useState, useSyncExternalStore as useSize47 } from 'react';
 import interfaceText from '@/locales/interface.catalog';
 import { localizedDateFormat } from '@/lib/locale';
-import { InfoIcon, TriangleAlertIcon } from 'lucide-react';
+import { Button } from "@/components/ui/button.tsx";
+import { ChevronDown, ChevronRight as ExpandIcon, LockKeyhole, InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { useGatewayResource } from '@/hooks/use-gateway-resource';
@@ -13,7 +14,7 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@
 import { ChevronLeft, ChevronRight, Pencil, UserRoundPlus, Plus } from 'lucide-react';
 import { UserAvatar } from "@/interface/controls/components/identity/user-photo.jsx";
 import { ReviewSearch } from "@/review/review-search.tsx";
-import { previewPermissionGroups, permissionAllowed, factorSources } from "@/review/users-preview-model.ts";
+import { previewPermissionGroups, permissionAllowed, permissionLocked, permissionDependency, factorSources } from "@/review/users-preview-model.ts";
 import c from "@/review/users-copy.catalog.ts";
 import { Action43 } from "@/interface/settings/Shared43.jsx";
 import { ValueSelector44 } from "@/interface/settings/access44Value.jsx";
@@ -62,31 +63,68 @@ export function Pages46({ currentPage, pages, setPage }) {
   </div>
  </div>;
 }
-export function Exceptions46({ draft, profile, update, editable }) {
+export function PermissionGroup46({ group, children }) {
+    const [expanded, setExpanded] = useState(false);
+    if (!group.integration) return children(c.groups[group.id], true);
+    const Icon = expanded ? ChevronDown : ExpandIcon;
+    const heading = <Button type="button" variant="ghost" className="h-auto min-h-10 max-w-full justify-start whitespace-normal text-start" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <Icon aria-hidden="true" data-icon="inline-start"/>
+        {c.groups.integrations} · {c.groups[group.id]}
+    </Button>;
+    return children(heading, expanded);
+}
+
+export function PermissionHelp46({ group }) {
+    const help = c.permissionHelp;
+    return <p className="col-span-full max-w-prose pb-2 text-sm font-normal whitespace-normal text-muted-foreground">
+        {group.id === 'database' ? help.database : help.service}
+        {['mqtt', 'mcp'].includes(group.id) && ' ' + help.points}
+    </p>;
+}
+
+export function PermissionLabel46({ operation }) {
+    const requires = permissionDependency(operation);
+    return <>
+        {permissionLocked(operation) && <><LockKeyhole className="me-1 inline size-4" aria-hidden="true"/><span className="sr-only">{c.adminOnly} </span></>}
+        {c.operations[operation]}
+        {requires && !operation.startsWith('integrations.') && <span className="block text-xs font-normal text-muted-foreground">{format(c.permissionHelp.requires, { permission: c.operations[requires] })}</span>}
+    </>;
+}
+
+function PermissionFields46({ children }) {
+    return previewPermissionGroups.map(group => <PermissionGroup46 key={group.id} group={group}>
+        {(heading, expanded) => <FieldSet>
+            <FieldLegend variant="label">{heading}</FieldLegend>
+            {expanded && group.integration && <PermissionHelp46 group={group}/>}
+            {expanded && group.permissions.map(children)}
+        </FieldSet>}
+    </PermissionGroup46>);
+}
+
+export function Exceptions46({ draft, profile, update, editable, account }) {
     return <div className="exceptions46">
-  {previewPermissionGroups.map(group => <FieldSet key={group.id}>
-   <FieldLegend variant="label">{c.groups[group.id]}</FieldLegend>
-   {group.permissions.map(key => {
-                const allowed = permissionAllowed(profile, key, draft.overrides[key]);
-                const label = c.operations[key];
-                return <div key={key} className="exception46">
-     <div><strong>{label}</strong><p>{c.columns.base} · {profile.permissions.includes(key) ? c.allowed : c.denied}</p></div>
-     {key === 'users.manage' ? <span>{c.adminOnly}</span> : <ValueSelector44 id={'exception46-' + key} disabled={!editable} label={format(c.exceptionLabel, { operation: label })} value={draft.overrides[key] ?? 'inherit'} options={['inherit', 'allow', 'deny'].map(value => ({ value, label: c[value] }))} onChange={value => update('overrides', { ...draft.overrides, [key]: value })}/>}
-     <div className="result46"><span className="sr-only">{c.columns.effective} </span><Badge variant={allowed ? 'success' : 'destructive'}>{allowed ? c.allowed : c.denied}</Badge></div>
+      {account?.effectivePermissions?.includes('updates.gateway') && <Alert><InfoIcon/><AlertTitle>{c.permissionHelp.legacyGateway}</AlertTitle></Alert>}
+      <PermissionFields46>{key => {
+          const allowed = permissionAllowed(profile, key, draft.overrides[key], draft.overrides);
+          const locked = permissionLocked(key);
+          const service = key.startsWith('integrations.') ? c.groups[key.split('.')[1]] : '';
+          const label = [service, c.operations[key]].filter(Boolean).join(' · ');
+          return <div key={key} className="exception46">
+            <div><strong><PermissionLabel46 operation={key}/></strong><p>{c.columns.base} · {permissionAllowed(profile, key) ? c.allowed : c.denied}</p></div>
+            {locked || profile.administrator ? <span>{locked && c.adminOnly}</span> : <ValueSelector44 id={'exception46-' + key} disabled={!editable} label={format(c.exceptionLabel, { operation: label })} value={draft.overrides[key] ?? 'inherit'} options={['inherit', 'allow', 'deny'].map(value => ({ value, label: c[value] }))} onChange={value => update('overrides', { ...draft.overrides, [key]: value })}/>}
+            <div className="result46"><span className="sr-only">{c.columns.effective} </span><Badge variant={allowed ? 'success' : 'destructive'}>{allowed ? c.allowed : c.denied}</Badge></div>
+          </div>;
+      }}</PermissionFields46>
     </div>;
-            })}
-  </FieldSet>)}
- </div>;
 }
 export function FactorChoice46({ draft, update, editable }) {
     const s = c.securityLayout;
     return <ValueSelector44 id="users-factor" label={s.accountRule} disabled={!editable} value={draft.factorRequirement} options={[{ value: 'inherit', label: s.keepRule }, { value: 'required', label: s.require }]} onChange={v => update('factorRequirement', v)}/>;
 }
 export function ProfileAccess46({ renderPermission }) {
-    return <div className="groups46">{previewPermissionGroups.map(group => <FieldSet key={group.id}>
-  <FieldLegend variant="label">{c.groups[group.id]}</FieldLegend>
-  {group.permissions.map(key => <div key={key} className="perm46">{renderPermission(key, true)}</div>)}
- </FieldSet>)}</div>;
+    return <div className="groups46"><PermissionFields46>{key =>
+        <div key={key} className="perm46">{renderPermission(key, true)}</div>
+    }</PermissionFields46></div>;
 }
 export function History46({ accounts, profiles }) {
   const history = useGatewayResource('/api/identity/history')

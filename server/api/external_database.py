@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .errors import ApiError
 from .mqtt_routes import broker_endpoint
 from .smtp_settings import authorized
+from .user_policy import integration_status
 
 router = APIRouter(prefix='/external-database')
 VIEWS = ['measurements', 'catalog', 'events', 'alarms']
@@ -47,7 +48,8 @@ def fingerprint(value):
 
 @contextmanager
 def session(request, *, write=False):
-    deployment, _ = authorized(request)
+    permission = 'integrations.database.credentials' if write else 'integrations.database.view'
+    deployment, _ = authorized(request, permission)
     host = broker_endpoint(request)['host']
     try:
         with request.app.state.database.connection(deployment) as connection:
@@ -82,7 +84,7 @@ def snapshot(cursor, deployment, host):
 @router.get('/status')
 def external_database_status(request: Request):
     with session(request) as scope:
-        return snapshot(*scope)
+        return integration_status(request, 'database', snapshot(*scope))
 
 
 @router.post('/clients')

@@ -55,6 +55,15 @@ class EventStoreTests(unittest.TestCase):
         self.assertNotIn('test-secret', blob)
         self.assertEqual(list(json.loads(blob)), ['config_hash'])
 
+    def test_configuration_rejection_keeps_the_route_without_raw_diagnostics(self):
+        self.conn.execute("""CREATE TABLE config_push(id INTEGER PRIMARY KEY,origin INTEGER,created_ts REAL,
+                           state TEXT,transport TEXT,detail TEXT)""")
+        events.install_operation_triggers(self.conn)
+        self.conn.execute("INSERT INTO config_push VALUES(99,7,123,'pending','nbiot',NULL)")
+        self.conn.execute("UPDATE config_push SET state='failed',detail='fallo de escritura: usb_config_backup_pending'")
+        data = json.loads(self.conn.execute("SELECT data_json FROM operational_events WHERE code='node.config.state'").fetchone()[0])
+        self.assertEqual(data, dict(operation_id=99, state='failed', transport='nbiot', reason='usb_config_backup_pending'))
+
     def test_initial_event_is_explicit(self):
         events.observe(self.conn, 'web.session', 'session-1', code='web.started', initial=True, data={'planned': False})
         self.assertEqual(len(self.rows()), 1)

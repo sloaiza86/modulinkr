@@ -158,6 +158,8 @@ def updates(task):
     status = task.get(base)
     if task.action == 'updates':
         return task.result('details', groups=[version_facts(row) for row in status['components']])
+    if not task.admin and not {'updates.install', 'updates.gateway', 'firmware.install'}.intersection(task.request.state.ai_permissions):
+        raise SessionError('chat_forbidden', 403)
     install = task.action == 'update_install'
     components = {}
     fixed = task.state.get('component')
@@ -165,10 +167,17 @@ def updates(task):
         name = row['component']
         if name not in ('server', 'gateway', 'radio', 'nodes') or not row['newer'] or not row['sha256']:
             continue
-        if name == 'server' and (not task.admin or not status.get('server_managed')):
+        if name == 'server' and not status.get('server_managed'):
             continue
-        if name != 'nodes' and not task.admin and 'gateway.configure' not in task.request.state.ai_permissions:
-            continue
+        if not task.admin:
+            grants = task.request.state.ai_permissions
+            if name in ('server', 'gateway') and 'updates.install' not in grants:
+                if name != 'gateway' or 'updates.gateway' not in grants:
+                    continue
+            if name in ('nodes', 'radio') and 'firmware.install' not in grants:
+                continue
+            if name == 'radio' and 'gateway.configure' not in grants:
+                continue
         if not isinstance(row.get('downloaded'), bool) or not row.get('available'):
             continue
         if row.get('blocked_by') or install and name == 'nodes':
@@ -290,23 +299,25 @@ def editor(task):
 # None exige la sesión administrativa. Las rutas llamadas vuelven a aplicar sus propios permisos.
 READ = ('readings.view',)
 REGISTRY = {
-    **{op: (alarms.alarms, None) for op in ('alarm_rules', 'alarm_history', 'deliveries', 'alarm_create',
+    'alarm_history': (alarms.alarms, ('alarms.view',)),
+    **{op: (alarms.alarms, ('alarms.manage',)) for op in ('alarm_rules', 'deliveries', 'alarm_create',
        'alarm_high', 'alarm_low', 'alarm_enable', 'alarm_disable', 'alarm_remove', 'alarm_edit')},
     **{op: (alarms.mail, None) for op in ('mail_settings', 'mail_test')},
     **{op: (admin.users, None) for op in ('users', 'user_create', 'user_edit', 'user_permissions',
        'user_enable', 'user_disable', 'user_sessions', 'user_unlock')},
-    **{op: (admin.integrations, None) for op in ('integrations', 'integration_settings', 'access_create', 'access_revoke')},
+    **{op: (admin.integrations, READ) for op in ('integrations', 'integration_settings', 'access_create', 'access_revoke')},
     **{op: (admin.settings, ('gateway.configure',)) for op in ('gateway_settings', 'server_settings')},
     **{op: (admin.communications, ('gateway.configure',)) for op in ('mqtt_settings', 'radio_settings')},
     'proxy_settings': (admin.proxy, ('gateway.configure',)),
     **{op: (private_report, READ) for op in ('reports', 'schedule_report', 'report_remove')},
-    **{op: (backups, None) for op in ('backups', 'backup_create', 'backup_restore')},
+    **{op: (backups, ('backups.create',)) for op in ('backups', 'backup_create')},
+    'backup_restore': (backups, None),
     **{op: (editor, ('nodes.configure',)) for op in ('node_create', 'node_edit', 'device_config')},
     'restart': (restart, READ),
     'updates': (updates, READ),
     'update_check': (updates, READ),
-    'update_prepare': (updates, ('firmware.install',)),
-    'update_install': (updates, ('firmware.install',)),
+    'update_prepare': (updates, READ),
+    'update_install': (updates, READ),
     'node_transfer': (node_firmware, ('firmware.install',)),
     'node_install': (updates, ('firmware.install',)),
 }

@@ -113,7 +113,7 @@ class PostgreSQLTests(unittest.TestCase):
         database = Database(settings, pool)
         management = Mock()
         management.store.connection.side_effect = lambda: nullcontext(None)
-        management.actor.return_value = {'user': {'id': 'test'}}
+        management.actor.return_value = {'profile': {'administrator': True}, 'user': {'id': 'test'}}
         app = create_app(settings, database, registry, LocalIssuer(factory),
                          user_management=management, mqtt_endpoint=dict(host='db.example.invalid'))
         api = self.enterContext(TestClient(app))
@@ -128,7 +128,7 @@ class PostgreSQLTests(unittest.TestCase):
         response = api.get(path + '/status', headers=headers)
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.json()['available'])
-        self.assertTrue(management.actor.call_args.kwargs['admin'])
+        self.assertEqual(management.actor.call_args.kwargs['permissions'], ('integrations.database.view',))
         self.assertEqual(api.post(path + '/clients', json=body, headers=headers).status_code, 503)
         self.assertEqual(api.post(path + '/clients', json=dict(body, public_key='bad'), headers=headers).status_code, 400)
         self.assertEqual(self.sync(False), {})
@@ -137,6 +137,12 @@ class PostgreSQLTests(unittest.TestCase):
         self.assertEqual(created.headers['Cache-Control'], 'no-store')
         result = created.json()
         self.assertTrue(result['status']['enabled'])
+        self.assertEqual(management.actor.call_args.kwargs['permissions'], ('integrations.database.credentials',))
+        with patch.object(management.actor, 'return_value',
+                          dict(profile=dict(administrator=False),permissions=['integrations.database.view'],user=dict(id='vega'))):
+            public = api.get(path+'/status',headers=headers).json()
+            self.assertTrue(public['enabled'])
+            self.assertFalse(public['clients'])
         self.assertEqual(self.sync(True), {key.get_fingerprint(): result['client_id']})
         self.assertEqual(result['status']['views'], routes.VIEWS)
         self.assertEqual(api.post(path + '/clients', json=body, headers=headers).status_code, 409)

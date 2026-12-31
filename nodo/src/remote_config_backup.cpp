@@ -137,6 +137,23 @@ bool authorizeCommit(const Device& device, const uint8_t* payload, size_t size) 
         hmac(auth_key, message, sizeof(message), mac) && sameMac(mac, payload + kTrackedCommitBytes);
 }
 
+bool usbReceiptDigest(const Device& device, const Query& query, Key& digest) {
+    const auto& receipt = configstore::usbReceipt();
+    if (receipt.state != configstore::UsbState::Confirmed || receipt.origin != device.origin) return false;
+    constexpr char hex[] = "0123456789abcdef";
+    for (size_t i = 0; i < sizeof(query.operation); ++i) {
+        if (receipt.operation_id[2*i] != hex[query.operation[i] >> 4] ||
+            receipt.operation_id[2*i+1] != hex[query.operation[i] & 15]) return false;
+    }
+    for (size_t i = 0; i < digest.size(); ++i) {
+        const auto* hi = strchr(hex, receipt.config_hash[2*i]);
+        const auto* lo = strchr(hex, receipt.config_hash[2*i+1]);
+        if (!hi || !lo || !*hi || !*lo) return false;
+        digest[i] = ((hi - hex) << 4) | (lo - hex);
+    }
+    return true;
+}
+
 bool authenticateQuery(const Device& device, const uint8_t* payload, size_t size, Query& query, Key& seal_key) {
     if (!payload || !isQueryLength(size) || !validDevice(device)) return false;
     Query input;
@@ -149,7 +166,7 @@ bool authenticateQuery(const Device& device, const uint8_t* payload, size_t size
             !nonzero(input.challenge, sizeof(input.challenge)) ||
             (input.has_authority && input.action != Action::RecoveryIdentity) ||
             (input.action != Action::Fetch && input.action != Action::Ack &&
-             input.action != Action::RecoveryIdentity)) return false;
+             input.action != Action::RecoveryIdentity && input.action != Action::UsbAck)) return false;
     if (input.has_authority) memcpy(input.authority.data(), payload + kQueryFieldsBytes, input.authority.size());
     TemporaryKey device_key;
     TemporaryKey auth_key;
@@ -161,6 +178,11 @@ bool authenticateQuery(const Device& device, const uint8_t* payload, size_t size
     cursor = putBytes(cursor, payload + 4, 4);
     *cursor++ = static_cast<uint8_t>(input.action);
     if (input.has_authority) cursor = putBytes(cursor, input.authority.data(), input.authority.size());
+    // Se autentica la huella local completa sin transmitirla ni alargar la trama.
+    if (input.action == Action::UsbAck) {
+        if (!usbReceiptDigest(device, input, input.usb_digest)) return false;
+        cursor = putBytes(cursor, input.usb_digest.data(), input.usb_digest.size());
+    }
     Key mac;
     if (!hmac(auth_key, message, static_cast<size_t>(cursor - message), mac) ||
             !sameMac(mac, payload + size - mac.size()) ||
@@ -206,6 +228,11 @@ char* sealResponse(const Device& device, const Query& query, const Key& seal_key
         code = kRecoveryIdentityCode;
         body = recovery_key.data();
         body_length = recovery_key.size();
+    } else if (query.action == Action::UsbAck) {
+        if (!usbReceiptDigest(device, query, digest) || digest != query.usb_digest) return nullptr;
+        const auto& usb = configstore::usbReceipt();
+        if (!configstore::acknowledgeUsbBackup(usb.operation_id, usb.config_hash)) return nullptr;
+        code = static_cast<uint8_t>(RemoteBackupState::Delivered);
     } else {
         auto receipt = configstore::remoteBackup(query.operation, device.deployment, device.origin);
         if (!receipt.radio) receipt = {};

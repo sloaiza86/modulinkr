@@ -471,12 +471,12 @@ class CatalogTests(unittest.TestCase):
     def test_gateway_permissions_distinguish_check_and_install(self):
         self.assertEqual(required_permissions('POST', '/api/updates/check'), ('readings.view',))
         self.assertEqual(required_permissions('POST', '/api/updates/preferences'), ('gateway.configure',))
-        self.assertEqual(required_permissions('POST', '/api/updates/prepare/gateway'),
-                         ('firmware.install', 'gateway.configure'))
-        self.assertEqual(required_permissions('POST', '/api/updates/prepare/server'), ('firmware.install', 'gateway.configure'))
+        for target in ('nodes', 'radio'):
+            self.assertEqual(required_permissions('POST', f'/api/updates/prepare/{target}'), ('firmware.install',))
         for target in ('gateway', 'server'):
-            self.assertEqual(required_permissions('POST', f'/api/updates/install/{target}'),
-                             ('firmware.install', 'gateway.configure'))
+            for action in ('prepare', 'install'):
+                self.assertEqual(required_permissions('POST', f'/api/updates/{action}/{target}'), ('updates.install',))
+        self.assertEqual(required_permissions('POST', '/api/updates/schedules'), ('updates.install',))
 
     def test_gateway_prepares_exact_package_before_launching_installer(self):
         catalog = self.verify()

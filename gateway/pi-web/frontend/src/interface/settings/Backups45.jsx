@@ -1,3 +1,4 @@
+import { useSession } from '@/interface/session';
 import { LoadingPanel } from '@/components/ui/workspace-loading'
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/interface/controls/components/ui/alert-dialog.jsx";
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -487,7 +488,9 @@ function Restore({ active, server, saved, storageVersion, inline, beforeRestore,
 }
 
 export function Backups45({ onDirty, inline52, onBusy52, beforeRestore, server }) {
+    const { access } = useSession();
     const [tab, setTab] = useState(() => {
+        if (!access.admin) return 'copies';
         if (inline52) return 'restore';
         const initial = workspaceTab('backups');
         if (initial === 'storage') return 'schedule';
@@ -500,7 +503,7 @@ export function Backups45({ onDirty, inline52, onBusy52, beforeRestore, server }
     const pending = useRef(false);
     const needsPlan = tab === 'schedule';
     const target = needsPlan ? device : 'server';
-    const schedule = useGatewayResource(!saved[target] && (needsPlan || tab === 'restore')
+    const schedule = useGatewayResource(access.admin && !saved[target] && (needsPlan || tab === 'restore')
         ? backupList + '/schedule/' + target : null);
     if (!saved[target] && schedule.data) {
         persist({ ...saved, [target]: schedule.data });
@@ -533,6 +536,7 @@ export function Backups45({ onDirty, inline52, onBusy52, beforeRestore, server }
     };
     const restore = <Restore active={tab === 'restore'} server={server ?? listing.data?.server} saved={saved.server} storageVersion={storageVersion}
         inline={inline52} beforeRestore={beforeRestore} onBusy={onRestoreBusy}/>;
+    if (!access.admin) return inline52 ? null : <Card className="backups45"><Copies active task={task} listing={listing}/></Card>;
     if (inline52) return <Card className="backups45">{restore}</Card>;
     return <Card className="backups45" data-lock44={busy ? "busy" : undefined}>
   <span role="status" className="sr-only">{{ create: l.creating, inspect: l.checking, save: s.saving, list: b.loading }[busy]}</span>

@@ -6,8 +6,10 @@ import { integrationPages } from '../src/review/integration-model.ts'
 
 const pages = [...copy.pages, ...integrationPages].map(page => page.id)
 const account = ['account', 'ai', 'appearance', 'about']
-const monitoring = ['updates', 'system', 'logs', 'diagnostic', 'quarantine']
-const adminOnly = ['alarms', 'smtp', 'users', 'backups', 'bacnet', 'external-mqtt', 'external-mcp', 'external-database']
+const viewerGrants = ['readings.view', 'diagnostics.view', 'alarms.view', 'data.export',
+  'integrations.bacnet.view', 'integrations.mqtt.view', 'integrations.mcp.view', 'integrations.database.view']
+const monitoring = ['updates', 'system', 'logs', 'diagnostic', 'quarantine', 'alarms', 'bacnet', 'external-mqtt', 'external-mcp', 'external-database']
+const adminOnly = ['smtp', 'users']
 const profile = (...permissions) => settingsAccess({canManage: false, permissions})
 const visible = access => pages.filter(access.canOpen).sort()
 
@@ -31,9 +33,9 @@ test('a pending identity and a manual-only account cannot see privileged setting
 })
 
 test('viewer and operator inherit only their permitted settings and maintenance actions', () => {
-  const viewer = profile('readings.view')
+  const viewer = profile(...viewerGrants)
   assert.deepEqual(visible(viewer), [...account, ...monitoring].sort())
-  const operator = profile('readings.view', 'controls.write', 'notifications.confirm', 'nodes.restart')
+  const operator = profile(...viewerGrants, 'controls.write', 'notifications.confirm', 'nodes.restart')
   assert.deepEqual(visible(operator), [...account, ...monitoring, 'maintenance'].sort())
   assert.equal(operator.nodeMaintenance, true)
   assert.equal(operator.gatewayMaintenance, false)
@@ -45,7 +47,7 @@ test('viewer and operator inherit only their permitted settings and maintenance 
 })
 
 test('grants are independent of role names and never imply administrator access', () => {
-  const access = profile('readings.view', 'gateway.configure', 'gateway.restart', 'firmware.install',
+  const access = profile(...viewerGrants, 'backups.create', 'gateway.configure', 'gateway.restart', 'firmware.install',
     'nodes.configure', 'lora.configure', 'users.manage')
   for (const id of pages) assert.equal(access.canOpen(id), !adminOnly.includes(id), id)
   assert.equal(access.nodeMaintenance, false)

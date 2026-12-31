@@ -202,8 +202,8 @@ function MobileDemo({ dark }: { dark: boolean }) {
 }
 
 function Brand({ dark }: { dark: boolean }) {
-  const versions = [[brand.rail, 172, 68, 16], [brand.header, 142, 56, 13],
-    [brand.mobileAccess, 224, 89, 21], [brand.desktopAccess, 256, 101, 23]] as const
+  const versions = [[brand.rail, 158], [brand.mobileSetup, 152], [brand.desktopSetup, 160],
+    [brand.mobileAccess, 148], [brand.desktopAccess, 178], [brand.recovery, 185]] as const
   return <Section id="brand">
     <div className="grid gap-6 lg:grid-cols-2">
       <PanelDemo dark={dark} />
@@ -211,10 +211,15 @@ function Brand({ dark }: { dark: boolean }) {
     </div>
     <Example title={brand.scale} hint={brand.where}>
       <p className={small}>{brand.scaleHelp}</p>
-      <dl className="divide-y border-y">{versions.map(([label, w, h, visible]) => <div key={label} className="grid items-center gap-3 py-4 sm:grid-cols-2">
-        <dt className="text-sm font-medium">{label}<span className={'mt-1 block font-normal tabular-nums ' + small}>{w} × {h} px · {brand.letters.replace('{height}', String(visible))}</span></dt>
-        <dd><img src={brandLogo(dark)} alt={messages.login.brand} width={w} height={h} className="h-auto max-w-full" /></dd>
-      </div>)}</dl>
+      <dl className="divide-y border-y">{versions.map(([label, w]) => {
+        // El original T1 mide 1471 × 256 y las letras ocupan de y=34 a y=216.
+        const h = Math.round(w * 256 / 1471)
+        const visible = Math.round(w * 182 / 1471)
+        return <div key={label} className="grid items-center gap-3 py-4 sm:grid-cols-2">
+          <dt className="text-sm font-medium">{label}<span className={'mt-1 block font-normal tabular-nums ' + small}>{w} × {h} px · {brand.letters.replace('{height}', String(visible))}</span></dt>
+          <dd><img src={brandLogo(dark)} alt={messages.login.brand} width={w} height={h} className="h-auto max-w-full" /></dd>
+        </div>
+      })}</dl>
     </Example>
   </Section>
 }

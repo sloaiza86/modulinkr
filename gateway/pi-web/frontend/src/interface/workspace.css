@@ -852,23 +852,11 @@ html[data-workspace] .node-controls [data-wait] [data-slot=switch-thumb]:where(:
 .v3 .formTitle:where(:not(.realPopup7,.realPopup7 *)),.v4 .formTitle:where(:not(.realPopup7,.realPopup7 *)){display:grid;justify-items:start;gap:6px;min-width:145px;border-right:1px solid color-mix(in srgb,var(--mut) 24%,transparent);padding-right:21px}
 .fresh .formTitle h2:where(:not(.realPopup7,.realPopup7 *)){font-size:20px}
 .fresh .formTitle .snapshot:where(:not(.realPopup7,.realPopup7 *)){padding:0 0 0 1px;background:none}
-.formTitle:has(+.compactFlow.dirty) .snapshot:where(:not(.realPopup7,.realPopup7 *)){color:var(--alert)}
-.compactFlow:where(:not(.realPopup7,.realPopup7 *)){display:flex;align-items:center;gap:16px;min-width:0;animation:openPanel .32s var(--tempo)}
-.compactFlow .rootDevice:where(:not(.realPopup7,.realPopup7 *)),.compactFlow .targetDevice:where(:not(.realPopup7,.realPopup7 *)){display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:685 15px var(--face);min-width:0;transition:opacity .32s,transform .33s var(--tempo)}
-.rootDevice>small:where(:not(.realPopup7,.realPopup7 *)){font:500 13px var(--num);color:var(--mut);overflow-wrap:anywhere;flex:0 0 calc(100% - 15px);margin-left:15px}
-.compactFlow .rootDevice:where(:not(.realPopup7,.realPopup7 *)){flex-basis:186px}
-.targetDevice b:where(:not(.realPopup7,.realPopup7 *)){font:640 21px/1.1 var(--num);letter-spacing:-.038em}
-.compactFlow :is(.rootDevice,.targetDevice)>i:where(:not(.realPopup7,.realPopup7 *)){display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--aqua);flex:none}
 .connector:where(:not(.realPopup7,.realPopup7 *)){flex:1;display:flex;align-items:center;gap:12px}
 .connector b:where(:not(.realPopup7,.realPopup7 *)){font:620 13px/1.3 var(--face);color:var(--mut);text-align:center;animation:openPanel .3s var(--tempo)}
 .connector span:where(:not(.realPopup7,.realPopup7 *)){flex:auto;height:1px;background:color-mix(in srgb,var(--mut) 43%,transparent);position:relative}
 .connector span:after:where(:not(.realPopup7,.realPopup7 *)){content:'';position:absolute;top:-1px;width:7px;height:3px;background:var(--aqua);border-radius:8px;animation:transmit .8s ease-out both}
 .connector span:last-child:after:where(:not(.realPopup7,.realPopup7 *)){animation-delay:.26s}
-.compactFlow.test .connector>span:after:where(:not(.realPopup7,.realPopup7 *)){animation:transmit .54s linear 2 both}
-.compactFlow.aim-local .connector span:where(:not(.realPopup7,.realPopup7 *)),.compactFlow.aim-local .targetDevice:where(:not(.realPopup7,.realPopup7 *)){opacity:.42}
-.compactFlow:is(.aim-local,.aim-plan,.test) .rootDevice i:where(:not(.realPopup7,.realPopup7 *)),.compactFlow:is(.aim-plan,.test) .targetDevice i:where(:not(.realPopup7,.realPopup7 *)){box-shadow:0 0 0 5px #fbbd014f;background:var(--fg)}
-.compactFlow.aim-plan .connector span:where(:not(.realPopup7,.realPopup7 *)),.compactFlow.test .connector>span:where(:not(.realPopup7,.realPopup7 *)){background:var(--aqua)}
-.compactFlow.aim-plan .connector span:after:where(:not(.realPopup7,.realPopup7 *)),.compactFlow.test .connector>span:after:where(:not(.realPopup7,.realPopup7 *)){background:var(--gold);height:5px;top:-2px}
 .fresh .fieldset h4 svg:where(:not(.realPopup7,.realPopup7 *)),.fresh .settingNav svg:where(:not(.realPopup7,.realPopup7 *)){display:none}
 .fresh .settingsPaper:where(:not(.realPopup7,.realPopup7 *)){--pad:clamp(20px,3cqi,38px);box-shadow:none;border:1px solid var(--grid)}
 .fresh .formActions>span:where(:not(.realPopup7,.realPopup7 *)){display:none}
@@ -901,8 +889,6 @@ html[data-workspace] .node-controls [data-wait] [data-slot=switch-thumb]:where(:
  .v4 .settingsPaper[data-slot]:where(:not(.realPopup7,.realPopup7 *)){grid-template-columns:minmax(218px,24%) minmax(0,1fr);gap:10px 32px}
  .v4 .formHead:where(:not(.realPopup7,.realPopup7 *)){display:flex;flex-direction:column;align-items:start;justify-content:flex-start;gap:24px;padding:24px 23px}
  .v4 .formTitle:where(:not(.realPopup7,.realPopup7 *)){border-right:none;border-bottom:1px solid var(--grid);padding:0 0 18px;width:100%}
- .v4 .compactFlow:where(:not(.realPopup7,.realPopup7 *)){flex-direction:column;align-items:start;gap:12px;width:100%}
- .v4 .compactFlow .rootDevice:where(:not(.realPopup7,.realPopup7 *)){flex-basis:auto;width:100%}
  .v4 .connector:where(:not(.realPopup7,.realPopup7 *)){flex-direction:column;gap:5px;margin-left:3px;align-items:flex-start}
  .v4 .connector span:where(:not(.realPopup7,.realPopup7 *)){width:1px;height:49px;flex:none}
  .v4 .connector b:where(:not(.realPopup7,.realPopup7 *)){padding-left:12px}
@@ -924,15 +910,6 @@ html[data-workspace] .node-controls [data-wait] [data-slot=switch-thumb]:where(:
 }
 @container settings (max-width:550px){
  .fresh .settingsPaper:where(:not(.realPopup7,.realPopup7 *)){--pad:15px}
- .compactFlow:where(:not(.realPopup7,.realPopup7 *)){display:grid;grid-template-columns:minmax(0,1fr) minmax(52px,.6fr) minmax(0,1fr);gap:7px;padding-top:10px;border-top:1px solid var(--grid);align-items:start}
- .compactFlow .rootDevice:where(:not(.realPopup7,.realPopup7 *)){display:contents}
- .compactFlow .rootDevice i:where(:not(.realPopup7,.realPopup7 *)),.compactFlow .targetDevice i:where(:not(.realPopup7,.realPopup7 *)){display:none}
- .compactFlow .rootDevice small:where(:not(.realPopup7,.realPopup7 *)){grid-area:2/1/3/4;margin:0;font-size:12px}
- .compactFlow .targetDevice:where(:not(.realPopup7,.realPopup7 *)){font:650 13px var(--face);gap:4px;justify-content:end}
- .compactFlow .targetDevice b:where(:not(.realPopup7,.realPopup7 *)){font-size:15px}
- .compactFlow .connector:where(:not(.realPopup7,.realPopup7 *)){gap:3px;align-self:center}
- .compactFlow .connector b:where(:not(.realPopup7,.realPopup7 *)){font-size:11.5px}
- .fresh .formHead .compactFlow:where(:not(.realPopup7,.realPopup7 *)){font:670 13px var(--face)}
  .fresh .formActions button.actionKey:where(:not(.realPopup7,.realPopup7 *)){font-size:13px;padding:11px}
  .fresh .progressJob .fleetHeading>.nodeSearch:where(:not(.realPopup7,.realPopup7 *)){width:100%;margin-left:0}
  .progressJob>div:last-child:where(:not(.realPopup7,.realPopup7 *)){display:grid;grid-template-columns:1fr}
@@ -1044,7 +1021,7 @@ html[data-workspace] .node-controls [data-wait] [data-slot=switch-thumb]:where(:
  .fresh .unit .readkeys .keybtn .amount:where(:not(.realPopup7,.realPopup7 *)){font-size:17px}
  .fresh .unit .readkeys .keybtn .dial:where(:not(.realPopup7,.realPopup7 *)){width:26px}
 }
-@media(prefers-reduced-motion:reduce){:where(:not(.realPopup7,.realPopup7 *))::view-transition-new(root){animation:none} .compactFlow .connector span:after:where(:not(.realPopup7,.realPopup7 *)){display:none}}
+@media(prefers-reduced-motion:reduce){:where(:not(.realPopup7,.realPopup7 *))::view-transition-new(root){animation:none}}
 
 .fresh .workspace .unit .keybtn.warning .state:where(:not(.realPopup7,.realPopup7 *)){opacity:0}
 .fresh .keybtn.critical .dial svg.thresholdIcon{color:var(--gauge-critical)}
@@ -1313,7 +1290,6 @@ html[data-workspace] .node-controls [data-wait] [data-slot=switch-thumb]:where(:
 @container settings (max-width:550px){.fresh .settingNav:where(:not(.realPopup7,.realPopup7 *)){justify-content:flex-start;gap:19px}.fresh .settingNav button[data-slot]:where(:not(.realPopup7,.realPopup7 *)){flex:none}}
 .fresh .formActions .actionKey:is(:disabled,.completed):hover .actIcon:where(:not(.realPopup7,.realPopup7 *)),.fresh .actionKey.completed .actIcon:where(:not(.realPopup7,.realPopup7 *)),.fresh .actionKey.completed .actIcon svg:where(:not(.realPopup7,.realPopup7 *)){transform:none!important;transition:none!important;animation:none!important}
 .fresh .actionKey.completed:hover:where(:not(.realPopup7,.realPopup7 *)){transform:none!important}
-.compactFlow .connector.direct6 span:after:where(:not(.realPopup7,.realPopup7 *)){animation-delay:0s;animation-duration:1.15s}
 @container settings (min-width:975px){.v4 .connector.direct6 span:where(:not(.realPopup7,.realPopup7 *)){height:124px}}
 .anchored6[data-slot=select-content]:where(:not(.realPopup7,.realPopup7 *)){width:var(--anchor-width)!important;min-width:0!important;max-height:min(var(--available-height),265px);padding:3px;box-shadow:0 8px 26px #0f263322,0 0 0 1px var(--grid);border-radius:13px;background:var(--tile);color:var(--fg);transform-origin:var(--transform-origin);font-family:var(--num)}
 .anchored6[data-open]:where(:not(.realPopup7,.realPopup7 *)){animation:unfold6 .23s var(--tempo)!important}
@@ -1550,13 +1526,6 @@ html[data-workspace] .node-controls [data-wait] [data-slot=switch-thumb]:where(:
 .v3 .station .stationHead .topline .marks[data-count="2"]:where(:not(.realPopup7,.realPopup7 *)),.v4 .station .stationHead .topline .marks[data-count="2"]:where(:not(.realPopup7,.realPopup7 *)){justify-self:end;justify-content:end;margin-inline-end:14px}
 }
 @container equipment (min-width:1011px){.v4 .station .stationHead .topline .marks[data-count="2"]:where(:not(.realPopup7,.realPopup7 *)){justify-self:start;justify-content:start;margin-inline-end:0}}
-.fresh .compactFlow .connector.direct6:where(:not(.realPopup7,.realPopup7 *)){min-width:0;gap:0}
-.fresh .compactFlow .connector.direct6 span:where(:not(.realPopup7,.realPopup7 *)){position:relative;display:block}
-.fresh .compactFlow .connector.direct6 .flowDot23:where(:not(.realPopup7,.realPopup7 *)){display:block;position:absolute;inset:auto;top:-1px;left:0;width:7px;height:3px;border-radius:8px;background:var(--aqua);animation:travel23 1.42s cubic-bezier(.27,.58,.35,1) .18s both}
-.fresh .compactFlow .connector.direct6 span:after:where(:not(.realPopup7,.realPopup7 *)){content:none}
-.fresh .compactFlow.test .connector.direct6 .flowDot23:where(:not(.realPopup7,.realPopup7 *)){background:var(--gold);animation-duration:.7s;animation-iteration-count:2;animation-delay:0s}
-@container settings (min-width:975px){.v4 .compactFlow .connector.direct6 .flowDot23:where(:not(.realPopup7,.realPopup7 *)){height:7px;width:3px;left:-1px;top:0;animation-name:down23}}
-@media(prefers-reduced-motion:reduce){.fresh .compactFlow .connector.direct6 .flowDot23:where(:not(.realPopup7,.realPopup7 *)){display:none;animation:none}}
 
 html[data-workspace]:not(.dark):where(:not(.realPopup7,.realPopup7 *)){
  --deep:#202124;--sky:#f5f5f5;--tile:#fff;--fg:#26272a;--mut:#606165;--grid:#dedee0;--hover:#ededee;--headerbase:#e9e9ea;--railbase:#e9e9ea;--railfg:#414246;--stripFg:#45464a;--stageStrip:#ebebec;--linequiet:#dcdcdf;--stripButton:#fff;--aqua:#4c5d76;--accent:#425a7a;--chart-1:#4c5d76;--ring:#536783;--laguna:#027f77;--inkBlock:#47494e;
@@ -1566,7 +1535,6 @@ html.dark[data-workspace]:where(:not(.realPopup7,.realPopup7 *)){
 }
 .fresh .shell:where(:not(.realPopup7,.realPopup7 *)){--trace:var(--chart-1)}
 .fresh .station .topline .identity:where(:not(.realPopup7,.realPopup7 *)),.fresh .unit .identity:where(:not(.realPopup7,.realPopup7 *)),.v4.fresh .topline .identity:where(:not(.realPopup7,.realPopup7 *)){background:var(--inkBlock)}
-.fresh .compactFlow:not(.test) .connector.direct6 .flowDot23:where(:not(.realPopup7,.realPopup7 *)),.fresh .compactFlow:not(.test):not(.aim-plan):not(.aim-local) :is(.rootDevice,.targetDevice)>i:where(:not(.realPopup7,.realPopup7 *)){background:var(--laguna)}
 .inbox23:where(:not(.realPopup7,.realPopup7 *)){max-height:min(72dvh,610px);width:min(26rem,calc(100vw - 32px));max-width:calc(100vw - 32px);overflow:auto;overscroll-behavior:contain}
 .inbox23 [role=tablist]:where(:not(.realPopup7,.realPopup7 *)){min-width:0}
 .inbox23 [role=tab]:where(:not(.realPopup7,.realPopup7 *)){white-space:nowrap;min-width:max-content}
@@ -2940,17 +2908,10 @@ html[data-workspace][data-mode=dashboard]:not(.atlas) [data-slot=tabs-list]:has(
 .trial .mesh39 .settingsPaper.mesh[data-slot]{background:none;border:none;box-shadow:none;border-radius:0;overflow:visible;display:block;padding:0;min-width:0}
 .trial .mesh39 .formHead{display:block;background:none;padding:0;border:0;isolation:auto}
 .trial .mesh39 .formTitle{display:none}
-.trial .mesh39 .compactFlow{display:flex;flex-direction:row;align-items:center;gap:18px;border:1px solid var(--grid);padding:17px var(--pad39);background:var(--tile);border-radius:18px;color:var(--fg)}
-.trial .mesh39 .compactFlow .rootDevice{display:grid;grid-template-columns:42px auto;gap:1px 12px;align-items:center;flex:0 0 auto;font:710 17px/1.26 var(--face);letter-spacing:-.025em}
-.trial .mesh39 .rootDevice small{grid-area:2/2;margin:0;font:530 13px/1.4 var(--num);color:var(--mut);letter-spacing:0}
-.trial .mesh39 .compactFlow .targetDevice{display:flex;align-items:center;font:590 15px/1.3 var(--num);flex-wrap:nowrap;gap:6px;flex-shrink:0}
-.trial .mesh39 .compactFlow .targetDevice b{font:740 21px/1.2 var(--face);letter-spacing:-.025em}
-.trial .mesh39 .compactFlow .identity{grid-area:1/1/3/2;background:var(--inkBlock);width:42px;height:42px;border-radius:13px;transition:opacity .2s}
-.trial .mesh39 .compactFlow .targetDevice .identity{order:2;margin-left:6px}
-.trial .mesh39 .compactFlow .connector{flex:auto;align-self:center}
 .trial .mesh39 .formRight{padding:0}
 .trial .mesh39 .formFields{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap39)}
-.trial .mesh39 .fieldsHead{display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;gap:6px 12px;margin:26px 2px -3px;padding:0;border:none}
+.trial .mesh39 .fieldsHead{display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin:0;padding:0;border:none}
+.trial .mesh39 .networkProfile{flex-basis:100%;margin:0;font:530 13px/1.4 var(--num);color:var(--mut)}
 .trial .mesh39 .fieldsHead h3{font:720 21px/1.28 var(--face);letter-spacing:-.03em}
 .trial .mesh39 .fieldsHead .snapshot{flex:none;padding:4px 10px;font:620 12px/1.35 var(--num)}
 .trial .mesh39 .formFields:has(.modified) .snapshot{color:var(--alert);background:color-mix(in srgb,var(--alert) 9%,transparent)}
@@ -2977,28 +2938,16 @@ html[data-workspace][data-mode=dashboard]:not(.atlas) [data-slot=tabs-list]:has(
  .trial .mesh39 .formActions .actionKey:is(.local,.plan){min-height:44px}
 }
 @container settings (max-width:560px){
- .trial .mesh39 .fieldsHead{margin:19px 2px 0;flex-wrap:wrap}
  .trial .mesh39 .fieldsHead h3{font-size:17px}
  .trial .mesh39 .fieldsHead .snapshot{font-size:11.5px;padding:3px 7px}
  .trial .mesh39 .fieldset{gap:14px;border-radius:17px}
  .trial .mesh39 .fieldset h4{font-size:16px}
  .trial .mesh39 .fieldset .options{gap:14px 10px;align-items:end}
  .trial .mesh39 .fieldset:last-of-type .options{grid-template-columns:1fr;gap:13px;align-items:start}
- .trial .mesh39 .compactFlow{padding:14px;gap:10px}
- .trial .mesh39 .compactFlow .identity{width:32px;height:32px;border-radius:10px}
- .trial .mesh39 .compactFlow .identity>*{width:22px;height:22px}
- .trial .mesh39 .compactFlow .rootDevice{font-size:14px;gap:1px 8px;grid-template-columns:32px auto}
- .trial .mesh39 .compactFlow .rootDevice small{font-size:11px}
- .trial .mesh39 .compactFlow .targetDevice{font-size:12px;gap:3px}
- .trial .mesh39 .compactFlow .targetDevice .identity{margin-left:4px}
- .trial .mesh39 .compactFlow .targetDevice b{font-size:16px}
  .trial .mesh39 .formActions{display:grid;grid-template-columns:1fr;gap:8px}
  .trial .mesh39 .formWarn[data-slot]{align-items:flex-start}
 }
 @container settings (max-width:320px){
- .trial .mesh39 .compactFlow .identity{display:none}
- .trial .mesh39 .compactFlow .rootDevice{grid-template-columns:1fr}
- .trial .mesh39 .compactFlow .rootDevice small{grid-column:1}
  .trial .mesh39 .fieldset .options,.trial .mesh39 .fieldset:first-of-type .options{grid-template-columns:1fr}
 }
 .trial .mesh39 .progressJob .fleetHeading{padding:0;gap:12px}
@@ -3071,19 +3020,26 @@ html[data-workspace][data-mode=dashboard]:not(.atlas) [data-slot=tabs-list]:has(
 .nodes39 .node-form39 [data-slot=field-legend]{font:710 19px/1.3 var(--face);letter-spacing:-.03em;color:var(--fg);margin:0}
 .nodes39 .node-form39 [data-slot=field-group]{gap:17px;min-width:0}
 .nodes39 .node-form39 [data-slot=field-group].grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+/* La segunda fila de cada campo contiene el control. La ayuda y el error ocupan filas propias. */
 @container nodefields (width > 460px){
- .nodes39 .node-form39 [data-slot=field-group].grid:not(.items-end){
-  --field-rows:2;
+ .nodes39 .node-form39 [data-slot=field-group].grid.items-end > :not([data-slot=field]){display:contents}
+ .nodes39 .node-form39 [data-slot=field-group].grid [data-slot=field]{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span var(--field-rows,2);align-self:stretch;align-items:start
  }
- .nodes39 .node-form39 [data-slot=field-group].grid:has(>[data-slot=field]>:nth-child(3)){--field-rows:3}
- .nodes39 .node-form39 [data-slot=field-group].grid:has(>[data-slot=field]>:nth-child(4)){--field-rows:4}
- .nodes39 .node-form39 [data-slot=field-group].grid:not(.items-end)>[data-slot=field]{grid-row:span var(--field-rows)}
- .nodes39 .node-form39 [data-slot=field-group].grid:not(.items-end)>[data-slot=field]:not(:has([role=checkbox])){
-  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;align-self:stretch;align-items:start
- }
- .nodes39 .node-form39 .grid>[data-slot=field]>[data-slot=field-label]:first-child{align-self:end}
+ .nodes39 .node-form39 .grid [data-slot=field]>[data-slot=field-label]:first-child{align-self:end}
 }
-.nodes39 .node-form39 [data-slot=field-group].grid>[data-slot=field]:has([role=checkbox]){min-height:var(--h47,40px);align-items:center;align-self:end}
+@container settings (width > 560px){
+ .mesh39 .options:has([role=checkbox]) > .entry{display:contents}
+ .mesh39 .options:has([role=checkbox]) .entry [data-slot=field]{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span var(--field-rows,2);align-self:stretch
+ }
+}
+:is(.nodes39 .node-form39 [data-slot=field-group].grid,.mesh39 .options):has([data-slot=field]>:nth-child(3)){--field-rows:3}
+:is(.nodes39 .node-form39 [data-slot=field-group].grid,.mesh39 .options):has([data-slot=field]>:nth-child(4)){--field-rows:4}
+:is(.nodes39 .node-form39 [data-slot=field-group].grid,.mesh39 .options) [data-slot=field]:has(>[role=checkbox]){
+ grid-template-columns:auto minmax(0,1fr);align-items:center
+}
+:is(.nodes39 .node-form39 [data-slot=field-group].grid,.mesh39 .options) [data-slot=field]:has(>[role=checkbox]) > *{grid-row:2}
 .nodes39 .node-form39 [data-slot=alert]{border:0;border-radius:12px;background:var(--sky);padding:14px 16px;line-height:1.45}
 .nodes39 .node-form39 [data-slot=alert] [data-slot=button]{min-height:0;padding:0;display:inline;color:var(--aqua)}
 .nodes39 .node-footer39{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--grid);padding-top:18px}
@@ -3134,7 +3090,9 @@ body :is([data-section=nodes] [data-network39],.device40[data-network39],[data-n
 .nodes39 .node-identity39 [data-slot=item-title]{font-size:17px!important;font-weight:710!important}
 .nodes39 .node-index39 [data-slot=item-content]{min-width:0}
 .nodes39 .node-form39 [data-slot=field-group].grid.items-end{align-items:end}
-.nodes39 .node-form39 [data-slot=field-group].grid:has(#admin-f-class) > div:first-child{min-height:var(--h47,40px)}
+@container nodefields (max-width:460px){
+ .nodes39 .node-form39 [data-slot=field-group].grid>[data-slot=field]:has([role=checkbox]){min-height:var(--h47,40px);align-items:center}
+}
 .nodes39 .node-form39 [data-slot=input]{text-overflow:ellipsis}
 .nodes39 .node-source39 [data-slot=input-group]{overflow:hidden}
 body :is([data-section=nodes] [data-network39],.device40[data-network39],[data-network39]:has(.review-process-steps))[data-slot=combobox-content]{min-width:var(--anchor-width)}
@@ -4660,10 +4618,6 @@ body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-netw
 .network39 .svcFacts43 dd{font:610 14px/1.45 var(--num);color:var(--fg);margin:0;overflow-wrap:anywhere}
 .network39 .services43 .reset43{margin-inline-end:auto}
 .network39 .services43 .formActions43{margin-top:auto}
-.trial .network39 .services43 .flow43{display:flex;min-width:0;gap:16px;align-items:center;padding:0 0 var(--pad39);margin:0 0 4px;border:0;border-bottom:1px solid var(--grid);background:transparent;border-radius:0}
-.network39 .flowEnd43{display:flex;align-items:center;gap:11px;font:650 15px/1.35 var(--num);letter-spacing:-.018em}
-.network39 .flow43 .connector.direct6{display:block;position:relative;min-width:0;flex:1;height:1px;padding:0}
-.network39 .flow43 .connector.direct6>span{display:block;position:relative;height:1px;width:100%}
 .network39 .svcList43{display:grid;grid-template-columns:minmax(0,1fr)}
 .network39 .svcList43 .svcDestination43{display:grid;grid-template-columns:36px minmax(0,1.6fr) minmax(0,1fr) 104px;gap:16px;align-items:center;justify-items:start;text-align:start;padding:17px 10px;width:100%;height:auto;color:var(--fg);border:0;border-radius:10px;white-space:normal;box-shadow:none;background:transparent}
 .network39 .svcDestination43+.svcDestination43{position:relative}
@@ -4690,10 +4644,6 @@ body[data-workspace]:is([data-section=firmware],[data-section=radio]) [data-netw
  .network39 .svcList43 .svcDestination43 [data-slot=badge]{grid-row:3;grid-column:2;justify-self:start}
  .network39 .svcList43 button .svcGlyph43{align-self:start;width:32px;height:32px}
  .network39 .svcDestination43+.svcDestination43:after{left:0;right:0}
- .trial .network39 .services43 .flow43{gap:10px}
- .network39 .flowEnd43{flex-direction:column;gap:6px;font-size:13px}
- .network39 .flowEnd43:last-child{flex-direction:column-reverse}
- .network39 .flow43 .connector.direct6{margin-bottom:24px}
  .network39 .mode43{display:flex;width:100%}
  .network39 .mode43 button{flex:1;min-height:44px;align-self:stretch;padding:7px 5px}
 }
@@ -5098,7 +5048,11 @@ html body .trial.v3 .network39 :is(.node-heading41,.cert43Heading,.firmware39,.t
   color:var(--fg);
   margin:0;
 }
-.network39 .nodes39 .node-head44 .node-origin41 {max-width:100%}
+.network39 .nodes39 .node-head44 .node-origin41 {max-width:100%;flex-wrap:wrap;flex:0 1 460px}
+.network39 .nodes39 .node-head44 .node-origin41>[data-slot=field] {width:min(248px,100%)}
+@container nodefields (max-width:480px) {
+  .network39 .nodes39 .node-head44 .node-origin41>[data-slot=field] {width:100%}
+}
 .network39 .nodes39 .node-head44 .node-open41 {
   width:auto;
   min-width:192px;
@@ -5115,6 +5069,8 @@ html body .trial.v3 .network39 :is(.node-heading41,.cert43Heading,.firmware39,.t
 }
 @container nodefields (max-width:520px) {
   .network39 .nodes39 .node-head44 {flex-direction:column;align-items:stretch;gap:12px}
+  .network39 .nodes39 .node-head44 .node-origin41 {flex:none}
+  .network39 .nodes39 .node-form39[data-stage="3"] .node-footer39 {padding-inline-end:36px;flex-wrap:wrap}
   .network39 .nodes39 .node-head44 .node-open41 {min-width:0;flex:1}
 }
 @container nodes39 (max-width:480px) {

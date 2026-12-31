@@ -127,6 +127,33 @@ class ScheduleTests(unittest.TestCase):
         self.assertEqual(self.state(), 'missed')
         self.worker.assert_not_called()
 
+    def test_delegation_is_checked_at_registration_and_execution(self):
+        headers = dict(self.headers[0],authorization='Bearer viewer')
+        self.post('reserve',headers=headers,status=403)
+        def grant(value):
+            with self.store.connection(write=True) as conn:
+                profile = self.store.metadata(conn,'viewer')
+                self.store.save(conn,'viewer',dict(profile,overrides={'updates.install':value}))
+        grant('allow')
+        self.assertEqual(self.post('reserve',headers=headers)['state'],'scheduled')
+        grant('deny')
+        self.clock.time.return_value = DUE
+        self.post('execute',status=403)
+        self.assertEqual(self.state(),'denied')
+        self.worker.assert_not_called()
+
+    def test_removing_the_user_role_cancels_the_delegated_schedule(self):
+        with self.store.connection(write=True) as conn:
+            profile = self.store.metadata(conn, 'viewer')
+            self.store.save(conn, 'viewer', dict(profile, overrides={'updates.install': 'allow'}))
+        headers = dict(self.headers[0], authorization='Bearer viewer')
+        self.assertEqual(self.post('reserve', headers=headers)['state'], 'scheduled')
+        self.provider.mapping['viewer'].clear()
+        self.clock.time.return_value = DUE
+        self.post('execute', status=403)
+        self.assertEqual(self.state(), 'denied')
+        self.worker.assert_not_called()
+
     def test_registration_is_not_a_permanent_grant(self):
         self.post('reserve')
         self.provider.mapping['admin_a'].discard(ADMIN_ROLE)

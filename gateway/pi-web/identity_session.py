@@ -93,6 +93,7 @@ class BrowserSession:
     access: dict | None = field(default=None, repr=False)
     security: dict | None = field(default=None, repr=False)
     ai_access: object | None = field(default=None, repr=False)
+    created_backups: set[str] = field(default_factory=set, repr=False)
     adapter: GatewayAdapter | None = field(default=None, repr=False)
     lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
 
