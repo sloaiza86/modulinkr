@@ -67,6 +67,7 @@ def image_parts(data):
 
 def read_version(port, timeout=12):
     deadline = time.monotonic() + timeout
+    contacted = False
     while time.monotonic() < deadline:
         try:
             with serial.Serial(port=None, baudrate=115200, timeout=0.25, write_timeout=1) as connection:
@@ -76,11 +77,14 @@ def read_version(port, timeout=12):
                 connection.reset_input_buffer()
                 while time.monotonic() < deadline:
                     connection.write(b'FW?\n')
+                    contacted = True
                     line = connection.readline().decode('ascii', errors='replace').strip()
                     if line.startswith('[fw] version='):
                         return line.removeprefix('[fw] version=')
         except (serial.SerialException, OSError):
             time.sleep(0.2)
+    if not contacted:
+        raise RadioUpdateError('radio_gateway_usb_unavailable')
     raise RadioUpdateError('radio_boot_unconfirmed')
 
 
@@ -111,7 +115,73 @@ def program(port, parts):
             raise RadioUpdateError('radio_write_failed')
 
 
-def update(path, port, expected_version, expected_image_id, recovery, report, *, first_boot=False):
+def write_verified(port, parts, version, report):
+    report('writing')
+    program(port, parts)
+    report('verifying')
+    if read_version(port, RADIO_BOOT_CONFIRMATION_TIMEOUT_S) != version:
+        raise RadioUpdateError('radio_boot_unconfirmed')
+
+
+def setup_device(port):
+    """Solo se admite el puerto del servicio. Compose lo monta con un nombre fijo."""
+    device = Path(port).resolve()
+    if os.environ.get('MODULINKR_SETUP_PLATFORM') == 'container':
+        if str(device) != '/dev/modulinkr-radio':
+            raise RadioUpdateError('radio_gateway_usb_required')
+    else:
+        validate_port(port)
+        if os.environ.get('MODULINKR_SETUP_AUTO_PORT') == '1':
+            ports = [p for pattern in ('ttyUSB*', 'ttyACM*') for p in Path('/dev').glob(pattern)
+                     if p.is_char_device()]
+            if ports != [device]:
+                raise RadioUpdateError('setup_radio_ambiguous')
+    info = device.stat()
+    # En el contenedor el nombre no identifica la clase de dispositivo.
+    if not stat.S_ISCHR(info.st_mode) or os.major(info.st_rdev) not in (166, 188):
+        raise RadioUpdateError('radio_gateway_usb_required')
+    return [str(device), info.st_rdev, info.st_ino, info.st_ctime_ns]
+
+
+def prepare_setup(path, port, job, report):
+    device = setup_device(port)
+    try:
+        data = path.read_bytes()
+    except OSError as error:
+        raise RadioUpdateError('radio_image_invalid') from error
+    parts = image_parts(data)
+    version = firmwaremeta.content_version(path, data)
+    digest = hashlib.sha256(data).hexdigest()
+    if not firmwaremeta.release_number(version):
+        raise RadioUpdateError('radio_image_invalid')
+    try:
+        installed = read_version(port, RADIO_BOOT_CONFIRMATION_TIMEOUT_S)
+    except RadioUpdateError as error:
+        if error.code != 'radio_boot_unconfirmed':
+            raise
+        # La falta de respuesta nunca identifica una placa. Se exige confirmación física.
+        installed = None
+    if installed is None:
+        phase = 'install'
+    else:
+        number = firmwaremeta.release_number(installed) if len(installed) <= 40 else None
+        if not number:
+            raise RadioUpdateError('radio_identity_unconfirmed')
+        phase = 'ready' if installed == version or number > firmwaremeta.release_number(version) else 'update'
+    if setup_device(port) != device:
+        raise RadioUpdateError('setup_radio_retry')
+    label = os.environ.get('MODULINKR_SETUP_HOST_PORT', port) if port == '/dev/modulinkr-radio' else port
+    target = dict(port=label, device=device, image=digest, installed=installed, available=version)
+    if job['action'] == 'check':
+        report(phase, **target)
+        return
+    if phase == 'ready' or job['action'] != phase or any(job.get(k) != v for k, v in target.items()):
+        raise RadioUpdateError('setup_radio_retry')
+    write_verified(port, parts, version, report)
+    report('ready', installed=version)
+
+
+def update(path, port, expected_version, expected_image_id, recovery, report):
     metadata = image_metadata(path)
     if metadata['version'] != expected_version or metadata['image_id'] != expected_image_id:
         raise RadioUpdateError('radio_image_changed')
@@ -132,40 +202,14 @@ def update(path, port, expected_version, expected_image_id, recovery, report, *,
             installed = None
         if installed:
             old, new = firmwaremeta.release_number(installed), firmwaremeta.release_number(expected_version)
-            if first_boot and (installed == expected_version or (old is not None and new is not None and old > new)):
-                report('compatible')
-                return
             if old is not None and new is not None and old > new:
                 raise RadioUpdateError('radio_downgrade_blocked')
             if not recovery and (old is None or new is None):
                 raise RadioUpdateError('radio_identity_unconfirmed')
             if not recovery and installed == expected_version:
                 raise RadioUpdateError('radio_image_already_installed')
-        report('writing')
-        program(port, parts)
-        report('verifying')
-        if read_version(port, RADIO_BOOT_CONFIRMATION_TIMEOUT_S) != expected_version:
-            raise RadioUpdateError('radio_boot_unconfirmed')
+        write_verified(port, parts, expected_version, report)
     finally:
         report('restoring')
         service_action('resume')
     report('completed')
-
-
-if __name__ == '__main__':
-    from argparse import ArgumentParser
-
-    parser = ArgumentParser()
-    parser.add_argument('--first-boot', action='store_true', required=True)
-    parser.add_argument('image', type=Path)
-    parser.add_argument('port')
-    args = parser.parse_args()
-    metadata = image_metadata(args.image)
-    if not metadata['version'] or not ready():
-        raise SystemExit('event=radio.first_boot_failed code=radio_update_unavailable')
-    try:
-        update(args.image, args.port, metadata['version'], metadata['image_id'], False,
-               lambda phase: print(f'event=radio.first_boot phase={phase}', flush=True),
-               first_boot=True)
-    except RadioUpdateError as error:
-        raise SystemExit(f'event=radio.first_boot_failed code={error.code}') from None

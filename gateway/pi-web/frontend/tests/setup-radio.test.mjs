@@ -56,6 +56,24 @@ test('network and transmission parameters are bounded integers', () => {
   }
 })
 
+test('preparation checks first, polls without writing and confirms only the selected operation', async t => {
+  const calls = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, '/api/setup/radio-preparation')
+    assert.equal(options.credentials, 'same-origin')
+    calls.push([options.method, options.body && JSON.parse(options.body)])
+    return Response.json({ phase: 'queued' })
+  })
+  await setupClient.prepareRadio('check')
+  await setupClient.prepareRadio()
+  await setupClient.prepareRadio('install', 'confirmed-check')
+  assert.deepEqual(calls, [
+    ['POST', { action: 'check', confirmation: null }],
+    ['GET', undefined],
+    ['POST', { action: 'install', confirmation: 'confirmed-check' }],
+  ])
+})
+
 test('setup posts the full profile only on initial installation and preserves service errors', async t => {
   const profile = radioSubmission({ ...radioDefaults('CN470'), band: 'LF', confirmed: true }).profile
   const hardware = { band: 'HF', confirmed: true }
@@ -116,7 +134,7 @@ test('each setup language has the radio controls, failure reasons and variable s
   const source = catalog('es')
   for (const locale of Object.keys(locales)) {
     const copy = catalog(locale)
-    for (const group of ['radio', 'errors']) {
+    for (const group of ['radio', 'heltec', 'errors']) {
       for (const [key, text] of Object.entries(source[group])) {
         if (group === 'errors' && !key.startsWith('setup_radio_')) continue
         assert.ok(copy[group][key].length, locale + ' ' + key)

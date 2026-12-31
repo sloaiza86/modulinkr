@@ -268,6 +268,9 @@ PYCONFIG
             echo "MODULINKR_SETUP_DIRECTORY=$MODULINKR_SETUP_DIRECTORY"
             echo "MODULINKR_SETUP_ORIGIN=$MODULINKR_SETUP_ORIGIN"
             echo "MODULINKR_SETUP_PLATFORM=native"
+            if [ "${MODULINKR_NATIVE_PC:-0}" = 1 ]; then
+                echo "MODULINKR_NATIVE_PC=1"
+            fi
         fi
         echo "MODULINKR_GUI_V2_DIST=$WEB_GUI_DIST"
         echo "MODULINKR_WEB_ONLINE_S=${MODULINKR_WEB_ONLINE_S:-30}"
@@ -377,17 +380,6 @@ web_enable() {
     if [ -n "$origin" ]; then log "Visor: $origin"; fi
 }
 
-web_prepare_setup_radio() {
-    if [ "${SETUP_RADIO_PORT_AMBIGUOUS:-0}" = 1 ]; then
-        warn 'event=radio.first_boot_skipped code=radio_usb_ambiguous'
-        return 0
-    fi
-    if ! runuser -u "$GW_USER" -- "$WEB_VENV/bin/python" -EsB "$WEB_DIR/radio_firmware.py" \
-            --first-boot "$APP_DIR/lora-radio.bin" "$MODULINKR_PORT"; then
-        warn 'event=radio.first_boot_pending'
-    fi
-}
-
 web_enable_setup_console() {
     cat > /etc/systemd/system/modulinkr-setup-console.service <<EOF
 [Unit]
@@ -434,9 +426,8 @@ install_web() {
         catalog_key="$SOURCE_APP_DIR/update-catalog.pub"
     fi
     bash "$SOURCE_APP_DIR/install_package_updates.sh" gateway "$catalog_key"
-    # En PC se usa una radio ya programada y la terminal privada del administrador.
+    # La consola local de la Pi permite acceder al asistente incluso sin la OLED.
     if [ "${FIRST_BOOT:-0}" = 1 ] && [ "${MODULINKR_NATIVE_PC:-0}" != 1 ]; then
-        web_prepare_setup_radio
         web_enable_setup_console
     fi
 }

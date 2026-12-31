@@ -18,6 +18,7 @@ export type Platform = 'native' | 'container'
 export type ServerMode = 'existing' | 'native' | 'container' | 'cohosted'
 export type SetupSession = {
   platform: Platform
+  nativePc?: boolean
   locale: Locale | null
   startupFailure?: string
   welcome?: { locale: Locale; gatewayAuthority: boolean }
@@ -61,6 +62,14 @@ export type ServerDetails = {
 }
 export type SetupRecovery = 'check_status' | 'resume' | 'check_services' | 'check_gateway'
 export type SetupService = 'server' | 'mqtt' | 'radio'
+export type RadioPreparation = {
+  id: string
+  phase: 'queued' | 'checking' | 'install' | 'update' | 'writing' | 'verifying' | 'ready' | 'failed'
+  port?: string
+  installed?: string | null
+  available?: string
+  error?: string
+}
 export type SetupJob = {
   phase: 'checking' | 'installing' | 'connecting' | 'ready' | 'failed' | 'uncertain'
   error?: string
@@ -74,6 +83,7 @@ export type SetupClient = {
   status: () => Promise<SetupSession>
   unlock: (code: string, locale: Locale) => Promise<SetupSession>
   locale: (locale: Locale) => Promise<SetupSession>
+  prepareRadio: (action?: 'check' | 'install' | 'update', confirmation?: string) => Promise<RadioPreparation>
   radio: (profile: SetupRadioProfile) => Promise<{ ok: boolean }>
   radioHardware: (hardware: Pick<SetupRadioProfile, 'band' | 'confirmed'>) => Promise<{ ok: boolean }>
   deploy: (details: ServerDetails) => Promise<SetupJob>
@@ -130,6 +140,8 @@ export const setupClient = {
   status: () => setupRequest(),
   unlock: (code, locale) => setupRequest('/unlock', { code, locale }),
   locale: (locale) => setupRequest('/locale', { locale }),
+  prepareRadio: (action, confirmation) => setupRequest<RadioPreparation>('/radio-preparation',
+    action ? { action, confirmation: confirmation ?? null } : undefined),
   // El servicio consulta la radio, aplica el perfil y espera la confirmación del receptor.
   radio: profile => setupRequest('/radio', profile, 120_000),
   radioHardware: ({ band, confirmed }) => setupRequest('/radio-hardware', { band, confirmed }),

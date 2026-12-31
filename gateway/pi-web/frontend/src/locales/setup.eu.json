@@ -173,7 +173,10 @@
     "setup_ssh_key_denied": "Ostalariak SSH gakoa baztertu du. Egiaztatu erabiltzailea eta baimendu gako publikoa.",
     "setup_ssh_key_unavailable": "Ezin izan da SSH gakoa prestatu. Saiatu berriro.",
     "setup_ssh_check_required": "Egiaztatu berriro SSH sarbidea instalatu aurretik.",
-    "setup_sudo_unavailable": "Ostalariaren sudo konfigurazioak instalazioa eragozten du."
+    "setup_sudo_unavailable": "Ostalariaren sudo konfigurazioak instalazioa eragozten du.",
+    "setup_radio_retry": "Ezin izan da irratiaren bertsioa berretsi. Berrikusi USB konexioa eta egiaztatu berriro.",
+    "setup_radio_ambiguous": "USB serieko hainbat ataka daude. Utzi Heltec plaka bakarrik konektatuta eta egiaztatu berriro.",
+    "setup_radio_package": "Gatewayak ezin du paketeko firmwarea egiaztatu. Egiaztatu instalazio-paketea."
   },
   "demo": {
     "oled": "OLED",
@@ -198,6 +201,27 @@
     "cancel": "Utzi",
     "trust": "Fidatu eta jarraitu",
     "verify": "Egiaztatu hatz-marka"
+  },
+  "heltec": {
+    "prepare": "Prestatu Heltec plaka",
+    "install": "Instalatu firmwarea",
+    "update": "Eguneratu firmwarea",
+    "checkAgain": "Egiaztatu berriro",
+    "continueToNetwork": "Jarraitu LoRa sarera",
+    "checking": "Irratia USB bidez egiaztatzen…",
+    "ready": "Heltec plaka prest dago",
+    "unknown": "Irratiak ez du erantzun",
+    "older": "Eguneratze bat dago eskuragarri",
+    "writing": "Firmwarea instalatzen…",
+    "verifying": "Berrabiarazi ondoren bertsioa egiaztatzen…",
+    "installed": "Instalatutako bertsioa {version}",
+    "available": "Paketeko bertsioa {version}",
+    "keepConnected": "Utzi elikadura eta USB kablea konektatuta.",
+    "identify": "Egiaztatu USB kablea eta ataka. Plaka berria bada, ziurtatu Heltec WiFi LoRa 32 V3 bat dela firmwarea instalatu aurretik.",
+    "updateHelp": "Egiaztatu ataka Heltec plakari dagokiola. Gatewayak instalazio-paketeko firmwarea erabiliko du.",
+    "confirm": "Berretsi {port} atakara konektatutako plaka Heltec WiFi LoRa 32 V3 bat dela. Gatewayak plakaren firmwarea {version} bertsioarekin ordeztuko du eta plaka berrabiaraziko du.",
+    "linux": "Linux duen ordenagailua",
+    "terminalCode": "Sartu instalatzaileak ordenagailuko terminalean erakusten duen zortzi digituko kodea."
   },
   "radio": {
     "restoreDescription": "Egiaztatu helburuko Gatewayaren irratia. Babeskopia leheneratzean, haren sare-ezarpenak erabiliko dira.",
@@ -266,7 +290,7 @@
     "containerNetwork": "Konfiguratu sarea edukiontziaren ostalarian.",
     "hotspotHelp": "Konfiguratu Wi-Fia Gatewayaren sarbide-puntutik.",
     "oledCode": "Sartu Gatewayaren OLED edo HDMI pantailan agertzen den zortzi digituko kodea.",
-    "consoleCode": "Sartu Gatewayaren kontsolan edo pantailan ageri den zortzi digituko kodea.",
+    "consoleCode": "Sartu Docker ostalarian konfigurazio-komandoak erakusten duen zortzi digituko kodea.",
     "unlock": "Desblokeatu Gatewaya",
     "gatewayUnlocked": "Gatewaya desblokeatuta.",
     "continueServer": "Jarraitu zerbitzarira",

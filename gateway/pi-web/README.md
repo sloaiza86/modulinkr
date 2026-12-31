@@ -68,6 +68,14 @@ La [guía de compilación](frontend/README.md) detalla las dependencias y las pr
 Los contratos de [configuración](../../shared/protocol/mesh-configuration.md), [control](../../shared/protocol/commands-format.md), [identidad](../../shared/protocol/identity-safety.md) y [tramas](../../shared/protocol/frame-format.md) delimitan las capacidades del visor. Las [pruebas locales](tests/) se complementan con la comprobación de cada dispositivo.
 
 
+## Alta de la Heltec
+
+En Raspberry Pi, Linux nativo y Docker Compose se desbloquea el Gateway con el código local. En **Preparar la Heltec** se consulta la versión que responde por USB. Si se necesita instalar o actualizar el firmware, se comprueban el modelo y el puerto antes de confirmar la escritura. La falta de respuesta también puede deberse al cable o a la alimentación. En ese caso se corrige la conexión y se pulsa **Comprobar de nuevo**.
+
+La [API de puesta en marcha](setup_api.py) exige la sesión local. En `POST /api/setup/radio-preparation` se envían solo `action` y `confirmation`. Para consultar la placa se usa `check` con `null`. Para escribir se usa la acción propuesta, `install` o `update`, y el identificador de esa comprobación. La confirmación caduca a los cinco minutos. Con `GET` se consulta el estado de la operación sin volver a iniciarla.
+
+Cuando la radio está lista se continúa a **Red LoRa**. En una instalación nueva se elige el perfil. En una restauración se confirma la variante física antes de seleccionar la copia. La [decisión de arquitectura](../../docs/adr/015-heltec-setup.md) describe quién controla el puerto.
+
 ## Actualización de la radio desde el Gateway
 
 Para actualizar la radio LoRa se mantiene su conexión USB con el Gateway. Se comprueba la versión disponible y se confirma la operación. El Gateway programa la imagen verificada, vuelve a iniciar el servicio de comunicaciones y comprueba la versión de la radio. El navegador no abre ese puerto USB.

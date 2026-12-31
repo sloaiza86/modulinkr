@@ -3,6 +3,7 @@ import { activeLocale } from "@/lib/locale.ts";
 import { WelcomeFilm } from "@/interface/access/setup/welcome-film.jsx";
 import { AccountPasswordInput } from "@/interface/access/components/identity/account-password-input.jsx";
 import { Badge } from "@/components/ui/badge.tsx";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { newPasswordIssue } from "@/lib/account-password.ts";
 import { helpCopy } from "@/help/help-copy.ts";
 import { setupChapter } from "@/lib/help-destinations";
@@ -72,6 +73,8 @@ export default function SetupWorkspace({ dark, openLogin }) {
     const gatewayAddress = location.hostname;
     const [intent, setIntent] = useState(null);
     const [radio, setRadio] = useState(() => radioDefaults(''));
+    const [heltec, setHeltec] = useState({ phase: 'checking' });
+    const [confirmFlash, setConfirmFlash] = useState(false);
     const [gatewayCode, setGatewayCode] = useState(null);
     const [savedCode, setSavedCode] = useState(false);
     const [restoreSelection, setRestoreSelection] = useState(null);
@@ -110,7 +113,9 @@ export default function SetupWorkspace({ dark, openLogin }) {
     const recoveryText = operationCopy[locale || 'es'];
     const stageNames = restoring ? [copy.gateway, copy.radio.title, backupLabels.checkBackup, backupLabels.restore]
         : [copy.gateway, copy.radio.title, copy.server, labels.account, labels.activation];
-    const index = restoring && restoreSelection ? 3 : stages.indexOf(stage);
+    const index = restoring && restoreSelection ? 3 : stages.indexOf(stage === 'heltec' ? 'radio' : stage);
+    const flash = heltec.phase === 'install' || heltec.phase === 'update';
+    const radioText = copy.heltec;
     const radioReady = Boolean(radio.confirmed && radio.band &&
         (restoring || radio.region && radio.band === radioRegions[radio.region].band));
     const submission = stage === 'radio' && !restoring ? radioSubmission(radio) : null;
@@ -140,7 +145,7 @@ export default function SetupWorkspace({ dark, openLogin }) {
                 const current = await setupClient.status();
                 if (!active)
                     return;
-                setScenario(current.platform === 'container' ? 'container' : 'ethernet');
+                setScenario(current.platform === 'container' ? 'container' : current.nativePc ? 'linux' : 'ethernet');
                 if (current.welcome) {
                     setLocale(current.welcome.locale);
                     setIntent('new');
@@ -219,6 +224,10 @@ export default function SetupWorkspace({ dark, openLogin }) {
         target?.focus();
     }, [visibleError]);
     useEffect(() => {
+        if (stage === 'heltec' && busy && document.activeElement === document.body)
+            heading.current?.focus();
+    }, [stage, busy]);
+    useEffect(() => {
         if (stage !== 'activation' || activation !== 'services' || installationProblem || job.phase === 'ready')
             return;
         let active = true;
@@ -256,6 +265,26 @@ export default function SetupWorkspace({ dark, openLogin }) {
     function go(next) {
         setError('');
         setStage(next);
+    }
+    async function prepareHeltec(write = false) {
+        go('heltec');
+        setHeltec({ phase: 'checking' });
+        const request = write ? client.prepareRadio(heltec.phase, heltec.id) : client.prepareRadio('check');
+        let current = await request;
+        while (['queued', 'checking', 'writing', 'verifying'].includes(current.phase)) {
+            setHeltec(current);
+            await new Promise(resolve => window.setTimeout(resolve, 1000));
+            current = await client.prepareRadio();
+        }
+        setHeltec(current);
+        if (current.phase === 'failed') {
+            const reason = current.error;
+            if (reason === 'setup_radio_ambiguous') throw new SetupRequestError(reason);
+            if (reason?.startsWith('radio_image_') || reason === 'radio_partition_layout_unsupported')
+                throw new SetupRequestError('setup_radio_package');
+            if (reason?.startsWith('radio_gateway_usb_')) throw new SetupRequestError('setup_radio_required');
+            throw new SetupRequestError('setup_radio_retry');
+        }
     }
     async function downloadAuthority() {
         try {
@@ -442,7 +471,7 @@ export default function SetupWorkspace({ dark, openLogin }) {
             if (!current.startupFailure && current.locale) {
                 setLocale(current.locale);
                 setUnlocked(true);
-                go('radio');
+                await prepareHeltec();
             }
         });
     }
@@ -466,8 +495,11 @@ export default function SetupWorkspace({ dark, openLogin }) {
                 else {
                     await client.locale(locale);
                 }
-                go('radio');
+                await prepareHeltec();
             });
+        }
+        else if (stage === 'heltec' && heltec.phase === 'ready') {
+            go('radio');
         }
         else if (stage === 'radio') {
             if (!radioReady) return;
@@ -568,6 +600,7 @@ export default function SetupWorkspace({ dark, openLogin }) {
     const serviceResults = [labels.serverReady, labels.mqttReady, labels.radioReady];
     const services = ['server', 'mqtt', 'radio'];
     const title = stage === 'activation' && activation === 'credentials' ? labels.accountExisting : stage === 'gateway' ? startupProblem ? copy.gateway : copy.stages.unlock.title
+        : stage === 'heltec' ? radioText.prepare
         : stage === 'radio' ? copy.radio.title
         : stage === 'server' ? labels.serverTitle
             : stage === 'account' ? install ? copy.stages.administrator.title : labels.accountExisting
@@ -676,7 +709,7 @@ export default function SetupWorkspace({ dark, openLogin }) {
                     <ItemMedia variant="icon"><NetworkIcon aria-hidden/></ItemMedia>
                     <ItemContent className="min-w-0">
                       <ItemTitle className="flex-wrap gap-y-1">
-                        {scenario === 'container' ? copy.containerGateway : copy.nativeGateway}
+                        {scenario === 'container' ? copy.containerGateway : scenario === 'linux' ? radioText.linux : copy.nativeGateway}
                         <Badge wrap variant={scenario === 'offline' ? 'destructive' : 'success'}>
                           {scenario === 'offline' ? labels.offline : labels.connected}
                         </Badge>
@@ -688,10 +721,23 @@ export default function SetupWorkspace({ dark, openLogin }) {
                   {scenario !== 'offline' && (unlocked ? <FieldDescription>{labels.gatewayUnlocked}</FieldDescription> : <Field data-invalid={error === 'setup_code_invalid' || undefined}>
                     <FieldLabel htmlFor="review-code">{copy.code}</FieldLabel>
                     <Input id="review-code" value={code} required disabled={busy} inputMode="numeric" maxLength={8} autoComplete="one-time-code" className="tabular-nums" aria-describedby="review-code-help" aria-invalid={error === 'setup_code_invalid' || undefined} onChange={event => { setCode(event.target.value.replace(/\D/g, '')); setError(''); }}/>
-                    <FieldDescription id="review-code-help">{scenario === 'container' ? labels.consoleCode : labels.oledCode}</FieldDescription>
+                    <FieldDescription id="review-code-help">{scenario === 'container' ? labels.consoleCode : scenario === 'linux' ? radioText.terminalCode : labels.oledCode}</FieldDescription>
                   </Field>)}
                 </>}
 
+                {stage === 'heltec' && !visibleError && <Item variant="outline" role="status" aria-atomic="true">
+                  <ItemMedia variant="icon">{busy ? <Spinner/> : heltec.phase === 'ready' ? <CheckIcon/> : <CircleQuestionMarkIcon/>}</ItemMedia>
+                  <ItemContent className="min-w-0 wrap-anywhere">
+                    <ItemTitle>{heltec.phase === 'ready' ? radioText.ready : heltec.phase === 'install' ? radioText.unknown
+                      : heltec.phase === 'update' ? radioText.older : heltec.phase === 'writing' ? radioText.writing
+                      : heltec.phase === 'verifying' ? radioText.verifying : radioText.checking}</ItemTitle>
+                    {heltec.port && <ItemDescription className="line-clamp-none">{heltec.port}</ItemDescription>}
+                    {heltec.installed && <ItemDescription className="line-clamp-none">{radioText.installed.replace('{version}', heltec.installed)}</ItemDescription>}
+                    {flash && <ItemDescription className="line-clamp-none">{radioText.available.replace('{version}', heltec.available)}</ItemDescription>}
+                    {busy && <ItemDescription className="line-clamp-none">{radioText.keepConnected}</ItemDescription>}
+                  </ItemContent>
+                </Item>}
+                {stage === 'heltec' && flash && <FieldDescription>{heltec.phase === 'install' ? radioText.identify : radioText.updateHelp}</FieldDescription>}
                 {stage === 'radio' && <SetupRadioFields draft={radio} restore={restoring} busy={busy} copy={copy}
                   invalid={submission?.error === error ? submission.field ?? (error === 'setup_radio_channel_invalid' ? 'frequency_hz' : undefined) : undefined}
                   onChange={value => { setError(''); setRadio(value); }}/>}
@@ -823,8 +869,30 @@ export default function SetupWorkspace({ dark, openLogin }) {
                   {busy && <Spinner data-icon="inline-start"/>}{unlocked ? copy.continue : labels.unlock}
                 </Button>
               </>}
-              {stage === 'radio' && <>
+              {stage === 'heltec' && <>
                 <Button type="button" variant="outline" disabled={busy} onClick={() => go('gateway')}>{copy.back}</Button>
+                {!busy && heltec.phase !== 'ready' && <Button type="button" variant={flash ? 'outline' : 'default'}
+                  onClick={() => void run(() => prepareHeltec())}>{radioText.checkAgain}</Button>}
+                {flash && <AlertDialog open={confirmFlash} onOpenChange={setConfirmFlash}>
+                  <AlertDialogTrigger data-slot="button" disabled={busy} render={<Button type="button"/>}>{radioText[heltec.phase]}</AlertDialogTrigger>
+                  <AlertDialogContent className="max-h-[90svh] overflow-y-auto wrap-anywhere">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>{radioText[heltec.phase]}</AlertDialogTitle>
+                      <AlertDialogDescription>{radioText.confirm.replace('{port}', heltec.port).replace('{version}', heltec.available)}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>{copy.sshCheck.cancel}</AlertDialogCancel>
+                      <AlertDialogAction type="button" variant="destructive" disabled={busy} onClick={() => {
+                          setConfirmFlash(false);
+                          void run(() => prepareHeltec(true));
+                      }}>{radioText[heltec.phase]}</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>}
+                {heltec.phase === 'ready' && <Button type="submit" disabled={busy}>{radioText.continueToNetwork}</Button>}
+              </>}
+              {stage === 'radio' && <>
+                <Button type="button" variant="outline" disabled={busy} onClick={() => go('heltec')}>{copy.back}</Button>
                 <Button type="submit" disabled={busy || !radioReady}>{busy && <Spinner data-icon="inline-start"/>}{restoring ? copy.continue : labels.continueServer}</Button>
               </>}
               {stage === 'server' && <>

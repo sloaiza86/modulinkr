@@ -18,6 +18,8 @@ test('la puesta en marcha selecciona un capítulo a partir del estado del asiste
   assert.equal(chapter({ intent: 'restore', stage: 'server' }), 2)
   assert.equal(chapter({ intent: 'restore' }), 3)
   assert.equal(chapter({ hasCode: true }), 4)
+  assert.equal(chapter({ stage: 'heltec' }), 4)
+  assert.equal(chapter({ stage: 'heltec', intent: 'restore' }), 4)
   assert.equal(chapter({ stage: 'server' }), 5)
   assert.equal(chapter({ stage: 'server', mode: 'existing', hasAddress: true }), 6)
   assert.equal(chapter({ stage: 'server', mode: 'container', hasAddress: true }), 7)

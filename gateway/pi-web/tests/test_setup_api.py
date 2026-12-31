@@ -5,10 +5,11 @@ from base64 import b64encode
 from hashlib import sha256
 from pathlib import Path
 import json
+import struct
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import httpx
 import jwt
@@ -18,7 +19,9 @@ from fastapi.testclient import TestClient
 
 import setup_api
 import setup_deployment
+import setup_radio
 import setup_state
+import radio_firmware
 
 
 ORIGIN = 'https://192.0.2.10'
@@ -59,6 +62,78 @@ class SetupAccessTests(unittest.TestCase):
                 self.assertEqual(client.post('/api/setup/unlock', json=body, headers={'origin': origin}).status_code, 403)
             self.assertEqual(client.post('/api/setup/unlock', json=body, headers={'origin': wifi}).status_code, 200)
 
+    def test_heltec_requires_a_local_check_and_one_confirmation_before_writing(self):
+        path = '/api/setup/radio-preparation'
+        headers = {'origin': ORIGIN}
+        check = {'action': 'check', 'confirmation': None}
+        self.assertEqual(self.client.post(path, headers=headers, json=check).status_code, 401)
+        image = self.root / 'lora-radio.bin'
+        data = bytearray(0x10200)
+        data[0] = data[0x10000] = 0xE9
+        struct.pack_into('<HBBII', data, 0x8000, 0x50AA, 1, 2, 0x9000, 0x5000)
+        struct.pack_into('<I', data, 0x10020, 0xABCD5432)
+        data[0x100b0:0x100b6] = bytes.fromhex('010203040506')
+        image.write_bytes(data + b'MLFW:1.0.0\x00')
+        port = '/dev/modulinkr-radio'
+        host = '/dev/ttyUSB0'
+        version = '1.0.0+010203040506'
+        release = Mock()
+        silent = radio_firmware.RadioUpdateError('radio_boot_unconfirmed')
+        with patch.dict('os.environ', {'MODULINKR_SETUP_PLATFORM': 'container', 'MODULINKR_SETUP_HOST_PORT': host}), \
+                patch('setup_state.time.time', lambda: self.now), patch.object(setup_radio, 'IMAGE', image), \
+                patch.object(radio_firmware, 'setup_device', return_value=[port]), \
+                patch.object(radio_firmware, 'read_version', side_effect=[silent, silent, version]), \
+                patch.object(radio_firmware, 'program') as program:
+            self.assertEqual(self.client.post('/api/setup/unlock', headers=headers,
+                                              json={'code': self.state.issue(), 'locale': 'es'}).status_code, 200)
+            self.assertEqual(self.client.post(path, headers={'origin': 'https://other.example'}, json=check).status_code, 403)
+            self.assertEqual(self.client.post(path, headers=headers, json={**check, 'port': host}).status_code, 400)
+            self.assertEqual(self.client.post(path, headers=headers, json=check).json()['phase'], 'queued')
+            setup_radio.process(self.state, port, release)
+            proposal = self.client.get(path).json()
+            self.assertEqual(proposal['phase'], 'install')
+            self.assertEqual(proposal['port'], host)
+            self.assertEqual(proposal['available'], version)
+            self.assertNotIn('device', proposal)
+            for action, confirmation in [('install', None), ('install', 'stale'), ('update', proposal['id'])]:
+                self.assertEqual(self.client.post(path, headers=headers, json=dict(
+                    action=action, confirmation=confirmation)).status_code, 409)
+            program.assert_not_called()
+            write = dict(action='install', confirmation=proposal['id'])
+            self.assertEqual(self.client.post(path, headers=headers, json=write).json()['phase'], 'queued')
+            setup_radio.process(self.state, port, release)
+            setup_radio.process(self.state, port, release)
+            self.assertEqual(self.client.get(path).json()['phase'], 'ready')
+            self.assertEqual(self.client.post(path, headers=headers, json=write).status_code, 409)
+            self.assertEqual(release.call_count, 2)
+            program.assert_called_once()
+            self.assertEqual(program.call_args.args[0], port)
+            self.assertEqual([offset for offset, _ in program.call_args.args[1]], [0, 0xe000])
+
+    def test_setup_does_not_repeat_an_interrupted_write_or_accept_a_stale_confirmation(self):
+        token = self.state.redeem(self.state.issue(), 'es')
+        release = Mock()
+        def propose(image, port, job, report):
+            report('install', port=port, available='1.0.0')
+
+        with patch.object(radio_firmware, 'prepare_setup', side_effect=propose) as prepare:
+            for attempt in range(2):
+                check = setup_radio.request(self.state, token, 'check')
+                setup_radio.process(self.state, '/dev/ttyUSB0', release)
+                if attempt == 0:
+                    self.now += 301
+                    with self.assertRaisesRegex(setup_state.SetupError, 'setup_radio_retry'):
+                        setup_radio.request(self.state, token, 'install', check['id'])
+            setup_radio.request(self.state, token, 'install', check['id'])
+            prepare.side_effect = lambda image, port, job, report: report('writing')
+            setup_radio.process(self.state, '/dev/ttyUSB0', release)
+            self.now += setup_radio.LIMITS['writing'] + 1
+            restarted = setup_state.SetupState(self.root, clock=lambda: self.now)
+            setup_radio.process(restarted, '/dev/ttyUSB0', release)
+            self.assertEqual(prepare.call_count, 3)
+            self.assertEqual(setup_radio.request(restarted, token)['phase'], 'failed')
+            self.assertEqual(setup_radio.request(restarted, token, 'check')['phase'], 'queued')
+
     def test_radio_setup_requires_local_access_hardware_and_confirmed_receiver(self):
         body = dict(region='CN470', band='LF', frequency_hz=490000000, sf=7, bw_khz=125,
                     network_id=1, max_ttl=4, tx_power_dbm=10, confirmed=True)
@@ -73,6 +148,13 @@ class SetupAccessTests(unittest.TestCase):
             self.assertEqual(self.client.post('/api/setup/unlock', headers=headers,
                                               json={'code': code, 'locale': 'es'}).status_code, 200)
             self.assertEqual(self.client.post(path, headers={'origin': 'https://other.example'}, json=body).status_code, 403)
+            self.assertEqual(self.client.post(path, headers=headers, json=body).json()['detail'], 'setup_radio_retry')
+            self.assertEqual(self.client.post(path+'-hardware', headers=headers,
+                                              json={'band': 'LF', 'confirmed': True}).status_code, 409)
+            self.assertEqual(self.client.post(path+'-preparation', headers=headers,
+                                              json={'action': 'check', 'confirmation': None}).status_code, 200)
+            with patch.object(radio_firmware, 'prepare_setup', side_effect=lambda *args: args[-1]('ready')):
+                setup_radio.process(self.state, '/dev/ttyUSB0', Mock())
             for change in (dict(confirmed=1), dict(band='HF'), dict(frequency_hz=869525000),
                            dict(tx_power_dbm=23), dict(sf=True), dict(bw_khz=500, frequency_hz=470249999)):
                 response = self.client.post(path, headers=headers, json={**body, **change})

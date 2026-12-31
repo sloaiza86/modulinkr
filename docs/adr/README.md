@@ -18,5 +18,6 @@ Se recogen decisiones que explican el comportamiento actual del producto. La fec
 | ADR-012 | [Recuperación de transacciones locales](012-sqlite-recovery.md) | 27 de diciembre de 2026 |
 | ADR-013 | [Acceso de Lirki mediante la API configurada](013-ai-provider.md) | 30 de diciembre de 2026 |
 | ADR-014 | [Un solo Gateway por despliegue](014-single-gateway.md) | 1 de noviembre de 2026 |
+| ADR-015 | [Alta de la Heltec desde el Gateway](015-heltec-setup.md) | 31 de diciembre de 2026 |
 
 Cuando una decisión se sustituye, se enlaza el nuevo registro y se conserva la explicación anterior. El [diseño funcional](../functional-design/README.md) describe lo que se espera del sistema. Los contratos y la implementación enlazados en cada registro determinan el detalle de la revisión actual.

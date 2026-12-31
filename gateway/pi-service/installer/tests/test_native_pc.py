@@ -82,7 +82,7 @@ class NativePcTests(unittest.TestCase):
                      'gateway/pi-service/node_replacement_ticket.py', 'gateway/pi-service/update-catalog.pub',
                      'gateway/pi-service/installer/install.sh', 'gateway/pi-service/installer/lib/web.sh',
                      'gateway/pi-web/frontend/dist/index.html', 'gateway/pi-web/static/vendor/esptool-bundle.js',
-                     'gateway/pi-service/lora-radio.bin'):
+                     'gateway/pi-service/setup_radio.py', 'gateway/pi-service/lora-radio.bin'):
             self.assertIn(name, names)
         self.assertFalse(any(name.startswith('compose/') or 'private.env' in name or '.bak.' in name or
                              'identity.json' in name or '.tmp.' in name for name in names))

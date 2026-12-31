@@ -52,6 +52,10 @@ export function createSetupDemo(failure: ReturnType<typeof simulatedFailure> = n
       locale = value
       return snapshot()
     },
+    prepareRadio: async () => {
+      requireSession()
+      return { id: 'preview', phase: 'ready', port: '/dev/ttyUSB0', installed: '1.0.0' }
+    },
     radio: async profile => {
       requireSession()
       radioConfirmed = profile.confirmed

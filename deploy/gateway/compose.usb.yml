@@ -1,5 +1,7 @@
 services:
   communications:
+    environment:
+      MODULINKR_SETUP_HOST_PORT: "${MODULINKR_RADIO_DEVICE:?radio_device_required}"
     devices:
       - "${MODULINKR_RADIO_DEVICE:?radio_device_required}:/dev/modulinkr-radio"
     group_add:

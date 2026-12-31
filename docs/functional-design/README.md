@@ -38,13 +38,17 @@ El funcionamiento degradado se hace visible. Cuando falta un servicio se identif
 
 Se parte de un Gateway nuevo o de una copia. Se acredita la posesión del código de configuración, se comprueba la conexión y se instala el Servidor o se vincula uno ya existente. Al vincular un Servidor existente se utiliza el perfil preparado para ese Gateway y esa dirección. Se conserva la identidad del Servidor. [Cada despliegue admite un solo Gateway](../adr/014-single-gateway.md). Se comprueban las huellas antes de entregar credenciales. La activación requiere la cuenta inicial y su segundo factor.
 
+En Raspberry Pi, Linux nativo y Docker Compose se [prepara la Heltec](../adr/015-heltec-setup.md) después de desbloquear el Gateway y antes de configurar la red LoRa. Se admite una placa nueva o una que ya tenga el firmware. Si se necesita programar la placa, se exige confirmar el modelo y el puerto. El Gateway aporta la imagen.
+
 **Criterio de aceptación**
+
+Comprobar que una radio sin respuesta no se programa por el mero hecho de conectarla. Cancelar la confirmación y comprobar que se conserva el firmware. Tras confirmar una escritura, solo se permite continuar cuando la radio responde con la versión esperada. Si la versión instalada ya coincide o es posterior, se conserva. La restauración también requiere preparar la radio y confirmar la variante física.
 
 Interrumpir la puesta en marcha antes de la activación. Al volver, el equipo sigue pendiente o permite recuperar el proceso. Una huella incorrecta impide confiar en el destino. Si falta el perfil de vinculación o la dirección del Servidor no coincide, se interrumpe la vinculación antes de usar las credenciales. Tras la activación se exige inicio de sesión.
 
 **Pruebas relacionadas**
 
-[test_setup_api.py](../../gateway/pi-web/tests/test_setup_api.py), [test_setup_installation.py](../../gateway/pi-web/tests/test_setup_installation.py), [test_initial_admin.py](../../server/api/tests/test_initial_admin.py).
+[test_setup_api.py](../../gateway/pi-web/tests/test_setup_api.py), [test_radio_gateway_update.py](../../gateway/pi-web/tests/test_radio_gateway_update.py), [test_setup_installation.py](../../gateway/pi-web/tests/test_setup_installation.py), [test_initial_admin.py](../../server/api/tests/test_initial_admin.py).
 
 **Pendiente de validación integral**
 

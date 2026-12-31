@@ -2,6 +2,7 @@
 
 from functools import lru_cache, partial
 import json
+import os
 from pathlib import Path
 import sqlite3
 from urllib.parse import urlsplit
@@ -13,6 +14,7 @@ from starlette.concurrency import run_in_threadpool
 
 import settingsapi
 import setup_state
+import setup_radio
 import setup_deployment
 import setup_tls
 from setup_ssh import FINGERPRINT, InstallAccess, discover_host, host_address, matching_key, scan_host
@@ -101,6 +103,8 @@ def router_for(identity_configured, activate_identity=lambda _settings: None, re
         except (OSError, sqlite3.Error):
             return _error(503, 'setup_storage_unavailable')
         result = {'platform': platform, 'locale': locale}
+        if platform == 'native' and os.environ.get('MODULINKR_NATIVE_PC') == '1':
+            result['nativePc'] = True
         stage = startup_failure(platform)
         if stage:
             result['startupFailure'] = stage
@@ -171,11 +175,18 @@ def router_for(identity_configured, activate_identity=lambda _settings: None, re
             deployment = deployment_for(state.directory)
             if operation == 'status':
                 result = await run_in_threadpool(deployment.status, token)
+            elif operation == 'radio-preparation':
+                payload = {}
+                if request.method == 'POST':
+                    payload = await _json(request, {'action', 'confirmation'})
+                    if payload['action'] not in ('check', 'install', 'update'):
+                        raise setup_state.SetupError('setup_request_invalid')
+                result = await run_in_threadpool(setup_radio.request, state, token, **payload)
             elif operation in ('radio', 'radio-hardware'):
                 restore = operation == 'radio-hardware'
                 fields = {'band', 'confirmed'} if restore else setup_deployment.RADIO_FIELDS
                 payload = await _json(request, fields)
-                await run_in_threadpool(deployment.configure_radio, payload, restore)
+                await run_in_threadpool(deployment.configure_radio, payload, restore, state, token)
                 result = {'ok': True}
             elif operation == 'recover':
                 payload = await _json(request, {'action'})
@@ -260,6 +271,11 @@ def router_for(identity_configured, activate_identity=lambda _settings: None, re
         if operation == 'complete':
             response.background = BackgroundTask(reload_tls)
         return response
+
+    @router.get('/radio-preparation')
+    @router.post('/radio-preparation')
+    async def radio_preparation(request: Request):
+        return await deploy(request, 'radio-preparation')
 
     @router.post('/radio')
     async def radio(request: Request):

@@ -68,6 +68,7 @@ import maintenance
 import radio_rx_parser
 import wifi_recovery_client
 import setup_state
+import setup_radio
 import operational_events
 import backup_radio_profile
 import gateway_recovery_exchange
@@ -4631,6 +4632,17 @@ class GatewayService:
             turns.run('heartbeat', self._heartbeat, False)
             return True
 
+        def release_setup_port():
+            nonlocal serial_reader
+            if serial_reader is not None:
+                serial_reader.close()
+                serial_reader = None
+            if self.ser is not None:
+                self.ser.close()
+                self.ser = None
+            self._reset_radio_link()
+            record_disconnect()
+
         def poll_radio_if_due():
             nonlocal last_read
             # Entre tareas se atiende un bloque del puerto sin repetir el vaciado.
@@ -4653,9 +4665,19 @@ class GatewayService:
             # Se conserva la sincronización FULL de cada escritura. El trabajo acumulado
             # durante una copia se atiende entre turnos y en esta misma conexión.
             self.buf.conn.execute('PRAGMA wal_autocheckpoint=0')
+            setup = setup_state.configured()
+            next_setup_check = 0.0
             while True:
                 active = self.buf.conn.in_transaction
                 try:
+                    if setup and not active and time.monotonic() >= next_setup_check:
+                        next_setup_check = time.monotonic() + 1
+                        setup = setup_state.configured()
+                        if setup:
+                            try:
+                                setup_radio.process(setup[0], self.port, release_setup_port)
+                            except (OSError, sqlite3.Error, setup_state.SetupError) as error:
+                                LOG.warning('event=setup.radio_unavailable type=%s', type(error).__name__)
                     self._checkpoint_radio(time.monotonic(), len(pending_rx) >= 32)
                     self._portable_radio_tick(time.monotonic())
                     if pending_routes or self._radio_writes:
