@@ -1,3 +1,4 @@
+import { useOperationAccess } from '@/hooks/use-operation-access'
 import { CircleAlert, CircleCheck, Clock, Download, LockKeyhole } from 'lucide-react';
 import { Button } from "@/components/ui/button.tsx";
 import { useHistoryDownload } from "@/hooks/use-history-download";
@@ -64,10 +65,12 @@ function CatalogItem({ row }) {
   </div>;
 }
 function CsvDownload({ period, channels }) {
+    const { exportData } = useOperationAccess();
     const { download, exportFailed, exporting, busy } = useHistoryDownload(new URLSearchParams({
         channels: channels.join(','), desde: new Date(period[0] * 1000).toISOString(),
         hasta: new Date(period[1] * 1000).toISOString(), unificar: 'true',
     }));
+    if (!exportData) return null;
     return <>
       {exportFailed && <p role="alert">{reviewCopy.visualization.writeHistory.exportError}</p>}
       <Button type="button" variant="outline" className="self-start" busy={busy} disabled={exporting} onClick={download}>

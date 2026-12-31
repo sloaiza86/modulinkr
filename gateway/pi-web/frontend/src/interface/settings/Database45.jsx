@@ -1,3 +1,4 @@
+import { useSession } from '@/interface/session';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, Plus, Ban, Server, UserRound, Network, Database, Fingerprint, TableProperties, KeyRound } from 'lucide-react';
 import { Card, CardContent } from "@/components/ui/card.tsx";
@@ -19,6 +20,8 @@ export function Database45(props) {
 }
 
 function DatabaseForm({ initial, refresh, refreshing, onDirty }) {
+    const { access } = useSession();
+    const credentials = access.allowed('integrations.database.credentials');
     const { status: db, create, revoke: revokeClient } = useIntegrationActions('database', initial.status);
     const [password, setPassword] = useState('');
     const details = [
@@ -106,7 +109,7 @@ function DatabaseForm({ initial, refresh, refreshing, onDirty }) {
        <FieldDescription>{t.purposeDB}</FieldDescription>
        <Facts44 rows={details}/><FieldDescription>{t.scope}</FieldDescription>
      </section>
-     <AccessList44 clients={db.clients} blocked={!db.available} service="database" busy={busy} create={() => open()} open={open}/>
+     {credentials && <AccessList44 clients={db.clients} blocked={!db.available} service="database" busy={busy} create={() => open()} open={open}/>}
     </div> : <>
      <div className="heading44 head44"><h3 ref={heading} tabIndex={-1}>{title}</h3>{badge}</div>
      <div className="dbEdit45"><div className="dbFields45">

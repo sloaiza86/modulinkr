@@ -1,3 +1,4 @@
+import { useOperationAccess } from '@/hooks/use-operation-access'
 import { LoadingPanel } from '@/components/ui/workspace-loading'
 import { useMemo, useState } from 'react';
 import { TriangleAlert, Check, Info, Hourglass, ChevronDown, Download } from 'lucide-react';
@@ -19,6 +20,8 @@ import { Stream45 } from "@/interface/settings/trace45Panel.jsx";
 const c = messages.operationalLog, t = admin.logsViews;
 const fmt = new Intl.DateTimeFormat(activeLocale, { dateStyle: 'medium', timeStyle: 'medium' });
 function Export45({ network = false, items }) {
+    const { exportData } = useOperationAccess();
+    if (!exportData) return null;
     function download() {
         if (network) downloadText('modulinkr-network-events.json', JSON.stringify(items, null, 2), 'application/json;charset=utf-8');
         else {

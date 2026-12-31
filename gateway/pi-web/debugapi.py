@@ -72,7 +72,7 @@ async def _journal_stream(request: Request,
             if not raw:
                 break
             text = raw.decode(errors="replace").rstrip("\n")
-            if 'event=diagnostic.trace ' in text and not getattr(request.state, 'identity_can_manage', False):
+            if 'event=diagnostic.trace ' in text and not getattr(request.state, 'diagnostics_advanced', getattr(request.state, 'identity_can_manage', False)):
                 continue
             if keep is not None and not keep(text):
                 continue

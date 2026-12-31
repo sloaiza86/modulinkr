@@ -1,4 +1,7 @@
 asset	usage	origin	notice	sha256
+apple-touch-icon.png	home_screen	Isotipo Q0 de ModuLinkr para la pantalla de inicio.		f8339bd94a9944589b0613837169cc63d6fc77b53c12c737b5bd6b5caaa219ec
+favicon-32-dark.png	browser_tab	Isotipo Q0 de ModuLinkr para la pestaña con tema oscuro.		efee7e81a5c73b432d9e20b8c8aab16faf1402873f89c785c5fdabbdaedb81b9
+favicon-32.png	browser_tab	Isotipo Q0 de ModuLinkr para la pestaña con tema claro.		9eb186c9c969b6d9d205e65f7a3c52c3f44cd6ee2b23c270a368369e06fbe034
 network/lora-connected.png	connection_status	Indicador de conexión adaptado del logotipo de LoRa. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	2632aa082cf7275827862906fea218d06f0d4915b4336be5da8085a61606f71d
 network/lora-offline.png	connection_status	Indicador de conexión adaptado del logotipo de LoRa. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	f1dad6ddd0579092be7d1cdc9621c93cba2b038103d34dba73e2e11e77ff1a36
 network/lora-warning.png	connection_status	Indicador de conexión adaptado del logotipo de LoRa. Aviso WEB-727d089d6055.	../../../licensing/frontend-notices.txt	34a2aac5e6e46d661373b00722fe17643b4bcabd246c63a5b6fddec91acbdc2e

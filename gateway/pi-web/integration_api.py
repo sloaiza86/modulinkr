@@ -11,6 +11,7 @@ from cloud_client import CloudError
 from identity_api import COOKIE, ensure_origin, response
 from keycloak_auth import AuthenticationError
 from user_management_api import session_error
+from user_permissions import integration_permissions, permits
 
 Service = Literal['mqtt', 'database', 'mcp']
 CLIENT = re.compile(r'[a-z][a-z0-9_]{0,62}')
@@ -27,8 +28,10 @@ def select(value, keys):
 def public(value, service, created):
     try:
         status = value['status'] if created else value
+        extra = {'has_writes': status.get('has_writes') is True} if 'has_writes' in status else {}
         if service == 'mcp':
             data = select(status, ('installed', 'available', 'enabled', 'configured', 'issuer', 'resource'))
+            data.update(extra)
             data['points'] = [select(point, POINT_FIELDS) for point in status['points']
                               if point['direction'] in ('read', 'write')]
             fields = ('client_id', 'name', 'oauth_client_id', 'subject', 'read_points', 'write_points', 'allow_history', 'created_at')
@@ -36,6 +39,7 @@ def public(value, service, created):
             return dict(client_id=value['client_id'], status=data) if created else data
         mqtt = service == 'mqtt'
         data = select(status, STATUS + (('installed', 'server_ca', 'connected') if mqtt else DATABASE))
+        data.update(extra)
         if mqtt:
             data['points'] = [select(point, POINT_FIELDS) for point in status['points']]
         keys = ('client_id', 'name', 'created_at') + (('read_points', 'write_points') if mqtt else ('fingerprint',))
@@ -90,9 +94,11 @@ async def payload(request, service, operation):
     raise HTTPException(400, 'integration_request_invalid')
 
 
-def administrator(item):
-    if not item.access or not item.access.get('canManage'):
+def check_access(item, service, operation, body=None):
+    if not permits(item.access, *integration_permissions(service, operation)):
         raise HTTPException(403, 'integration_administrator_required')
+    if body and body.get('write_points') and not item.access.get('canManage'):
+        raise HTTPException(403, 'user_operation_forbidden')
 
 
 def mcp_directory(value):
@@ -108,14 +114,31 @@ def forward(manager, sid, item, service, method, suffix, body, csrf):
     with item.lock:
         if not manager.is_current(sid, item):
             raise AuthenticationError('identity_session_expired')
-        administrator(item)
+        check_access(item, service, 'revoke' if method == 'DELETE' else suffix, body)
         if method != 'GET':
             manager.verify_csrf(item, csrf)
+        delegated = not item.access.get('canManage')
+        if delegated and suffix == 'settings' and body.get('enabled'):
+            status = cloud_runtime.request('GET', f'external-{service}/status',
+                                           bearer=item.adapter.tokens['access_token'], timeout=25)
+            if status.get('has_writes') or any(row.get('write_points') for row in status.get('clients', ())):
+                raise HTTPException(403, 'user_operation_forbidden')
         value = cloud_runtime.request(method, f'external-{service}/{suffix}', body=body,
                                       bearer=item.adapter.tokens['access_token'], timeout=25)
         if service == 'mcp' and suffix == 'directory':
             return response(mcp_directory(value))
-        return response(public(value, service, method == 'POST'))
+        result = public(value, service, method == 'POST')
+        if delegated:
+            status = result.get('status', result)
+            prefix = f'integrations.{service}.'
+            if service != 'database':
+                status['has_writes'] = bool(status.get('has_writes') or any(
+                    row.get('write_points') for row in status['clients']))
+                status['points'] = [p for p in status['points'] if p['direction'] == 'read'
+                                    and permits(item.access, prefix + 'configure')]
+            if not permits(item.access, prefix + 'credentials'):
+                status['clients'] = []
+        return response(result)
 
 
 def router_for(get_manager):
@@ -134,7 +157,7 @@ def router_for(get_manager):
         csrf = request.headers.get('x-modulinkr-csrf')
         try:
             item = await manager.require_async(sid)
-            administrator(item)
+            check_access(item, service, operation)
             value = None
             if method != 'GET':
                 manager.verify_csrf(item, csrf)

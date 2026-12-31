@@ -7,7 +7,7 @@ import time
 import uuid
 
 from .errors import ApiError
-from .user_policy import ADMIN_ROLE, USER_ROLE, FACTOR_ROLE, PERMISSION_GROUPS, effective_permissions, requires_factor
+from .user_policy import ADMIN_ROLE, USER_ROLE, FACTOR_ROLE, LOCKED, PERMISSION_GROUPS, effective_permissions, require_permissions, requires_factor
 from . import user_validation as check
 
 
@@ -24,7 +24,7 @@ class UserManagement:
         self.provider, self.store = provider, store
         self.revoke_access = revoke_access
 
-    def actor(self, bearer, principal, conn, admin=False, *, resume=True):
+    def actor(self, bearer, principal, conn, admin=False, *, resume=True, permissions=()):
         claims = self.provider.verify(bearer, principal)
         state = self.store.state(conn, allow_pending=resume)
         try:
@@ -52,8 +52,11 @@ class UserManagement:
                 with self.store.connection(write=True) as writer:
                     self.synchronize_pending(writer, state['revision'])
             # La sincronización puede haber cerrado la sesión que autorizó la recuperación.
-            return self.actor(bearer, principal, conn, admin, resume=False)
-        return dict(claims=claims, deployment_id=principal.deployment_id, session_count=len(sessions), **authority)
+            return self.actor(bearer, principal, conn, admin, resume=False, permissions=permissions)
+        if permissions:
+            require_permissions(authority, *permissions)
+        return dict(claims=claims, deployment_id=principal.deployment_id, session_count=len(sessions),
+                    permissions=effective_permissions(authority['profile'], authority['metadata']['overrides']), **authority)
 
     def scheduled_administrator(self, subject, client, deployment):
         binding = self.provider.settings.gateway_clients.get(client)
@@ -63,8 +66,11 @@ class UserManagement:
         if user.get('id') != subject or user.get('enabled') is not True:
             raise ApiError(403, 'update_schedule_denied')
         roles = self.provider.roles(subject)
+        if not {ADMIN_ROLE, USER_ROLE} & roles:
+            raise ApiError(403, 'update_schedule_denied')
         with self.store.connection() as conn:
-            self.authority(conn, user, roles, True, self.store.state(conn))
+            authority = self.authority(conn, user, roles, False, self.store.state(conn))
+            require_permissions(authority, 'updates.install')
 
     def authority(self, conn, user, roles, admin, state):
         metadata = self.store.metadata(conn, user['id'], ADMIN_ROLE in roles)
@@ -91,6 +97,15 @@ class UserManagement:
     def photo_url(subject, revision):
         return '/api/identity/users/' + subject + '/photo?revision=' + str(revision)
 
+    @staticmethod
+    def grants(conn, subject, profile, overrides):
+        # El permiso anterior solo cubre la instalación inmediata del Gateway.
+        permissions = effective_permissions(profile, overrides)
+        if ('updates.install' not in permissions and {'firmware.install', 'gateway.configure'} <= set(permissions)
+                and conn.execute('SELECT 1 FROM gateway_install_grants WHERE subject=?', (subject,)).fetchone()):
+            permissions.append('updates.gateway')
+        return permissions
+
     def account(self, conn, user, state, *, actor=None):
         subject = user['id']
         if actor is None:
@@ -101,7 +116,8 @@ class UserManagement:
             count = actor['session_count']
         photo = self.photo_url(subject, state['revision']) if data.get('photo') else ''
         credentials = self.provider.credentials(subject)
-        return dict(data, id=subject, username=user['username'],
+        granted = self.grants(conn, subject, self.profile(state, data['profileId']), data['overrides'])
+        return dict(data, effectivePermissions=granted, id=subject, username=user['username'],
                     name=' '.join(v for v in (user.get('firstName'), user.get('lastName')) if v),
                     email=user.get('email', ''), emailVerified=user.get('emailVerified') is True,
                     mobile=(user.get('attributes', {}).get('phone_number') or [''])[0],
@@ -136,14 +152,15 @@ class UserManagement:
                       emailDelivery='available' if self.provider.email_available(actor['claims']['azp']) else 'unavailable')
         return dict(revision=state['revision'], actorId=data['id'], accounts=accounts,
                     profiles=state['profiles'], policy=policy, canManage=can_manage,
-                    permissions=effective_permissions(profile, data['overrides']),
+                    permissions=data['effectivePermissions'],
+                    lockedPermissions=sorted(LOCKED),
                     permissionGroups=[dict(id=name, permissions=list(values)) for name, values in PERMISSION_GROUPS], **extra)
 
     def access(self, bearer, principal):
         with self.store.connection() as conn:
             actor = self.actor(bearer, principal, conn)
             return dict(revision=actor['state']['revision'], canManage=actor['profile']['administrator'],
-                        permissions=effective_permissions(actor['profile'], actor['metadata']['overrides']),
+                        permissions=self.grants(conn, actor['user']['id'], actor['profile'], actor['metadata']['overrides']),
                         policy=dict(actor['state']['policy']))
 
     def read(self, bearer, principal, directory=False):
@@ -370,11 +387,33 @@ class UserManagement:
             result['emailVerified'] = False
         return result
 
+    def creation_result(self, conn, actor, operation, payload):
+        """Reconcilia el alta por solicitud y ámbito antes de comprobar la revisión de escritura."""
+        request_id = payload.get('requestId')
+        self.validate_request_id(request_id)
+        row = conn.execute('SELECT * FROM account_creations WHERE request_id=?', (request_id,)).fetchone()
+        if row is None:
+            if operation == 'create_status':
+                return dict(creationPending=True)
+            return None
+        if (row['issuer'] != self.provider.settings.issuer or row['actor'] != actor['user']['id']
+                or row['deployment_id'] != actor['deployment_id']
+                or operation == 'create' and row['username'] != check.username(payload['data'].get('username'))):
+            raise ApiError(409, 'user_request_conflict')
+        result = self.result(conn, actor, directory=True, after_change=True)
+        return dict(result, createdAccountId=row['subject'])
+
     def mutate(self, bearer, principal, operation, payload, subject=None):
         check.fields(payload, ('revision', 'data', 'requestId'), ('revision', 'data'))
         own = operation in ('account', 'preferences', 'security', 'verify_email')
         with self.store.connection(write=True) as conn:
             actor = self.actor(bearer, principal, conn, admin=not own)
+            if operation in ('create', 'create_status'):
+                if not isinstance(payload['data'], dict) or operation == 'create_status' and payload['data']:
+                    raise ApiError(400, 'user_request_invalid')
+                previous = self.creation_result(conn, actor, operation, payload)
+                if previous is not None:
+                    return previous
             if operation == 'delete':
                 return self.delete_account(conn, actor, bearer, principal, subject, payload)
             self.store.expect(conn, payload['revision'])
@@ -386,7 +425,10 @@ class UserManagement:
             elif operation == 'verify_email':
                 self.check_verification(conn, actor, data)
             elif operation == 'create':
-                target_id = self.create(conn, actor, data, payload.get('requestId'))
+                target_id = self.create(conn, actor, data, payload['requestId'])
+                conn.execute('INSERT INTO account_creations VALUES(?,?,?,?,?,?)',
+                             (payload['requestId'], self.provider.settings.issuer, principal.deployment_id,
+                              actor['user']['id'], check.username(data['username']), target_id))
             elif operation in ('edit', 'account'):
                 permitted = ('name', 'email', 'mobile', 'photo') if own else ('name', 'email', 'mobile', 'photo', 'username', 'profileId', 'overrides', 'factorRequirement')
                 check.fields(data, permitted)
@@ -397,6 +439,8 @@ class UserManagement:
                     metadata.update(check.access(data, state['profiles']))
                     if any(metadata[key] != previous[key] for key in ('profileId', 'overrides', 'factorRequirement')):
                         audit_action = 'permissions_changed'
+                    if any(metadata[key] != previous[key] for key in ('profileId', 'overrides')):
+                        conn.execute('DELETE FROM gateway_install_grants WHERE subject=?', (target_id,))
                     self.protect(conn, actor, user, self.profile(state, metadata['profileId']), user.get('enabled'))
                     if check.username(data.get('username')) != user['username']:
                         raise ApiError(400,'user_username_immutable')
@@ -420,6 +464,10 @@ class UserManagement:
                 self.account_action(conn, actor, operation, target_id, data)
             elif operation in ('profile_create', 'profile_update', 'profile_delete'):
                 target_id = self.profile_action(conn, actor, operation, subject, data)
+                if (operation == 'profile_update'
+                        and set(data['permissions']) != set(self.profile(state, target_id)['permissions'])):
+                    conn.execute('DELETE FROM gateway_install_grants WHERE subject IN '
+                                 '(SELECT subject FROM user_metadata WHERE profile_id=?)', (target_id,))
             elif operation == 'policy':
                 policy = check.policy(data)
                 conn.execute('UPDATE management_state SET policy=? WHERE id=1', (json.dumps(policy),))
@@ -447,7 +495,10 @@ class UserManagement:
                     raise ApiError(502, 'user_email_delivery_failed') from None
             if revoked:
                 return dict(requiresLogin=True, revision=self.store.state(conn)['revision'])
-            return self.result(conn, actor, directory=actor['profile']['administrator'], after_change=True)
+            result = self.result(conn, actor, directory=actor['profile']['administrator'], after_change=True)
+            if operation == 'create':
+                result['createdAccountId'] = target_id
+            return result
 
     @staticmethod
     def validate_request_id(request_id):
@@ -482,9 +533,11 @@ class UserManagement:
                 actions += ['CONFIGURE_TOTP','CONFIGURE_RECOVERY_AUTHN_CODES']
             user = self.update_contact(dict(username=username, enabled=False, requiredActions=actions), contacts)
             user['attributes']['modulinkr_request_id'] = [request_id]
-            self.provider.call('/users', 'POST', user, expected=(201,))
-            matches = self.provider.call('/users', params={'username':username, 'exact':'true'})
-            if len(matches) != 1:
+            created = self.provider.call('/users', 'POST', user, expected=(201,))
+            # El directorio puede tardar en reflejar un alta ya identificada por el proveedor.
+            matches = [created] if created else self.provider.call('/users', params={'username':username, 'exact':'true'})
+            if (len(matches) != 1 or not matches[0].get('id') or
+                    not created and matches[0].get('attributes', {}).get('modulinkr_request_id') != [request_id]):
                 raise ApiError(503,'user_provider_response_invalid')
             user = matches[0]
         subject = user['id']
@@ -495,7 +548,7 @@ class UserManagement:
         self.store.save(conn, subject, metadata)
         self.provider.call(self.provider.user_path(subject), 'PUT', {'enabled':True}, expected=(204,))
         if delivery == 'email':
-            self.send_email(conn, actor, self.target(subject), metadata, invitation=True)
+            self.send_email(conn, actor, dict(id=subject, email=contacts['email']), metadata, invitation=True)
         return subject
 
     def check_verification(self, conn, actor, data):

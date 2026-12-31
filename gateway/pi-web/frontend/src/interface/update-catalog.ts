@@ -106,7 +106,7 @@ function updateErrorDescription(code?: string | null, space?: GatewayRequestErro
 export function useUpdateCatalog(navigate: (page: string) => void) {
   const { access } = useSession()
   const configure = access.allowed('gateway.configure')
-  const manageServer = access.admin
+  const manageServer = access.allowed('updates.install')
   const install = access.allowed('firmware.install')
   const live = access.allowed('readings.view')
   const resource = useGatewayResource<UpdateStatus>(live ? endpoint : null, 2000)
@@ -206,7 +206,9 @@ export function useUpdateCatalog(navigate: (page: string) => void) {
   }
 
   function canManage(row: ComponentUpdate) {
-    return install && (row.component === 'nodes' || configure && (row.component !== 'server' || manageServer))
+    if (row.component === 'server') return manageServer
+    if (row.component === 'gateway') return manageServer || access.allowed('updates.gateway')
+    return install && (row.component === 'nodes' || configure)
   }
 
   function openAction(row: ComponentUpdate, trigger: HTMLButtonElement) {
@@ -338,7 +340,7 @@ export function useUpdateCatalog(navigate: (page: string) => void) {
   return {
     rows, row, active, run, trigger: detailTrigger, fallback: checkTrigger, checking, locked,
     check, canCheck: live, changeAutomatic, savingPreferences: busy === 'preferences', automatic: !!status?.automatic,
-    canConfigure: available && configure, canSchedule: available && manageServer && configure && install,
+    canConfigure: available && configure, canSchedule: available && manageServer,
     schedule: status?.schedule, refresh: resource.refresh, error: resource.error ? copy.loadFailed : status?.error ? copy.checkFailed : '',
     lastCheck: status?.checked_at ? copy.lastCheck + ' · ' + dateFormat.format(status.checked_at * 1000)
       : resource.loading ? copy.loading : copy.notChecked,

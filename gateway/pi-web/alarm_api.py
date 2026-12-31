@@ -1,4 +1,4 @@
-"""Delega la gestión de alarmas a la VM desde una sesión administrativa."""
+"""Comprueba por separado la consulta de alarmas y la gestión de reglas antes de acceder al Servidor."""
 import json
 import math
 import re
@@ -10,6 +10,7 @@ from cloud_client import CloudError
 from identity_api import COOKIE, ensure_origin, response
 from keycloak_auth import AuthenticationError
 from user_management_api import session_error
+from user_permissions import permits
 
 
 MAX_REQUEST_BYTES = 4096
@@ -26,8 +27,9 @@ DELIVERY_FIELDS = {'recipient_id', 'transition', 'state', 'reason', 'attempts', 
 DELIVERY_STATES = {'accepted', 'failed', 'pending', 'sending', 'retry', 'unconfirmed', 'unconfigured', 'skipped'}
 
 
-def _administrator(item):
-    if not item.access or not item.access.get('canManage'):
+def _authorize(item, path):
+    view = path in ('alarms','alarms/options') or path.startswith('alarms/episodes/')
+    if not permits(item.access, 'alarms.view' if view else 'alarms.manage'):
         raise HTTPException(403, 'alarm_administrator_required')
 
 
@@ -146,12 +148,20 @@ def _proxy(manager, sid, item, method, path, value, csrf):
     with item.lock:
         if not manager.is_current(sid, item):
             raise AuthenticationError('identity_session_expired')
-        _administrator(item)
+        _authorize(item, path)
         if method == 'POST':
             manager.verify_csrf(item, csrf)
         result = cloud_runtime.request(method, path, body=value, bearer=item.adapter.tokens['access_token'],
                                        timeout=VM_TIMEOUT)
-    return response(_public(result, path))
+        public = _public(result, path)
+        if not permits(item.access, 'alarms.manage'):
+            if path == 'alarms':
+                public['rules'] = []
+            elif path == 'alarms/options':
+                public['recipients'] = []
+            else:
+                public['deliveries'] = []
+    return response(public)
 
 
 def router_for(get_manager):
@@ -171,7 +181,7 @@ def router_for(get_manager):
         csrf = request.headers.get('x-modulinkr-csrf')
         try:
             item = await manager.require_async(sid)
-            _administrator(item)
+            _authorize(item, path)
             value = None
             if request.method == 'POST':
                 manager.verify_csrf(item, csrf)

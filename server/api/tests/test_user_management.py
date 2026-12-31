@@ -1,5 +1,7 @@
 """Regresiones de autorización, validación y concurrencia administrativa."""
 import base64
+import json
+import secrets
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from io import BytesIO
@@ -21,7 +23,8 @@ from api.user_validation import password
 from api.user_management import UserManagement
 from api.user_provider import KeycloakManagement
 from api.user_store import UserStore
-from api.user_policy import ADMIN_ROLE, USER_ROLE, FACTOR_ROLE, defaults, effective_permissions, requires_factor
+from api.user_policy import ADMIN_ROLE, USER_ROLE, FACTOR_ROLE, READ_ACCESS, defaults, effective_permissions, requires_factor
+from api.user_policy import INTEGRATIONS, LOCKED, OPERATOR, PERMISSIONS, EXCLUSIVE, require_permissions
 from api import user_validation as validate
 
 
@@ -66,6 +69,141 @@ class Provider:
 
 
 class ManagementTests(unittest.TestCase):
+    def test_matrix_each_operation_and_every_exception(self):
+        admin, operator, viewer = defaults()[0]
+        self.assertEqual(len(PERMISSIONS), 38)
+        self.assertEqual(len(EXCLUSIVE), 5)
+        self.assertEqual(len(LOCKED), 8)
+        self.assertEqual(set(admin['permissions']), PERMISSIONS)
+        self.assertEqual(set(operator['permissions']), READ_ACCESS | OPERATOR)
+        self.assertEqual(set(viewer['permissions']), READ_ACCESS)
+        for key in PERMISSIONS:
+            with self.subTest(operation=key):
+                self.assertIn(key, effective_permissions(admin, {key:'deny'}))
+                grant = {key:'allow'}
+                draft = dict(profileId='viewer', overrides=grant)
+                profile = dict(viewer, permissions=sorted(READ_ACCESS | {key}))
+                if key in LOCKED:
+                    self.code('user_administration_exclusive', lambda: validate.access(draft, [viewer]))
+                    self.code('user_permissions_invalid', lambda: validate.profile(dict(profile, label='Vega'), []))
+                    self.assertNotIn(key, effective_permissions(profile, grant))
+                    continue
+                self.assertEqual(validate.access(draft, [viewer])['overrides'], grant)
+                self.assertIn(key, effective_permissions(viewer, grant))
+                self.assertNotIn(key, effective_permissions(profile, {key:'deny'}))
+                actor = dict(profile=viewer, metadata=dict(overrides=grant))
+                require_permissions(actor, key)
+                actor['metadata']['overrides'] = {key:'deny'}
+                self.code('user_operation_forbidden', lambda: require_permissions(actor, key))
+        for service, actions in INTEGRATIONS.items():
+            access = {f'integrations.{service}.{k}':'allow' for k in actions}
+            grants = set(effective_permissions(viewer, access)) - READ_ACCESS
+            self.assertTrue(all(k.startswith(f'integrations.{service}.') for k in grants))
+            access[f'integrations.{service}.view'] = 'deny'
+            self.assertFalse(any(k.startswith(f'integrations.{service}.') for k in effective_permissions(viewer, access)))
+        self.assertEqual(INTEGRATIONS['database'], ('view', 'credentials'))
+
+    def test_legacy_accounts_retain_rights_after_reopen_and_new_accounts_get_defaults(self):
+        admin, operator, viewer = defaults()[0]
+        viewer['permissions'] = ['readings.view']
+        operator['permissions'] = sorted(OPERATOR | {'readings.view'})
+        custom = dict(viewer, id='vega', permissions=['firmware.install', 'gateway.configure'])
+        with self.store.connection(write=True) as conn:
+            conn.execute('DELETE FROM permission_catalog')
+            conn.execute('UPDATE management_state SET profiles=?', (json.dumps([admin, operator, viewer, custom]),))
+            for subject, role, overrides in [('viewer','vega',{}), ('denied','operator',{'readings.view':'deny'}),
+                                               ('staff','operator',{'nodes.restart':'deny'})]:
+                self.store.save(conn, subject, dict(profileId=role, overrides=overrides, factorRequirement='inherit'))
+        for _ in range(2):
+            reopened = UserStore(self.store.filename)
+            with reopened.connection() as conn:
+                state = reopened.state(conn)
+                self.assertEqual(state['revision'], 2)
+                def rights(subject):
+                    metadata = reopened.metadata(conn, subject)
+                    return set(effective_permissions(self.service.profile(state, metadata['profileId']), metadata['overrides']))
+                old = {'readings.view', 'data.export', 'diagnostics.view'}
+                self.assertEqual(rights('without-metadata'), old)
+                self.assertEqual(rights('denied'), OPERATOR)
+                self.assertEqual(rights('staff'), old | (OPERATOR - {'nodes.restart'}))
+                self.assertEqual(set(self.service.profile(state,'viewer')['permissions']), READ_ACCESS)
+            self.assertEqual(set(self.service.access('viewer',self.principal)['permissions']),
+                             {'firmware.install','gateway.configure','updates.gateway'})
+
+    def test_audit_and_recheck_after_revocation_including_scheduled_install(self):
+        values = dict(profileId='viewer', username='viewer', email='vega@example.invalid', mobile='+34600000000')
+        for revision, decision in enumerate(('allow', 'deny'), 1):
+            values['overrides'] = {'updates.install':decision}
+            self.service.mutate('admin_a', self.principal, 'edit', dict(revision=revision, data=values), 'viewer')
+            check = lambda: self.service.scheduled_administrator('viewer','gateway', self.principal.deployment_id)
+            if decision == 'allow':
+                check()
+            else:
+                self.code('user_operation_forbidden', check)
+        with self.store.connection() as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM management_audit WHERE action='permissions_changed' "
+                                          "AND actor='admin_a' AND target='viewer'").fetchone()[0], 2)
+        self.provider.active['viewer'] = [dict(id='viewer-session')]
+        self.code('user_administration_required', lambda: self.service.mutate('viewer',self.principal,'edit',
+                  dict(revision=3, data=dict(values,profileId='administrator')), 'viewer'))
+
+    def enrollment(self, delivery, *, late=False, failure=False):
+        original = self.provider.call
+        sent = self.provider.email = Mock(side_effect=ApiError(502,'user_email_delivery_failed') if failure else None)
+        self.provider.email_available = lambda client: True
+        submitted = []
+        def call_provider(path, method='GET', data=None, expected=(), params=None):
+            if path == '/users':
+                if method=='GET':
+                    return [u for u in self.provider.users() if u['username']==params['username'].lower()]
+                submitted.append(method)
+                self.provider.people['created'] = dict(data, username=data['username'].lower(), id='created')
+                self.provider.active['created'] = []
+                self.provider.mapping['created'] = set()
+                return {'id':'created'}
+            if path.endswith('/reset-password'):
+                return
+            return original(path,method,data,expected)
+        self.provider.call = call_provider
+        payload = dict(revision=1,requestId=str(uuid.uuid4()),data=dict(username='VegaClara', name='Turno',
+                    email='alta@example.invalid',mobile='+34600000000',profileId='viewer',delivery=delivery))
+        if delivery == 'manual':
+            payload['data']['password'] = secrets.token_urlsafe(16)
+        def run(operation, actor='admin_a'):
+            data = payload if operation=='create' else dict(payload, data={})
+            return self.service.mutate(actor,self.principal,operation,data)
+        self.assertTrue(run('create_status')['creationPending'])
+        before = self.provider.users()
+        with patch.object(self.provider,'users',return_value=before) if late else patch.object(
+                self.provider,'users', wraps=self.provider.users):
+            initial = run('create')
+        self.assertEqual(initial['createdAccountId'], 'created')
+        self.assertEqual(any(a['id']=='created' for a in initial['accounts']), not late)
+        for op in ('create_status','create'):
+            response = run(op)
+            row = next(a for a in response['accounts'] if a['id']==response['createdAccountId'])
+            self.assertEqual(row['username'],'vegaclara')
+            self.assertEqual(row['initialDelivery'],'manual' if delivery=='manual' else 'failed' if failure else 'sent')
+            self.assertEqual(response['revision'],2)
+        self.code('user_request_conflict',lambda: run('create_status','admin_b'))
+        self.code('user_administration_required',lambda: run('create_status','viewer'))
+        self.assertEqual(sent.call_count, int(delivery=='email'))
+        if failure:
+            sent.side_effect = None
+            result = self.service.mutate('admin_a', self.principal,'invitation',dict(revision=2,data={}), 'created')
+            self.assertEqual(next(a for a in result['accounts'] if a['id']=='created')['initialDelivery'],'sent')
+            self.assertEqual(sent.call_count,2)
+        self.assertEqual(submitted,['POST'])
+
+    def test_creation_normalized_username_late_directory_and_replay(self):
+        self.enrollment('manual',late=True)
+
+    def test_creation_sent_once(self):
+        self.enrollment('email')
+
+    def test_creation_failed_delivery_resends_only_the_link(self):
+        self.enrollment('email',failure=True)
+
     def test_temporary_password_uses_the_initial_account_limits(self):
         for size in (12, 256):
             value = '🔐' * size
@@ -477,7 +615,7 @@ class ManagementTests(unittest.TestCase):
         self.assertEqual((roles.call_count, sessions.call_count, calls.call_count), (1, 1, 1))
 
     def test_access_rechecks_permissions_and_central_revocation_each_time(self):
-        self.assertEqual(self.service.access('viewer', self.principal)['permissions'], ['readings.view'])
+        self.assertEqual(self.service.access('viewer', self.principal)['permissions'], sorted(READ_ACCESS))
         with self.store.connection(write=True) as conn:
             metadata = self.store.metadata(conn, 'viewer')
             metadata['overrides'] = {'controls.write': 'allow'}
@@ -553,7 +691,8 @@ class ManagementTests(unittest.TestCase):
         self.assertTrue(self.provider.people['viewer']['enabled'])
     def test_policy_and_overrides_are_separate(self):
         profiles,policy=defaults(); viewer=profiles[2]
-        self.assertEqual(effective_permissions(viewer,{'users.manage':'allow','firmware.install':'allow','readings.view':'deny'}),['firmware.install'])
+        self.assertEqual(effective_permissions(viewer,{'users.manage':'allow','firmware.install':'allow','readings.view':'deny'}),
+                         sorted(READ_ACCESS - {'readings.view','data.export'} | {'firmware.install'}))
         self.assertTrue(requires_factor(viewer,{'factorRequirement':'required'},policy))
         self.assertTrue(requires_factor(profiles[0],{},policy))
     def test_photo_is_decoded_and_normalized(self):
@@ -689,6 +828,25 @@ class ManagementTests(unittest.TestCase):
         self.assertEqual([update[0] for update in updates], ['/users/admin_b', '/users/viewer'])
         self.assertTrue(all('enabled' not in update[2] for update in updates))
         self.assertEqual(self.provider.login_locks, {'viewer':until, 'admin_b':until})
+
+
+class KeycloakCreationTests(unittest.TestCase):
+    def test_creation_uses_the_identifier_from_the_matching_realm(self):
+        provider = object.__new__(KeycloakManagement)
+        provider.realm = 'vega'
+        provider.http = Mock()
+        provider.access_token = Mock(return_value=secrets.token_urlsafe(16))
+        for location, expected in [
+            ('https://identity.test/admin/realms/vega/users/user-1', {'id': 'user-1'}),
+            ('/users/user-2/', {'id': 'user-2'}),
+            ('/admin/realms/another/users/user-1', None),
+            ('/admin/realms/vega/users/user-1/sessions', None),
+            ('', None),
+        ]:
+            with self.subTest(location=location):
+                provider.http.request.return_value = SimpleNamespace(
+                    status_code=201, headers={'location': location})
+                self.assertEqual(provider.call('/users', 'POST', {}, expected=(201,)), expected)
 
 
 class KeycloakLoginLockTests(unittest.TestCase):

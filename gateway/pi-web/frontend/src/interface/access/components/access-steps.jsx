@@ -152,5 +152,5 @@ export function AccessSteps({ state, logo, loading, error, onSubmit, onRestart, 
           <Button type="button" variant="link" disabled={loading} onClick={onRestart}>{cancelLabel ?? t.backToLogin}</Button>
         </FieldGroup></CardContent>
       </form>;
-    return embedded ? content : <div className="flex flex-col items-center gap-6"><img src={logo} alt={messages.login.brand} width={1342} height={531} className="mx-auto h-auto w-full max-w-56 md:max-w-64"/><Card className="w-full max-w-sm [--card-spacing:--spacing(6)]">{content}</Card></div>;
+    return embedded ? content : <div className="flex flex-col items-center gap-6"><img src={logo} alt={messages.login.brand} width={1471} height={256} className="mx-auto h-auto w-full max-w-56 md:max-w-64"/><Card className="w-full max-w-sm [--card-spacing:--spacing(6)]">{content}</Card></div>;
 }

@@ -1,3 +1,4 @@
+import { useSession } from '@/interface/session';
 import { useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react';
 import { Ban, Check, Plus, ChevronLeft, Server, LockKeyhole, UserRound, Blocks, Waypoints, Download, Copy, History } from 'lucide-react';
 import { Card, CardContent } from "@/components/ui/card.tsx";
@@ -70,13 +71,20 @@ export function Service44(props) {
 }
 
 function ServiceForm({ service, initial, refresh, refreshing, onDirty }) {
+    const { access } = useSession();
+    const prefix = 'integrations.' + service + '.';
+    const credentials = access.allowed(prefix + 'credentials');
+    const canGrant = credentials && access.allowed(prefix + 'configure');
     const mcp = service === 'mcp';
     const { directory } = initial;
     const actions = useIntegrationActions(service, initial.status);
     const state = actions.status;
-    const { points, resource } = state;
+    const { resource } = state;
+    const points = access.admin ? state.points : state.points.filter(point => point.direction === 'read');
+    const retained = state.has_writes || state.clients.some(client => client.write_points?.length);
+    const canToggle = access.allowed(prefix + 'toggle') && (access.admin || state.enabled || !retained);
     const available = state.installed && state.available && (!mcp || state.configured);
-    const blocked = !available || mcp && !directory;
+    const blocked = !canGrant || !available || mcp && !directory;
     const { busy: action, run } = useWork();
     const busy = refreshing ? 'refresh' : action;
     const [draft, change] = useState(null), [client, pick] = useState(null);
@@ -136,6 +144,7 @@ function ServiceForm({ service, initial, refresh, refreshing, onDirty }) {
     }
     const toggleControl = useRef(null);
     function toggle() {
+        if (!canToggle) return;
         if (!active) return run('enable', signal => actions.toggle(true, signal));
         origin.current = toggleControl.current;
         ask({ title: disable, detail: mcp ? m.disableHelp : t.disableHelp, danger: true, confirm: disable,
@@ -158,16 +167,16 @@ function ServiceForm({ service, initial, refresh, refreshing, onDirty }) {
       <div className="connectionActions44">{badge}<Refresh44 busy={busy} refresh={refresh}/></div></div>
      <Field orientation="horizontal" className="svcCheck43 newToggle">
       <FieldLabel htmlFor="external-service">{enable}</FieldLabel>
-      <Switch ref={toggleControl} id="external-service" checked={!!active} disabled={!!busy || !active && !available}
+      <Switch ref={toggleControl} id="external-service" checked={!!active} disabled={!canToggle || !!busy || !active && !available}
         aria-busy={changing} data-wait={changing || undefined} onCheckedChange={toggle}/>
      </Field>
      {(!state.installed || !available && (!mcp || state.configured)) &&
        <FieldDescription role="status">{state.installed ? t.unavailableHelp : t.installHelp}</FieldDescription>}
      {mcp ? state.installed && <Server44 resource={resource}/> : <Facts44 rows={[[t.tls, endpointLabel(state.host, state.port), Server], [t.topic, 'modulinkr/v1', Waypoints]]}/>}
-     {mcp && state.configured && !directory && <FieldDescription role="alert">{m.directoryError}</FieldDescription>}
+     {mcp && canGrant && state.configured && !directory && <FieldDescription role="alert">{m.directoryError}</FieldDescription>}
      {!mcp && state.server_ca && <Action43 icon={Download} className="download44" nativeButton={false} variant="outline" render={<a href={'data:application/x-pem-file;charset=utf-8,' + encodeURIComponent(state.server_ca)} download="modulinkr-mqtt-ca.pem"/>}>{t.download}</Action43>}
     </section>
-    <AccessList44 clients={state.clients} directory={directory} blocked={blocked} service={service} busy={busy} create={() => open()} open={open}/>
+    {credentials && <AccessList44 clients={state.clients} directory={directory} blocked={blocked} service={service} busy={busy} create={() => open()} open={open}/>}
    </div> : <>
     <div className="heading44 head44"><h3 ref={title} tabIndex={-1}>{draft ? t.newAccess : client.name}</h3>{badge}</div>
     {draft ? <Create44 directory={directory} draft={draft} change={change} points={points} busy={busy} mcp={mcp}/> : <Client44 directory={directory} resource={resource} client={client} points={points} mcp={mcp} issued={issued}/>}

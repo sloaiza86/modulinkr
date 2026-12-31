@@ -149,7 +149,7 @@ export function TraceSource45({ model, source }) {
     const active = choices.find(o => o.value === origin) ?? choices[0];
     const hide = e => { streams.hide(e.item); document.getElementById(source === 'usb' ? 'add-usb45' : 'origin45')?.focus(); };
     return <>
-  {source === 'gateway' && access.admin && <ServiceDiagnostics/>}
+  {source === 'gateway' && access.allowed('diagnostics.run') && <ServiceDiagnostics/>}
   <AtomUsbPicker ref={picker} identifyOnOpen/>
   {source === 'usb' && <div className="addFeed45">
     <Action43 icon={Usb} id="add-usb45" disabled={streams.selectingUsb} onClick={e => streams.addUsb(e.currentTarget)}>{c.addUsb}</Action43>

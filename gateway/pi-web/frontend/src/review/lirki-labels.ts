@@ -14,8 +14,12 @@ import { measurement, type Row } from './lirki-model'
 
 const copy = t.tasks
 const maintenance = admin.maintenance
+const operationNames = Object.fromEntries(Object.entries(users.operations).map(([operation, name]) => {
+  const service = operation.split('.')[1] as keyof typeof users.groups
+  return [operation, operation.startsWith('integrations.') ? [users.groups[service], name].join(' · ') : name]
+}))
 const labels: Record<string, string> = {
-  ...users.fields, ...users.operations, ...alarms.fields, ...alarms.columns, ...bacnet.fields, ...smtp.fields,
+  ...users.fields, ...operationNames, ...alarms.fields, ...alarms.columns, ...bacnet.fields, ...smtp.fields,
   ...copy.labels, coils:modbus.coilsHelp, quantityBits:modbus.quantityBits, requested:t.requested, proxyMode:proxy.mode, proxyHost:proxy.host, proxyUser:proxy.username,
   bypass:proxy.bypass, opened: alarms.columns.time, ended: alarms.detail.ended,
   application: integrations.mcp.application, allow_history: integrations.mcp.history, public_key: integrations.publicKey,
@@ -25,7 +29,7 @@ const labels: Record<string, string> = {
 const codes: Record<string, string> = {
   ...copy.labels, on:t.on, off:t.off, mail_settings:copy.actions.mail_settings, integration_settings:copy.labels.enableService,
   update_prepare:copy.actions.update_prepare, ...alarms.reasons, ...alarms.components, ...alarms.transitions, ...alarms.delivery,
-  ...alarms.conditions, ...smtp.security, ...updates.targets, ...users.operations, ...users.profiles,
+  ...alarms.conditions, ...smtp.security, ...updates.targets, ...operationNames, ...users.profiles,
   mcp: integrations.mcp.title, bacnet: bacnet.title, manualPassword: copy.labels.manual,
   inherit: users.inherit, required: users.factorRequire, allow: users.allow, deny: users.deny,
   web: maintenance.web, communications: maintenance.comms, node: maintenance.node,

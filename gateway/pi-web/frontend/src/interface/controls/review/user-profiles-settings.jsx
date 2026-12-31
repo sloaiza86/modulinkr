@@ -1,4 +1,4 @@
-import { ProfileAccess46 } from "@/interface/settings/users46Parts.jsx";
+import { ProfileAccess46, PermissionGroup46, PermissionHelp46, PermissionLabel46 } from "@/interface/settings/users46Parts.jsx";
 import { useUsersDirty46 } from "@/interface/settings/user-editor-state.js";
 import { Save as Save46, Pencil as Edit46, Plus as Add46, Trash2 as Remove46 } from 'lucide-react';
 import { operationUuid } from "@/lib/operation-uuid.ts";
@@ -17,10 +17,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Separator } from "@/components/ui/separator.tsx";
 import { toast } from "@/interface/context.js";
 import { useIdentityDraftGuard } from "@/interface/controls/review/identity-draft-guard.jsx";
-import { canRemoveProfile, permissionAllowed, previewPermissionGroups, profileImpact } from "@/review/users-preview-model.ts";
+import { canRemoveProfile, permissionAllowed, permissionLocked, previewPermissionGroups, profileImpact } from "@/review/users-preview-model.ts";
 import copy from "@/review/users-copy.catalog.ts";
 const identityText = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''));
-const permissionText = (operation) => copy.operations[operation];
+const permissionText = (operation) => operation.startsWith('integrations.') ? [copy.groups[operation.split('.')[1]], copy.operations[operation]].join(' · ') : copy.operations[operation];
 const profileMembersText = (count) => identityText(usesSingular(count) ? copy.profileEditor.member : copy.profileEditor.members, { count });
 // Matriz y agrupación adaptadas de Dashboardblocks Team 05 con los controles locales.
 export function UserProfilesSettings({ profiles, accounts, installationRequired, editable, navigationRef }) {
@@ -56,16 +56,16 @@ export function UserProfilesSettings({ profiles, accounts, installationRequired,
         if (!draft)
             return null;
         const label = permissionText(operation);
-        const checked = permissionAllowed(draft, operation);
-        const control = <Checkbox checked={checked} disabled={!editable || draft.administrator || operation === 'users.manage'} aria-label={label} onCheckedChange={selected => setDraft({
+        const checked = draft.administrator || draft.permissions.includes(operation);
+        const control = <Checkbox checked={checked} disabled={!editable || draft.administrator || permissionLocked(operation)} aria-label={label} onCheckedChange={selected => setDraft({
                 ...draft, permissions: selected ? [...draft.permissions, operation] : draft.permissions.filter(value => value !== operation),
             })}/>;
         return <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       <label className="flex min-w-0 items-center gap-3">
         {control}
-        <span className="wrap-anywhere">{compact ? label : checked ? copy.allowed : copy.denied}</span>
+        <span className="wrap-anywhere">{compact ? <PermissionLabel46 operation={operation}/> : checked ? copy.allowed : copy.denied}</span>
       </label>
-      {operation === 'users.manage' && !draft.administrator && <span className="text-sm text-muted-foreground">{copy.adminOnly}</span>}
+      {permissionLocked(operation) && !draft.administrator && <span className="text-sm text-muted-foreground">{copy.adminOnly}</span>}
     </div>;
     };
     const apply = async () => {
@@ -81,7 +81,7 @@ export function UserProfilesSettings({ profiles, accounts, installationRequired,
     return <div className={`flex min-w-0 flex-col ${draft ? 'gap-6' : 'gap-4'}`}>
     {!draft ? <>
       <div className="matrixHead46"><h3>{copy.profileEditor.matrix}</h3><Button ref={create} disabled={!editable} onClick={event => open(undefined, event.currentTarget)}><Add46 data-icon="inline-start" aria-hidden="true"/>{copy.profileEditor.create}</Button></div>
-      <FieldSet className="min-w-0 matrix46">
+      <FieldSet className="min-w-0 matrix46 @container">
         <Table aria-label={copy.profileEditor.matrix} className="min-w-full">
           <TableHeader>
             <TableRow>
@@ -98,14 +98,17 @@ export function UserProfilesSettings({ profiles, accounts, installationRequired,
             })}
             </TableRow>
           </TableHeader>
-          {previewPermissionGroups.map(group => <TableBody key={group.id}>
+          {previewPermissionGroups.map(group => <PermissionGroup46 key={group.id} group={group}>
+            {(heading, expanded) => <TableBody>
             <TableRow className="bg-muted/40">
               <TableHead scope="rowgroup" colSpan={profiles.length + 1} className="h-auto px-2 py-1.5 text-sm font-semibold">
-                <span className="sticky left-2 inline-block">{copy.groups[group.id]}</span>
+                <div className="sticky left-2 w-fit whitespace-normal" style={{ maxWidth: "calc(100cqw - 1.25rem)" }}>{heading}
+                  {expanded && group.integration && <PermissionHelp46 group={group}/>}
+                </div>
               </TableHead>
             </TableRow>
-            {group.permissions.map(operation => <TableRow key={operation}>
-              <TableHead scope="row" className="sticky left-0 z-10 h-auto whitespace-normal bg-card px-2 py-2">{permissionText(operation)}</TableHead>
+            {expanded && group.permissions.map(operation => <TableRow key={operation}>
+              <TableHead scope="row" className="sticky left-0 z-10 h-auto whitespace-normal bg-card px-2 py-2"><PermissionLabel46 operation={operation}/></TableHead>
               {profiles.map(profile => {
                         const allowed = permissionAllowed(profile, operation);
                         const Icon = allowed ? CheckIcon : MinusIcon;
@@ -117,7 +120,8 @@ export function UserProfilesSettings({ profiles, accounts, installationRequired,
                 </TableCell>;
                     })}
             </TableRow>)}
-          </TableBody>)}
+          </TableBody>}
+          </PermissionGroup46>)}
         </Table>
       </FieldSet>
     </> : <>

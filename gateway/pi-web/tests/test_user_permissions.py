@@ -10,6 +10,51 @@ from user_permissions import authorize, required_permissions
 class PermissionsTests(unittest.TestCase):
     def allowed(self,method,path,permissions): authorize(method,path,{'canManage':False,'permissions':permissions})
 
+    def test_matrix_requires_every_grant_on_direct_calls(self):
+        for method,path,grants in [
+            ('GET','/api/datos/csv',['readings.view','data.export']),
+            ('GET','/api/alarms',['alarms.view']), ('POST','/api/alarms/rules',['alarms.manage']),
+            ('GET','/api/logs/diagnostico',['diagnostics.view']),
+            ('POST','/api/logs/diagnostico/services',['diagnostics.run']),
+            ('POST','/api/backups/create',['backups.create']),
+            ('POST','/api/updates/schedules',['updates.install']),
+            ('POST','/api/updates/install/server',['updates.install']),
+            ('POST','/api/updates/install/gateway',['updates.install']),
+            ('POST','/api/updates/install/gateway',['updates.gateway']),
+            ('POST','/api/updates/prepare/radio',['firmware.install']),
+        ]:
+            with self.subTest(method=method,path=path):
+                self.allowed(method,path,grants)
+                for key in grants:
+                    with self.assertRaises(HTTPException):
+                        self.allowed(method,path,set(grants)-{key})
+        for path in ('/api/updates/schedules','/api/updates/install/server',
+                     '/api/backups/restore','/api/backups/recovery-code','/api/identity/operations/policy'):
+            with self.assertRaises(HTTPException):
+                self.allowed('POST',path,['firmware.install','gateway.configure','backups.create','updates.gateway'])
+
+    def test_integration_scope_and_dependencies(self):
+        for service in ('database', 'mqtt', 'mcp'):
+            base = '/api/integrations/'+service
+            prefix = 'integrations.'+service+'.'
+            view = prefix+'view'
+            self.allowed('GET',base,[view])
+            self.allowed('POST',base+'/clients/client_1/revoke',[view,prefix+'credentials'])
+            client = [view,prefix+'credentials']
+            if service!='database':
+                self.allowed('POST',base+'/settings',[view,prefix+'toggle'])
+                client.append(prefix+'configure')
+            else:
+                self.assertIsNone(required_permissions('POST',base+'/settings'))
+            self.allowed('POST',base+'/clients',client)
+            for key in client:
+                with self.assertRaises(HTTPException):
+                    self.allowed('POST',base+'/clients',set(client+[prefix+'toggle'])-{key})
+            for other in ('database','mcp','mqtt'):
+                if other != service:
+                    with self.assertRaises(HTTPException):
+                        self.allowed('GET','/api/integrations/'+other,client)
+
     def test_only_current_viewer_path_is_registered(self):
         self.assertEqual(required_permissions('GET', '/'), ())
         for path in ('/v2', '/v2/'):

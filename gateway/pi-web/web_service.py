@@ -150,7 +150,7 @@ async def _authorized_session(manager, sid, method, path):
 async def _stream_access_ok(manager, sid, method, path, *, require_admin=False):
     try:
         _, access = await _authorized_session(manager, sid, method, path)
-        return not require_admin or access.get('canManage') is True
+        return not require_admin or user_permissions.permits(access, 'diagnostics.run')
     except (AuthenticationError, CloudError, HTTPException):
         return False
 
@@ -171,6 +171,7 @@ async def require_auth(request: Request):
         request.state.identity_subject = item.adapter.claims['sub']
         request.state.identity_issuer = getattr(manager.settings, 'issuer', None)
         request.state.identity_can_manage = access.get('canManage') is True
+        request.state.diagnostics_advanced = user_permissions.permits(access, 'diagnostics.run')
         request.state.node_permissions = frozenset(access.get('permissions', ()))
         if path.startswith('/api/modbus/raw/'):
             request.state.modbus_write = request.state.identity_can_manage or 'controls.write' in access.get('permissions', ())
@@ -208,17 +209,17 @@ async def require_auth(request: Request):
                 request.state.ai_recheck = check_chat_session
                 request.state.ai_alarms = active_alarms
         if path.startswith('/api/debug/'):
-            admin_stream = request.state.identity_can_manage
+            admin_stream = request.state.diagnostics_advanced
             request.state.auth_check = lambda: _stream_access_ok(manager, sid, method, path, require_admin=admin_stream)
         if path == '/api/logs/diagnostico/services':
-            if not access.get('canManage'):
+            if not request.state.diagnostics_advanced:
                 raise HTTPException(403, 'diagnostic_administrator_required')
             if method == 'POST':
                 manager.verify_csrf(item, request.headers.get('x-modulinkr-csrf'))
             request.state.diagnostic_bearer = item.adapter.tokens['access_token']
         if method == 'POST' and path in ('/api/updates/prepare/server', '/api/updates/install/server', '/api/updates/schedules'):
             manager.verify_csrf(item, request.headers.get('x-modulinkr-csrf'))
-            if not access.get('canManage'):
+            if not user_permissions.permits(access, 'updates.install'):
                 raise HTTPException(403, 'update_server_administrator_required')
             request.state.server_update_bearer = item.adapter.tokens['access_token']
         if request.url.path.startswith('/api/certificates'):

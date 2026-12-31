@@ -19,15 +19,19 @@ export function settingsAccess(identity: Access | null, live = true) {
       case 'appearance':
       case 'ai':
         return true
-      case 'alarms':
       case 'smtp':
       case 'users':
+        return admin
+      case 'alarms':
+        return allowed('alarms.view')
       case 'backups':
+        return allowed('backups.create')
       case 'bacnet':
+        return allowed('integrations.bacnet.view')
       case 'external-mqtt':
       case 'external-mcp':
       case 'external-database':
-        return admin
+        return allowed('integrations.' + page.slice(9) + '.view')
       case 'ethernet':
       case 'wifi':
       case 'proxy':
@@ -48,10 +52,11 @@ export function settingsAccess(identity: Access | null, live = true) {
         return allowed('readings.view') && (gatewayMaintenance || nodeMaintenance)
       case 'updates':
       case 'system':
-      case 'diagnostic':
       case 'quarantine':
-      case 'logs':
         return allowed('readings.view')
+      case 'diagnostic':
+      case 'logs':
+        return allowed('diagnostics.view')
       default:
         return false
     }

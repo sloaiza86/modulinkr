@@ -8,7 +8,7 @@ import { brandLogo } from '@/lib/brand'
 import messages from '@/locales/messages.catalog'
 
 export function HeaderBrand({ dark }: { dark: boolean }) {
-  return <img src={brandLogo(dark)} alt={messages.login.brand} width={1342} height={531}
+  return <img src={brandLogo(dark)} alt={messages.login.brand} width={1471} height={256}
     className="h-14 w-auto max-w-40 object-contain object-left" />
 }
 
@@ -20,7 +20,7 @@ export function MobileNavigationTrigger() {
 
 function RailSignature({ dark, expanded }: { dark: boolean; expanded: boolean }) {
   return <span className="sidebar-signature">
-    <img src={brandLogo(dark)} alt={expanded ? messages.login.brand : ''} width={1342} height={531} />
+    <img src={brandLogo(dark)} alt={expanded ? messages.login.brand : ''} width={1471} height={256} />
   </span>
 }
 

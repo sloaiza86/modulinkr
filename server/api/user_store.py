@@ -7,7 +7,7 @@ import time
 import uuid
 
 from .errors import ApiError
-from .user_policy import defaults
+from .user_policy import effective_permissions, defaults, preserved_overrides, upgrade_catalog
 
 
 class UserStore:
@@ -25,6 +25,12 @@ class UserStore:
                 CREATE TABLE IF NOT EXISTS management_state(
                     id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL,
                     profiles TEXT NOT NULL, policy TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS permission_catalog(
+                    id INTEGER PRIMARY KEY CHECK(id=1), fallback TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS gateway_install_grants(subject TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS account_creations(
+                    request_id TEXT PRIMARY KEY, issuer TEXT NOT NULL, deployment_id TEXT NOT NULL,
+                    actor TEXT NOT NULL, username TEXT NOT NULL, subject TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS authority_sync(
                     id INTEGER PRIMARY KEY CHECK(id=1), issuer TEXT NOT NULL, sessions TEXT);
                 CREATE TABLE IF NOT EXISTS user_metadata(
@@ -54,10 +60,36 @@ class UserStore:
                          'ON management_audit(deployment_id, occurred_at DESC, id DESC)')
             conn.execute('CREATE INDEX IF NOT EXISTS management_email_verification_time '
                          "ON management_audit(actor, occurred_at) WHERE action='verify_email'")
+            if not conn.execute('SELECT 1 FROM permission_catalog').fetchone():
+                self.upgrade_permissions(conn)
             profiles, policy = defaults()
             conn.execute('INSERT OR IGNORE INTO management_state VALUES(1,1,?,?)',
                          (json.dumps(profiles), json.dumps(policy)))
         path.chmod(0o600)
+
+    @staticmethod
+    def upgrade_permissions(conn):
+        # La reserva de escritura cubre tanto los perfiles como todas las excepciones.
+        row = conn.execute('SELECT profiles FROM management_state WHERE id=1').fetchone()
+        fallback = {}
+        if row:
+            profiles = json.loads(row['profiles'])
+            upgrade_catalog(profiles)
+            index = {profile['id']: profile for profile in profiles}
+            if 'viewer' in index:
+                fallback = preserved_overrides(index['viewer'], {})
+            for metadata in conn.execute('SELECT subject,profile_id,overrides FROM user_metadata').fetchall():
+                profile = index[metadata['profile_id']]
+                frozen = preserved_overrides(profile, json.loads(metadata['overrides']))
+                if not profile['administrator'] and {'firmware.install', 'gateway.configure'} <= set(
+                        effective_permissions(profile, frozen)):
+                    conn.execute('INSERT INTO gateway_install_grants VALUES(?)', (metadata['subject'],))
+                conn.execute('UPDATE user_metadata SET overrides=? WHERE subject=?',
+                             (json.dumps(frozen), metadata['subject']))
+            conn.execute('UPDATE management_state SET profiles=?,revision=revision+1 WHERE id=1',
+                         (json.dumps(profiles),))
+        # Las cuentas anteriores sin metadatos conservan el acceso de consulta original.
+        conn.execute('INSERT INTO permission_catalog VALUES(1,?)', (json.dumps(fallback),))
 
     @contextmanager
     def connection(self, write=False):
@@ -109,6 +141,8 @@ class UserStore:
 
     def complete_deletion(self, conn, intent):
         subject = intent['subject']
+        conn.execute('DELETE FROM gateway_install_grants WHERE subject=?', (subject,))
+        conn.execute('DELETE FROM account_creations WHERE issuer=? AND subject=?', (intent['issuer'], subject))
         conn.execute('DELETE FROM user_metadata WHERE subject=?', (subject,))
         conn.executemany('INSERT INTO account_cleanup VALUES(?,?,?,?)',
                          [(str(uuid.uuid4()), intent['issuer'], deployment, subject)
@@ -138,7 +172,9 @@ class UserStore:
     def metadata(conn, subject, administrator=False):
         row = conn.execute('SELECT * FROM user_metadata WHERE subject=?', (subject,)).fetchone()
         if row is None:
-            return dict(profileId='administrator' if administrator else 'viewer', overrides={},
+            fallback = {} if administrator else json.loads(conn.execute(
+                'SELECT fallback FROM permission_catalog WHERE id=1').fetchone()[0])
+            return dict(profileId='administrator' if administrator else 'viewer', overrides=fallback,
                         factorRequirement='inherit', photo='', preferences={'theme':'system','timezone':'UTC'},
                         initialDelivery=None, resetEmailStatus=None)
         return dict(profileId=row['profile_id'], overrides=json.loads(row['overrides']),

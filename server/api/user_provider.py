@@ -105,6 +105,12 @@ class KeycloakManagement:
                 if response.status_code == 400:
                     raise ApiError(400,'user_password_policy_rejected' if path.endswith('/reset-password') else 'user_validation_failed')
                 raise ApiError(503,'user_provider_unavailable')
+            if path == '/users' and method == 'POST' and response.status_code == 201:
+                location = urlsplit(response.headers.get('location', '')).path
+                # Si el proveedor no identifica la cuenta se consulta el directorio por la solicitud.
+                identifier = re.fullmatch(r'(?:/admin/realms/' + re.escape(self.realm) +
+                                          r')?/users/([A-Za-z0-9_-]{1,128})/?', location)
+                return {'id': identifier[1]} if identifier else None
             if len(response.content) > 16 * 1024 * 1024:
                 raise ApiError(503,'user_provider_response_invalid')
             return response.json() if response.content else None

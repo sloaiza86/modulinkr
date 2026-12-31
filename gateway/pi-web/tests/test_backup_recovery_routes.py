@@ -350,6 +350,43 @@ class LocalServerRecoveryRoutesTest(TestCase):
                         verify.assert_not_called()
                         activation.assert_not_called()
 
+    def test_creation_grant_does_not_expose_other_backups_or_restoration(self):
+        manager = Manager()
+        manager.item.access = {'canManage': False, 'permissions': ['backups.create']}
+        manager.item.created_backups = set()
+        app = FastAPI()
+        app.include_router(backup_api.admin_router(lambda: manager))
+
+        def capture(_):
+            def source(directory):
+                sample = directory / 'snapshot'
+                sample.write_bytes(b'Vega Clara')
+                return {'gateway/snapshot': sample}
+            return self.store.create('gateway', '1.0.0', None, source, metadata={})
+
+        old = capture(None)['backup_id']
+        headers = {**self.origin_header, 'x-modulinkr-csrf': manager.item.csrf}
+        with patch.object(backup_api, '_capture_gateway', side_effect=capture), \
+                patch.object(backup_api, '_server_defaults', return_value=None), \
+                patch.object(backup_api, '_gateway_has_pending_node_configurations', return_value=False), \
+                TestClient(app, base_url=self.origin, headers=headers) as client:
+            client.cookies.set(backup_api.COOKIE, 'synthetic-session')
+            self.assertEqual(client.get('/api/backups').json()['backups'], [])
+            self.assertEqual(client.get(f'/api/backups/{old}/download').status_code, 404)
+            self.assertEqual(client.get('/api/backups/recovery-code').status_code, 403)
+            self.assertEqual(client.post('/api/backups/restore', json={}).status_code, 403)
+            request = {'component': 'gateway', 'passphrase': '', 'access_id': None}
+            created = client.post('/api/backups/create', json=request)
+            self.assertEqual(created.status_code, 200)
+            identifier = created.json()['backup_id']
+            self.assertEqual(client.get('/api/backups').json()['backups'], [created.json()])
+            url = f'/api/backups/{identifier}/download'
+            self.assertEqual(client.get(url).status_code, 200)
+            manager.item.access['permissions'] = []
+            self.assertEqual(client.get(url).status_code, 403)
+            manager.item.access['canManage'] = True
+            self.assertEqual(len(client.get('/api/backups').json()['backups']), 2)
+
     def test_retention_retries_after_an_active_range_download(self):
         app = FastAPI()
         manager = Manager()

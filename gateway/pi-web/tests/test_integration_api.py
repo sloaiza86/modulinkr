@@ -43,6 +43,24 @@ class AdminTests(unittest.TestCase):
         self.status = dict(installed=True, available=True, enabled=False, connected=False, host='server.test', port=8885,
                            server_ca=None, clients=[], points=[])
 
+    def test_delegated_toggle_hides_clients_and_blocks_existing_writers(self):
+        self.manager.item.access = dict(canManage=False,permissions=['integrations.mqtt.view','integrations.mqtt.toggle'])
+        client = dict(name='Vega', client_id='test',read_points=[],write_points=['x'],created_at=1)
+        self.request.return_value = dict(self.status,clients=[client])
+        status = self.browser.get(self.url).json()
+        self.assertEqual(status['clients'], [])
+        self.assertTrue(status['has_writes'])
+        self.assertEqual(self.browser.post(self.url+'/settings',headers=HEADERS,json={'enabled':True}).status_code,403)
+        self.assertEqual(self.browser.post(self.url+'/clients',headers=HEADERS,json={}).status_code,403)
+        self.assertTrue(all(call.args[0]=='GET' for call in self.request.call_args_list))
+        self.request.return_value = self.status
+        self.assertEqual(self.browser.post(self.url+'/settings',headers=HEADERS,json={'enabled':True}).status_code,200)
+        self.assertEqual(self.request.call_args.args[0],'PUT')
+        self.manager.item.access['permissions'].extend(['integrations.mqtt.credentials','integrations.mqtt.configure'])
+        body = dict(name='Vega',read_points=[],write_points=['a'*32])
+        self.assertEqual(self.browser.post(self.url+'/clients',headers=HEADERS,json=body).status_code,403)
+        self.assertEqual(self.request.call_args.args[0],'PUT')
+
     def test_only_human_administrators_on_matching_origin(self):
         self.manager.item.access = {'canManage': False}
         self.assertEqual(self.browser.get(self.url).status_code, 403)
