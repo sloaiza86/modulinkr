@@ -10,7 +10,7 @@ Entara Raspberry Pi Zero 2 W cau ua microSD, un lector entar ordenador, ua hònt
 
 Entath contenidor cau un òste damb Docker e Docker Compose, alimentacion adequada entar òste, accès ath terminal e ath dispositiu USB e un cable USB de donades adequat entara ràdio.
 
-Ena Raspberry Pi Zero 2 W, era pantalla HDMI ei opcionau se pòs obtier era emprenta TLS deth madeish Gateway per ua auta via independenta e fidabla. Se non, premanís ua pantalla damb entrada HDMI e un cable o adaptador de mini HDMI a HDMI entà consultar era consòla locau.
+Se era OLED dera Heltec non mòstre eth còdi de configuracion, te calerà ua pantalla HDMI entà liéger eth còdi ena consòla dera Raspberry Pi. Premanís-la se era ràdio non a encara eth firmware de ModuLinkr. Entara Zero 2 W te cau un cable o adaptador de mini HDMI a HDMI. Tanben te calerà era consòla se non dispòses de cap auta hònt independenta e fidabla entà verificar era emprenta TLS deth Gateway.
 
 Es imatges e es paquets d’installacion encara non se pòden descargar publicament. Quan se publiquen, triga en [indèx de versions de ModuLinkr](https://github.com/sloaiza86/modulinkr/releases) eth fichèr que correspon ath tòn equip.
 
@@ -18,7 +18,7 @@ Es imatges e es paquets d’installacion encara non se pòden descargar publicam
 - Raspberry Pi · `modulinkr-gateway.img.xz`, `imager.json`
 - Docker Compose en Linux · `compose-amd64.tar.gz`, `compose-arm64.tar.gz`. Triga eth paquet que correspon ara arquitectura der òste.
 
-`nodes.tar.gz` conten eth firmware des nòdes e `lora-radio.bin` eth dera ràdio Heltec. Cap des dus fichèrs non installe eth Gateway.
+Eth fichèr `nodes.tar.gz` conten eth firmware des nòdes. Non te cau descargar `lora-radio.bin` per separat. Er assistent emplegue era imatge de firmware dera Heltec includida en Gateway.
 
 **Verificar es fichèrs abans d’emplegar-les**
 
@@ -40,7 +40,7 @@ test -n "$entry" && printf '%s\n' "$entry" | LC_ALL=C sha256sum -c -
 
 Substituís `gateway-linux.tar.gz` peth nòm exacte de cada fichèr. Entara Raspberry Pi, verifica per separat era imatge e eth catalòg. A d’aparéisher eth nòm deth fichèr seguit d’`OK`. Se manque era clau, era signatura o era entrada, se era comanda non mòstre cap de resultat o se falhe bèra verificacion, artura era installacion. Non extrègues ne emplegues eth fichèr.
 
-Era ràdio prevista entath Gateway ei [Heltec WiFi LoRa 32 V3](https://docs.heltec.org/en/node/esp32/wifi_lora_32/hardware_update_log.html), damb SX1262 e firmware de ModuLinkr. Triga ua varianta e ua antena entara banda deth lòc d’ús, compatibles damb es nòdes e era normativa locau. Verifica eth modèl, era revision, era banda e eth firmware abans de connectar.
+Eth Gateway emplegue ua [Heltec WiFi LoRa 32 V3](https://docs.heltec.org/en/node/esp32/wifi_lora_32/hardware_update_log.html) damb SX1262. Abans de connectar-la, verifica eth modèl, era revision e era banda. Triga ua varianta e ua antena compatibles damb es nòdes e era normativa locau.
 
 <!-- figure:01 | Heltec, antena e un cable USB de donades. Opcion A damb Raspberry Pi, microSD, lector, adaptador OTG e hònt d’alimentacion. Opcion B damb er òste Docker -->
 
@@ -68,7 +68,7 @@ Emplega aguest procediment sonque entara prumèra installacion. Entara Raspberry
 
 1. Emplega `gateway-linux.tar.gz` tant entà vincular un Servidor existent coma entà installar-ne un de nau des der assistent. Eth paquet ja includís er installador signat deth Servidor.
 2. Abans d’extrèir eth paquet, verifica era signatura de `SHA256SUMS` e era entrada deth paquet segontes eth capítol 1. Er inventari intèrn sonque detecte es cambis posteriors ara extraccion.
-3. Damb eth PC amortat, connecta prumèr era antena ara Heltec e dempús era ràdio ath PC damb un cable USB de donades (capítol 5, figura 06). Aluga eth PC. Era ràdio ja a d’auer eth firmware de ModuLinkr. Er installador deth PC non la programe.
+3. Damb eth PC amortat, connecta prumèr era antena ara Heltec e dempús era ràdio ath PC damb un cable USB de donades (capítol 5, figura 06). Aluga eth PC. Er assistent verificarà era Heltec un còp desblocat eth Gateway.
 4. Extrè eth paquet en un directòri uet qu’ages jos eth tòn contraròtle. Daurís un terminau privat en aguest directòri deth PC e executa er installador.
 
 ```bash
@@ -79,7 +79,7 @@ Se i a diuèrsi pòrts, identifica eth dera Heltec. Torna a executar era comanda
 
 Un còp verificadi es servicis, eth terminau mòstre `URL`, `TLS SHA-256` e `CODE`. Eth còdi caduque ath cap de 15 minutes. Se te cau consultar-lo e non i a cap de session de configuracion activa, executa `sudo bash ./install.sh --setup-code` en madeish directòri, sense redirigir era sortida. Se ja as ua session dubèrta, contunha en aguesta session.
 
-Seguís eth capítol 7 entà verificar eth certificat abans d’introdusir eth còdi. En assistent, verifica era identitat deth Gateway, identifica era ràdio, confirma era banda e vincula eth Servidor. Damb un nòde configurat, verifica qu’eth Gateway recep trames e qu’es lectures arriben ath Servidor.
+Seguís eth capítol 7 entà verificar eth certificat abans d’introdusir eth còdi. En assistent, verifica era identitat deth Gateway, premanís era Heltec, confirma era banda e vincula eth Servidor. Damb un nòde configurat, verifica qu’eth Gateway recep trames e qu’es lectures arriben ath Servidor.
 
 Se s’interromp era installacion iniciau, corregís eth problèma e repetís era comanda damb eth madeish paquet verificat. S’eth contengut a cambiat, torna a extrèir eth paquet en un directòri uet. Consèrva `/var/lib/modulinkr-native.pending`, es claus e es donades. S’eth Gateway ja a ua identitat, er installador non la substituís.
 
@@ -235,7 +235,7 @@ sudo docker compose -f compose.yml -f compose.usb.yml \
 
 Era sortida mòstre `URL` acabada en `/setup`, `TLS SHA-256` e `CODE`. Compara era emprenta deth certificat presentat ath navegador damb `TLS SHA-256` abans d’introdusir eth còdi. Eth còdi ei valid pendent 15 minutes. Se eth còdi a caducat o s’a invalidat sense ua session activa, torna a executar era comanda entà obtier-ne un de vigent.
 
-En exemple de Vega Clara, er ordenador Linux execute eth Gateway e era ràdio i demore connectada. Eth resultat demorat ei er assistent accessible ena URL mostrada. Se non se daurís, revisa er estat de Compose, eth dispositiu USB e eth hilat abans de tornar a sajar.
+En exemple de Vega Clara, er ordenador Linux execute eth Gateway e era ràdio i demore connectada. Eth resultat demorat ei er assistent accessible ena URL mostrada. Se non se daurís, revisa er estat de Compose, eth dispositiu USB e eth hilat abans de tornar a sajar. Un còp desblocat eth Gateway, er assistent verificarà era Heltec a trauès deth pòrt USB assignat ath contenidor.
 
 ## 5. Connectar era ràdio LoRa
 
@@ -266,7 +266,7 @@ Se emplegues Raspberry Pi Zero 2 W, verifica qu’era microSD ei inserida e qu�
 1. Connecta ua hònt adequada ath pòrt micro-USB marcat PWR IN dera Raspberry Pi Zero 2 W.
 2. Endolha era hònt ara presa de corrent. Era Raspberry Pi arrinque quan recep alimentacion.
 
-Er installador pòt verificar era ràdio e actualizar-ne eth firmware. Era consòla HDMI pòt mostrar era URL, `TLS SHA-256` e `CODE`. Manten era alimentacion e er USB connectadi pendent eth procès. Era OLED dera ràdio pòt mostrar era adreça IPv4 e eth còdi mentre sigue vigent. Non mòstre era emprenta TLS. Sense ua referéncia independenta e fidabla dera emprenta, as de besonh era consòla HDMI entà verificar-la abans de contunhar.
+Consulta era URL, `TLS SHA-256` e `CODE` ena consòla HDMI dera Raspberry Pi encara qu’era pantalla OLED sigue en blanc. Era OLED pòt mostrar era adreça IPv4 e eth còdi en vigor, mès non era emprenta TLS. Er assistent verifique era Heltec dempús d’introdusir eth còdi.
 
 <!-- figure:05 | Era Heltec ei connectada ara Raspberry Pi mejançant OTG. Se connecte era hònt a PWR IN e dempús ara presa de corrent. Ua pantalla HDMI ei opcionau se pòs verificar era emprenta TLS per ua auta via independenta e fidabla -->
 

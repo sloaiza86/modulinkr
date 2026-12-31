@@ -10,7 +10,7 @@ Raspberry Pi Zero 2 W plakarako microSD txartela, ordenagailurako irakurgailua, 
 
 Edukiontzirako Docker eta Docker Compose dituen ostalaria, ostalariarentzako elikadura egokia, terminalerako eta USB gailurako sarbidea eta irratirako USB datu-kable egokia behar dira.
 
-Raspberry Pi Zero 2 W modeloan, HDMI pantaila aukerakoa da Gateway beraren TLS hatz-marka beste kanal independente eta fidagarri batetik eskura badezakezu. Bestela, prestatu HDMI sarrera duen pantaila eta mini HDMItik HDMIrako kablea edo egokigailua, tokiko kontsola kontsultatzeko.
+Heltec plakaren OLED pantailan konfigurazio-koderik agertzen ez bada, HDMI pantaila bat beharko duzu kodea Raspberry Piaren kontsolan irakurtzeko. Eduki eskura irratiak oraindik ModuLinkr-en firmwarea ez badu. Zero 2 W modelorako, mini HDMItik HDMIrako kablea edo egokigailua behar duzu. Kontsola beharko duzu, halaber, Gatewayaren TLS hatz-marka egiaztatzeko beste iturri independente eta fidagarririk ez baduzu.
 
 Instalazio-irudiak eta -paketeak oraindik ez daude publikoki deskargatzeko moduan. Argitaratzen direnean, aukeratu zure ekiporako fitxategia [ModuLinkrren bertsioen zerrendan](https://github.com/sloaiza86/modulinkr/releases).
 
@@ -18,7 +18,7 @@ Instalazio-irudiak eta -paketeak oraindik ez daude publikoki deskargatzeko modua
 - Raspberry Pi · `modulinkr-gateway.img.xz`, `imager.json`
 - Docker Compose Linuxen · `compose-amd64.tar.gz`, `compose-arm64.tar.gz`. Aukeratu ostalariaren arkitekturari dagokion paketea.
 
-`nodes.tar.gz` fitxategiak nodoen firmwarea dauka, eta `lora-radio.bin` fitxategiak Heltec irratiarena. Bi horiek ez dira Gatewayaren instalatzaileak.
+`nodes.tar.gz` fitxategiak nodoen firmwarea dauka. Ez duzu `lora-radio.bin` bereiz deskargatu behar. Laguntzaileak Gatewayarekin datorren Heltec plakaren firmware-irudia erabiltzen du.
 
 **Egiaztatu fitxategiak erabili aurretik**
 
@@ -40,7 +40,7 @@ test -n "$entry" && printf '%s\n' "$entry" | LC_ALL=C sha256sum -c -
 
 Jarri fitxategi bakoitzaren izen zehatza `gateway-linux.tar.gz` izenaren ordez. Raspberry Pirako, egiaztatu irudia eta katalogoa bereizita. Fitxategiaren izenak eta, ondoren, `OK` mezuak agertu behar dute. Gakoa, sinadura edo sarrera falta bada, komandoak emaitzarik erakusten ez badu edo egiaztapen batek huts egiten badu, gelditu. Ez erauzi eta ez erabili fitxategia.
 
-Gatewayrako aurreikusitako irratia [Heltec WiFi LoRa 32 V3](https://docs.heltec.org/en/node/esp32/wifi_lora_32/hardware_update_log.html) da, SX1262 eta ModuLinkr firmwarearekin. Aukeratu erabilera-lekuko bandarako irratiaren bertsioa eta antena, nodoekin eta tokiko araudiarekin bateragarriak. Egiaztatu modeloa, bertsioa, banda eta firmwarea konektatu aurretik.
+Gatewayak SX1262 txipa duen [Heltec WiFi LoRa 32 V3](https://docs.heltec.org/en/node/esp32/wifi_lora_32/hardware_update_log.html) plaka erabiltzen du. Konektatu aurretik, egiaztatu modeloa, plakaren bertsioa eta banda. Aukeratu nodoekin bateragarriak diren eta tokiko araudia betetzen duten irrati-aldaera eta antena.
 
 <!-- figure:01 | Heltec plaka, antena eta USB datu-kable bakarra. A aukera Raspberry Pi, microSD txartel, irakurgailu, OTG egokigailu eta elikadura-iturri batekin. B aukera Docker ostalariarekin -->
 
@@ -68,7 +68,7 @@ Erabili prozedura hau lehen instalaziorako bakarrik. Raspberry Pirako, erabili 3
 
 1. Erabili `gateway-linux.tar.gz` lehendik dagoen Zerbitzari bat lotzeko nahiz laguntzailetik berri bat instalatzeko. Paketeak Zerbitzariaren instalatzaile sinatua ere badakar.
 2. Paketea erauzi aurretik, egiaztatu `SHA256SUMS` fitxategiaren sinadura eta paketeari dagokion sarrera, 1. kapituluan adierazi bezala. Barneko inbentarioak erauzi ondorengo aldaketak soilik hautematen ditu.
-3. PCa itzalita dagoela, konektatu lehenik antena Heltec plakara eta gero irratia PCra USB datu-kable batekin (5. kapitulua, 06 irudia). Piztu PCa. Irratiak ModuLinkr firmwarea instalatuta eduki behar du aurrez. PCko instalatzaileak ez du irratia programatzen.
+3. PCa itzalita dagoela, konektatu lehenik antena Heltec plakara eta gero irratia PCra USB datu-kable batekin (5. kapitulua, 06 irudia). Piztu PCa. Gatewaya desblokeatutakoan egiaztatuko du laguntzaileak Heltec plaka.
 4. Erauzi paketea zure kontrolpeko direktorio huts batean. Ireki terminal pribatu bat PCko direktorio horretan eta exekutatu instalatzailea.
 
 ```bash
@@ -79,7 +79,7 @@ Hainbat ataka agertzen badira, identifikatu Heltec plakari dagokiona. Exekutatu 
 
 Zerbitzuak egiaztatu ondoren, terminalean `URL`, `TLS SHA-256` eta `CODE` agertzen dira. Kodea 15 minuturen buruan iraungitzen da. Kodea behar baduzu eta konfigurazio-saiorik ez badago irekita, exekutatu `sudo bash ./install.sh --setup-code` direktorio berean, irteera birbideratu gabe. Saioa irekita baduzu, jarraitu saio horretan.
 
-Kodea sartu aurretik, egiaztatu ziurtagiria 7. kapituluan adierazi bezala. Laguntzailean, egiaztatu Gatewayaren identitatea, identifikatu irratia, berretsi banda eta lotu Zerbitzaria. Nodo bat konfiguratu ondoren, egiaztatu Gatewayak tramak jasotzen dituela eta irakurketak Zerbitzarira iristen direla.
+Kodea sartu aurretik, egiaztatu ziurtagiria 7. kapituluan adierazi bezala. Laguntzailean, egiaztatu Gatewayaren identitatea, prestatu Heltec plaka, berretsi banda eta lotu Zerbitzaria. Nodo bat konfiguratu ondoren, egiaztatu Gatewayak tramak jasotzen dituela eta irakurketak Zerbitzarira iristen direla.
 
 Hasierako instalazioa eteten bada, konpondu arazoa eta exekutatu berriro komandoa egiaztatutako pakete berarekin. Edukia aldatu bada, erauzi berriro direktorio huts batean. Gorde `/var/lib/modulinkr-native.pending` fitxategia, gakoak eta datuak. Gatewayak dagoeneko identitatea badu, instalatzaileak ez du ordezkatzen.
 
@@ -235,7 +235,7 @@ sudo docker compose -f compose.yml -f compose.usb.yml \
 
 Irteerak `/setup` amaierako `URL`, `TLS SHA-256` eta `CODE` erakusten ditu. Alderatu nabigatzaileari aurkeztutako ziurtagiriaren hatz-marka `TLS SHA-256` balioarekin kodea sartu aurretik. Kodea 15 minutuan iraungitzen da. Saio aktiborik gabe iraungitzen edo baliogabetzen bada, exekutatu berriro komandoa indarreko kodea lortzeko.
 
-Vega Clararen adibidean, Linux ostalariak Gatewaya exekutatzen du eta irratia hari konektatuta dago. Emaitza esperoan, laguntzailea erakutsitako URLan irekitzen da. Irekitzen ez bada, egiaztatu Composeren egoera, USB gailua eta sarea berriro saiatu aurretik.
+Vega Clararen adibidean, Linux ostalariak Gatewaya exekutatzen du eta irratia hari konektatuta dago. Emaitza esperoan, laguntzailea erakutsitako URLan irekitzen da. Irekitzen ez bada, egiaztatu Composeren egoera, USB gailua eta sarea berriro saiatu aurretik. Gatewaya desblokeatutakoan, laguntzaileak edukiontziari esleitutako USB atakaren bidez egiaztatuko du Heltec plaka.
 
 ## 5. LoRa irratia konektatu
 
@@ -266,7 +266,7 @@ Raspberry Pi Zero 2 W erabiltzen baduzu, egiaztatu microSDa sartuta dagoela eta 
 1. Konektatu elikadura-iturri egokia Raspberry Pi Zero 2 W plakaren PWR IN markako mikro-USB atakara.
 2. Entxufatu elikadura-iturria korronte-hargunera. Raspberry Pia elikadura jasotzean abiarazten da.
 
-Instalatzaileak irratia egiaztatu eta firmwarea eguneratu dezake. HDMI kontsolak URLa, `TLS SHA-256` eta `CODE` erakuts ditzake. Mantendu elikadura eta USBa konektatuta prozesuan zehar. Irratiaren OLED pantailak IPv4 helbidea eta, indarrean dagoen bitartean, kodea erakuts ditzake. Ez du TLS hatz-marka erakusten. Hatz-markaren erreferentzia independente eta fidagarririk gabe, HDMI kontsola behar duzu jarraitu aurretik egiaztatzeko.
+Begiratu URLa, `TLS SHA-256` eta `CODE` Raspberry Piaren HDMI kontsolan, OLED pantaila hutsik badago ere. OLED pantailak IPv4 helbidea eta indarrean dagoen kodea erakuts ditzake, baina ez TLS hatz-marka. Kodea sartutakoan egiaztatuko du laguntzaileak Heltec plaka.
 
 <!-- figure:05 | Heltec plaka Raspberry Pira OTG bidez konektatuta dago. Elikadura-iturria PWR IN atakara konektatzen da eta ondoren korronte-hargunera. HDMI pantaila aukerakoa da TLS hatz-marka beste kanal independente eta fidagarri batetik egiazta badezakezu -->
 

@@ -4,7 +4,7 @@ Esta guía comienza con el Gateway encendido y el asistente abierto. El Servidor
 
 ## 1. Iniciar una instalación nueva
 
-Selecciona el idioma y elige **Iniciar una instalación nueva** o **Restaurar desde una copia de seguridad**. Lee la información de **Licencia de ModuLinkr** y pulsa **Continuar**. Sigue los capítulos 3 y 4 para comprobar la conexión y desbloquear el Gateway. Si restauras, continúa después en el capítulo 2.
+Selecciona el idioma y elige **Iniciar una instalación nueva** o **Restaurar desde una copia de seguridad**. Lee la información de **Licencia de ModuLinkr** y pulsa **Continuar**. Sigue los capítulos 3 y 4 para comprobar la conexión, desbloquear el Gateway y preparar la Heltec. Si vas a restaurar una copia, completa primero el paso de la red LoRa del capítulo 4 y continúa en el capítulo 2.
 
 <!-- screen:setup-entry | Selección de idioma e inicio de una instalación nueva o restauración -->
 
@@ -16,7 +16,7 @@ Antes de restaurar o recuperar la conexión de los equipos, identifica la Heltec
 
 La huella de recuperación del Servidor identifica su clave pública de firma. Consta de 64 caracteres hexadecimales (SHA-256). Para cualquier copia, incluso automática, usa la huella que estaba vigente al crearla. Si no tienes una referencia fiable, no confirmes la restauración.
 
-1. Después de comprobar la conexión y desbloquear el Gateway según los capítulos 3 y 4, elige **Solo el Gateway** o **Gateway y Servidor**.
+1. Tras completar los capítulos 3 y 4, elige **Solo el Gateway** o **Gateway y Servidor**.
 2. Prepara la copia del Gateway y, si restauras ambos equipos, también la del Servidor. Para cada copia, selecciona **Archivo** o **Almacenamiento de red**.
    - En almacenamiento de red, si el destino está guardado elige una copia de la lista. Si no está guardado, introduce sus datos, pulsa **Buscar copias** y elige la copia.
    - Pulsa **Comprobar copia**. Si pide contraseña, introdúcela y vuelve a pulsar **Comprobar copia**.
@@ -36,7 +36,7 @@ Si aparece la recuperación de equipos, pulsa **Verificar registro**. Si no pued
 
 El asistente muestra la plataforma, la dirección y el estado de red. Si usas Docker Compose, comprueba la red y el acceso USB en el anfitrión.
 
-En Raspberry Pi, si aparece el punto de acceso de recuperación, conecta el ordenador a la red Wi-Fi identificada en la OLED con la clave que esta muestra. Abre la dirección indicada allí. En **Recuperar conexión Wi-Fi** introduce los datos de la red de destino en **Nombre de la red Wi-Fi** y **Contraseña de la red**, y pulsa **Conectar a la red**. La conexión con el punto de acceso puede cortarse. Vuelve a conectar el ordenador a la red de destino, abre la dirección indicada por el Gateway y comprueba el estado.
+En Raspberry Pi, si la OLED muestra los datos del punto de acceso de recuperación, conecta el ordenador a esa red Wi-Fi con la clave indicada y abre la dirección que aparece en la pantalla. En **Recuperar conexión Wi-Fi** introduce los datos de la red de destino en **Nombre de la red Wi-Fi** y **Contraseña de la red**, y pulsa **Conectar a la red**. La conexión con el punto de acceso puede cortarse. Vuelve a conectar el ordenador a la red de destino, abre la dirección indicada por el Gateway y comprueba el estado.
 
 <!-- screen:setup-gateway | Estado de red y dirección del Gateway en el asistente -->
 
@@ -44,7 +44,7 @@ En Raspberry Pi, si aparece el punto de acceso de recuperación, conecta el orde
 
 El código de configuración tiene ocho dígitos, dura 15 minutos y se invalida al utilizarse o tras seis intentos fallidos. No es el código de verificación en dos pasos ni la contraseña.
 
-En la Pi consulta el código en la consola HDMI o en la OLED si aparece. La OLED no muestra la huella TLS.
+En la Raspberry Pi, consulta el código en la consola HDMI. La OLED de la Heltec puede mostrar el código, pero no la huella TLS.
 
 Si usas Docker Compose, consulta el código y `TLS SHA-256` en la salida del comando del anfitrión.
 
@@ -75,13 +75,13 @@ En Raspberry Pi necesitas acceso administrativo a la Pi. Usa un terminal con `su
 sudo systemctl restart modulinkr-setup-console.service
 ```
 
-Escribe el código en **Código de configuración** y pulsa **Desbloquear Gateway**.
+Escribe el código en **Código de configuración** y pulsa **Desbloquear Gateway**. En «Preparar la Heltec», el Gateway comprueba la radio por USB. Si ya está lista, conserva el firmware instalado. Si no responde, revisa el cable de datos y el puerto y pulsa «Comprobar de nuevo». La falta de respuesta no identifica la placa.
 
-Antes de seleccionar, dar de alta o recuperar un equipo, lee la referencia impresa en la Heltec V3 y en la base LoRa del nodo. Comprueba en la etiqueta o ficha del fabricante que cada radio y su antena admiten la banda elegida.
+Si hace falta instalar o actualizar el firmware, comprueba la referencia impresa en la placa y el puerto USB que le corresponde. Confirma el modelo Heltec WiFi LoRa 32 V3 y el puerto solo si has identificado ambos. Pulsa «Instalar firmware» o «Actualizar firmware», según corresponda. El Gateway usa la imagen incluida. Mantén la alimentación y el cable USB conectados hasta que el Gateway confirme que la radio está lista tras reiniciarse.
 
-EU868 requiere una Heltec HF y CN470 una Heltec LF. En AS923, comprueba la variante regional y la referencia de la base. Si la referencia es ilegible o la banda no coincide, detén el proceso hasta identificar el equipo y la antena.
+Cuando el Gateway confirme que la Heltec está lista, pulsa «Continuar a Red LoRa». Antes de seleccionar, dar de alta o recuperar un equipo, lee la referencia impresa en la Heltec V3 y en la base LoRa del nodo. Comprueba en la etiqueta o ficha del fabricante que cada radio y su antena admiten la banda elegida.
 
-La confirmación solo indica que la radio aceptó los parámetros: no identifica la antena ni demuestra que la variante física sea correcta. Una pérdida de enlace en servicio no demuestra por sí sola una incompatibilidad.
+EU868 requiere una Heltec HF y CN470 una Heltec LF. En AS923, comprueba la variante regional y la referencia de la base. Si la referencia es ilegible o la banda no coincide, detén el proceso hasta identificar el equipo y la antena. La comprobación por USB no identifica la antena ni la banda. La confirmación del perfil solo indica que la radio aceptó los parámetros. Una pérdida de enlace en servicio no demuestra por sí sola una incompatibilidad.
 
 A continuación aparece **Red LoRa**. En una instalación nueva, selecciona **Región** y **Variante de Heltec V3 instalada** según la radio, la antena y el lugar de uso. Revisa frecuencia, ancho de banda, factor de dispersión y potencia conforme a los equipos y la normativa local. Marca **He comprobado que la antena corresponde a esta banda.** y pulsa **Continuar al Servidor**. El asistente aplica el perfil y espera la confirmación de la radio. Si falla, revisa la conexión USB, la banda y los parámetros antes de reintentar.
 

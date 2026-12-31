@@ -10,7 +10,7 @@ Para Raspberry Pi Zero 2 W precísanse unha microSD, un lector para o ordenador,
 
 Para o contedor cómpre un anfitrión con Docker e Docker Compose, alimentación adecuada para o anfitrión, acceso ao terminal e ao dispositivo USB, e un cable USB de datos adecuado para a radio.
 
-Na Raspberry Pi Zero 2 W, a pantalla HDMI é opcional se podes obter a pegada TLS do mesmo Gateway por outra canle independente e fiable. Se non, prepara unha pantalla con entrada HDMI e un cable ou adaptador de mini HDMI a HDMI para consultar a consola local.
+Se a OLED da Heltec non amosa o código de configuración, precisarás unha pantalla HDMI para lelo na consola da Raspberry Pi. Tena á man se a radio aínda non ten o firmware de ModuLinkr. Para a Zero 2 W precisas un cable ou adaptador de mini HDMI a HDMI. Tamén necesitarás a consola se non dispós doutra fonte independente e fiable para comprobar a pegada TLS do Gateway.
 
 As imaxes e os paquetes de instalación aínda non están dispoñibles para a descarga pública. Cando se publiquen, escolle no [índice de versións de ModuLinkr](https://github.com/sloaiza86/modulinkr/releases) o ficheiro axeitado para o teu equipo.
 
@@ -18,7 +18,7 @@ As imaxes e os paquetes de instalación aínda non están dispoñibles para a de
 - Raspberry Pi · `modulinkr-gateway.img.xz`, `imager.json`
 - Docker Compose en Linux · `compose-amd64.tar.gz`, `compose-arm64.tar.gz`. Escolle o paquete que corresponda á arquitectura do anfitrión.
 
-`nodes.tar.gz` contén o firmware dos nodos e `lora-radio.bin` o da radio Heltec. Ningún dos dous ficheiros instala o Gateway.
+O ficheiro `nodes.tar.gz` contén o firmware dos nodos. Non cómpre descargar `lora-radio.bin` por separado. O asistente usa a imaxe de firmware da Heltec incluída no Gateway.
 
 **Verificar os ficheiros antes de usalos**
 
@@ -40,7 +40,7 @@ test -n "$entry" && printf '%s\n' "$entry" | LC_ALL=C sha256sum -c -
 
 Substitúe `gateway-linux.tar.gz` polo nome exacto de cada ficheiro. Para a Raspberry Pi, comproba por separado a imaxe e o catálogo. Debe aparecer o nome do ficheiro seguido de `OK`. Se falta a chave, a sinatura ou a entrada, se o comando non mostra ningún resultado ou se falla algunha comprobación, detente. Non extraías nin uses o ficheiro.
 
-A radio prevista para o Gateway é [Heltec WiFi LoRa 32 V3](https://docs.heltec.org/en/node/esp32/wifi_lora_32/hardware_update_log.html), con SX1262 e firmware de ModuLinkr. Escolle unha variante e unha antena para a banda do lugar de uso, compatibles cos nodos e coa normativa local. Comproba o modelo, a revisión, a banda e o firmware antes de conectar.
+O Gateway usa unha [Heltec WiFi LoRa 32 V3](https://docs.heltec.org/en/node/esp32/wifi_lora_32/hardware_update_log.html) con SX1262. Antes de conectala, comproba o modelo, a revisión e a banda. Escolle unha variante e unha antena compatibles cos nodos e coa normativa local.
 
 <!-- figure:01 | Heltec, antena e un cable USB de datos. Opción A con Raspberry Pi, microSD, lector, adaptador OTG e fonte de alimentación. Opción B co anfitrión Docker -->
 
@@ -68,7 +68,7 @@ Usa este procedemento só para a primeira instalación. Para a Raspberry Pi, emp
 
 1. Usa `gateway-linux.tar.gz` tanto para vincular un Servidor existente como para instalar un novo desde o asistente. O paquete xa inclúe o instalador asinado do Servidor.
 2. Antes de extraelo, verifica a sinatura de `SHA256SUMS` e a entrada do paquete segundo o capítulo 1. O inventario interno só detecta cambios posteriores á extracción.
-3. Co PC apagado, conecta primeiro a antena á Heltec e despois a radio ao PC cun cable USB de datos (capítulo 5, figura 06). Acende o PC. A radio debe ter xa o firmware de ModuLinkr. O instalador do PC non a programa.
+3. Co PC apagado, conecta primeiro a antena á Heltec e despois a radio ao PC cun cable USB de datos (capítulo 5, figura 06). Acende o PC. O asistente comprobará a Heltec cando desbloquees o Gateway.
 4. Extrae o paquete nun directorio baleiro baixo o teu control. Abre un terminal privado nese directorio do PC e executa o instalador.
 
 ```bash
@@ -79,7 +79,7 @@ Se aparecen varios portos, identifica o da Heltec. Repite o comando con `--radio
 
 Unha vez comprobados os servizos, o terminal mostra `URL`, `TLS SHA-256` e `CODE`. O código caduca aos 15 minutos. Se precisas consultalo e non hai unha sesión de configuración activa, executa `sudo bash ./install.sh --setup-code` no mesmo directorio, sen redirixir a saída. Se xa tes unha sesión aberta, continúa nela.
 
-Segue o capítulo 7 para verificar o certificado antes de introducir o código. No asistente, comproba a identidade do Gateway, identifica a radio, confirma a banda e vincula o Servidor. Cun nodo configurado, comproba que o Gateway recibe tramas e que as lecturas chegan ao Servidor.
+Segue o capítulo 7 para verificar o certificado antes de introducir o código. No asistente, comproba a identidade do Gateway, prepara a Heltec, confirma a banda e vincula o Servidor. Cun nodo configurado, comproba que o Gateway recibe tramas e que as lecturas chegan ao Servidor.
 
 Se se interrompe a instalación inicial, resolve o problema e repite o comando co mesmo paquete verificado. Se o contido cambiou, volve extraelo nun directorio baleiro. Conserva `/var/lib/modulinkr-native.pending`, as chaves e os datos. Se o Gateway xa ten unha identidade, o instalador non a substitúe.
 
@@ -235,7 +235,7 @@ sudo docker compose -f compose.yml -f compose.usb.yml \
 
 A saída mostra `URL` rematado en `/setup`, `TLS SHA-256` e `CODE`. Compara a pegada do certificado presentado ao navegador con `TLS SHA-256` antes de introducir o código. O código caduca aos 15 minutos. Se caduca ou se invalida sen unha sesión activa, executa o comando de novo para obter un vixente.
 
-No exemplo de Vega Clara, o host Linux executa o Gateway e a radio permanece conectada a el. O resultado esperado é o asistente accesible no URL mostrado. Se non abre, revisa o estado de Compose, o dispositivo USB e a rede antes de tentalo de novo.
+No exemplo de Vega Clara, o host Linux executa o Gateway e a radio permanece conectada a el. O resultado esperado é o asistente accesible no URL mostrado. Se non abre, revisa o estado de Compose, o dispositivo USB e a rede antes de tentalo de novo. Cando desbloquees o Gateway, o asistente comprobará a Heltec a través do porto USB asignado ao contedor.
 
 ## 5. Conectar a radio LoRa
 
@@ -266,7 +266,7 @@ Se usas Raspberry Pi Zero 2 W, comproba que a microSD está inserida e que a Hel
 1. Conecta unha fonte adecuada ao porto micro-USB marcado PWR IN da Raspberry Pi Zero 2 W.
 2. Enchufa a fonte á toma de corrente. A Raspberry Pi arrinca ao recibir alimentación.
 
-O instalador pode comprobar a radio e actualizar o seu firmware. A consola HDMI pode mostrar o URL, `TLS SHA-256` e `CODE`. Mantén a alimentación e o USB conectados durante o proceso. A OLED da radio pode mostrar o enderezo IPv4 e o código mentres estea vixente. Non mostra a pegada TLS. Sen unha referencia independente e fiable da pegada, necesitas a consola HDMI para verificala antes de continuar.
+Consulta o URL, `TLS SHA-256` e `CODE` na consola HDMI da Raspberry Pi aínda que a pantalla OLED estea en branco. A OLED pode amosar o enderezo IPv4 e o código vixente, pero non a pegada TLS. O asistente comproba a Heltec unha vez introducido o código.
 
 <!-- figure:05 | A Heltec está conectada á Raspberry Pi mediante OTG. Conéctase a fonte a PWR IN e despois á toma de corrente. Unha pantalla HDMI é opcional se podes verificar a pegada TLS por outra canle independente e fiable -->
 
