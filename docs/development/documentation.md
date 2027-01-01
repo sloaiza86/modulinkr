@@ -6,7 +6,7 @@ Una persona debe poder abrir el artículo desde un buscador, reconocer si se apl
 
 ## Organizar la ayuda por tareas
 
-La portada de la Wiki ofrece los siete idiomas y acceso al índice de cada idioma. En el visor, **Ayuda** abre el índice con el buscador. El asistente de puesta en marcha puede enlazar a un paso concreto. Desde el índice se elige qué hacer según el punto de partida. La barra lateral facilita volver al índice, abrir las tareas frecuentes y cambiar de área. Se evita repetir en cada página el inventario completo de enlaces.
+La portada de la Wiki identifica la edición y enlaza el índice de cada idioma. En español se titula «Índice». En los demás idiomas se usa el rótulo breve equivalente. Las guías y los artículos indican la versión cuando hace falta para elegir un paquete o seguir un procedimiento. En el visor, **Ayuda** abre el índice con el buscador. El asistente de puesta en marcha puede enlazar a un paso concreto. Desde el índice se elige qué hacer según el punto de partida. La barra lateral facilita volver al índice, abrir las tareas frecuentes y cambiar de área. Se evita repetir en cada página el inventario completo de enlaces.
 
 | Área | Qué debe poder resolver el lector |
 | --- | --- |
@@ -52,7 +52,7 @@ Se puede usar una figura, una captura, una animación breve o un diagrama Mermai
 
 ### Muestra de formato para Raspberry Pi
 
-El siguiente fragmento ilustra el comienzo de un artículo para la edición 1.0.0. En la Wiki, el título es el de la página y el selector enlaza las traducciones del tema. El ejemplo de redacción no sustituye al procedimiento de instalación.
+Este ejemplo conserva los enlaces de una misma publicación para que la imagen coincida con su firma y su huella. En la Wiki, el título es el de la página y el selector enlaza las traducciones del tema. El ejemplo de redacción no sustituye al procedimiento de instalación.
 
 ---
 

@@ -16,19 +16,19 @@ Era ràdio demore connectada ath Gateway. Eth navegador pòt foncionar en un aut
 
 Eth Gateway emplegue ua [Heltec WiFi LoRa 32 V3](https://docs.heltec.org/en/node/esp32/wifi_lora_32/hardware_update_log.html) damb SX1262. Abans de connectar-la, verifica eth modèl, era revision e era banda. Triga ua varianta e ua antena compatibles damb es nòdes e era normativa locau.
 
-<!-- figure:01 | Heltec, antena e un cable USB de donades. Opcion A damb Raspberry Pi, microSD, lector, adaptador OTG e hònt d’alimentacion. Opcion B damb er òste Docker -->
+<!-- figure:01 | Ràdio LoRa, antena e un cable USB de donades. Opcion A damb Raspberry Pi, microSD, lector, adaptador OTG e hònt d’alimentacion. Opcion B damb er òste Docker -->
 
-Eth fichèr `nodes.tar.gz` conten eth firmware des nòdes. Non te cau descargar `lora-radio.bin` per separat. Er assistent emplegue era imatge de firmware dera Heltec includida en Gateway.
+Eth fichèr `nodes.tar.gz` conten eth firmware des nòdes. Non te cau descargar `lora-radio.bin` per separat. Er assistent emplegue era imatge de firmware dera ràdio LoRa includida en Gateway.
 
-Abans de seleccionar, dar de nauta o recuperar un equip, lie era referéncia imprimida ena Heltec V3 e ena basa LoRa deth nòde. Verifica ena etiqueta o ena ficha deth fabricant que cada ràdio e era sua antena admeten era banda trigada.
+Abans de seleccionar, dar de nauta o recuperar un equip, lie era referéncia imprimida ena ràdio LoRa e ena basa LoRa deth nòde. Verifica ena etiqueta o ena ficha deth fabricant que cada ràdio e era sua antena admeten era banda trigada.
 
-EU868 requerís ua Heltec HF e CN470 ua Heltec LF. Entà AS923, verifica era varianta regionau e era referéncia dera basa. Se era referéncia non se pòt liéger o era banda non coincidís, arrèsta eth procès enquia identificar er equip e era antena.
+EU868 requerís ua ràdio LoRa HF e CN470 ua ràdio LoRa LF. Entà AS923, verifica era varianta regionau e era referéncia dera basa. Se era referéncia non se pòt liéger o era banda non coincidís, arrèsta eth procès enquia identificar er equip e era antena.
 
 Era confirmacion sonque indique qu’era ràdio a acceptat es paramètres: non identifique era antena ne demòstre qu’era varianta fisica sigue corrècta. Ua pèrta d’enlaç en servici non demòstre per era soleta ua incompatibilitat.
 
 ## 2. Installar ModuLinkr en Linux
 
-Seguís aguest procediment entà ua installacion naua. S’eth Gateway ja a ua identitat de ModuLinkr, emplega eth procediment d’actualizacion entà conservar-la.
+Utiliza eth paquet `.deb` sonque entà installar un Gateway nau. Entà actualizar un Gateway en usatge, consulta es nòtes dera tua version. Eth visor dera 1.0.0 non pòt installar dirèctament era 1.1.0.
 
 ### Abans de començar
 
@@ -41,18 +41,19 @@ Seguís aguest procediment entà ua installacion naua. S’eth Gateway ja a ua i
 
 Cau Debian o Ubuntu de 64 bits (amd64 o arm64), Python 3.11 o posterior deth sistèma, systemd e permisi d’administracion. Resèrva ua adreça IPv4 establa. Verifica qu’eth pòrt TCP 443 sigue liure e que pogues accedir as depòsits dera distribucion e a PyPI. Connecta eth PC per Ethernet abans de començar. Er installador hig NetworkManager. Entà recuperar era connexion per Wi-Fi cau un adaptador qu’admete eth mòde de punt d’accès.
 
-Damb er equip atudat, connecta prumèr era antena e dempús era Heltec a un pòrt USB de donades. Aluga er equip e daurís un terminau privat.
+Damb er equip atudat, connecta prumèr era antena e dempús era ràdio LoRa a un pòrt USB de donades. Aluga er equip e daurís un terminau privat.
 
 <!-- figure:06 | Cable USB de donades entre era ràdio e er equip qu’execute eth Gateway -->
 
 [Connectar era ràdio ath Gateway](#chapter-5)
 
-### Descargar e verificar eth paquet
+### Descargar, verificar e installar eth Gateway
 
-**ModuLinkr 1.0.0**
+**ModuLinkr 1.1.0**
 
-- [gateway-linux.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0/gateway-linux.tar.gz)
-- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0/SHA256SUMS.sig)
+- [modulinkr-gateway_1.1.0_amd64.deb](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/modulinkr-gateway_1.1.0_amd64.deb)
+- [modulinkr-gateway_1.1.0_arm64.deb](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/modulinkr-gateway_1.1.0_arm64.deb)
+- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS.sig)
 
 > **Important**
 >
@@ -60,50 +61,42 @@ Damb er equip atudat, connecta prumèr era antena e dempús era Heltec a un pòr
 
 Obten era clau publica Ed25519 deth catalòg, `update-catalog.pub`, per ua via de confiança independenta dera descarga. Era clau `firmware-release.pem` ei entàs nòdes e non servís entà verificar aguesta lista.
 
-En equip Linux, daurís Bash en un directòri nau damb era clau de confiança. Te cau curl, OpenSSL 3 o posterior e sha256sum. Executa es ordes ena seqüéncia indicada e artura-te se i a bèth error.
+En equip Linux, daurís Bash en repertòri a on as sauvat era clau de confiança. Te cau curl, OpenSSL 3 o ua version posteriora, sha256sum e sudo. Es comandes detecten era arquitectura e descarguen eth paquet corresponent, era lista de sommes de verificacion e era signatura. Sonque se demane autorizacion entà installar eth paquet damb APT dempús de verificar era signatura e era soma deth paquet.
 
 ```bash
-base=https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0
-package=gateway-linux.tar.gz
 (
   set -eu
-  test -n "$package"
-  for file in SHA256SUMS SHA256SUMS.sig "$package"; do
-    test ! -e "$file" && test ! -L "$file" || exit 1
-    curl -fsSL --proto '=https' --proto-redir '=https' "$base/$file" -o "$file"
+  . /etc/os-release
+  arch=$(dpkg --print-architecture)
+  case "$ID:$arch" in debian:amd64|debian:arm64|ubuntu:amd64|ubuntu:arm64) ;; *) echo "$ID $arch" >&2; exit 1 ;; esac
+  key="$PWD/update-catalog.pub"
+  version=1.1.0
+  file="modulinkr-gateway_${version}_$arch.deb"
+  dir=$(mktemp -d)
+  trap 'rm -rf -- "$dir"' EXIT
+  cd "$dir"
+  for f in SHA256SUMS SHA256SUMS.sig "$file"; do
+    curl -q -fsSLO --proto '=https' "https://github.com/sloaiza86/modulinkr/releases/download/v$version/$f"
   done
-  openssl pkeyutl -verify -rawin -pubin -inkey update-catalog.pub \
-    -in SHA256SUMS -sigfile SHA256SUMS.sig
-  for file in "$package"; do
-    awk -v file="$file" '$2 == file { print }' SHA256SUMS | LC_ALL=C sha256sum --strict -c -
-  done
+  openssl pkeyutl -verify -rawin -pubin -inkey "$key" -in SHA256SUMS -sigfile SHA256SUMS.sig
+  awk -v f="$file" '$2 == f {print $1 "  " f}' SHA256SUMS | sha256sum --strict -c -
+  sudo apt-get update
+  sudo apt-get install --no-install-recommends --no-remove --reinstall "./$file"
+  sudo /usr/lib/modulinkr-gateway/install.sh
 )
 ```
 
-Comprova qu’apareishe `OK` ath costat de cada fichèr. S’era signatura non ei valida o manque bèth resultat, non extragues eth paquet ne graves era carta.
+Verifica que se mòstre `OK` ath cant deth nòm deth paquet. Se era verificacion falle, artura-te e revisa era clau e era origina dera descarga. Se apareishen diuèrsi pòrts, introdusís eth camin deth pòrt dera ràdio LoRa. Se non se detecte era placa, verifica era antena e eth cable USB de donades.
 
-### Installar eth Gateway
+### Verificar eth resultat e repréner era installacion
 
-En madeish terminau, extrè eth paquet en un directòri nau e inicia er installador.
+Quan s’inícien es servicis, consulta `URL` · `TLS SHA-256` · `CODE` en terminau. Se eth còdi a caducat e non as cap de session de configuracion activa, executa `sudo /usr/lib/modulinkr-gateway/install.sh --setup-code` en un terminau privat sense redirigir era gessuda.
 
-```bash
-mkdir gateway-linux &&
-tar -xzf gateway-linux.tar.gz -C gateway-linux &&
-cd gateway-linux &&
-sudo bash ./install.sh
-```
-
-Se i a diuèrsi pòrts, identifica eth dera Heltec. Torna a executar era comanda damb `--radio` seguit dera rota deth pòrt. Se i a un ligam estable en `/dev/serial/by-id/`, emplega-lo. Se non apareish cap de pòrt, verifica eth cable de donades e era connexion USB.
-
-### Comprovar eth resultat
-
-Un còp verificadi es servicis, eth terminau mòstre `URL`, `TLS SHA-256` e `CODE`. Eth còdi caduque ath cap de 15 minutes. Se te cau consultar-lo e non i a cap de session de configuracion activa, executa `sudo bash ./install.sh --setup-code` en madeish directòri, sense redirigir era sortida. Se ja as ua session dubèrta, contunha en aguesta session.
-
-Se s’interromp era installacion iniciau, corregís eth problèma e repetís era comanda damb eth madeish paquet verificat. S’eth contengut a cambiat, torna a extrèir eth paquet en un directòri uet. Consèrva `/var/lib/modulinkr-native.pending`, es claus e es donades. S’eth Gateway ja a ua identitat, er installador non la substituís.
+Se APT ja a installat eth paquet e era configuracion s’a interromput, resòlv eth problèma e executa `sudo /usr/lib/modulinkr-gateway/install.sh` en madeish equip. Sauva es donades, es claus e es fichèrs dera installacion. Entàs actualizacions posteriores, utiliza eth visor.
 
 ### Daurir er assistent
 
-Eth còdi de ueit chifres caduque ath cap de 15 minuts. Daurís era URL qu’acabe en `/setup`. Un còp verificat eth certificat e desbloquejat eth Gateway, prepara era Heltec abans de configurar eth hilat LoRa.
+Eth còdi de ueit chifres caduque ath cap de 15 minuts. Daurís era URL qu’acabe en `/setup`. Un còp verificat eth certificat e desbloquejat eth Gateway, prepara era ràdio LoRa abans de configurar eth hilat LoRa.
 
 > Abans d’introdusir un còdi o credenciaus, compara era emprenta SHA-256 deth certificat deth Gateway o dera sua autoritat de confiança, segontes correspongue, damb `TLS SHA-256` dera consòla o damb ua referéncia independenta e fidabla deth madeish Gateway.
 
@@ -113,6 +106,8 @@ Eth còdi de ueit chifres caduque ath cap de 15 minuts. Daurís era URL qu’aca
 
 Era imatge includís eth sistèma operatiu e es servicis deth Gateway. Grava-la en ua microSD des d’un aute ordenador e connecta era ràdio abans d’alugar era Raspberry Pi.
 
+Eth Gateway a de besonh era ràdio LoRa entà comunicar-se damb es nòdes d’aguest hilat. Pòs consultar eth còdi de configuracion ena pantalha dera ràdio o en un monitor connectat ara Raspberry Pi per HDMI.
+
 ### Abans de començar
 
 | Component | Requisit |
@@ -121,7 +116,7 @@ Era imatge includís eth sistèma operatiu e es servicis deth Gateway. Grava-la 
 | Carta microSD e lector | [Raspberry Pi Imager](https://www.raspberrypi.com/software/) |
 | Hilat | Ethernet / Wi-Fi · IPv4 |
 | LoRa | Heltec WiFi LoRa 32 V3 · SX1262 |
-| Monitor | HDMI · Zero 2 W (mini HDMI) |
+| Monitor | HDMI, opcionau se pòs verificar era emprenta TLS per ua auta via fidabla. Era Zero 2 W a un pòrt mini HDMI. |
 
 Eth cablejat e era alimentacion illustradi empleguen era Zero 2 W coma exemple. En un aute modèl, consulta es sòns pòrts e era alimentacion abans de connectar era ràdio. Non supòses que necessite er adaptador OTG o eth pòrt PWR IN dera Zero 2 W.
 
@@ -129,15 +124,15 @@ Entara Raspberry Pi Zero 2 W cau ua microSD, un lector entar ordenador, ua hònt
 
 Eth Gateway emplegue ua [Heltec WiFi LoRa 32 V3](https://docs.heltec.org/en/node/esp32/wifi_lora_32/hardware_update_log.html) damb SX1262. Abans de connectar-la, verifica eth modèl, era revision e era banda. Triga ua varianta e ua antena compatibles damb es nòdes e era normativa locau.
 
-Se era Heltec ja a eth firmware de ModuLinkr, era pantalha integrada pòt mostrar era adreça e eth còdi. Se demore en blanc, consulta eth monitor HDMI. Era consòla tanben mòstre era emprenta TLS.
+Abans de començar, verifica que pòs consultar es assignacions DHCP der encaminador o demana ar administrador deth hilat era adreça IPv4 dera Raspberry Pi. Se non as ua referéncia independenta entà verificar eth certificat deth Gateway, premanís un monitor HDMI.
 
 ### Descargar era imatge
 
-**ModuLinkr 1.0.0**
+**ModuLinkr 1.1.0**
 
-- [Imatge · modulinkr-gateway.img.xz](https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0/modulinkr-gateway.img.xz)
-- [Catalòg · imager.json](https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0/imager.json)
-- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0/SHA256SUMS.sig)
+- [Imatge · modulinkr-gateway.img.xz](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/modulinkr-gateway.img.xz)
+- [Catalòg · imager.json](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/imager.json)
+- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS.sig)
 
 > **Important**
 >
@@ -196,28 +191,28 @@ rpi-imager --repo "$PWD/imager.json"
 
 Se era antena ja ei montada, verifica qu’era connexion ei ben encaishada. Se ei solta, centra eth connector deth cable o dera antena sus eth connector dera placa e cauca perpendicularament, sense forçar-lo. Non l’enròsques ena placa. Ua antena de pala pòt emplegar un cable adaptador damb ua ròsca en aute extrèm. Era antena subministrada pòt èster diferenta. Verifica que sigue adequada entara banda.
 
-<!-- figure:03 | Vista ampliada dera Heltec virada entà mostrar era presa LoRa e era connexion dera antena -->
+<!-- figure:03 | Vista ampliada dera ràdio LoRa virada entà mostrar era presa LoRa e era connexion dera antena -->
 
-Damb era Zero 2 W atudada, connecta er adaptador o concentrador OTG ath pòrt marcat USB. Connecta era Heltec ar adaptador damb eth cable USB de donades e eth monitor ath pòrt mini HDMI. Dèisha liure PWR IN enquiath darrèr pas.
+Damb era Zero 2 W atudada, connecta er adaptador o concentrador OTG ath pòrt marcat USB. Connecta era ràdio LoRa ar adaptador damb eth cable USB de donades. Se emplegues un monitor, connècta-lo ath pòrt mini HDMI. Dèisha liure PWR IN enquiath darrèr pas.
 
-<!-- figure:04 | Antena LoRa e cable de donades entre era Heltec e er adaptador OTG dera Zero 2 W -->
+<!-- figure:04 | Antena LoRa e cable de donades entre era ràdio LoRa e er adaptador OTG dera Zero 2 W -->
 
-Entà ua auta Raspberry Pi, consulta es pòrts e era alimentacion d’aqueth modèl. Damb er equip amortat, connecta era antena e dempús era ràdio a un pòrt USB de donades adequat. Premanís era hònt e era pantalla segontes era documentacion deth fabricant abans d’alugar.
+Entà ua auta Raspberry Pi, consulta es pòrts e era alimentacion d’aqueth modèl. Damb er equip amortat, connecta era antena e dempús era ràdio a un pòrt USB de donades adequat.
 
 1. Connecta ua hònt adequada ath pòrt micro-USB marcat PWR IN dera Raspberry Pi Zero 2 W.
 2. Endolha era hònt ara presa de corrent. Era Raspberry Pi arrinque quan recep alimentacion.
 
-<!-- figure:05 | Era Heltec ei connectada ara Raspberry Pi mejançant OTG. Se connecte era hònt a PWR IN e dempús ara presa de corrent. Ua pantalla HDMI ei opcionau se pòs verificar era emprenta TLS per ua auta via independenta e fidabla -->
+<!-- figure:05 | Era ràdio LoRa ei connectada ara Raspberry Pi mejançant OTG. Se connecte era hònt a PWR IN e dempús ara presa de corrent -->
 
-\* Se era Heltec ja a eth firmware de ModuLinkr, era pantalha integrada pòt mostrar era adreça e eth còdi. Se demore en blanc, consulta eth monitor HDMI. Era consòla tanben mòstre era emprenta TLS.
-
-[Consultar eth còdi ena Raspberry Pi](#chapter-6)
+\* Era consòla HDMI mòstre era emprenta TLS. Quan eth firmware ei prèst, era pantalha dera ràdio LoRa mòstre era adreça IP e eth còdi.
 
 ### Daurir er assistent
 
-Eth còdi de ueit chifres caduque ath cap de 15 minuts. Daurís era URL qu’acabe en `/setup`. Un còp verificat eth certificat e desbloquejat eth Gateway, prepara era Heltec abans de configurar eth hilat LoRa.
+Cèrca era Raspberry Pi ena lista de clients DHCP der encaminador. Verifica qu’era adreça IPv4 coincidís damb era dera resèrva o damb era que t’a indicat er administrador deth hilat. Des d’un equip deth madeish hilat, daurís aguesta adreça per HTTPS damb eth camin `/setup`.
 
-> Abans d’introdusir un còdi o credenciaus, compara era emprenta SHA-256 deth certificat deth Gateway o dera sua autoritat de confiança, segontes correspongue, damb `TLS SHA-256` dera consòla o damb ua referéncia independenta e fidabla deth madeish Gateway.
+> Era adreça IP permet localizar eth Gateway. Abans d’autorizar era gravacion deth firmware o d’introdusir eth còdi, compara era emprenta TLS damb era dera consòla HDMI o damb ua auta referéncia independenta e fidabla deth madeish Gateway. Se non la pòs verificar o non coincidís, artura-te.
+
+[Consultar eth còdi ena Raspberry Pi](#chapter-6)
 
 [Verificar eth certificat deth Gateway](#chapter-7) · [Iniciar ua installacion naua](../setup/oc-aranes.md#chapter-1) · [Restaurar des d'ua còpia de seguretat](../setup/oc-aranes.md#chapter-2)
 
@@ -242,7 +237,7 @@ Entà installar eth paquet cau un òste Linux damb ua adreça IPv4 establa, `sud
 | Hilat | IPv4 · TCP 443 |
 | LoRa | Heltec WiFi LoRa 32 V3 · USB |
 
-Damb er equip atudat, connecta prumèr era antena e dempús era Heltec a un pòrt USB de donades. Aluga er equip e daurís un terminau privat.
+Damb er equip atudat, connecta prumèr era antena e dempús era ràdio LoRa a un pòrt USB de donades. Aluga er equip e daurís un terminau privat.
 
 <!-- figure:06 | Cable USB de donades entre era ràdio e er equip qu’execute eth Gateway -->
 
@@ -259,11 +254,11 @@ sudo docker info
 
 ### Descargar e verificar eth paquet
 
-**ModuLinkr 1.0.0**
+**ModuLinkr 1.1.0**
 
-- [compose-amd64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0/compose-amd64.tar.gz)
-- [compose-arm64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0/compose-arm64.tar.gz)
-- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0/SHA256SUMS.sig)
+- [compose-amd64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/compose-amd64.tar.gz)
+- [compose-arm64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/compose-arm64.tar.gz)
+- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS.sig)
 
 > **Important**
 >
@@ -274,7 +269,7 @@ Obten era clau publica Ed25519 deth catalòg, `update-catalog.pub`, per ua via d
 En equip Linux, daurís Bash en un directòri nau damb era clau de confiança. Te cau curl, OpenSSL 3 o posterior e sha256sum. Executa es ordes ena seqüéncia indicada e artura-te se i a bèth error.
 
 ```bash
-base=https://github.com/sloaiza86/modulinkr/releases/download/v1.0.0
+base=https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0
 case "$(uname -m)" in
   x86_64) package=compose-amd64.tar.gz ;;
   aarch64) package=compose-arm64.tar.gz ;;
@@ -412,11 +407,11 @@ sudo docker compose -f compose.yml -f compose.usb.yml \
 
 Era sortida mòstre `URL` acabada en `/setup`, `TLS SHA-256` e `CODE`. Compara era emprenta deth certificat presentat ath navegador damb `TLS SHA-256` abans d’introdusir eth còdi. Eth còdi ei valid pendent 15 minutes. Se eth còdi a caducat o s’a invalidat sense ua session activa, torna a executar era comanda entà obtier-ne un de vigent.
 
-En exemple de Vega Clara, er ordenador Linux execute eth Gateway e era ràdio i demore connectada. Eth resultat demorat ei er assistent accessible ena URL mostrada. Se non se daurís, revisa er estat de Compose, eth dispositiu USB e eth hilat abans de tornar a sajar. Un còp desblocat eth Gateway, er assistent verificarà era Heltec a trauès deth pòrt USB assignat ath contenidor.
+En exemple de Vega Clara, er ordenador Linux execute eth Gateway e era ràdio i demore connectada. Eth resultat demorat ei er assistent accessible ena URL mostrada. Se non se daurís, revisa er estat de Compose, eth dispositiu USB e eth hilat abans de tornar a sajar. Un còp desblocat eth Gateway, er assistent verificarà era ràdio LoRa a trauès deth pòrt USB assignat ath contenidor.
 
 ### Daurir er assistent
 
-Eth còdi de ueit chifres caduque ath cap de 15 minuts. Daurís era URL qu’acabe en `/setup`. Un còp verificat eth certificat e desbloquejat eth Gateway, prepara era Heltec abans de configurar eth hilat LoRa.
+Eth còdi de ueit chifres caduque ath cap de 15 minuts. Daurís era URL qu’acabe en `/setup`. Un còp verificat eth certificat e desbloquejat eth Gateway, prepara era ràdio LoRa abans de configurar eth hilat LoRa.
 
 > Abans d’introdusir un còdi o credenciaus, compara era emprenta SHA-256 deth certificat deth Gateway o dera sua autoritat de confiança, segontes correspongue, damb `TLS SHA-256` dera consòla o damb ua referéncia independenta e fidabla deth madeish Gateway.
 
@@ -426,23 +421,23 @@ Eth còdi de ueit chifres caduque ath cap de 15 minuts. Daurís era URL qu’aca
 
 Damb er equip e era ràdio sense alimentacion, revisa era antena LoRa dera [Heltec WiFi LoRa 32 V3](https://heltec.org/project/wifi-lora-32-v3). Ena revision indicada, eth petit connector IPEX/U.FL de LoRa ei cap ar extrèm opausat ar USB-C. Verifica es marques dera placa. Eth ressort metallic dera placa ei era antena de Wi-Fi e Bluetooth, non eth connector LoRa.
 
-Abans de seleccionar, dar de nauta o recuperar un equip, lie era referéncia imprimida ena Heltec V3 e ena basa LoRa deth nòde. Verifica ena etiqueta o ena ficha deth fabricant que cada ràdio e era sua antena admeten era banda trigada.
+Abans de seleccionar, dar de nauta o recuperar un equip, lie era referéncia imprimida ena ràdio LoRa e ena basa LoRa deth nòde. Verifica ena etiqueta o ena ficha deth fabricant que cada ràdio e era sua antena admeten era banda trigada.
 
-EU868 requerís ua Heltec HF e CN470 ua Heltec LF. Entà AS923, verifica era varianta regionau e era referéncia dera basa. Se era referéncia non se pòt liéger o era banda non coincidís, arrèsta eth procès enquia identificar er equip e era antena.
+EU868 requerís ua ràdio LoRa HF e CN470 ua ràdio LoRa LF. Entà AS923, verifica era varianta regionau e era referéncia dera basa. Se era referéncia non se pòt liéger o era banda non coincidís, arrèsta eth procès enquia identificar er equip e era antena.
 
 Se era antena ja ei montada, verifica qu’era connexion ei ben encaishada. Se ei solta, centra eth connector deth cable o dera antena sus eth connector dera placa e cauca perpendicularament, sense forçar-lo. Non l’enròsques ena placa. Ua antena de pala pòt emplegar un cable adaptador damb ua ròsca en aute extrèm. Era antena subministrada pòt èster diferenta. Verifica que sigue adequada entara banda.
 
-<!-- figure:03 | Vista ampliada dera Heltec virada entà mostrar era presa LoRa e era connexion dera antena -->
+<!-- figure:03 | Vista ampliada dera ràdio LoRa virada entà mostrar era presa LoRa e era connexion dera antena -->
 
 Damb Linux natiu, connecta era ràdio ath PC. Damb Docker Compose, connecta-la ar òste.
 
-Enes dus casi emplega un solet cable de donades. Er extrèm dera Heltec ei USB-C. Eth der òste pòt èster USB-A o USB-C segontes eth pòrt, e eth cable serà USB-A a USB-C o USB-C a USB-C.
+Enes dus casi emplega un solet cable de donades. Er extrèm dera ràdio LoRa ei USB-C. Eth der òste pòt èster USB-A o USB-C segontes eth pòrt, e eth cable serà USB-A a USB-C o USB-C a USB-C.
 
 <!-- figure:06 | Cable USB de donades entre era ràdio e er equip qu’execute eth Gateway -->
 
-Damb era Zero 2 W atudada, connecta er adaptador o concentrador OTG ath pòrt marcat USB. Connecta era Heltec ar adaptador damb eth cable USB de donades e eth monitor ath pòrt mini HDMI. Dèisha liure PWR IN enquiath darrèr pas.
+Damb era Zero 2 W atudada, connecta er adaptador o concentrador OTG ath pòrt marcat USB. Connecta era ràdio LoRa ar adaptador damb eth cable USB de donades. Se emplegues un monitor, connècta-lo ath pòrt mini HDMI. Dèisha liure PWR IN enquiath darrèr pas.
 
-<!-- figure:04 | Antena LoRa e cable de donades entre era Heltec e er adaptador OTG dera Zero 2 W -->
+<!-- figure:04 | Antena LoRa e cable de donades entre era ràdio LoRa e er adaptador OTG dera Zero 2 W -->
 
 Entà ua auta Raspberry Pi, consulta es pòrts e era alimentacion d’aqueth modèl. Damb er equip amortat, connecta era antena e dempús era ràdio a un pòrt USB de donades adequat. Premanís era hònt e era pantalla segontes era documentacion deth fabricant abans d’alugar.
 
@@ -450,11 +445,34 @@ Entà ua auta Raspberry Pi, consulta es pòrts e era alimentacion d’aqueth mod
 
 ## 6. Consultar eth còdi ena Raspberry Pi
 
-Se era Heltec ja a eth firmware de ModuLinkr, era pantalha integrada pòt mostrar era adreça e eth còdi. Se demore en blanc, consulta eth monitor HDMI. Era consòla tanben mòstre era emprenta TLS.
+Ena pantalha dera ràdio LoRa pòs consultar era adreça IP e eth còdi de configuracion. Tanben les pòs liéger ena consòla HDMI dera Raspberry Pi, que mòstre ath delà era emprenta TLS. Enes dus casi te cau era ràdio entara comunicacion LoRa.
 
-Eth còdi de ueit chifres caduque ath cap de 15 minuts. Daurís era URL qu’acabe en `/setup`. Un còp verificat eth certificat e desbloquejat eth Gateway, prepara era Heltec abans de configurar eth hilat LoRa.
+Cèrca era Raspberry Pi ena lista de clients DHCP der encaminador. Verifica qu’era adreça IPv4 coincidís damb era dera resèrva o damb era que t’a indicat er administrador deth hilat. Des d’un equip deth madeish hilat, daurís aguesta adreça per HTTPS damb eth camin `/setup`.
 
-### Consultar eth còdi
+> Era adreça IP permet localizar eth Gateway. Abans d’autorizar era gravacion deth firmware o d’introdusir eth còdi, compara era emprenta TLS damb era dera consòla HDMI o damb ua auta referéncia independenta e fidabla deth madeish Gateway. Se non la pòs verificar o non coincidís, artura-te.
+
+### Raspberry Pi · Se era ràdio LoRa non mòstre eth còdi
+
+Se ja ves eth còdi, conserva eth firmware installat. Se era ràdio ei naua o era pantalha ei en blanc, sonque la pòs premanir abans d’introdusir eth còdi ena configuracion iniciau damb era imatge de Raspberry Pi.
+
+> Era installacion deth firmware substituís eth contengut dera placa. Se non pòs identificar eth modèl e eth pòrt, artura-te.
+
+<!-- screen:setup-first-radio | Confirmacion deth modèl e dera substitucion deth firmware abans de desbloquejar eth Gateway | Confirmi qu’ei ua Heltec WiFi LoRa 32 V3 e autorizi era substitucion deth firmware · Confirmar e contunhar -->
+
+1. Ena pantalha deth còdi, cauca **Premanir era ràdio LoRa**. Verifica qu’era placa pòrte era referéncia **Heltec WiFi LoRa 32 V3**.
+2. Mèrca **Confirmi qu’ei ua Heltec WiFi LoRa 32 V3 e autorizi era substitucion deth firmware** e cauca **Confirmar e contunhar**. Dèisha era antena connectada.
+3. Demora qu’er assistent t’ac indique. A compdar d’aqueth moment as 90 segons en totau entà desconnectar era ràdio dera Raspberry Pi e tornar a connectar era madeisha placa ath madeish pòrt USB.
+4. Demora qu’eth Gateway verifique eth pòrt e era compatibilitat. Mantien connectadi eth cable USB e era alimentacion mentre s’installe eth firmware includit. Quan era ràdio se torne a iniciar, lieg eth còdi en vigor ena pantalha.
+
+Se i a diuèrsi dispositius possibles, era placa a cambiat o non s’a completat era confirmacion, verifica era connexion abans de tornar-ac a sajar. Tanben pòs consultar eth còdi per HDMI.
+
+### Introdusir eth còdi
+
+Eth còdi de ueit chifres caduque ath cap de 15 minuts. Escriu eth còdi en **Còdi de configuracion** e cauca **Desblocar eth Gateway**.
+
+Dempús de verificar eth còdi, eth Gateway seguís eth procediment abituau de preparacion dera ràdio LoRa en Raspberry Pi, Linux e Docker Compose.
+
+### Renovar eth còdi
 
 Ena Raspberry Pi, se eth còdi a caducat o s’a invalidat e non i a ua session de configuracion activa, as de besonh accès administratiu ara Pi entà renovar-lo. Emplega un terminau damb `sudo`, mejançant ua session remòta ja disponibla o ua pantalla HDMI e un clavièr locau en un pòrt adequat. Ena Zero 2 W, emplega eth concentrador OTG qu’era ràdio tanben utilize. Executa aguesta comanda. Eth resultat deth servici apareish ena consòla HDMI, non ena session remòta. Era OLED pòt tornar a mostrar eth còdi se era ràdio ei connectada.
 
@@ -466,7 +484,7 @@ sudo systemctl restart modulinkr-setup-console.service
 
 ## 7. Verificar eth certificat deth Gateway
 
-Eth còdi de ueit chifres caduque ath cap de 15 minuts. Daurís era URL qu’acabe en `/setup`. Un còp verificat eth certificat e desbloquejat eth Gateway, prepara era Heltec abans de configurar eth hilat LoRa.
+Eth còdi de ueit chifres caduque ath cap de 15 minuts. Daurís era URL qu’acabe en `/setup`. Un còp verificat eth certificat e desbloquejat eth Gateway, prepara era ràdio LoRa abans de configurar eth hilat LoRa.
 
 Abans d’introdusir un còdi o credenciaus, compara era emprenta SHA-256 deth certificat deth Gateway o dera sua autoritat de confiança, segontes correspongue, damb `TLS SHA-256` dera consòla o damb ua referéncia independenta e fidabla deth madeish Gateway.
 

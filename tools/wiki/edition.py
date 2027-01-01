@@ -313,6 +313,57 @@ def inspect_image(root, name):
     return info
 
 
+def legacy_edition(version):
+    return tuple(map(int, version.split("."))) < (1, 1, 0)
+
+
+def linux_packages(version):
+    if legacy_edition(version):
+        return ["gateway-linux.tar.gz"]
+    return [f"modulinkr-gateway_{version}_{arch}.deb" for arch in ("amd64", "arm64")]
+
+
+def release_asset(dest):
+    match = re.fullmatch(re.escape(RELEASES) + r"/download/v([0-9]+\.[0-9]+\.[0-9]+)/([^/]+)", dest)
+    if not match:
+        return False
+    version, name = match.groups()
+    return name in {
+        "modulinkr-gateway.img.xz", "imager.json", "SHA256SUMS", "SHA256SUMS.sig",
+        "compose-arm64.tar.gz", "compose-amd64.tar.gz", *linux_packages(version),
+    }
+
+
+def check_linux_command(text, version, lang):
+    # La orden de APT usa una versión común para la URL y el nombre del paquete.
+    blocks = re.findall(rf"^{FENCE}bash\n(.*?)^{FENCE}$", text, re.M | re.S)
+    require(len(blocks) == 1, "Linux command block: " + lang)
+    lines = [line.strip() for line in blocks[0].splitlines()]
+    steps = [
+        "set -eu",
+        ". /etc/os-release",
+        "arch=$(dpkg --print-architecture)",
+        'case "$ID:$arch" in debian:amd64|debian:arm64|ubuntu:amd64|ubuntu:arm64) ;; *) echo "$ID $arch" >&2; exit 1 ;; esac',
+        'key="$PWD/update-catalog.pub"',
+        f"version={version}",
+        'file="modulinkr-gateway_${version}_$arch.deb"',
+        'for f in SHA256SUMS SHA256SUMS.sig "$file"; do',
+        f'curl -q -fsSLO --proto \'=https\' "{RELEASES}/download/v$version/$f"',
+        'openssl pkeyutl -verify -rawin -pubin -inkey "$key" -in SHA256SUMS -sigfile SHA256SUMS.sig',
+        """awk -v f="$file" '$2 == f {print $1 "  " f}' SHA256SUMS | sha256sum --strict -c -""",
+    ]
+    require(all(lines.count(step) == 1 for step in steps), "Linux release command: " + lang)
+    positions = [lines.index(step) for step in steps]
+    sudo = [i for i, line in enumerate(lines) if line.startswith("sudo ")]
+    require([lines[i] for i in sudo] == [
+        "sudo apt-get update",
+        'sudo apt-get install --no-install-recommends --no-remove --reinstall "./$file"',
+        "sudo /usr/lib/modulinkr-gateway/install.sh",
+    ], "Linux installation command: " + lang)
+    require(positions == sorted(positions) and positions[-1] < sudo[0],
+            "Linux verification order: " + lang)
+
+
 def read_books(root):
     articles, files, assets, structures = {}, {}, {}, {}
 
@@ -363,7 +414,7 @@ def read_books(root):
                             dest == "/recover-server"
                             or re.fullmatch(r"/\?screen=[\w-]+(?:&[\w-]+=[\w-]+)*", dest)
                             or dest in {RELEASES, "https://www.raspberrypi.com/software/"}
-                            or re.fullmatch(re.escape(RELEASES) + r"/download/v[0-9]+\.[0-9]+\.[0-9]+/(?:modulinkr-gateway\.img\.xz|imager\.json|SHA256SUMS(?:\.sig)?|gateway-linux\.tar\.gz|compose-(?:arm64|amd64)\.tar\.gz)", dest)
+                            or release_asset(dest)
                             or (url.scheme == "https" and url.netloc in {
                                 "docs.heltec.org", "heltec.org", "docs.m5stack.com"
                             } and dest.startswith("https://"))
@@ -404,8 +455,21 @@ def chapter_link(articles, lang, key):
     return LABELS[lang]["name"] + "-·-" + "-".join(clean.split()) + ".md"
 
 
-def index_name(lang):
-    return LABELS[lang]["name"] + "-·-" + LABELS[lang]["index"].replace(" ", "-") + ".md"
+def index_title(lang, version):
+    return LABELS[lang]["legacyIndex" if legacy_edition(version) else "index"]
+
+
+def index_name(lang, version):
+    return LABELS[lang]["name"] + "-·-" + index_title(lang, version).replace(" ", "-") + ".md"
+
+
+def index_link(lang, version):
+    return link(index_title(lang, version), index_name(lang, version))
+
+
+def guide_navigation(lang, version):
+    prefix = f"ModuLinkr {version} · " if legacy_edition(version) else ""
+    return prefix + index_link(lang, version)
 
 
 def selector(lang, destination):
@@ -421,21 +485,21 @@ def guide_links(lang):
     return [link(title, page_name(lang, book)) for book, title in zip(BOOKS, LABELS[lang]["books"])]
 
 
-def sidebar():
+def sidebar(version):
     rows = [link("ModuLinkr", "Home.md"), ""]
     for lang, labels in LABELS.items():
         rows.extend(["<details>", "<summary><strong>" + labels["name"] + "</strong></summary>", ""])
-        rows.append("- " + link(labels["index"], index_name(lang)))
+        rows.append("- " + index_link(lang, version))
         rows.extend("- " + item for item in guide_links(lang))
         rows.extend(["", "</details>", ""])
     return "\n".join(rows)
 
 
 def render_cover(version, articles):
-    languages = [link(row["name"], index_name(lang)) for lang, row in LABELS.items()]
+    languages = [link(row["name"], index_name(lang, version)) for lang, row in LABELS.items()]
     rows = [f"**ModuLinkr {version}**", "", " · ".join(languages), ""]
     for lang, labels in LABELS.items():
-        rows.extend(["## " + labels["name"], "", link(labels["index"], index_name(lang)), ""])
+        rows.extend(["## " + labels["name"], "", index_link(lang, version), ""])
         rows.extend("- " + item for item in guide_links(lang))
         rows.append("")
     return "\n".join(rows)
@@ -462,8 +526,14 @@ def index_target(article, lang):
 
 def render_index(version, lang, articles, repo):
     labels = LABELS[lang]
-    opening = "# " + labels["index"] if repo else selector(lang, index_name)
-    rows = [opening, "", f"ModuLinkr {version}", ""]
+    if repo:
+        opening = "# " + index_title(lang, version)
+    else:
+        opening = selector(lang, lambda code: index_name(code, version))
+    rows = [opening, ""]
+    # La comprobación de la distribución requiere la versión en la tercera línea del índice local.
+    if repo or legacy_edition(version):
+        rows.extend([f"ModuLinkr {version}", ""])
     for group, keys in zip(labels["groups"], TASKS, strict=True):
         rows.extend(["## " + group, ""])
         for key in keys.split():
@@ -524,7 +594,7 @@ def render_article(lang, key, a, articles, version):
     body = render_body(articles, lang, a)
     require("<!--" not in body and "](/" not in body and "](#chapter-" not in body, key)
     rows = [selector(lang, lambda code: chapter_link(articles, code, key)), "",
-            f"ModuLinkr {version} · " + link(labels["index"], index_name(lang)), "", body, ""]
+            guide_navigation(lang, version), "", body, ""]
     def jump(k):
         return link(articles[lang, k]["title"], chapter_link(articles, lang, k))
     prev, nxt = route(key)
@@ -542,7 +612,7 @@ def render_guide(version, lang, book, articles):
     # Los marcadores de la edición anterior conservan los enlaces guardados sin numerar el menú.
     names = {f"{book}.{key}" for key in BOOKS[book]}
     rows = [selector(lang, lambda code: page_name(code, book)), "",
-            f"ModuLinkr {version} · " + link(LABELS[lang]["index"], index_name(lang)), ""]
+            guide_navigation(lang, version), ""]
     for group, keys in zip(LABELS[lang]["groups"], TASKS, strict=True):
         selected = [key for key in keys.split() if key in names]
         if selected:
@@ -643,7 +713,7 @@ def validate_tasks(articles, version):
         require(not urls or urls == {version}, "Mismatched release: " + lang)
         method = {
             "installation.raspberry-pi": ["modulinkr-gateway.img.xz", "imager.json"],
-            "installation.platform": ["gateway-linux.tar.gz"],
+            "installation.platform": linux_packages(version),
             "installation.compose": ["compose-amd64.tar.gz", "compose-arm64.tar.gz"],
         }.get(key)
         if method:
@@ -651,9 +721,11 @@ def validate_tasks(articles, version):
                 require(f"{RELEASES}/download/v{version}/{file}" in article["links"], "Missing download: " + file)
             require("pkeyutl -verify" in text and "sha256sum --strict -c -" in text,
                     "Missing verification: " + lang)
-            require(f"ModuLinkr {version}**" in text and
-                    (key == "installation.raspberry-pi" or f"base={RELEASES}/download/v{version}\n" in text),
-                    "Release command or label: " + lang)
+            require(f"**ModuLinkr {version}**" in text, "Release command or label: " + lang)
+            if key == "installation.platform" and method[0].endswith(".deb"):
+                check_linux_command(text, version, lang)
+            elif key != "installation.raspberry-pi":
+                require(f"base={RELEASES}/download/v{version}\n" in text, "Release command or label: " + lang)
 
 
 def edition(root, version):
@@ -666,13 +738,15 @@ def edition(root, version):
     for name, text in index.items():
         require(read_file(root, name) == text.encode(), "Version or index mismatch: " + name)
         sources[name] = sha(text)
-    pages = {"Home.md": render_cover(version, articles), "_Sidebar.md": sidebar()}
+    pages = {"Home.md": render_cover(version, articles), "_Sidebar.md": sidebar(version)}
     for lang in LABELS:
         for book in BOOKS:
             name = page_name(lang, book)
             require(name not in pages, "Duplicate guide title")
             pages[name] = render_guide(version, lang, book, articles)
-        pages[index_name(lang)] = render_index(version, lang, articles, False)
+        name = index_name(lang, version)
+        require(name not in pages, "Duplicate index title")
+        pages[name] = render_index(version, lang, articles, False)
         for key in ORDER:
             name = chapter_link(articles, lang, key)
             require(name not in pages and len(name.encode()) < 240, "Duplicate or long title: " + name)

@@ -1,6 +1,28 @@
 {
-  "server": {"requires": {}, "notes": []},
-  "gateway": {"requires": {"server": "1.0.0"}, "notes": []},
-  "nodes": {"requires": {"gateway": "1.0.0"}, "notes": []},
-  "radio": {"requires": {"gateway": "1.0.0"}, "notes": []}
+  "server": {
+    "requires": {},
+    "notes": [
+      "El Servidor comprueba los permisos de cada integración y de las actualizaciones programadas. Las cuentas conservan sus permisos actuales."
+    ]
+  },
+  "gateway": {
+    "requires": {
+      "server": "1.1.0"
+    },
+    "notes": [
+      "Instala primero el Servidor 1.1.0. El visor de la 1.0.0 no admite la actualización directa.",
+      "Actualizaciones reúne el Servidor, el Gateway, la radio LoRa y los nodos. Antes de instalar se comprueba que haya espacio para actualizar y recuperar la versión anterior."
+    ]
+  },
+  "nodes": {
+    "requires": {
+      "gateway": "1.1.0"
+    },
+    "notes": [
+      "El nodo admite cambios por red si puede conservar por separado la copia pendiente de confirmar por USB."
+    ]
+  },
+  "radio": {
+    "reuse": "v1.0.0"
+  }
 }

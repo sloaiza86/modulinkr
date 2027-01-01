@@ -1,4 +1,4 @@
-# Ayuda de ModuLinkr 1.0.0
+# Ayuda de ModuLinkr 1.1.0
 
 Elige un idioma para buscar una tarea o abre directamente una guía.
 

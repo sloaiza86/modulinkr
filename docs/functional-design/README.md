@@ -270,6 +270,8 @@ Contrastar la revocación con sesiones reales ya abiertas de cada cliente.
 
 ### DF-14. Consultar la ayuda y usar Lirki
 
+Al cambiar de idioma en la Wiki se mantiene el tema y, en la guía de instalación, el método elegido. La portada identifica la edición. Los artículos y las guías permiten volver al índice del idioma seleccionado. Los enlaces de descarga corresponden a esa edición.
+
 **Ayuda** abre el inicio del manual instalado en el idioma seleccionado. En escritorio se muestran el índice y la primera página. En móvil se abre el índice. En ambos casos se puede buscar en el manual. Al volver a entrar por **Ayuda** se descartan el capítulo y la búsqueda anteriores. Se conserva el acceso directo a los artículos y a la ayuda de cada paso del asistente.
 
 El lector permite buscar, abrir capítulos, ampliar imágenes y volver al resultado en los siete idiomas. La consulta del manual no requiere conexión al proveedor de IA. Si se configura la API, Lirki puede enviar la consulta y su contexto al proveedor. Analizar un PDF implica transferir el archivo. Se advierte del posible coste.

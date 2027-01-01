@@ -32,6 +32,8 @@ Al crear una cuenta se abre su ficha y se informa por separado del alta y del en
 
 ### Consulta y ayuda
 
+La portada de la Wiki identifica la edición. El índice y los enlaces de navegación utilizan un nombre breve en cada idioma. Los requisitos, los comandos y las descargas conservan la versión a la que se aplican.
+
 Las gráficas del Servidor y del Gateway conservan los picos y los intervalos sin datos. Al tocar una lectura o situar el puntero sobre ella se muestran la hora y el valor con su unidad. En **Red LoRa** se distinguen los parámetros activos de los que se están editando. En **Servidor** se muestra el resultado de cada prueba junto a la conexión correspondiente.
 
 Los iconos de las pestañas y de los accesos directos del visor coinciden con los de la web. Se corrige la alineación de las casillas junto a los campos de los formularios. **Ayuda** abre el inicio del manual en el idioma seleccionado, con el índice y el buscador. Los enlaces a artículos concretos mantienen su destino.

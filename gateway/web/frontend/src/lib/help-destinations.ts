@@ -27,8 +27,8 @@ export function setupChapter(step: Step) {
 // Los identificadores internos se mantienen en los siete idiomas.
 export function setupTopic(step: Step) {
   const chapter = setupChapter(step)
-  if (chapter === 4 && step.stage === 'heltec') return '4.6'
-  if (chapter === 4 && step.stage === 'radio') return '4.7'
+  if (chapter === 4 && step.stage === 'heltec') return '4.8'
+  if (chapter === 4 && step.stage === 'radio') return '4.9'
   return chapter + '.0'
 }
 

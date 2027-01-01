@@ -1,6 +1,6 @@
-# Índex de tasques
+# Índex
 
-ModuLinkr 1.0.0
+ModuLinkr 1.1.0
 
 ## Primers passos
 
