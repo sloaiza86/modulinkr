@@ -337,7 +337,7 @@ def poll(conn, directory=None, now=None, service=None):
                     resolve(conn, cid, uid, now, codes={'radio_unavailable' if via == 'lora' else 'broker_unavailable'})
                     if via == 'lora' and getattr(service,'duty',None) and wire_size:
                         from firmware_network import control_airtime_available
-                        budget = control_airtime_available(service, settings, op, wire_size)
+                        budget = control_airtime_available(service, settings, op, wire_size, cid)
                         if not budget:
                             record(conn,cid,uid,'airtime_limited',command_phase(conn,cid,uid,op) or 'reception',now)
                         elif not blocked:

@@ -434,6 +434,19 @@ class CampaignApiTests(unittest.TestCase):
         self.assertEqual(self.client.get(index).json()['campaigns'], [completed])
         self.assertEqual(self.client.get(index + '?archived=true').json()['campaigns'], [])
 
+    def test_fast_mode_requires_an_isolated_bench_and_paused_sampling(self):
+        options = dict(allow_duty_override=True, radio_mode='firmware_only', measurement_policy='pause_sampling')
+        with patch('firmware_campaigns.isolated_bench', return_value=False):
+            self.assertEqual(self.create(**options).json()['code'], 'campaign_fast_mode_unavailable')
+        with patch('firmware_campaigns.isolated_bench', return_value=True):
+            self.assertEqual(self.create(allow_duty_override=True).status_code, 400)
+            self.assertEqual(self.create(**dict(options, measurement_policy=None)).status_code, 400)
+            accepted = self.create(**options)
+            self.assertEqual(accepted.status_code, 201, accepted.text)
+        with patch('firmware_campaigns.isolated_bench', return_value=False):
+            start = self.client.post('/api/firmware/campaigns/' + accepted.json()['campaign_id'] + '/start')
+            self.assertEqual(start.json()['code'], 'campaign_fast_mode_unavailable')
+
     def test_radio_exclusive_draft_requires_sampling_pause(self):
         for policy in (None, 'buffer'):
             response = self.create(radio_mode='firmware_only', measurement_policy=policy)

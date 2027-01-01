@@ -172,6 +172,18 @@ class FirmwareNetworkTests(unittest.TestCase):
         self.assertNotEqual(self.fragment(0).body[0], wire.ACCEPTED)
         self.node.call('FAIL 0')
 
+    def test_fast_authorization_requires_active_exclusive_lease(self):
+        body = struct.pack('<II', 42, len(self.image)) + self.sha + bytes.fromhex(DEPLOYMENT)
+        for flags in (5, 7):
+            auth = body + bytes((255, flags)) + struct.pack('<I', 36000) + b'0.0.2+000000000002'
+            self.assertEqual(self.node.response(self.node.command(wire.AUTHORIZE, auth)).body[0], wire.INVALID)
+        reservation = struct.pack('<IIB', 9, NOW+3600, 1)
+        for op in (wire.PREPARE, wire.ACTIVATE):
+            self.assertEqual(self.node.response(self.node.command(op, reservation)).body[0], wire.ACCEPTED)
+        self.authorize(flags=7)
+        self.node.command(wire.RELEASE, struct.pack('<I', 9))
+        self.assertEqual(self.fragment(0).body[0], wire.EXPIRED)
+
     def test_reserved_radio_expires_and_capacity_breaks_it(self):
         body = struct.pack('<IIB', 9, NOW+3600, 1)
         self.assertEqual(self.node.response(self.node.command(wire.PREPARE, body[:-1])).body[0], wire.INVALID)

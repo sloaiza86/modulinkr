@@ -193,6 +193,7 @@ bool control(const uint8_t* wire,size_t length,bool cellular) {
         }
         const uint32_t xfer=u32(m.body),size=u32(m.body+4);
         if(!xfer || !size || size>fwota::kMaxImageBytes || !m.body[46] || m.body[47]&0xf8 ||
+           ((m.body[47]&4) && (!(m.body[47]&2) || !lease_.valid(now,millis()))) ||
            !u32(m.body+48) || u32(m.body+48)>3600000) {
             response(m,INVALID); return true;
         }
@@ -351,8 +352,10 @@ void tick(uint32_t now) {
             uint8_t bytes[160]; const uint32_t offset=uint32_t(serve_index_)*160;
             const size_t length=std::min(uint32_t(160),size_-offset);
             if(!fwota::readSource(offset,bytes,length)){serve_id_=0;return;}
-            if(hooks_.data && hooks_.data(xfer_,serve_index_,bytes,length,flags_&4)) {
-                ++serve_index_;serve_next_=now+1000;
+            // authValid exige una reserva vigente cuando se ha autorizado el modo exclusivo.
+            const bool fast=(flags_&6)==6;
+            if(hooks_.data && hooks_.data(xfer_,serve_index_,bytes,length,fast)) {
+                ++serve_index_;serve_next_=fast ? now : now+1000;
                 if(serve_index_>=serve_end_) {
                     const uint8_t accepted=ACCEPTED;
                     emit(SERVE,serve_id_,serve_expires_,serve_path_,serve_count_,&accepted,1);

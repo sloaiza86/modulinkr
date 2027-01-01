@@ -296,6 +296,10 @@ En **Configuración**, dentro de **Operación**, la pantalla **Actualizaciones**
 
 En **Nodos** se puede elegir **Por red** o **Por USB**. Por red se seleccionan los nodos y el horario y se guarda el borrador o se programa la actualización. El Gateway elige la vía de envío. **Ver progreso** distingue **Esperando conexión** de **Sin confirmar**. Solo se cuenta como actualizado el nodo que confirma el arranque. El historial permite consultar las campañas archivadas.
 
+En un banco aislado habilitado expresamente, al reservar la radio se puede superar el límite de tiempo de transmisión durante el horario elegido. La reserva pausa las mediciones de toda la red LoRa, incluso en los nodos que no se actualizan. Se avisa del intervalo sin lecturas antes de confirmar la programación. Se conservan las muestras pendientes. Al retirar la reserva se desmarca y deshabilita esta opción. La instalación automática se elige por separado.
+
+Si el Gateway no puede verificar el firmware de los nodos, se bloquea la instalación y se indica que el archivo puede estar dañado o firmado con otra clave. Se conserva la comprobación de la imagen en cada nodo.
+
 Por USB se comprueban la identidad y las versiones del nodo conectado. Antes de conectar el cable se indica que se desconecte la fuente externa de la base si la tiene. Durante la actualización se pide mantener el cable conectado y la pestaña abierta. Si el navegador no admite USB, se muestra la alternativa por red cuando los permisos lo permiten.
 
 Antes de renovar el actualizador nativo se comprueban la versión instalada, la procedencia del paquete de mantenimiento, la firma de la lista de sumas y la huella del archivo. Se utiliza una clave pública obtenida por un canal independiente. Si falla alguna comprobación, se conserva la instalación. Se comprueba la compatibilidad de los datos antes de restaurar una versión anterior.

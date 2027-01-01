@@ -31,6 +31,12 @@ Los flags de autorización son permiso de instalación (bit 0), reserva de radio
 
 ## Distribución y reserva
 
+El modo rápido requiere una campaña con `radio_mode=firmware_only`, `measurement_policy=pause_sampling` y `allow_duty_override=true`. Solo se habilita en un banco aislado. El administrador del sistema identifica ese entorno durante el arranque en curso mediante el archivo regular `/run/modulinkr-isolated-bench`, propiedad de `root` y sin escritura de grupo ni de otros usuarios. Se rechazan los enlaces simbólicos. La marca acredita la habilitación administrativa. El aislamiento físico se comprueba por separado.
+
+La preparación de la reserva respeta el presupuesto ordinario. Dentro del horario, tras la confirmación de todos los emisores, se permiten los datos y controles de esa campaña por encima del límite. El bit 2 exige el bit 1 y una reserva vigente en el receptor. El Gateway espera el fin de cada transmisión y la guarda de recepción. Se contabiliza el tiempo de aire utilizado. Si se pierde la habilitación local se pausa la campaña. Si falta una confirmación, se detiene el envío de nuevos fragmentos hasta recuperar la reserva.
+
+En el enlace directo, el Gateway comparte hasta 128 originales por tanda en modo rápido y hasta 16 en los demás modos. En modo rápido se consultan las páginas del mapa afectadas por la tanda y se completa el cotejo al final. Al reanudar después de un reinicio se solicita el mapa completo antes de reenviar. Los distribuidores mantienen el máximo de 16 originales por orden `serve`. El modo rápido conserva la espera de radio y elimina la espera fija de un segundo entre originales.
+
 `FW_NETWORK_DATA` contiene transferencia u32, índice u16 y el original exacto. Solo se acepta con autorización vigente, fuente física coincidente y longitud correcta. Los originales persistidos se conservan al cambiar de sesión, fuente o transporte si tamaño y SHA-256 coinciden; las mezclas se cierran antes de cambiar de sesión. Los duplicados contradictorios se rechazan. Los mapas se consultan individualmente y el emisor comparte la unión de los originales pendientes. Los equipos no autorizados descartan los datos compartidos.
 
 Un distribuidor utiliza una imagen completa verificada de la partición de recepción o de la partición activa confirmada. Se leen exclusivamente los bytes incluidos en tamaño y hash. El turno termina después del rango autorizado; no permite emisión indefinida ni borrar la partición que está sirviendo. Cada emisor conserva su presupuesto de radio.

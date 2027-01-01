@@ -94,6 +94,10 @@ function operationProgress(operation: PackageOperation, progress: UpdateProgress
   return sameProgress(operation.baseline, progress) ? null : progress
 }
 
+function downloadFailure(code?: string | null) {
+  return code === 'update_node_image_untrusted' ? copy.nodeVerificationFailed : copy.prepareFailed
+}
+
 function updateErrorDescription(code?: string | null, space?: GatewayRequestError['space']) {
   if (code === 'update_space_insufficient') {
     if (!space || typeof space.volume !== 'string' || !space.volume.startsWith('/') ||
@@ -162,7 +166,9 @@ export function useUpdateCatalog() {
       return { ...current, result: { title: copy.phases.completed } }
     }
     if (reported && (current.action !== 'download' || reported.phase !== 'completed')) {
-      return { ...current, result: { title: copy.phases[reported.phase], description: updateErrorDescription(reported.code, reported.space) } }
+      const title = current.action === 'download' && reported.phase === 'failed'
+        ? downloadFailure(reported.code) : copy.phases[reported.phase]
+      return { ...current, result: { title, description: updateErrorDescription(reported.code, reported.space) } }
     }
     return current
   }
@@ -268,8 +274,9 @@ export function useUpdateCatalog() {
       setOperation(current => {
         if (current?.id !== id || current.result) return current
         if (!(error instanceof GatewayRequestError) || error.status === 502 || error.status === 504) return current
-        return { ...current, result: { title: installing ? copy.installFailed : copy.prepareFailed,
-          description: updateErrorDescription(error.code ?? error.message, error.space) } }
+        const code = error.code ?? error.message
+        return { ...current, result: { title: installing ? copy.installFailed : downloadFailure(code),
+          description: updateErrorDescription(code, error.space) } }
       })
     } finally {
       resource.refresh()
@@ -339,7 +346,7 @@ export function useUpdateCatalog() {
     operations: Object.values(status?.operations ?? (progress ? { [progress.component]: progress } : {})).map(item => ({
       ...item, active: activePhases.includes(item.phase), percent: progressPercent(item),
       label: item.action === 'download' && item.phase === 'completed' ? copy.downloaded :
-        item.action === 'download' && item.phase === 'failed' ? copy.prepareFailed : copy.phases[item.phase] ?? copy.resultUnconfirmed,
+        item.action === 'download' && item.phase === 'failed' ? downloadFailure(item.code) : copy.phases[item.phase] ?? copy.resultUnconfirmed,
     })),
     rows, row, active, run, trigger: detailTrigger, fallback: checkTrigger, checking, locked,
     check, canCheck: live, changeAutomatic, savingPreferences: busy === 'preferences', automatic: !!status?.automatic,

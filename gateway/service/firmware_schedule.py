@@ -10,7 +10,7 @@ import node_commands
 import operational_events
 import firmware_incidents
 from firmware_campaigns import (CampaignError, FragmentLayout, broadcast_downgrade,
-                                campaign_downgrade, deployment_uid)
+                                campaign_downgrade, deployment_uid, fast_mode_allowed)
 
 UTC = timezone.utc
 TERMINAL = ('completed', 'expired', 'cancelled')
@@ -197,6 +197,8 @@ def change(store, campaign_id, action, now=None):
         if state in TERMINAL or action == 'start' and state != 'draft' or action == 'resume' and state != 'paused' or action == 'pause' and state != 'scheduled':
             raise CampaignError('campaign_state_conflict', 409)
         if action in ('start', 'resume'):
+            if campaign['settings'].get('allow_duty_override') and not fast_mode_allowed(campaign['settings']):
+                raise CampaignError('campaign_fast_mode_unavailable', 409)
             failure = _activation_failure(store, campaign, now)
             if failure is not None:
                 # Se conserva el diagnóstico antes de devolver el rechazo, con la campaña aún en su estado anterior.

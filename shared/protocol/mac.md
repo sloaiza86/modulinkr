@@ -82,7 +82,7 @@ El plazo parte del fin de la emisión local, tomando el instante más tardío en
 
 `DutyBudget` mantiene una ventana deslizante de una hora y utiliza `MODULINKR_DUTY_PCT`, 8 % por defecto. Se reconstruye con `gateway_airtime` al reiniciar. Los envíos de fragmentos de configuración consultan este presupuesto. La difusión de firmware reserva además el 33 % del presupuesto para el resto del tráfico.
 
-`allow_duty_override` permite que una operación de firmware omita ese freno. No modifica el parámetro permanente ni garantiza una tasa concreta. El presupuesto no es un limitador universal dentro de `_tx()`: el tráfico de control se contabiliza, pero no todos sus emisores consultan `fits()` antes de transmitir.
+El permiso `allow_duty_override` solo se aplica a los fragmentos y controles de una [campaña con reserva confirmada](firmware-network.md#distribución-y-reserva) en un banco aislado habilitado para la prueba. Se mantiene la contabilidad del tiempo de aire y el valor de `MODULINKR_DUTY_PCT`. El resto de los emisores conserva sus propias comprobaciones antes de llamar a `_tx()`.
 
 En el nodo se acumula tiempo de aire calculado cuando se recibe `TXP2P DONE`; los intentos resueltos como `BUSY` no suman. El analizador de `config.json` no rechaza una cadencia por su duty cycle. QUIET tampoco proporciona hoy silencio multisalto garantizado, según [`frame-format.md`](frame-format.md#quiet).
 

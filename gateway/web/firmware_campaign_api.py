@@ -21,7 +21,7 @@ SERVICE_DIR = Path(__file__).resolve().parent.parent / 'service'
 sys.path.insert(0, str(SERVICE_DIR))
 from firmware_campaigns import (
     CampaignError, CampaignStore, DIGEST, IDENTIFIER, ImageStore, MAX_IMAGE_SIZE,
-    initialize, normalize_request, require_configured_timezone,
+    initialize, isolated_bench, normalize_request, require_configured_timezone,
 )
 from firmware_attempts import CAMPAIGN_REASONS, record_campaign_block
 import firmware_schedule
@@ -209,7 +209,8 @@ def campaign_options():
         network=firmware_network.enabled(store.conn)
         return dict(image=_campaign_image(), nodes=[node for node in nodes if 1 <= node['origin'] <= 254],
                     transports={'lora_direct': True, 'lora_relay': network, 'nbiot': network},
-                    radio_maintenance=network, scheduler_available=firmware_schedule.available(store.conn),
+                    radio_maintenance=network, fast_mode_available=network and isolated_bench(),
+                    scheduler_available=firmware_schedule.available(store.conn),
                     timezone=settingsapi.load_settings()['timezone'])
     return _call(options)
 

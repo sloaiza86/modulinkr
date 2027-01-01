@@ -15,6 +15,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -460,6 +461,28 @@ class NodeDistributionTests(unittest.TestCase):
                            dict(version=self.version + '+000000000000')):
                 with self.subTest(change=change), self.assertRaises(update_gateway.UpdateError):
                     update_gateway.prepare_images(self.directory, dict(package, **change), 'nodes')
+
+    def test_gateway_identifies_untrusted_node_firmware_before_installation(self):
+        import firmware_release
+        import update_gateway
+
+        self.verify_archive()
+        package = dict(asset=self.archive.name, application_sha256=self.digest, version=self.identity, commit=COMMIT)
+        other = ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
+            Encoding.PEM, PublicFormat.SubjectPublicKeyInfo)
+        with patch.object(firmware_release, 'public_key_pem', return_value=other), self.assertRaisesRegex(
+                update_gateway.UpdateError, '^update_node_image_untrusted$'):
+            update_gateway.prepare_images(self.directory, package, 'nodes')
+
+        for path in (self.app, self.usb):
+            data = bytearray(path.read_bytes())
+            data[-1] ^= 1
+            path.write_bytes(data)
+        with tarfile.open(self.archive, 'w:gz') as archive:
+            for path in (self.app, self.usb):
+                archive.add(path, arcname=path.name)
+        with self.assertRaisesRegex(update_gateway.UpdateError, '^update_node_image_untrusted$'):
+            update_gateway.prepare_images(self.directory, package, 'nodes')
 
     def test_public_key_export_includes_only_normalized_public_data(self):
         path = Path(os.environ['MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY'])

@@ -127,6 +127,13 @@ hasta 1280 KiB y una zona horaria reconocida. ``FragmentLayout`` calcula
 intervalos de 160 bytes salvo el último, que puede ser menor. El extremo
 superior de cada intervalo queda excluido.
 
+En las opciones de la campaña, ``fast_mode_available`` indica si el
+entorno permite solicitar la transmisión rápida. Para aceptar
+``allow_duty_override`` se exigen ``firmware_only``, ``pause_sampling``
+y la habilitación local del banco aislado. En otro caso se devuelve
+``campaign_fast_mode_unavailable``. Al transmitir se comprueban además
+el horario y la confirmación de la reserva por todos los emisores.
+
 ``CampaignStore.prepare`` conserva la imagen y registra el borrador en
 SQLite. Devuelve la campaña y un indicador de creación. Si se repite
 la petición, devuelve la campaña existente y ``False``. Reutilizar el

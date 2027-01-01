@@ -466,7 +466,7 @@ class MeshApiTests(unittest.TestCase):
         self.assertEqual(self.buf.conn.execute('SELECT transport FROM config_read').fetchone()[0],'nbiot')
 
     def test_duty_permission_requires_boolean(self):
-        for value in ('true',1,None):
+        for value in ('true',1,None,True):
             response=self.client.post('/api/config/lora/firmware/seleccion',json=dict(origins=[1],allow_duty_override=value))
             self.assertEqual(response.status_code,400)
     def test_radio_permission_defaults_to_disabled_and_survives_restart(self):

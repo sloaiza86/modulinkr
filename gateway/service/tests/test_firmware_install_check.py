@@ -280,7 +280,7 @@ class InstallTests(unittest.TestCase):
         detail = self.buf.conn.execute('SELECT detail FROM fw_bcast WHERE id=1').fetchone()[0]
         self.assertEqual(detail, 'Envío en curso')
 
-    def test_explicit_permission_bypasses_budget_for_this_operation_only(self):
+    def test_legacy_broadcast_cannot_bypass_budget_without_reservation(self):
         self.gw._firmware_transfer_window_open=lambda op:True
         self.gw.radio_tx_available_at=self.gw.bulk_tx_available_at=0
         self.gw.duty=types.SimpleNamespace(limit_ms=10000,fits=lambda *a,**k:False)
@@ -288,11 +288,11 @@ class InstallTests(unittest.TestCase):
         self.gw.bcast={"op":{"id":1,"state":"sending","pass_no":1,"xfer":123,"total_len":480,"allow_duty_override":True},
             "cola":[0,1,2],"n_orig":3,"next_ms":0,"toa_ms":364,"gap_s":0.8,"dest":1,"hop":1}
         self.gw.bcast_tick(10)
-        self.assertEqual(len(self.sent),1)
+        self.assertEqual(self.sent, [])
         self.gw.bcast['op']['allow_duty_override']=False
         self.gw.bcast['next_ms']=0
         self.gw.bcast_tick(20)
-        self.assertEqual(len(self.sent),1)
+        self.assertEqual(self.sent, [])
 
     def test_running_version_does_not_replace_explicit_boot_confirmation(self):
         requested = time.time()-700
