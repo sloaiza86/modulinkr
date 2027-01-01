@@ -13,11 +13,13 @@ Con el PC apagado se conecta la antena a la radio LoRa (Heltec WiFi LoRa 32 V3) 
 Se necesita Bash, curl, OpenSSL 3 o posterior y sudo. Desde una carpeta vacía en una terminal privada se ejecutan juntas las dos líneas. Si falla la descarga del instalador, Bash no lo ejecuta.
 
 ```bash
-curl -fsSLO https://modulinkr.com/install.sh &&
+curl -fsSLO https://github.com/sloaiza86/modulinkr/releases/latest/download/install.sh &&
 bash install.sh
 ```
 
-El [instalador inicial](../../../deploy/gateway/bootstrap.sh) se obtiene por HTTPS del dominio oficial. Incluye la [clave pública del catálogo](../update-catalog.pub). Se identifica la última versión estable y se usa esa misma publicación de GitHub para descargar la lista de sumas, su firma y el paquete de la arquitectura detectada. Antes de pedir permisos de administración se comprueban la firma y la suma SHA-256 del paquete. Un fallo detiene la instalación.
+El [instalador inicial](../../../deploy/gateway/bootstrap.sh) se descarga por HTTPS desde GitHub Releases. Incluye la [clave pública del catálogo](../update-catalog.pub) y la versión de los paquetes de Linux. De esa misma versión se descargan la lista de sumas, su firma y el paquete de la arquitectura detectada. Antes de pedir permisos de administración se comprueban la firma y la suma SHA-256 del paquete. Un fallo detiene la instalación.
+
+Si una publicación solo incluye actualizaciones, se conserva el último `install.sh` verificado. El enlace sigue instalando la versión más reciente que ofrece paquetes para Linux.
 
 Para elegir una versión concreta y utilizar una clave de confianza obtenida de forma independiente, se sigue la [instalación manual avanzada](../../../docs/help/installation/es.md#chapter-2).
 

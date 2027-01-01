@@ -48,6 +48,7 @@ ol,ul {padding-left:6mm}
 li {margin:1.6mm 0}
 pre,code {font:9.5pt/1.45 monospace; background:#edf3f7}
 pre {padding:3mm; white-space:pre-wrap; overflow-wrap:anywhere; break-inside:avoid}
+section[data-topic="installation.platform"] > pre:first-of-type code {font-size:8.5pt}
 p,li {orphans:3; widows:3}
 figure {break-inside:avoid; margin:5mm 0}
 img {display:block; width:100%; max-height:154mm; object-fit:contain; border:1px solid #d7dfe7}
@@ -86,7 +87,7 @@ def document(root, version, lang, book, articles):
         a = articles[lang, book + "." + key]
         label = escape(a["title"])
         contents.append(f'<a href="#chapter-{number}">{label}</a>')
-        chunks = [f'<section id="chapter-{number}"><h2>{label}</h2>']
+        chunks = [f'<section id="chapter-{number}" data-topic="{book}.{key}"><h2>{label}</h2>']
         start = 0
         for match in MEDIA.finditer(a["body"]):
             chunks.append(parser.render(LINK.sub(target, a["body"][start : match.start()])))

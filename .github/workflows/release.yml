@@ -213,6 +213,11 @@ jobs:
           pattern: delivery-*
           merge-multiple: true
           path: ${{ runner.temp }}/installs
+      - name: Prepare the Linux installer or verify the previous one
+        env:
+          INSTALLERS: ${{ needs.verify.outputs.installers }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/prepare_linux_installer.sh
       - name: Select deliverables and sign their checksums
         env:
           INSTALLERS: ${{ needs.verify.outputs.installers }}
@@ -231,6 +236,7 @@ jobs:
             if [[ -f "../signed/$file" ]]; then install -m 0644 "../signed/$file" .; fi
           done
           install -m 0644 ../signed/modulinkr-updates.json .
+          install -m 0644 ../linux-installer/install.sh .
           git -C "$GITHUB_WORKSPACE" archive --format=tar.gz "$GITHUB_SHA" -- \
             LICENSE LICENSING.md THIRD_PARTY_NOTICES.md licensing/ \
             'gateway/web/frontend/*LICENSE.txt' 'gateway/web/frontend/*NOTICE.txt' \

@@ -334,7 +334,7 @@ def release_asset(dest):
     }
 
 
-LINUX_INSTALL = "curl -fsSLO https://modulinkr.com/install.sh &&\nbash install.sh\n"
+LINUX_INSTALL = f"curl -fsSLO {RELEASES}/latest/download/install.sh &&\nbash install.sh\n"
 
 
 def check_linux_command(text, version, lang):
@@ -349,7 +349,7 @@ def check_linux_command(text, version, lang):
         main, rest = text.split(heading)
         manual, boundary, _ = rest.partition("\n### ")
         require(boundary and LINUX_INSTALL in main and blocks[1] in manual
-                and f"**ModuLinkr {version}**" in manual and RELEASES not in main,
+                and f"**ModuLinkr {version}**" in manual and RELEASES not in main.replace(LINUX_INSTALL, "", 1),
                 "Linux manual section: " + lang)
     lines = [line.strip() for line in blocks[-1].splitlines()]
     steps = [

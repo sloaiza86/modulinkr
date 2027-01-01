@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 import io
+import os
 from pathlib import Path
 import shutil
 import tarfile
@@ -111,8 +112,12 @@ class NativePcTests(unittest.TestCase):
     def test_guide_rejects_bad_downloads_before_sudo(self):
         guide = (ROOT / 'gateway/service/installer/README.md').read_text()
         block = guide.split('### Instalación inicial', 1)[1].split('```bash\n')[1].split('```')[0]
-        self.assertEqual(block, 'curl -fsSLO https://modulinkr.com/install.sh &&\nbash install.sh\n')
-        installer = (ROOT / 'deploy/gateway/bootstrap.sh').read_text()
+        self.assertEqual(block, 'curl -fsSLO https://github.com/sloaiza86/modulinkr/releases/latest/download/install.sh &&\nbash install.sh\n')
+        version = (ROOT / 'VERSION').read_text().strip()
+        env = dict(os.environ, RUNNER_TEMP=str(self.root), RELEASE_TAG='v' + version, INSTALLERS='true')
+        subprocess.run(['bash', 'tools/prepare_linux_installer.sh'], cwd=ROOT, env=env, check=True)
+        installer = (self.root / 'linux-installer/install.sh').read_text()
+        self.assertIn(f'\nversion={version}\n', installer)
         # Al preparar paquetes de prueba, el Gateway ya lleva una clave efímera.
         public = installer.split("<<'KEY'\n", 1)[1].split('\nKEY\n', 1)[0]
         subprocess.run(['openssl', 'genpkey', '-algorithm', 'ED25519', '-out', 'test.pem'],
@@ -125,8 +130,7 @@ uname() { echo x86_64; }
 apt-get() { return 1; }
 curl() {
     local url="${!#}"
-    if [[ "$url" == "$releases/latest" ]]; then echo "$releases/tag/v1.1.0"; return; fi
-    [[ "$url" == "$releases/download/v1.1.0/"* ]] && cp "$base/${url##*/}" .
+    [[ "$url" == "$releases/download/v$version/"* ]] && cp "$base/${url##*/}" .
 }
 sudo() { echo "$*" >>"$base/calls"; }
 """
@@ -136,7 +140,7 @@ sudo() { echo "$*" >>"$base/calls"; }
         (self.root / 'os-release').write_text('ID=debian\n')
         (self.root / 'bootstrap.sh').write_text(stub + installer)
         download = 'curl() { cp bootstrap.sh install.sh; }\n'
-        payload = self.root / 'modulinkr-gateway_1.1.0_amd64.deb'
+        payload = self.root / f'modulinkr-gateway_{version}_amd64.deb'
         sums = self.root / 'SHA256SUMS'
         signature = self.root / 'SHA256SUMS.sig'
         calls = self.root / 'calls'
@@ -164,6 +168,42 @@ sudo() { echo "$*" >>"$base/calls"; }
                     f'apt-get install --no-install-recommends --no-remove ./{payload.name}',
                     '/usr/lib/modulinkr-gateway/install.sh',
                 ])
+
+    @unittest.skipUnless(shutil.which('openssl') and shutil.which('sha256sum'), 'requires openssl and sha256sum')
+    def test_partial_release_keeps_only_the_previous_verified_installer(self):
+        source = self.root / 'previous'
+        source.mkdir()
+        key = self.root / 'gateway/service/update-catalog.pub'
+        key.parent.mkdir(parents=True)
+        subprocess.run(['openssl', 'genpkey', '-algorithm', 'ED25519', '-out', 'test.pem'], cwd=self.root, check=True)
+        subprocess.run(['openssl', 'pkey', '-in', 'test.pem', '-pubout', '-out', key], cwd=self.root, check=True)
+        installer = source / 'install.sh'
+        installer.write_text('#!/bin/bash\nversion=1.2.0\n')
+        sums = source / 'SHA256SUMS'
+        sums.write_text(f'{sha256(installer.read_bytes()).hexdigest()}  install.sh\n')
+        signature = source / 'SHA256SUMS.sig'
+        subprocess.run(['openssl', 'pkeyutl', '-sign', '-rawin', '-inkey', 'test.pem',
+                        '-in', sums, '-out', signature], cwd=self.root, check=True)
+        # La descarga se simula. La comprobación de la firma y de la suma usa archivos reales.
+        gh = self.root / 'gh'
+        gh.write_text('#!/bin/sh\ncp "$RUNNER_TEMP"/previous/* .\n')
+        gh.chmod(0o700)
+        env = dict(os.environ, PATH=str(self.root) + os.pathsep + os.environ['PATH'],
+                   RUNNER_TEMP=str(self.root), INSTALLERS='false', GITHUB_REPOSITORY='example/test')
+        for target in (signature, installer, None):
+            with self.subTest(target=target):
+                if target:
+                    original = target.read_bytes()
+                    target.write_bytes(original + b'!')
+                result = subprocess.run(['bash', ROOT / 'tools/prepare_linux_installer.sh'],
+                                        cwd=self.root, env=env, capture_output=True)
+                if target:
+                    self.assertNotEqual(result.returncode, 0)
+                    target.write_bytes(original)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual((self.root / 'linux-installer/install.sh').read_bytes(), installer.read_bytes())
+                shutil.rmtree(self.root / 'linux-installer')
 
     def test_diagnostics_backup_preserves_paths_from_an_unrelated_directory(self):
         script = (ROOT / 'gateway/service/install_gateway_diagnostics.sh').read_text()

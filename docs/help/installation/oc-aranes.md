@@ -28,7 +28,7 @@ Era confirmacion sonque indique qu’era ràdio a acceptat es paramètres: non i
 
 ## 2. Installar ModuLinkr en Linux
 
-Entà installar un Gateway nau en Debian o Ubuntu, emplega er installador dera darrèra version establa. S’eth Gateway ja ei en servici, consulta es nòtes dera version e actualiza-lo des deth visor.
+Entà installar un Gateway nau en Debian o Ubuntu, emplega er installador dera darrèra version disponibla entà Linux. S’eth Gateway ja ei en servici, consulta es nòtes dera version e actualiza-lo des deth visor.
 
 ### Abans de començar
 
@@ -50,12 +50,12 @@ Damb er equip atudat, connecta prumèr era antena e dempús era ràdio LoRa a un
 
 ### Descargar, verificar e installar eth Gateway
 
-> Descarga er installador sonque de `modulinkr.com` per HTTPS. Conten era clau publica entà verificar era signatura deth fichèr de somes de verificacion.
+> Descarga `install.sh` sonque per HTTPS deth depaus oficiau de ModuLinkr en GitHub. Conten era clau publica entà verificar era signatura deth fichèr de somes de verificacion.
 
 Te cau ua connexion a Internet. En terminau, plaça-te en un repertòri uet e pega es dues linhes amassa. Era dusau orde sonque s’execute s’era descarga acabe corrèctament.
 
 ```bash
-curl -fsSLO https://modulinkr.com/install.sh &&
+curl -fsSLO https://github.com/sloaiza86/modulinkr/releases/latest/download/install.sh &&
 bash install.sh
 ```
 
