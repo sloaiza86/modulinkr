@@ -99,7 +99,7 @@ class NetworkCampaignTests(unittest.TestCase):
     setUp = fixtures.CampaignApiTests.setUp
     create = fixtures.CampaignApiTests.create
 
-    def prepare(self, selected=UIDS, exclusive=False, devices=None, auto_install=True):
+    def prepare(self, selected=UIDS, exclusive=False, devices=None, auto_install=True, fast=False):
         self.now = datetime.fromisoformat('2026-11-01T23:00:00+00:00').timestamp()
         self.ticks = 0
         self.node_uids = devices or dict(enumerate(UIDS, 1))
@@ -125,6 +125,11 @@ class NetworkCampaignTests(unittest.TestCase):
         settings = dict(device_uids=selected, starts_at='2026-11-01T22:15:00Z', auto_install=auto_install)
         if exclusive:
             settings.update(radio_mode='firmware_only', measurement_policy='pause_sampling')
+        if fast:
+            bench = patch('firmware_campaigns.isolated_bench', return_value=True)
+            bench.start()
+            self.addCleanup(bench.stop)
+            settings['allow_duty_override'] = True
         response = self.create(**settings)
         self.assertEqual(response.status_code, 201, response.text)
         self.cid = response.json()['campaign_id']
@@ -193,7 +198,7 @@ class NetworkCampaignTests(unittest.TestCase):
     def completed(self):
         return self.buffer.conn.execute('SELECT state FROM firmware_campaigns WHERE campaign_id=?', (self.cid,)).fetchone()[0] == 'completed'
 
-    def prepare_multipage_download(self):
+    def prepare_multipage_download(self, *, fast=False):
         fragments_per_page = 8 * wire.MAP_PAGE
         signature_size = fixtures.firmware_release.SIGNATURE_BYTES
         length = (2 * fragments_per_page + 32) * FRAGMENT_SIZE - signature_size
@@ -202,7 +207,7 @@ class NetworkCampaignTests(unittest.TestCase):
         self.image.write_bytes(image)
         self.image_digest.write_text(hashlib.sha256(image).hexdigest())
         with patch.object(fixtures, 'image_bytes', return_value=image):
-            self.prepare(selected=[UIDS[0]], auto_install=False)
+            self.prepare(selected=UIDS if fast else [UIDS[0]], auto_install=False, exclusive=fast, fast=fast)
         self.link(1)
         return image
 
@@ -210,6 +215,64 @@ class NetworkCampaignTests(unittest.TestCase):
         return [(struct.unpack('<IB', body)[1], state) for body, state in self.buffer.conn.execute(
             'SELECT body,state FROM firmware_network_requests WHERE campaign_id=? AND op=? ORDER BY id',
             (self.cid, wire.MAP))]
+
+    def test_fast_shared_batch_requires_every_member_and_rechecks_only_sent_pages(self):
+        self.prepare_multipage_download(fast=True)
+        self.step(5)
+        self.assertIsNone(self.service._firmware_fast_campaign)
+        self.assertFalse(self.data)
+        self.link(2)
+        for _ in range(60):
+            self.step()
+            if self.service._firmware_fast_campaign:
+                break
+        self.assertEqual(self.service._firmware_fast_campaign, self.cid)
+        self.service.duty.fits = lambda *a, **kw: False
+        for _ in range(180):
+            self.step()
+            if self.map_requests().count((0, 'accepted')) == 4:
+                break
+        self.assertEqual([struct.unpack_from('<H', b, 4)[0] for _, b in self.data], list(range(128)))
+        self.assertEqual(self.map_requests()[-2:], [(0, 'accepted'), (0, 'accepted')])
+        self.assertEqual(self.buffer.conn.execute(
+            'SELECT COUNT(*) FROM firmware_network_jobs WHERE substr(bitmap,1,16)=?', (bytes([255])*16,)).fetchone()[0], 2)
+        with patch('firmware_campaigns.isolated_bench', return_value=False):
+            self.step(2)
+            self.assertIsNone(self.service._firmware_fast_campaign)
+            self.assertEqual(len(self.data), 128)
+            self.assertEqual(self.buffer.conn.execute(
+                'SELECT state FROM firmware_campaigns WHERE campaign_id=?', (self.cid,)).fetchone()[0], 'paused')
+        self.service.duty.fits = lambda *a, **kw: True
+        self.step(8)
+        for node in self.nodes.values():
+            self.assertEqual(node.call('S')[0][1].split()[0], '0')
+
+    def test_fast_restart_reuses_shared_fragments_and_waits_for_the_radio(self):
+        self.prepare(exclusive=True, fast=True)
+        self.link(1)
+        self.link(2)
+        for _ in range(35):
+            self.step()
+            if self.data:
+                break
+        self.assertEqual(len(self.data), 1)
+        self.service.radio_tx_available_at = float('inf')
+        self.step()
+        self.assertTrue(self.service._firmware_fast_pending)
+        self.assertEqual(len(self.data), 1)
+        self.service.radio_tx_available_at = 0
+        self.service = types.SimpleNamespace(**{key: value for key, value in vars(self.service).items()
+                                                if not key.startswith('_firmware_')})
+        for _ in range(120):
+            self.step()
+            if self.completed():
+                break
+        self.assertTrue(self.completed())
+        self.assertEqual([struct.unpack_from('<H', body, 4)[0] for _, body in self.data], list(range(4)))
+        self.step(6)
+        self.assertIsNone(self.service._firmware_fast_campaign)
+        for node in self.nodes.values():
+            self.assertEqual(node.call('S')[0][1].split()[0], '0')
 
     def test_direct_batch_requests_only_the_touched_map_page(self):
         self.prepare_multipage_download()
@@ -1149,7 +1212,7 @@ class NetworkCampaignTests(unittest.TestCase):
         self.assertEqual(self.buffer.conn.execute('SELECT progress_at FROM firmware_network_jobs').fetchone(),(0,))
 
     def test_capacity_loss_stops_distribution_releases_everyone_and_notifies_once(self):
-        self.prepare(exclusive=True)
+        self.prepare(exclusive=True, fast=True)
         self.link(1);self.link(2)
         for _ in range(35):
             self.step()
@@ -1160,6 +1223,7 @@ class NetworkCampaignTests(unittest.TestCase):
         previous=len(self.data)
         self.step(12)
         self.assertEqual(len(self.data),previous)
+        self.assertIsNone(self.service._firmware_fast_campaign)
         self.assertFalse(self.completed())
         notices=self.buffer.conn.execute("SELECT COUNT(*) FROM firmware_campaign_notices WHERE code='radio_reservation_lost'").fetchone()[0]
         self.assertEqual(notices,1)

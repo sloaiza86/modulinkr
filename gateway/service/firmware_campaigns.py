@@ -95,6 +95,20 @@ def _timestamp(value):
         raise CampaignError('campaign_timestamp_invalid') from error
 
 
+def isolated_bench():
+    """Solo el administrador del anfitrión habilita el banco durante este arranque."""
+    try:
+        marker = Path('/run/modulinkr-isolated-bench').lstat()
+    except OSError:
+        return False
+    return stat.S_ISREG(marker.st_mode) and marker.st_uid == 0 and not marker.st_mode & 0o022
+
+
+def fast_mode_allowed(settings):
+    return (settings.get('radio_mode') == 'firmware_only'
+            and settings.get('measurement_policy') == 'pause_sampling' and isolated_bench())
+
+
 def normalize_request(body):
     """Conserva solo el contrato conocido y evita coerciones de booleanos o IDs."""
     required = {'request_id', 'device_uids', 'image_id', 'image_size', 'version',
@@ -135,6 +149,8 @@ def normalize_request(body):
              'campaign_measurement_policy_invalid')
     _require(body['radio_mode'] != 'coexist' or policy is None,
              'campaign_measurement_policy_not_applicable')
+    if body.get('allow_duty_override'):
+        _require(fast_mode_allowed(body), 'campaign_fast_mode_unavailable')
     result = dict(body, device_uids=sorted(selected), starts_at=_timestamp(body['starts_at']),
                   measurement_policy=policy)
     deadline = body.get('deadline_at')

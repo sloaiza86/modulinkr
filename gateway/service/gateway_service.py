@@ -2185,7 +2185,8 @@ class GatewayService:
             return
         # La difusión reserva tiempo de aire para BEACON, ACK y WELCOME.
         reserved_airtime_ms = self.duty.limit_ms * FW_RESERVE_PCT
-        if not op.get("allow_duty_override") and not self.duty.fits(
+        # La difusión ordinaria nunca dispone de una reserva confirmada de toda la red.
+        if not self.duty.fits(
                 now, broadcast["toa_ms"], headroom_ms=reserved_airtime_ms):
             broadcast["budget_waiting"] = True
             if now >= broadcast.get("budget_status_at", 0):
@@ -4655,8 +4656,12 @@ class GatewayService:
 
         def run_campaign_timers():
             nonlocal campaign_tick_at
-            if time.monotonic() - campaign_tick_at >= 1:
-                campaign_tick_at = time.monotonic()
+            now = time.monotonic()
+            # La confirmación de la radio incluye el tiempo de transmisión y la guarda de recepción.
+            if now - campaign_tick_at >= 1 or (getattr(self, '_firmware_fast_pending', False)
+                                                and now >= self.radio_tx_available_at):
+                campaign_tick_at = now
+                self._firmware_fast_pending = False
                 self._run_campaign_tick(campaign_images)
 
         try:

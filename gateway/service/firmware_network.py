@@ -12,7 +12,7 @@ import node_commands
 import protocol
 import firmware_network_wire as wire
 import firmware_incidents
-from firmware_campaigns import FragmentLayout, campaign_downgrade, deployment_uid
+from firmware_campaigns import FragmentLayout, campaign_downgrade, deployment_uid, fast_mode_allowed
 
 LOG = logging.getLogger('modulinkr.firmware_network')
 PROGRESS_TIMEOUT_S = 90
@@ -128,7 +128,7 @@ def route(service, origin, now):
     return min(options,key=lambda option:failed[(option[0],tuple(option[1]))][0])
 
 
-def _refresh_routes(service, cid, now, work_allowed):
+def _refresh_routes(service, cid, now, work_allowed, *, fast=False):
     conn=service.buf.conn
     stalled = _rows(conn, """SELECT * FROM firmware_network_jobs WHERE campaign_id=? AND path_json!='[]'
         AND verified=0 AND progress_at>0 AND progress_at<=? AND auth_until>?""",
@@ -160,7 +160,7 @@ def _refresh_routes(service, cid, now, work_allowed):
         if not alternative:
             continue
         destination=route(service,origin,now)
-        blocked=old[0]=='lora' and service.ser is not None and not service.duty.fits(time.monotonic(),protocol.toa_ms(protocol.IDENTITY_OVERHEAD+len(request['wire']),service.sf,service.bw_khz))
+        blocked=not fast and old[0]=='lora' and service.ser is not None and not service.duty.fits(time.monotonic(),protocol.toa_ms(protocol.IDENTITY_OVERHEAD+len(request['wire']),service.sf,service.bw_khz))
         unanswered=(request['op']!=wire.SERVE and request['attempts']>=node_commands.LORA_ATTEMPTS and
                     now-request['sent_at']>=node_commands.RETRY_S) or request['expires']<=now
         if old in options and destination==old and not unanswered and not blocked:
@@ -244,6 +244,9 @@ def _transmit(service, now, cleanup_only=False, *, reserve=False):
             if request['op'] not in (wire.REPORT_ACK, wire.RELEASE, wire.CANCEL) and not campaign_window(conn, request['campaign_id'], now):
                 conn.execute("UPDATE firmware_network_requests SET state='cancelled' WHERE id=?", (request['id'],))
                 continue
+            if (request['campaign_id'] == getattr(service, '_firmware_waiting_reservation', None)
+                    and request['op'] not in (wire.PREPARE, wire.ACTIVATE, wire.REPORT_ACK, wire.RELEASE, wire.CANCEL)):
+                continue
             if request['op']==wire.INSTALL:
                 permission=conn.execute('SELECT auth_until FROM firmware_network_jobs WHERE campaign_id=? AND device_uid=?',(request['campaign_id'],request['device_uid'])).fetchone()
                 if not permission or permission[0]<=now+INSTALL_LEASE_S+INSTALL_DELIVERY_MARGIN_S:
@@ -260,7 +263,7 @@ def _transmit(service, now, cleanup_only=False, *, reserve=False):
                 if request['op'] == wire.MAP:
                     settings = json.loads(conn.execute('SELECT settings_json FROM firmware_campaigns WHERE campaign_id=?',
                                                        (request['campaign_id'],)).fetchone()[0])
-                if control_airtime_available(service, settings, request['op'], len(request['wire'])):
+                if control_airtime_available(service, settings, request['op'], len(request['wire']), request['campaign_id']):
                     frame = protocol.build_firmware_network(path[-1], path[1], wire.CONTROL, request['wire'],
                                                             service._next_gw_seq(), service.net_id, len(path),
                                                             service.sec_key, service._gw_sec_ts())
@@ -287,9 +290,11 @@ def _transmit(service, now, cleanup_only=False, *, reserve=False):
     return False
 
 
-def control_airtime_available(service, settings, op, wire_size):
+def control_airtime_available(service, settings, op, wire_size, cid=None):
+    if cid is not None and cid == getattr(service, '_firmware_fast_campaign', None):
+        return True
     toa = protocol.toa_ms(protocol.IDENTITY_OVERHEAD + wire_size, service.sf, service.bw_khz)
-    preserve_headroom = op == wire.MAP and settings.get('radio_mode') == 'coexist' and not settings.get('allow_duty_override')
+    preserve_headroom = op == wire.MAP and settings.get('radio_mode') == 'coexist'
     return service.duty.fits(time.monotonic(), toa, service.duty.limit_ms / 10 if preserve_headroom else 0)
 
 
@@ -525,7 +530,7 @@ def _work(service, cid, image, settings, window, now):
                          (install[1] or install[0]=='install_req') and end-now>INSTALL_LEASE_S+INSTALL_DELIVERY_MARGIN_S)
         renewal_margin=INSTALL_LEASE_S+INSTALL_DELIVERY_MARGIN_S if install_ready else 120
         if job['auth_until'] <= now+renewal_margin:
-            flags = int(job['selected']) | (2 if settings['radio_mode'] == 'firmware_only' else 0) | (4 if settings.get('allow_duty_override') else 0)
+            flags = int(job['selected']) | (2 if settings['radio_mode'] == 'firmware_only' else 0) | (4 if cid == getattr(service, '_firmware_fast_campaign', None) else 0)
             body = struct.pack('<II', job['xfer'], image['image_size']) + bytes.fromhex(image['image_id']) + bytes.fromhex(job['source_uid']) + bytes((job['source_origin'], flags)) + struct.pack('<I', int(service.duty.limit_ms)) + image['version'].encode()
             _request(service, cid, job['device_uid'], job['origin'], wire.AUTHORIZE, body, now, end, destination)
             continue
@@ -619,12 +624,16 @@ def _first_map_page(mask):
 
 
 def _radio_group(service, cid, image, settings, group, missing, now):
-    if service.ser is None or time.monotonic() < getattr(service, 'radio_tx_available_at', 0):
+    fast = cid == getattr(service, '_firmware_fast_campaign', None)
+    if service.ser is None:
         return False
-    key = (cid, tuple((member['device_uid'], member['checked_at']) for member in group))
+    if time.monotonic() < getattr(service, 'radio_tx_available_at', 0):
+        service._firmware_fast_pending = fast
+        return False
+    key = (cid, tuple((member['device_uid'], member['checked_at']) for member in group), fast)
     batch = getattr(service, '_firmware_network_batch', None)
     if not batch or batch[0] != key:
-        indices = missing[:16]
+        indices = missing[:128 if fast else 16]
         batch = (key, list(indices), indices)
         service._firmware_network_batch = batch
     if not batch[1]:
@@ -632,10 +641,11 @@ def _radio_group(service, cid, image, settings, group, missing, now):
         pending_pages = 0
         member = group[0]
         # Al final se coteja el mapa entero si el Atom todavía no verificó la imagen.
-        if (len(group)==1 and member['selected'] and member['via']=='lora'
+        if len(missing)>len(batch[2]) and (fast or (
+                len(group)==1 and member['selected'] and member['via']=='lora'
                 and json.loads(member['path_json'])==[255,member['origin']]
-                and settings['radio_mode']=='coexist' and len(missing)>len(batch[2])
-                and conn.execute('SELECT COUNT(*) FROM firmware_campaign_targets WHERE campaign_id=?',(cid,)).fetchone()[0]==1):
+                and settings['radio_mode']=='coexist'
+                and conn.execute('SELECT COUNT(*) FROM firmware_campaign_targets WHERE campaign_id=?',(cid,)).fetchone()[0]==1)):
             pages = {index // (8 * wire.MAP_PAGE) for index in batch[2]}
             pending_pages = sum(1 << page for page in pages)
         conn.executemany('''UPDATE firmware_network_jobs SET checked_at=0,map_page=?,map_pages_pending=?
@@ -646,11 +656,12 @@ def _radio_group(service, cid, image, settings, group, missing, now):
     index = batch[1][0]
     body = struct.pack('<IH', group[0]['xfer'], index)+_image(service, image)[index*160:(index+1)*160]
     toa = protocol.toa_ms(protocol.IDENTITY_OVERHEAD+len(body), service.sf, service.bw_khz)
-    if not settings.get('allow_duty_override') and not service.duty.fits(time.monotonic(), toa, headroom_ms=service.duty.limit_ms/10):
+    if not fast and not service.duty.fits(time.monotonic(), toa, headroom_ms=service.duty.limit_ms/10):
         return False
     if service._tx(protocol.build_firmware_network(0, 0, wire.DATA, body, service._next_gw_seq(), service.net_id, 1, service.sec_key, service._gw_sec_ts())) is False:
         return False
     batch[1].pop(0)
+    service._firmware_fast_pending = fast
     if not batch[1]:
         service.buf.conn.executemany('UPDATE firmware_network_jobs SET last_data_batch_at=? WHERE campaign_id=? AND device_uid=?',
                                      ((now, cid, member['device_uid']) for member in group))
@@ -666,6 +677,9 @@ def tick(service, directory, now=None):
     initialize(conn)
     service._firmware_network_directory = Path(directory)
     service._firmware_network_busy = False
+    service._firmware_fast_campaign = None
+    service._firmware_fast_pending = False
+    service._firmware_waiting_reservation = None
     if not isinstance(service.sec_key, bytes) or len(service.sec_key) != 16 or not getattr(service, 'identity', None):
         return
     if not getattr(service, '_firmware_network_started', False):
@@ -674,8 +688,9 @@ def tick(service, directory, now=None):
             JOIN firmware_campaigns c USING(campaign_id)
             WHERE c.state='scheduled' AND n.selected=1 AND n.verified=0 AND n.source_origin=255
             AND n.via='lora' AND json_array_length(n.path_json)=2
-            AND json_extract(c.settings_json,'$.radio_mode')='coexist'
-            AND (SELECT COUNT(*) FROM firmware_campaign_targets t WHERE t.campaign_id=n.campaign_id)=1''').fetchall()
+            AND (json_extract(c.settings_json,'$.allow_duty_override')=1 OR (
+                json_extract(c.settings_json,'$.radio_mode')='coexist'
+                AND (SELECT COUNT(*) FROM firmware_campaign_targets t WHERE t.campaign_id=n.campaign_id)=1))''').fetchall()
         with conn:
             conn.executemany('''UPDATE firmware_network_requests SET state='cancelled'
                 WHERE campaign_id=? AND device_uid=? AND state='pending' AND op=?''',
@@ -717,7 +732,14 @@ def tick(service, directory, now=None):
             # La transacción de escritura conserva la selección comprobada durante el turno.
             settings = json.loads(campaign['settings_json'])
             window = agenda(settings, now)['active_window'] if campaign['state'] == 'scheduled' else None
-            _refresh_routes(service, cid, now, bool(window))
+            fast = bool(window and settings.get('allow_duty_override') and fast_mode_allowed(settings))
+            if window and settings.get('allow_duty_override') and not fast:
+                # Sin permiso local se revocan también los turnos pendientes de los distribuidores.
+                conn.execute("UPDATE firmware_campaigns SET state='paused',updated_at=? WHERE campaign_id=?", (now, cid))
+                _reservation_notice(conn, cid, window['number'], now)
+                service._firmware_network_batch = None
+                window = None
+            _refresh_routes(service, cid, now, bool(window), fast=fast)
             if not window:
                 conn.execute("UPDATE firmware_network_requests SET state='cancelled' WHERE campaign_id=? AND state='pending' AND op NOT IN (5,9,10)", (cid,))
                 _release(service, cid, now)
@@ -727,7 +749,11 @@ def tick(service, directory, now=None):
             if settings['radio_mode']=='firmware_only':
                 service._firmware_network_busy=True
             if settings['radio_mode'] == 'firmware_only' and (settings.get('measurement_policy') != 'pause_sampling' or not _reservation(service, cid, window, now)):
+                service._firmware_waiting_reservation = cid
+                service._firmware_network_batch = None
                 continue
+            if fast:
+                service._firmware_fast_campaign = cid
             service._firmware_network_busy = bool(conn.execute('SELECT 1 FROM firmware_network_jobs WHERE campaign_id=?',(cid,)).fetchone())
             _work(service, cid, campaign, settings, window, now)
         _transmit(service, now, reserve=True)

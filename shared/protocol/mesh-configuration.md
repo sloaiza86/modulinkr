@@ -61,7 +61,7 @@ La configuración remota y la actualización de firmware no tienen el mismo alca
 
 El gateway mantiene una ventana deslizante de una hora con `MODULINKR_DUTY_PCT`, 8 % por defecto. Los fragmentos de configuración consultan ese presupuesto. La difusión de firmware reserva además el 33 % del presupuesto para otras emisiones. Son valores de implementación, no una declaración de que todo el tráfico esté limitado universalmente a un porcentaje legal.
 
-`allow_duty_override` se guarda en cada operación `fw_bcast`, inicialmente desactivado. Al activarlo, la difusión omite la comprobación de presupuesto y reserva. No cambia de forma permanente el límite del gateway ni afecta a otras operaciones. El texto de un control que mencione el 10 % no sustituye el cálculo real: el valor predeterminado del servicio es 8 % y el freno efectivo de firmware incluye la reserva.
+El permiso `allow_duty_override` está desactivado de forma predeterminada. Se rechaza en una difusión sin reserva y se exige la [confirmación de todos los emisores](firmware-network.md#distribución-y-reserva) para usarlo en una campaña de banco aislado. Se conserva el límite general del Gateway.
 
 La programación USB del nodo conserva NVS y configuración conforme a la geometría comprobada. La radio USB verifica el tipo de chip y consulta `FW?` después de escribir. Copiar una imagen al gateway no equivale a instalarla en los dispositivos.
 

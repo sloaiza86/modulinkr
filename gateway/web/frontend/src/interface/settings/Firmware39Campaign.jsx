@@ -173,6 +173,7 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
         }
     }
     const reservationUnavailable = draft.exclusive && !options.data?.radio_maintenance;
+    const canOverride = draft.exclusive && !reservationUnavailable && options.data?.fast_mode_available === true && !options.error;
     const unavailableImage = (image?.blocker && attemptReason(image.blocker)?.title) || copy.noImage;
     const campaigns = history.data?.campaigns ?? [];
     const detail = useGatewayResource(selected ? `${base}/${selected}` : null, 5000);
@@ -255,7 +256,7 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
             timezone: scheduled.timezone, timezone_setting: options.data?.timezone, start_date: draft.start_date, start_time: draft.start_time, end_time: draft.end_time,
             ...(draft.limited_date ? { deadline_date: draft.deadline_date } : {}), max_windows: null,
             radio_mode: draft.exclusive ? 'firmware_only' : 'coexist', measurement_policy: draft.exclusive ? 'pause_sampling' : null,
-            auto_install: draft.auto_install, allow_duty_override: draft.allow_duty_override,
+            auto_install: draft.auto_install, allow_duty_override: canOverride && draft.allow_duty_override,
         });
         setReview(result);
         setTimeout(() => heading.current?.focus({ preventScroll: true }), 0);
@@ -488,7 +489,7 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
           focusHeading();
       }}><ArrowLeftIcon data-icon="inline-start" aria-hidden="true"/>{review ? copy.schedule : scheduling ? copy.selection : copy.backToUpdates}</Button></div>
     {review ? <AdminSection title={copy.selection}>
-      <AdminFacts rows={[[copy.available, version(String(review.request.version))], [selectionLabel, draft.device_uids.map(uid => { const node = nodes.find(item => item.device_uid === uid); return node ? nodeName(node) : uid; }).join(', ')], [copy.timezone, reviewTimezone], [copy.endsAt, review.schedule.ends_at ? dateText(review.schedule.ends_at, reviewTimezone) : copy.noLimit], [copy.radio, draft.exclusive ? copy.exclusive : copy.coexist], [copy.installation, draft.auto_install ? copy.autoInstall : copy.manualInstall], ...(draft.exclusive ? [[copy.measurements, copy.pauseSampling]] : []), ...(draft.allow_duty_override ? [[copy.dutyOverride, copy.enabled]] : [])]}/>
+      <AdminFacts rows={[[copy.available, version(String(review.request.version))], [selectionLabel, draft.device_uids.map(uid => { const node = nodes.find(item => item.device_uid === uid); return node ? nodeName(node) : uid; }).join(', ')], [copy.timezone, reviewTimezone], [copy.endsAt, review.schedule.ends_at ? dateText(review.schedule.ends_at, reviewTimezone) : copy.noLimit], [copy.radio, draft.exclusive ? copy.exclusive : copy.coexist], [copy.installation, draft.auto_install ? copy.autoInstall : copy.manualInstall], ...(draft.exclusive ? [[copy.measurements, copy.pauseSampling]] : []), ...(review.request.allow_duty_override ? [[copy.dutyOverride, copy.enabled]] : [])]}/>
       <p className="text-sm text-muted-foreground">{copy.transportHelp}</p>
       {draft.exclusive && <p className="text-sm text-muted-foreground">{operations.samplingGap}</p>}
       <WindowList schedule={review.schedule} zone={reviewTimezone}/><p className="text-sm text-muted-foreground">{copy.previewHelp}</p>
@@ -563,10 +564,10 @@ export function FirmwareCampaign({ parentBusy, values, set, onSaved, legacyNodes
         <p className="text-sm text-muted-foreground">{draft.limited_date ? copy.limitHelp : copy.unlimited}</p>
       </AdminSection>
       <AdminSection title={copy.radio}>
-        <Choice id="firmware-exclusive" label={copy.exclusive} checked={draft.exclusive} onChange={value => edit({ exclusive: value })} description={copy.exclusiveHelp}/>
+        <Choice id="firmware-exclusive" label={copy.exclusive} checked={draft.exclusive} onChange={value => edit({ exclusive: value, allow_duty_override: false })} description={copy.exclusiveHelp}/>
         {draft.exclusive && <p role="status" className="ms-6 text-sm text-muted-foreground">{reservationUnavailable ? copy.exclusivePending : operations.samplingGap}</p>}
         <Choice id="firmware-auto-install" label={copy.autoInstall} checked={draft.auto_install} onChange={value => edit({ auto_install: value })}/>
-        <Choice id="firmware-duty" label={copy.dutyOverride} checked={draft.allow_duty_override} onChange={value => edit({ allow_duty_override: value })} description={copy.dutyHelp}/>
+        <Choice id="firmware-duty" label={copy.dutyOverride} disabled={!canOverride} checked={canOverride && draft.allow_duty_override} onChange={value => edit({ allow_duty_override: value })} description={copy.dutyHelp}/>
       </AdminSection></div></>}<div className="fw41-prepare"><Button type="submit" disabled={!current || busy || !timezone || !image?.available || !validSelection} data-fw41-action="review" aria-busy={activeAction === "review"}>{scheduling ? copy.review : u.setSchedule}{activeAction === "review" ? <Spinner data-icon="inline-end" aria-hidden="true"/> : <ArrowRight data-icon="inline-end" aria-hidden="true"/>}</Button></div>
     </fieldset></form>}
   </div>;

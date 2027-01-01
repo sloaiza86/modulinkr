@@ -2125,7 +2125,7 @@ void initializeFirmwareNetwork() {
         g_write.active || g_raw.active || g_trial_active || g_fw_trial_active || configstore::pendingAt();};
     hooks.emit=emitFirmwareNetwork;
     hooks.data=[](uint32_t xfer,uint16_t index,const uint8_t* data,size_t length,bool override_budget)->bool {
-        if(!g_lora_ready || lora.txQueued())return false;
+        if(!g_lora_ready || (override_budget ? !lora.canSendReservedFirmware() : lora.txQueued()!=0))return false;
         observeFirmwareRadioBudget();
         uint32_t used=0;for(auto bucket:firmware_radio_buckets)used+=bucket;
         const uint32_t toa=lora.frameAirtimeMs(protocol::kOverhead+protocol::kSecEnvelope+6+length);

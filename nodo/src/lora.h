@@ -178,6 +178,11 @@ public:
         return initialized_ && !firmware_only_ && !tx_uncertain_ && !tx_in_flight_ &&
                !txQueued() && !queueHeld();
     }
+    bool canSendReservedFirmware() const {
+        // Misma guarda de recepción de 60 ms que en el Gateway, desde el final real del envío.
+        return initialized_ && firmware_only_ && !tx_uncertain_ && !tx_in_flight_ &&
+               !txQueued() && !queueHeld() && millis() - last_done_ms_ >= 60;
+    }
     bool canSendRawReady() const {
         return initialized_ && !firmware_only_ && !tx_uncertain_ && !tx_in_flight_ &&
                txQueued() == relayRegisterWaiting() && !queueHeld();

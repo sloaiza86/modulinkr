@@ -962,6 +962,8 @@ def firmware_seleccion(body: dict = Body(...)):
     allow_duty_override = body.get('allow_duty_override', False)
     if type(allow_duty_override) is not bool:
         return JSONResponse(status_code=400, content={'error': 'El permiso de duty cycle debe ser booleano.'})
+    if allow_duty_override:
+        return JSONResponse(status_code=400, content={'code': 'campaign_fast_mode_unavailable'})
     auto_install = body.get('auto_install', False)
     if type(auto_install) is not bool:
         return JSONResponse(status_code=400, content={'error':'La instalación automática debe ser activada o desactivada.'})
