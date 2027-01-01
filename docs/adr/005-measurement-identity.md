@@ -1,8 +1,8 @@
 # ADR-005. Identificación de una misma captura por varias rutas
 
-La decisión está documentada desde el 16 de julio de 2026, con contraste del 21 de diciembre de 2026. Se reconstruye el registro el 31 de diciembre de 2026.
+16 de julio de 2026 · Aceptada
 
-## Problema
+## Contexto
 
 Un reintento o un cambio de LoRa a NB-IoT puede entregar más de una vez la misma captura. Dos capturas distintas también pueden tener el mismo valor.
 
@@ -16,10 +16,8 @@ Dentro del despliegue se conserva la combinación de origen, identidad física, 
 
 ## Consecuencias
 
-Se reconoce de nuevo una copia idéntica. Si difiere el contenido se conserva la primera muestra válida y se registra el conflicto. La vía de llegada se conserva como información de la entrega.
+Una copia idéntica se reconoce sin duplicar la medición. Si difiere el contenido, se conserva la primera muestra válida y se registra el conflicto. Se guarda la vía de la primera entrega almacenada.
 
-## Vigencia
-
-La identidad física amplía la clave inicial. Se aplica el criterio actual del contrato de lotes.
+La clave inicial se amplió con la identidad física del equipo, como recoge el contrato de lotes.
 
 [Referencia técnica](../../shared/protocol/batch-format.md) · [Índice de decisiones](README.md)

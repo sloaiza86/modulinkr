@@ -93,6 +93,6 @@ La acción `https` del instalador prepara un sitio Nginx propio y admite certifi
 
 ## Formulario integrado de ModuLinkr
 
-El acceso se implementa dentro de la GUI del Gateway, con Keycloak como backend. Se consolida una única extensión y adaptador, con [18 comprobaciones nativas](embedded_validation/README.md), 13 pruebas del adaptador y pruebas de la sesión y API del Gateway. Se conservan los autenticadores, las acciones nativas y Authorization Code con PKCE, sin Direct Grant. La [integración](../../gateway/pi-web/identity-access.md) describe los formularios, sesión, renovación, cierre asociado y límites.
+El acceso se implementa dentro de la GUI del Gateway, con Keycloak como backend. Se consolida una única extensión y adaptador, con [18 comprobaciones nativas](embedded_validation/README.md), 13 pruebas del adaptador y pruebas de la sesión y API del Gateway. Se conservan los autenticadores, las acciones nativas y Authorization Code con PKCE, sin Direct Grant. La [integración](../../gateway/web/identity-access.md) describe los formularios, sesión, renovación, cierre asociado y límites.
 
 Las acciones `embedded` y `gateway-client` del instalador nativo compilan el proveedor con respaldo y preparan un cliente confidencial por Gateway, cuya entrega privada no imprime el secreto. La repetición conserva el proveedor, el cliente y su secreto sin reiniciar Keycloak. La recuperación integral permanece pendiente. La cuenta técnica de arranque permanece en la VM y no se copia al Gateway.

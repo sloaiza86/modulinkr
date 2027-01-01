@@ -31,7 +31,7 @@ try:
 except ModuleNotFoundError as error:
     if error.name != 'node_locations':
         raise
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'gateway/pi-service'))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'gateway/service'))
     import node_locations
 
 

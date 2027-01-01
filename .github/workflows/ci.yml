@@ -52,19 +52,19 @@ jobs:
             printf 'VERSION\n' > "$changes"
           fi
           components=()
-          if grep -Eq '^(shared/|nodo/|gateway/pi-service/(rak_firmware\.py|rak_policy\.json)$|tools/|\.github/workflows/|VERSION$)' "$changes"; then
+          if grep -Eq '^(shared/|nodo/|gateway/service/(rak_firmware\.py|rak_policy\.json)$|tools/|\.github/workflows/|VERSION$)' "$changes"; then
             components+=(nodes)
           fi
           if grep -Eq '^(shared/|gateway/lora-radio/|tools/|\.github/workflows/|VERSION$)' "$changes"; then
             components+=(radio)
           fi
-          if grep -Eq '^(shared/|gateway/pi-|deploy/gateway/|docs/help/|server/api/node_replacement_ticket\.py$|server/consumer/durable_queue\.py$|tools/|\.github/workflows/|VERSION$|LICENSE$|LICENSING\.md$|THIRD_PARTY_NOTICES\.md$|licensing/)' "$changes"; then
+          if grep -Eq '^(shared/|gateway/(web|service)/|deploy/gateway/|docs/help/|server/api/node_replacement_ticket\.py$|server/consumer/durable_queue\.py$|tools/|\.github/workflows/|VERSION$|LICENSE$|LICENSING\.md$|THIRD_PARTY_NOTICES\.md$|licensing/)' "$changes"; then
             components+=(gateway)
           fi
-          if grep -Eq '^(shared/|server/|deploy/server/|gateway/pi-service/(node_locations|modbus_command|update_catalog|update_install|update_space|verify_viewer_build|compose_update|compose_update_worker|certificate_root_transition|setup_tls)\.py|gateway/pi-web/host_resources\.py|tools/|\.github/workflows/|VERSION$)' "$changes"; then
+          if grep -Eq '^(shared/|server/|deploy/server/|gateway/service/(node_locations|modbus_command|update_catalog|update_install|update_space|verify_viewer_build|compose_update|compose_update_worker|certificate_root_transition|setup_tls)\.py|gateway/web/host_resources\.py|tools/|\.github/workflows/|VERSION$)' "$changes"; then
             components+=(server)
           fi
-          if grep -Eq '^(VERSION$|deploy/|\.dockerignore$|gateway/pi-service/installer/|tools/build_|\.github/workflows/(build|installers|release|ci)\.yml)' "$changes"; then
+          if grep -Eq '^(VERSION$|deploy/|\.dockerignore$|gateway/service/installer/|tools/build_|\.github/workflows/(build|installers|release|ci)\.yml)' "$changes"; then
             components=(nodes radio gateway server)
             echo 'installers=true' >> "$GITHUB_OUTPUT"
           fi
@@ -75,7 +75,7 @@ jobs:
           set -euo pipefail
           test -s docs/development/documentation.md
           grep -Fq '(docs/development/documentation.md)' CONTRIBUTING.md
-          if grep -Eq '^(VERSION$|docs/help/|docs/development/documentation\.md$|tools/wiki/|gateway/pi-web/frontend/.*help[./-]|\.github/workflows/)' "$RUNNER_TEMP/paths"; then
+          if grep -Eq '^(VERSION$|docs/help/|docs/development/documentation\.md$|tools/wiki/|gateway/web/frontend/.*help[./-]|\.github/workflows/)' "$RUNNER_TEMP/paths"; then
             test -s tools/wiki/test_manuals.py
             python3 -B -m unittest discover -s tools/wiki
             python3 -B tools/wiki/manuals.py export --version "$(cat VERSION)" --source docs/help --out "$RUNNER_TEMP/checked-manuals"
@@ -99,32 +99,32 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install -r server/requirements-mcp.txt -r docs/api/requirements.txt 'esptool==5.6.0'
-          python -m pip install --no-deps --require-hashes -r gateway/pi-service/bacnet-requirements.txt
-          export PYTHONPATH="$PWD:$PWD/server:$PWD/server/consumer:$PWD/gateway/pi-service:$PWD/gateway/pi-web"
+          python -m pip install --no-deps --require-hashes -r gateway/service/bacnet-requirements.txt
+          export PYTHONPATH="$PWD:$PWD/server:$PWD/server/consumer:$PWD/gateway/service:$PWD/gateway/web"
           for file in tools/tests/test_*.py; do
             if [[ "$file" != */test_update_radio.py ]]; then
               python -m unittest discover -s tools/tests -p "${file##*/}"
             fi
           done
-          for script in deploy/raspberry-pi/*.sh deploy/gateway/install-native.sh gateway/pi-service/installer/install.sh server/install_api.sh tools/*.sh; do
+          for script in deploy/raspberry-pi/*.sh deploy/gateway/install-native.sh gateway/service/installer/install.sh server/install_api.sh tools/*.sh; do
             bash -n "$script"
           done
       - name: Check setup, USB, radio, permissions and device management
         if: contains(needs.scope.outputs.components, 'gateway') || contains(needs.scope.outputs.components, 'nodes') || contains(needs.scope.outputs.components, 'radio')
         run: |
           set -euo pipefail
-          export PYTHONPATH="$PWD:$PWD/server:$PWD/gateway/pi-web:$PWD/gateway/pi-service"
-          python -m unittest discover -s gateway/pi-web/tests -p 'test_setup*.py'
-          python -m unittest discover -s gateway/pi-service/tests -p 'test_bacnet*.py'
-          python -m unittest discover -s gateway/pi-web/tests -p 'test_bacnet*.py'
+          export PYTHONPATH="$PWD:$PWD/server:$PWD/gateway/web:$PWD/gateway/service"
+          python -m unittest discover -s gateway/web/tests -p 'test_setup*.py'
+          python -m unittest discover -s gateway/service/tests -p 'test_bacnet*.py'
+          python -m unittest discover -s gateway/web/tests -p 'test_bacnet*.py'
           python -m unittest discover -s gateway/lora-radio/tests -p 'test_wifi_controls.py'
-          export PYTHONPATH="$PWD/gateway/pi-web/tests:$PWD/gateway/pi-service/tests:$PYTHONPATH"
+          export PYTHONPATH="$PWD/gateway/web/tests:$PWD/gateway/service/tests:$PYTHONPATH"
           python -m unittest test_user_permissions test_firmware_schedule test_firmware_campaigns test_firmware_install_check
       - name: Verify the Server API and broker
         if: contains(needs.scope.outputs.components, 'server')
         run: |
           set -euo pipefail
-          export PYTHONPATH="$PWD:$PWD/server:$PWD/server/consumer:$PWD/gateway/pi-service"
+          export PYTHONPATH="$PWD:$PWD/server:$PWD/server/consumer:$PWD/gateway/service"
           python -m unittest discover -s server/consumer/tests -p 'test_server_installer_security.py' -k test_broker_certificate_chain_passes_strict_tls_verification
           python -m unittest discover -s server/api/tests
 

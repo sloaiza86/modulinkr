@@ -64,7 +64,7 @@ jobs:
           fi
           if [[ "$INSTALLERS" == true && "$PRODUCTION" != true ]]; then
             (umask 077 && openssl genpkey -algorithm ED25519 -out "$RUNNER_TEMP/test-catalog.pem")
-            openssl pkey -in "$RUNNER_TEMP/test-catalog.pem" -pubout -out gateway/pi-service/update-catalog.pub
+            openssl pkey -in "$RUNNER_TEMP/test-catalog.pem" -pubout -out gateway/service/update-catalog.pub
           fi
           bash tools/build_update_candidates.sh release "$OUTPUT" "${targets[@]}"
           if [[ " $COMPONENTS " == *' radio '* ]]; then
@@ -75,9 +75,9 @@ jobs:
           fi
           if [[ "$INSTALLERS" == true ]]; then
             python -IB tools/build_install_bundle.py build "$OUTPUT/server-install.tar.gz" --version "$(cat VERSION)"
-            tar -xOzf "$OUTPUT/server-install.tar.gz" gateway/pi-service/update-catalog.pub | cmp gateway/pi-service/update-catalog.pub -
+            tar -xOzf "$OUTPUT/server-install.tar.gz" gateway/service/update-catalog.pub | cmp gateway/service/update-catalog.pub -
             if [[ "$PRODUCTION" != true ]]; then
-              install -m 0644 gateway/pi-service/update-catalog.pub "$OUTPUT/test-catalog.pub"
+              install -m 0644 gateway/service/update-catalog.pub "$OUTPUT/test-catalog.pub"
             fi
           fi
           git rev-parse HEAD > "$OUTPUT/source-commit.txt"

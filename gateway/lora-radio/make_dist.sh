@@ -6,7 +6,7 @@
 #
 # Flujo: compilar primero en VS Code (PlatformIO) y ejecutar este script.
 # Toma los artefactos de .pio/build/, los funde con el merge_bin del esptool
-# que PlatformIO ya trae, y deja el resultado en pi-service/lora-radio.bin
+# que PlatformIO ya trae, y deja el resultado en service/lora-radio.bin
 # (así viaja al Pi con el mismo scp del servicio).
 #
 # Un ESP32-S3 virgen necesita cuatro imágenes en sus offsets; merge_bin las
@@ -20,7 +20,7 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_NAME="lora_radio_v3"
 BUILD="$DIR/.pio/build/$ENV_NAME"
-PREVIOUS="$DIR/../pi-service/lora-radio.bin"
+PREVIOUS="$DIR/../service/lora-radio.bin"
 OUT="${1:-$PREVIOUS}"
 [ "$#" -le 1 ] || { printf '%s\n' 'Usage: make_dist.sh [OUTPUT]' >&2; exit 2; }
 
@@ -54,12 +54,12 @@ else
     exit 1
 fi
 
-VER="$(python3 "$DIR/../pi-web/firmwaremeta.py" "$BUILD/firmware.bin" "$DIR/src/main.cpp" "$PREVIOUS")"
+VER="$(python3 "$DIR/../web/firmwaremeta.py" "$BUILD/firmware.bin" "$DIR/src/main.cpp" "$PREVIOUS")"
 
 TARGET="$OUT"
 if [ "$OUT" = "$PREVIOUS" ] || [ "$OUT" -ef "$PREVIOUS" ]; then
     # La imagen vigente se conserva hasta comprobar la mezcla y sus fuentes.
-    STAGE="$(mktemp -d "$DIR/../pi-service/.radio.XXXXXXXX")"
+    STAGE="$(mktemp -d "$DIR/../service/.radio.XXXXXXXX")"
     trap 'rm -f "$STAGE/lora-radio.bin" "$STAGE/distribution.json"; rmdir "$STAGE"' EXIT
     TARGET="$STAGE/lora-radio.bin"
 fi

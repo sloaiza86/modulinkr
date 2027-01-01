@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / 'docs/api'
-WEB = ROOT / 'gateway/pi-web'
+WEB = ROOT / 'gateway/web'
 
 
 def http_reference(work, output, env):

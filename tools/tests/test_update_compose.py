@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'gateway/pi-service'))
+sys.path.insert(0, str(ROOT / 'gateway/service'))
 sys.path.insert(0, str(ROOT / 'deploy'))
 
 import compose_update

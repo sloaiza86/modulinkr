@@ -17,7 +17,7 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_NAME="atom-lite"
 BUILD="$DIR/.pio/build/$ENV_NAME"
-OUT="$DIR/../gateway/pi-service/nodo.bin"
+OUT="$DIR/../gateway/service/nodo.bin"
 USB_ONLY=0
 case "${1:-}" in
     '') ;;
@@ -55,7 +55,7 @@ else
     exit 1
 fi
 
-VER="$(python3 "$DIR/../gateway/pi-web/firmwaremeta.py" "$BUILD/firmware.bin" "$DIR/src/main.cpp" "$OUT")"
+VER="$(python3 "$DIR/../gateway/web/firmwaremeta.py" "$BUILD/firmware.bin" "$DIR/src/main.cpp" "$OUT")"
 APP_IMAGE="$BUILD/firmware.bin"
 if [ "$USB_ONLY" -eq 0 ]; then
     ESPSECURE_PY="${ESPTOOL_PY%/*}/espsecure.py"
@@ -92,7 +92,7 @@ if [ "$USB_ONLY" -eq 1 ]; then exit 0; fi
 #
 # El sha256 cubre la imagen y su bloque de firma. El nodo valida por separado
 # la firma con la clave pública compilada en su aplicación.
-APP_OUT="$DIR/../gateway/pi-service/nodo-app.bin"
+APP_OUT="$DIR/../gateway/service/nodo-app.bin"
 cp "$APP_IMAGE" "$APP_OUT"
 APP_SHA="$( (shasum -a 256 "$APP_OUT" 2>/dev/null || sha256sum "$APP_OUT") \
             | awk '{print $1}')"

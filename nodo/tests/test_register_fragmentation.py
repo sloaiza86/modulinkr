@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 from test_write_commands import SRC, ARDUINO
 
-SERVICE = SRC.parents[1] / 'gateway/pi-service'
+SERVICE = SRC.parents[1] / 'gateway/service'
 sys.path.insert(0, str(SERVICE))
 import identity as node_identity
 import protocol

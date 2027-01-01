@@ -118,6 +118,14 @@ void esp_fill_random(void* output, std::size_t length) {
 }
 
 namespace configstore {
+UsbReceipt usb;
+bool delivered = false;
+const UsbReceipt& usbReceipt() { return usb; }
+bool acknowledgeUsbBackup(const char* operation, const char* digest) {
+    assert(!std::strcmp(operation, usb.operation_id) && !std::strcmp(digest, usb.config_hash));
+    delivered = true;
+    return true;
+}
 RemoteBackupReceipt remoteBackup(const uint8_t*, const uint8_t*, uint8_t) { std::abort(); }
 char* readRemoteBackup(const uint8_t*, std::size_t&) { std::abort(); }
 bool acknowledgeRemoteBackup(const uint8_t*, uint8_t) { std::abort(); }
@@ -190,6 +198,28 @@ int main() {
     assert(!sealResponse(device, other_query, seal_key, length) && length == 0);
     assert(replacement::readReplacementAuthority(deployment, authorized) && authorized == query.authority);
     assert(Preferences::authority_writes == 1);
+
+    std::array<std::uint8_t, kQueryBytes> ack{};
+    assert(std::fread(ack.data(), 1, ack.size(), stdin) == ack.size());
+    auto& usb = configstore::usb;
+    usb.origin = device.origin;
+    usb.state = configstore::UsbState::Confirmed;
+    std::memset(usb.operation_id, 'a', 32);
+    std::memset(usb.config_hash, 'b', 64);
+    assert(!authenticateQuery(other, ack.data(), ack.size(), query, seal_key));
+    usb.operation_id[0] = 'c';
+    assert(!authenticateQuery(device, ack.data(), ack.size(), query, seal_key));
+    usb.operation_id[0] = 'a';
+    usb.config_hash[0] = 'c';
+    assert(!authenticateQuery(device, ack.data(), ack.size(), query, seal_key));
+    usb.config_hash[0] = 'b';
+    assert(authenticateQuery(device, ack.data(), ack.size(), query, seal_key));
+    usb.config_hash[0] = 'c';
+    assert(!sealResponse(device, query, seal_key, length) && !configstore::delivered);
+    usb.config_hash[0] = 'b';
+    response = sealResponse(device, query, seal_key, length);
+    assert(response && configstore::delivered && std::fwrite(response, 1, length, stdout) == length);
+    std::free(response);
 }
 '''
 
@@ -200,10 +230,10 @@ class GatewayRecoveryTransportTests(unittest.TestCase):
         from cryptography.hazmat.primitives import serialization
         from cryptography.hazmat.primitives.asymmetric import ec
 
-        sys.path.insert(0, str(ROOT / 'gateway/pi-service'))
+        sys.path.insert(0, str(ROOT / 'gateway/service'))
         import identity
         from node_remote_backup import (
-            RECOVERY_IDENTITY, RECOVERY_TABLE, WORK_TABLE, RemoteBackupError, RemoteNodeBackups, Target,
+            RECOVERY_IDENTITY, RECOVERY_TABLE, USB_ACK, WORK_TABLE, RemoteBackupError, RemoteNodeBackups, Target,
             _open_response, _query,
         )
 
@@ -259,9 +289,14 @@ class GatewayRecoveryTransportTests(unittest.TestCase):
                             '-ffunction-sections', discard_unused,
                             *(str(SOURCE / file) for file in files),
                             str(dependency / 'library/libmbedcrypto.a'), '-o', str(program)], check=True)
-            sealed = subprocess.run([str(program)], input=key + query + diagnostic + different,
+            usb_scope = (key, target, 'a' * 32, query[24:40], request_id + 1)
+            digest = bytes.fromhex('bb' * 32)
+            ack = _query(*usb_scope, 0, USB_ACK, usb_digest=digest)
+            sealed = subprocess.run([str(program)], input=key + query + diagnostic + different + ack,
                                     stdout=subprocess.PIPE, check=True).stdout
-            self.assertEqual(len(sealed), 130)
+            self.assertEqual(len(sealed), 195)
+            self.assertEqual(_open_response(*usb_scope, USB_ACK, sealed[130:]), (5, 19, digest, b''))
+            sealed = sealed[:130]
             with self.assertRaises(RemoteBackupError) as error:
                 _open_response(*scope, RECOVERY_IDENTITY, sealed, other_anchor)
             self.assertEqual(error.exception.code, 'node_remote_backup_response_invalid')

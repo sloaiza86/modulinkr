@@ -42,7 +42,7 @@ def command_codec():
     try:
         from consumer import modbus_command
     except ImportError:
-        source = Path(__file__).resolve().parents[2] / 'gateway/pi-service'
+        source = Path(__file__).resolve().parents[2] / 'gateway/service'
         if not (source / 'modbus_command.py').is_file():
             raise
         sys.path.insert(0, str(source))

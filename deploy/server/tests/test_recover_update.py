@@ -212,7 +212,7 @@ class RecoveryTests(unittest.TestCase):
         with tarfile.open(target) as archive:
             for name in ('deploy/server/recover_update.py', 'tools/install_package_updates.sh',
                          'tools/install_update_runtime.py', 'deploy/install_compose_updates.py',
-                         'gateway/pi-service/compose_update.py', 'gateway/pi-service/update_install.py'):
+                         'gateway/service/compose_update.py', 'gateway/service/update_install.py'):
                 self.assertEqual(archive.extractfile(name).read(), (ROOT / name).read_bytes())
             self.assertNotIn('deploy/server/tests/test_recover_update.py', archive.getnames())
 

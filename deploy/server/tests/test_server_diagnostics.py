@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import call, patch
 
 ROOT = Path(__file__).resolve().parents[3]
-with patch.object(sys, 'path', [str(ROOT), str(ROOT / 'server'), str(ROOT / 'gateway/pi-service'), *sys.path]):
+with patch.object(sys, 'path', [str(ROOT), str(ROOT / 'server'), str(ROOT / 'gateway/service'), *sys.path]):
     from deploy.server import container_runtime as runtime
 
 

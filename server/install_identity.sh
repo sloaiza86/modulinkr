@@ -24,7 +24,7 @@ ml_backup="$(mktemp -d /var/tmp/modulinkr-identity.XXXXXX)"
 ml_files=(consumer_service.py identity_ingest.py health.py node_locations.py modbus_command.py)
 identity_source_file() {
   case "$1" in
-    node_locations.py|modbus_command.py) printf '%s/../gateway/pi-service/%s' "$ml_source" "$1" ;;
+    node_locations.py|modbus_command.py) printf '%s/../gateway/service/%s' "$ml_source" "$1" ;;
     *) printf '%s/consumer/%s' "$ml_source" "$1" ;;
   esac
 }

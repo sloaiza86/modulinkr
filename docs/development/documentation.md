@@ -1,12 +1,12 @@
 # Guía editorial de ModuLinkr
 
-Esta guía se aplica a la Wiki de GitHub, la ayuda contextual y sin conexión, los manuales en PDF, las consultas de Lirki sobre el producto y las instrucciones de instalación enlazadas desde la web. También se aplica cuando cambia un control, un permiso, un procedimiento, una descarga o el resultado que puede observarse. La [sincronización de manuales](../../tools/wiki/README.md) describe cómo incorporar los cambios.
+Esta guía se aplica a la Wiki de GitHub, la ayuda sin conexión del visor y del asistente, los manuales en PDF, las consultas de Lirki sobre el producto y las instrucciones de instalación enlazadas desde la web. También se aplica cuando cambia un control, un permiso, un procedimiento, una descarga o el resultado que puede observarse. La [sincronización de manuales](../../tools/wiki/README.md) describe cómo incorporar los cambios.
 
 Una persona debe poder abrir el artículo desde un buscador, reconocer si se aplica a su equipo, completar la tarea y comprobar el resultado sin recorrer el manual desde el principio. Antes de redactar se sigue el recorrido en la versión documentada. Si la interfaz, el instalador y el manual se contradicen, se comprueba la causa antes de dar instrucciones.
 
 ## Organizar la ayuda por tareas
 
-La portada de la Wiki ofrece los siete idiomas y acceso al índice de tareas. Desde el índice se elige qué hacer según el punto de partida. La barra lateral facilita volver al índice, abrir las tareas frecuentes y cambiar de área. Se evita repetir en cada página el inventario completo de enlaces.
+La portada de la Wiki identifica la edición y enlaza el índice de cada idioma. En español se titula «Índice». En los demás idiomas se usa el rótulo breve equivalente. Las guías y los artículos indican la versión cuando hace falta para elegir un paquete o seguir un procedimiento. En el visor, **Ayuda** abre el índice con el buscador. El asistente de puesta en marcha puede enlazar a un paso concreto. Desde el índice se elige qué hacer según el punto de partida. La barra lateral facilita volver al índice, abrir las tareas frecuentes y cambiar de área. Se evita repetir en cada página el inventario completo de enlaces.
 
 | Área | Qué debe poder resolver el lector |
 | --- | --- |
@@ -40,6 +40,8 @@ Se toman como referencia la [elección de plataforma de ThingsBoard](https://thi
 
 ## Dar formato en GitHub Wiki
 
+En la Wiki se identifica la versión en la portada. Las páginas interiores solo incluyen el número cuando hace falta para elegir una descarga, comprobar compatibilidad o ejecutar un procedimiento. Se conserva la identificación de la edición en los manuales empaquetados.
+
 Se usa Markdown con los elementos HTML que admite GitHub. El título aparece una sola vez. Si GitHub lo presenta a partir del nombre de la página, el contenido comienza con el selector de idioma. Se mantiene una jerarquía continua de títulos. Los índices extensos y las explicaciones complementarias pueden usar [secciones desplegables](https://docs.github.com/es/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections). Los requisitos, riesgos y resultados se mantienen visibles.
 
 Debajo del título, el resumen del selector identifica el idioma actual. Al abrirlo aparecen Español, English, Català, Valencià, Euskara, Galego y Aranés. Se distingue el actual con texto y se enlazan los otros seis con el mismo tema y versión. No se pierde el método de instalación en el cambio de idioma. La portada ofrece el acceso directo a cada idioma sin necesidad de desplegar un menú. Se comprueba la navegación por teclado y en pantallas estrechas.
@@ -50,7 +52,7 @@ Se puede usar una figura, una captura, una animación breve o un diagrama Mermai
 
 ### Muestra de formato para Raspberry Pi
 
-El siguiente fragmento ilustra el comienzo de un artículo para la edición 1.0.0. En la Wiki, el título es el de la página y el selector enlaza las traducciones del tema. El ejemplo de redacción no sustituye al procedimiento de instalación.
+Este ejemplo conserva los enlaces de una misma publicación para que la imagen coincida con su firma y su huella. En la Wiki, el título es el de la página y el selector enlaza las traducciones del tema. El ejemplo de redacción no sustituye al procedimiento de instalación.
 
 ---
 
@@ -74,7 +76,7 @@ Comprueba qué necesitas para conectar la radio y acceder al Gateway. Para una R
 | Almacenamiento | Una tarjeta microSD y un lector para el ordenador donde se grabará la imagen. |
 | Alimentación | Una fuente adecuada para la Raspberry Pi. |
 | Conectividad | Una red Wi-Fi de 2,4 GHz o una conexión Ethernet con un adaptador compatible. |
-| Radio LoRa | Una placa Heltec compatible, su antena, un cable USB de datos y un adaptador USB OTG. Si hay que conectar también un adaptador Ethernet, utiliza un concentrador OTG. |
+| Radio LoRa | Una radio Heltec WiFi LoRa 32 V3, su antena, un cable USB de datos y un adaptador USB OTG. Si hay que conectar también un adaptador Ethernet, utiliza un concentrador OTG. |
 | Acceso a la consola | Un monitor y un cable o adaptador de mini HDMI a HDMI si necesitas leer el código en la consola o comprobar allí la huella del certificado. |
 
 ##### Descargar la imagen
@@ -104,13 +106,13 @@ En el artículo completo se coloca la captura de Imager junto a la selección co
 
 ### Muestra de redacción para obtener el código
 
-«La OLED de la Heltec» deja sin explicar dónde mirar y qué se puede comprobar en cada pantalla. El procedimiento debe resolver ambas dudas.
+Se utiliza «radio LoRa» para nombrar el equipo. Se reserva la marca para identificar el modelo al elegir la placa o confirmar la instalación del firmware. Se distingue qué dato muestra cada pantalla y para qué se necesita.
 
 > Durante el primer arranque, el Gateway genera un código de configuración de ocho dígitos. Tienes 15 minutos para utilizarlo. El código deja de ser válido al usarlo o tras seis intentos fallidos.
 >
-> Si la radio Heltec ya tiene el firmware de ModuLinkr, su pantalla integrada puede mostrar el código. Si la pantalla está apagada o no muestra el código, conecta un monitor a la Raspberry Pi y consulta la consola de inicio.
+> Antes de preparar la radio o introducir el código, comprueba la huella del certificado del Gateway. Puedes consultarla en un monitor conectado a la Raspberry Pi por HDMI o utilizar una referencia independiente y fiable de ese equipo. La pantalla de la radio no muestra la huella. Si no puedes comprobar la identidad del Gateway, detén la configuración.
 >
-> Antes de introducir el código, comprueba la huella del certificado. La pantalla de la radio no muestra la huella TLS. Consulta la consola de la Raspberry Pi o una referencia independiente y fiable de ese Gateway. Si no puedes comprobar la identidad del equipo, detén la configuración.
+> Busca el código en la pantalla de la radio LoRa o en la consola de la Raspberry Pi. Si no aparece en la radio, pulsa **Preparar la radio LoRa** y sigue las instrucciones del asistente. Si ya puedes leer el código, introdúcelo en **Código de configuración** y pulsa **Desbloquear Gateway**.
 
 ## Conectar la web con la instalación
 
@@ -119,12 +121,12 @@ La web ofrece una sola acción por método. «Instalar en Raspberry Pi», «Inst
 | Método | Recorrido que se debe documentar y comprobar |
 | --- | --- |
 | Raspberry Pi | Imagen y catálogo de Imager, verificación, preparación de la microSD, conexión de la antena y la radio, arranque y acceso a la consola. |
-| Linux nativo | Requisitos del anfitrión, descarga y verificación del paquete firmado, extracción, ejecución del instalador y consulta de la dirección, la huella y el código. |
+| Linux nativo | Requisitos del anfitrión, selección de arquitectura, verificación de la firma del índice y de la huella del paquete `.deb`, instalación con APT y consulta de la dirección, la huella y el código. |
 | Docker Compose | Arquitectura, descarga y verificación del paquete, carga de imágenes, permisos y puerto USB, configuración, arranque, servicio de actualizaciones y consulta de la dirección, la huella y el código. |
 
 Los comandos de Linux y Compose se agrupan en operaciones breves y comprobables. Se aprovecha la detección disponible y se explica cómo decidir si aparecen varios dispositivos. No se ejecutan como administrador descargas sin verificar. Una simplificación del instalador solo aparece en las instrucciones de las versiones que la incluyen.
 
-Los tres métodos llevan al mismo asistente. Se comprueba el Gateway, se prepara la radio Heltec antes de configurar la red LoRa y se explica cuándo instalar o vincular el Servidor. El firmware de la radio está incluido en el Gateway. Se distinguen el código de configuración, la verificación en dos pasos y las credenciales de acceso. El recorrido termina con una lectura comprobada en el sistema.
+Los tres métodos llevan al mismo asistente. Se comprueba el Gateway, se prepara la radio LoRa antes de configurar la red LoRa y se explica cuándo instalar o vincular el Servidor. El firmware de la radio está incluido en el Gateway. Se distinguen el código de configuración, la verificación en dos pasos y las credenciales de acceso. El recorrido termina con una lectura comprobada en el sistema.
 
 La fuente de las descargas es la publicación firmada de GitHub Releases. Se vinculan imagen, catálogo, paquetes, lista de huellas y firma de una misma versión. Al publicar una versión se actualizan los destinos que correspondan a la edición vigente. Una edición anterior conserva sus instrucciones y archivos. Se comprueban las tres rutas en los siete idiomas, incluida la disponibilidad real. No se anuncian paquetes inexistentes ni se mantienen avisos de indisponibilidad cuando ya se han publicado.
 

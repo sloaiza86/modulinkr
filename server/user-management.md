@@ -6,11 +6,13 @@ La API de la VM administra las cuentas de Keycloak y conserva los perfiles, las 
 
 La gestión de usuarios se reserva al administrador. Los perfiles y las excepciones individuales no pueden conceder ese permiso a otras cuentas. La exigencia de un segundo factor se evalúa por separado y prevalece la regla más estricta.
 
-El [apartado de usuarios y permisos del manual](../docs/help/manual/es.md#13-administrar-usuarios-y-permisos) describe el alta manual y por correo, la edición de cuentas y la recuperación del acceso. La gestión incluye la activación y desactivación de cuentas, el restablecimiento administrativo de la contraseña y el cierre de sesiones. [`Users46.jsx`](../gateway/pi-web/frontend/src/interface/settings/Users46.jsx) reúne la gestión de usuarios, perfiles y política de acceso. Desde Mi cuenta, en [`Account46.jsx`](../gateway/pi-web/frontend/src/interface/settings/Account46.jsx), el titular gestiona sus datos, fotografía, preferencias y factores de autenticación. La contraseña y los factores propios utilizan los autenticadores nativos de Keycloak. La recuperación por correo conserva el formulario dentro de ModuLinkr.
+El [apartado de usuarios y permisos del manual](../docs/help/manual/es.md#13-administrar-usuarios-y-permisos) describe el alta manual y por correo, la edición de cuentas y la recuperación del acceso. La gestión incluye la activación y desactivación de cuentas, el restablecimiento administrativo de la contraseña y el cierre de sesiones. [`Users46.jsx`](../gateway/web/frontend/src/interface/settings/Users46.jsx) reúne la gestión de usuarios, perfiles y política de acceso. Desde Mi cuenta, en [`Account46.jsx`](../gateway/web/frontend/src/interface/settings/Account46.jsx), el titular gestiona sus datos, fotografía, preferencias y factores de autenticación. La contraseña y los factores propios utilizan los autenticadores nativos de Keycloak. La recuperación por correo conserva el formulario dentro de ModuLinkr.
+
+Al confirmar el alta se consulta el resultado de la misma solicitud. Si la cuenta se ha creado, se abre su ficha. El envío del enlace de activación tiene su propio resultado. Si falla, se puede reenviar el enlace sin crear otra cuenta. Cuando aún se desconoce el resultado del alta, **Consultar estado** permite recuperarlo sin repetir la operación.
 
 ## Frontera administrativa
 
-La API exige el certificado del Gateway y un access token humano con firma, emisor, audiencia, cliente, instalación y vigencia válidos. Se comprueba además que la cuenta esté habilitada y que su sesión central continúe activa. El navegador no recibe ese token ni el secreto de administración. Las operaciones del Gateway consultan los permisos efectivos; la presentación de un botón no constituye autorización.
+La API exige el certificado del Gateway y un token de acceso del usuario con firma, emisor, audiencia, cliente, instalación y vigencia válidos. Se comprueba además que la cuenta esté habilitada y que su sesión central continúe activa. El navegador no recibe ese token ni el secreto de administración. Las operaciones del Gateway consultan los permisos efectivos; la presentación de un botón no constituye autorización.
 
 Los usuarios y sus credenciales permanecen en Keycloak. Una base SQLite privada de la VM conserva perfiles, excepciones, políticas, preferencias y fotografías. Sus transacciones serializan las modificaciones y comprueban una revisión antes de guardar, evitando sobrescrituras y la retirada simultánea del último administrador. Las operaciones remotas fallidas no se presentan como completadas. El envío por correo es una etapa posterior al alta y su reintento conserva la identidad creada.
 
@@ -18,9 +20,15 @@ Las fotografías se validan y decodifican en el servidor y no se interpretan com
 
 ## Permisos y sesiones
 
-El catálogo contiene once operaciones: consulta de lecturas, escritura de controles, configuración de nodos, reinicio de nodos, instalación de firmware, configuración LoRa, configuración del Gateway y conexiones, reinicio del Gateway y servicios, gestión de datos, confirmación de avisos y gestión de usuarios. El último permiso queda reservado al perfil administrador. Los perfiles restantes admiten excepciones individuales y la política de 2FA se evalúa por separado.
+El [catálogo de permisos](api/user_policy.py) agrupa las operaciones por función. En **Usuarios y acceso** se comparan los perfiles y se consultan los permisos efectivos de cada cuenta. Las excepciones individuales permiten conceder o retirar operaciones delegables. Las cuentas anteriores conservan sus permisos efectivos al actualizar. La verificación en dos pasos se evalúa por separado.
 
-[`user_permissions.py`](../gateway/pi-web/user_permissions.py) relaciona las rutas del Gateway con sus permisos. Una ruta desconocida no queda autorizada por omisión. El envío de configuración completa de un nodo exige `nodes.configure` y `lora.configure`, porque el contrato actual transmite ambos conjuntos de parámetros. Los sondeos no renuevan la actividad humana. Los límites iniciales son 30 min sin actividad y 8 h totales; la política central sustituye esos valores en la siguiente petición autenticada.
+La exportación requiere acceso a las lecturas. Para ejecutar diagnósticos avanzados o gestionar alarmas se necesita también el permiso de consulta de esa función. Quien tenga permiso para crear copias puede descargar las que genere durante la misma sesión. El administrador puede consultar todas las copias guardadas.
+
+Cada integración tiene sus propios permisos. La consulta del servicio es necesaria para las demás acciones. En MQTT externo y MCP se distingue entre cambiar el estado del servicio, seleccionar puntos y gestionar credenciales. PostgreSQL externo solo admite consultas y se activa al crear el primer cliente. [MQTT externo](external-mqtt.md), [MCP](external-mcp.md) y [PostgreSQL externo](query-access.md) describen las condiciones para conceder y revocar cada acceso.
+
+Solo el administrador puede autorizar escrituras externas o volver a activar un servicio que las conserve. También se reservan al administrador la restauración de copias, la configuración de SMTP, la gestión de usuarios y perfiles, las políticas de seguridad y el restablecimiento del sistema. El permiso para escribir desde el visor es independiente de las escrituras externas.
+
+[`user_permissions.py`](../gateway/web/user_permissions.py) relaciona las rutas del Gateway con sus permisos. Una ruta desconocida no queda autorizada por omisión. El envío de configuración completa de un nodo exige `nodes.configure` y `lora.configure`, porque el contrato actual transmite ambos conjuntos de parámetros. Los sondeos no renuevan la actividad humana. Los límites iniciales son 30 minutos de inactividad y 8 horas de sesión. La política central sustituye esos valores en la siguiente petición autenticada.
 
 Una modificación administrativa de cuenta cierra sus sesiones centrales. Cambiar una política o un perfil sincroniza los roles de 2FA y cierra las sesiones de las cuentas del ámbito.
 
@@ -52,7 +60,7 @@ La gestión de cuentas requiere la extensión de formularios y correo de Keycloa
 
 ## Solicitudes y permisos
 
-El Gateway comprueba el origen y la protección CSRF de las solicitudes de modificación en [`user_management_api.py`](../gateway/pi-web/user_management_api.py). La API del Servidor recibe la identidad del Gateway y el token de la sesión humana en [`user_routes.py`](api/user_routes.py). Las reglas de autorización se definen en [`user_policy.py`](api/user_policy.py) y la persistencia se gestiona en [`user_store.py`](api/user_store.py). Las preferencias se guardan por cuenta sin modificar automáticamente la apariencia global ni la zona horaria de la instalación.
+El Gateway comprueba el origen y la protección CSRF de las solicitudes de modificación en [`user_management_api.py`](../gateway/web/user_management_api.py). La API del Servidor recibe la identidad del Gateway y el token de la sesión humana en [`user_routes.py`](api/user_routes.py). Las reglas de autorización se definen en [`user_policy.py`](api/user_policy.py) y la persistencia se gestiona en [`user_store.py`](api/user_store.py). Las preferencias se guardan por cuenta sin modificar automáticamente la apariencia global ni la zona horaria de la instalación.
 
 ## Consulta mínima de autorización
 
@@ -60,7 +68,7 @@ La consulta de permisos se separa de la ficha de la cuenta. Para autorizar una l
 
 `GET /api/v1/identity/access`, con operationId `identity_access`, devuelve revisión, permisos efectivos, condición administrativa y política de sesión. El Gateway utiliza esa operación en `current_access`. Las vistas de cuentas conservan `identity/me` e `identity/users`. La consulta mínima sigue comprobando certificado del Gateway, token humano, instalación, firma, vigencia, cuenta habilitada, roles, sesión central y política de 2FA en cada petición. No se añade caché de permisos ni se amplía el tiempo de revocación.
 
-Las [pruebas de gestión](api/tests/test_user_management.py) y las [pruebas del Gateway](../gateway/pi-web/tests/test_user_management_api.py) comprueban la autorización, el aislamiento de las sesiones y el rechazo de solicitudes de modificación sin origen válido o sin protección CSRF.
+Las [pruebas de gestión](api/tests/test_user_management.py) y las [pruebas del Gateway](../gateway/web/tests/test_user_management_api.py) comprueban la autorización, el aislamiento de las sesiones y el rechazo de solicitudes de modificación sin origen válido o sin protección CSRF.
 
 ## Indisponibilidad durante la renovación
 
@@ -68,4 +76,4 @@ Un fallo de conexión, una respuesta HTTP 429 o una respuesta HTTP 5xx de Keyclo
 
 El siguiente acceso vuelve a comprobar renovación y permisos centrales. No se devuelve una autorización anterior durante el fallo, no se actualiza la actividad humana ni se amplían los límites de inactividad y duración máxima. El registro contiene únicamente el tipo de fallo y códigos internos, sin tokens, cookies ni respuestas del proveedor.
 
-Las [pruebas de sesión](../gateway/pi-web/tests/test_identity_session.py) comprueban la recuperación tras un fallo del proveedor, la revocación posterior y la respuesta HTTP 503 sin sustituir la cookie por una sesión nueva.
+Las [pruebas de sesión](../gateway/web/tests/test_identity_session.py) comprueban la recuperación tras un fallo del proveedor, la revocación posterior y la respuesta HTTP 503 sin sustituir la cookie por una sesión nueva.

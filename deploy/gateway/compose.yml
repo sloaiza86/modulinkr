@@ -48,7 +48,7 @@ services:
     volumes:
       - gateway-data:/var/lib/modulinkr-data
     healthcheck:
-      test: [CMD, python, /opt/modulinkr/pi-service/bacnet_service.py, --health]
+      test: [CMD, python, /opt/modulinkr/service/bacnet_service.py, --health]
       interval: 10s
       timeout: 4s
       retries: 4

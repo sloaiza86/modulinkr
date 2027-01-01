@@ -134,21 +134,23 @@ class AlarmRoutesTests(unittest.TestCase):
         self.assertEqual(response.status_code, status, response.text)
         self.assertEqual(response.json(), {'error': {'code': code}})
 
-    def test_requires_gateway_identity_and_human_administrator(self):
+    def test_requires_gateway_identity_and_alarm_management(self):
         self.assert_error(self.client.get(BASE), 401, 'proxy_identity_required')
         no_user = {key: value for key, value in self.headers[GATEWAY].items() if key != 'authorization'}
         self.assert_error(self.client.get(BASE, headers=no_user), 401, 'user_identity_required')
         viewer = self.headers[GATEWAY] | {'authorization': 'Bearer fixture-operator'}
-        self.assert_error(self.client.get(BASE + '/options', headers=viewer), 403, 'user_administration_required')
+        options = self.client.get(BASE + '/options', headers=viewer)
+        self.assertEqual(options.status_code, 200)
+        self.assertFalse(any(options.json().values()))
         self.assert_error(self.client.post(BASE + '/rules', headers=viewer, json=self.rule()), 403,
-                          'user_administration_required')
-        self.app.state.alarm_sources.choices.assert_not_called()
+                          'user_operation_forbidden')
+        self.app.state.alarm_sources.choices.assert_called_once_with(GATEWAY)
 
     def test_resource_thresholds_are_scoped_to_administrators_and_current_resources(self):
         condition = dict(kind='resource_high', component='server_memory', threshold=87.5, hysteresis=2)
         viewer = self.headers[GATEWAY] | {'authorization': 'Bearer fixture-operator'}
         self.assert_error(self.client.post(BASE + '/rules', headers=viewer, json=self.rule(condition=condition)),
-                          403, 'user_administration_required')
+                          403, 'user_operation_forbidden')
         for invalid in (dict(threshold=-1), dict(threshold=100), dict(hysteresis=90), dict(after_seconds=1)):
             self.assert_error(self.post(condition=condition | invalid), 422, 'request_invalid')
         for component in ('gateway_radio', 'gateway_memory', 'unknown'):
@@ -223,7 +225,7 @@ class AlarmRoutesTests(unittest.TestCase):
         draft = dict(name='Alarma de la sala', condition=condition, notify_recovery=True)
         viewer = self.headers[GATEWAY] | {'authorization': 'Bearer fixture-operator'}
         self.assert_error(self.client.post(path, json=draft), 401, 'proxy_identity_required')
-        self.assert_error(self.client.post(path, headers=viewer, json=draft), 403, 'user_administration_required')
+        self.assert_error(self.client.post(path, headers=viewer, json=draft), 403, 'user_operation_forbidden')
         target = self.app.state.alarm_sources.notification_target
         target.return_value = dict(origin=2, node='Sala técnica', reading='Temperatura', unit='°C')
         with patch('api.alarm_routes.time') as clock, patch.object(self.app.state.smtp_store, 'load') as smtp:
@@ -292,6 +294,14 @@ class AlarmRoutesTests(unittest.TestCase):
         path = BASE + '/episodes/' + snapshot['active'][0]['id']
         detail = self.client.get(path, headers=self.headers[GATEWAY]).json()
         self.assertEqual(detail['deliveries'][0]['recipient_id'], RECIPIENT)
+        viewer = self.headers[GATEWAY] | {'authorization': 'Bearer fixture-operator'}
+        visible = self.client.get(BASE, headers=viewer).json()
+        self.assertEqual(visible['rules'], [])
+        self.assertEqual(visible['active'], snapshot['active'])
+        options = self.client.get(BASE + '/options', headers=viewer).json()
+        self.assertEqual(options['recipients'], [])
+        self.assertEqual(options['channels'][0]['name'], 'Temperatura')
+        self.assertEqual(self.client.get(path, headers=viewer).json()['deliveries'], [])
         self.assertNotIn(ADDRESS, str(detail))
         self.assert_error(self.client.get(path, headers=self.headers[OTHER]), 404, 'alarm_episode_missing')
         self.assertEqual(self.client.get(BASE, headers=self.headers[OTHER]).json()['rules'], [])

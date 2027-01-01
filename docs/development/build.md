@@ -15,21 +15,21 @@ Para instalar un equipo en servicio se sigue la [guía de instalación](../help/
 
 ## Compilar el visor
 
-Se necesita Bash, curl, Node.js 24 y npm. La [configuración del visor](../../gateway/pi-web/frontend/package.json) identifica la versión de npm utilizada. Desde la raíz de la copia de trabajo se descargan y comprueban los dos recursos externos antes de ejecutar las pruebas.
+Se necesita Bash, curl, Node.js 24 y npm. La [configuración del visor](../../gateway/web/frontend/package.json) identifica la versión de npm utilizada. Desde la raíz de la copia de trabajo se descargan y comprueban los dos recursos externos antes de ejecutar las pruebas.
 
 ```bash
 set -euo pipefail
-bash gateway/pi-web/get_vendor.sh
-npm --prefix gateway/pi-web/frontend ci
-npm --prefix gateway/pi-web/frontend test
-npm --prefix gateway/pi-web/frontend run build
+bash gateway/web/get_vendor.sh
+npm --prefix gateway/web/frontend ci
+npm --prefix gateway/web/frontend test
+npm --prefix gateway/web/frontend run build
 ```
 
-La salida queda en `gateway/pi-web/frontend/dist/`. Si falla la huella de un recurso, se detiene la preparación y se revisa el origen. Para una revisión completa se puede ir directamente al apartado siguiente. La compilación incluye este paso.
+La salida queda en `gateway/web/frontend/dist/`. Si falla la huella de un recurso, se detiene la preparación y se revisa el origen. Para una revisión completa se puede ir directamente al apartado siguiente. La compilación incluye este paso.
 
 ## Preparar una revisión completa
 
-Se utiliza una máquina Linux de desarrollo sin credenciales de publicación. La referencia de integración utiliza Ubuntu 24.04, Git, Bash, tar, curl, OpenSSL 3, Python 3.12 con venv, Node.js 24, npm y las herramientas de compilación de C y C++. Se necesita conexión para obtener las dependencias, los paquetes de PlatformIO y los recursos web. No se necesita conectar las placas.
+Se utiliza una máquina Linux de desarrollo sin credenciales de publicación. La referencia de integración utiliza Ubuntu 24.04, Git, Bash, tar, dpkg-deb, curl, OpenSSL 3, Python 3.12 con venv, Node.js 24, npm y las herramientas de compilación de C y C++. Se necesita conexión para obtener las dependencias, los paquetes de PlatformIO y los recursos web. No se necesita conectar las placas.
 
 Se ejecutan los bloques siguientes en orden, en una misma sesión desechable de Bash, desde la raíz de una copia de Git. Se toma únicamente el contenido de `HEAD`. Los cambios que aún no estén registrados se quedan fuera. Se cambia `HOME` solo en esa sesión. El directorio temporal contiene dos copias de la revisión, las claves de prueba y sus resultados. Se mantiene fuera del repositorio.
 
@@ -63,7 +63,7 @@ La aplicación del nodo incluye únicamente la clave pública de firma de firmwa
 )
 openssl pkey -in "$work/node.pem" -pubout -out "$MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY"
 openssl pkey -in "$work/catalog.pem" -pubout -out "$work/material/test-catalog.pub"
-install -m 0644 "$work/material/test-catalog.pub" gateway/pi-service/update-catalog.pub
+install -m 0644 "$work/material/test-catalog.pub" gateway/service/update-catalog.pub
 bash tools/build_update_candidates.sh release "$work/material" nodes radio gateway server
 bash tools/sign_node_update.sh "$work/material/atom-build" "$work/material" "$work/node.pem" "$revision"
 python -IB tools/build_install_bundle.py build "$work/material/server-install.tar.gz" --version "$(cat VERSION)"
@@ -80,17 +80,22 @@ La segunda copia debe seguir limpia. El [preparador](../../tools/prepare_install
 
 ```bash
 cd "$work/stage"
-install -m 0644 "$work/material/test-catalog.pub" gateway/pi-service/update-catalog.pub
+install -m 0644 "$work/material/test-catalog.pub" gateway/service/update-catalog.pub
 python -IB tools/prepare_installer.py "$work/material" --revision "$revision"
 python -IB tools/radio_package.py verify
-bash gateway/pi-web/get_vendor.sh --runtime-only
-python -IB tools/build_gateway_install.py "$work/gateway-linux.tar.gz" \
+bash gateway/web/get_vendor.sh --runtime-only
+python -IB tools/build_gateway_install.py "$work/packages" \
   --version "$(cat VERSION)" --nodes "$work/material/nodes.tar.gz" \
   --revision "$revision" --server-material "$work/material"
-tar -xOzf "$work/gateway-linux.tar.gz" VERSION | cmp VERSION -
+for arch in amd64 arm64; do
+  file="$work/packages/modulinkr-gateway_$(cat VERSION)_$arch.deb"
+  test "$(dpkg-deb -f "$file" Architecture)" = "$arch"
+  dpkg-deb -x "$file" "$work/$arch"
+  cmp VERSION "$work/$arch/usr/lib/modulinkr-gateway/VERSION"
+done
 ```
 
-El archivo `gateway-linux.tar.gz` incluye el material de instalación del Servidor. El archivo `gateway.tar.gz` de la carpeta de material se destina a la actualización de una instalación existente. El [flujo de instaladores](../../.github/workflows/installers.yml) utiliza los mismos archivos verificados para cada plataforma.
+Los paquetes `.deb` para amd64 y arm64 incluyen el firmware y el material firmado de instalación del Servidor. El archivo `gateway.tar.gz` de la carpeta de material se destina a la actualización de una instalación existente. El [flujo de instaladores](../../.github/workflows/installers.yml) utiliza los mismos archivos verificados para cada plataforma.
 
 ### Docker Compose
 

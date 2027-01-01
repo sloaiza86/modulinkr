@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 import httpx
 import jwt
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'gateway/pi-web'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / 'gateway/web'))
 from keycloak_auth import GatewayAdapter, AuthenticationError
 
 

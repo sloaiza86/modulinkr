@@ -2,19 +2,19 @@
 
 Se utiliza ModuLinkr para identificar equipos, consultar mediciones y operar dispositivos Modbus a través de una red de campo. Se necesita saber de qué equipo procede cada dato, cuándo se capturó y qué sucedió con cada orden, incluso si la comunicación se interrumpe.
 
-Se describe el comportamiento de la base de código 1.0.0. La descripción se ha reconstruido a partir de la implementación, los manuales y las decisiones técnicas. La existencia de una prueba de componente indica dónde se contrasta una parte del requisito. La aceptación de una instalación completa exige además comprobar el recorrido en su entorno.
+Los requisitos y criterios de aceptación corresponden a la revisión consultada. Las pruebas relacionadas con cada requisito cubren aspectos concretos. La aceptación de una instalación completa exige comprobar el recorrido en su entorno.
 
 ## Actores y permisos iniciales
 
 | Actor | Alcance de partida |
 |---|---|
 | Administrador | Configuración, equipos, acceso, operación y mantenimiento. Se exige segundo factor. |
-| Operación | Consulta de lecturas, escritura de controles, reinicio de nodos y confirmación de notificaciones. |
-| Consulta | Lectura de datos. |
+| Operación | Los permisos de Consulta y, además, el envío de escrituras, el reinicio de nodos y la confirmación de avisos. |
+| Consulta | Consulta de lecturas, históricos, alarmas, diagnósticos y estado de las integraciones. Exportación de datos. |
 | Aplicación externa | Se limita al servicio, la identidad y los puntos que se hayan autorizado. |
 | Equipo | Se identifica como nodo, Gateway o Servidor. Su identidad no permite iniciar una sesión humana. |
 
-En una cuenta sin privilegios de administración se aplican las excepciones del perfil. La gestión de usuarios se reserva a la administración. La política global, la cuenta o el perfil pueden exigir el segundo factor. La [política del Servidor](../../server/api/user_policy.py) define las operaciones disponibles y el [control del Gateway](../../gateway/pi-web/user_permissions.py) las relaciona con cada solicitud.
+Solo el administrador gestiona las cuentas. Puede ajustar los permisos de una cuenta sin modificar el perfil que comparte con otras. La política global, la cuenta o el perfil pueden exigir el segundo factor. La [política del Servidor](../../server/api/user_policy.py) define las operaciones disponibles y el [control del Gateway](../../gateway/web/user_permissions.py) las relaciona con cada solicitud.
 
 ## Recorridos principales
 
@@ -38,33 +38,45 @@ El funcionamiento degradado se hace visible. Cuando falta un servicio se identif
 
 Se parte de un Gateway nuevo o de una copia. Se acredita la posesión del código de configuración, se comprueba la conexión y se instala el Servidor o se vincula uno ya existente. Al vincular un Servidor existente se utiliza el perfil preparado para ese Gateway y esa dirección. Se conserva la identidad del Servidor. [Cada despliegue admite un solo Gateway](../adr/014-single-gateway.md). Se comprueban las huellas antes de entregar credenciales. La activación requiere la cuenta inicial y su segundo factor.
 
-En Raspberry Pi, Linux nativo y Docker Compose se [prepara la Heltec](../adr/015-heltec-setup.md) después de desbloquear el Gateway y antes de configurar la red LoRa. Se admite una placa nueva o una que ya tenga el firmware. Si se necesita programar la placa, se exige confirmar el modelo y el puerto. El Gateway aporta la imagen.
+En la [instalación inicial en Debian o Ubuntu](../../gateway/service/installer/README.md#instalación-nativa-en-pc) se selecciona el paquete `.deb` para la arquitectura detectada, amd64 o arm64. Se verifica la firma de la lista de sumas con una clave pública obtenida por un canal independiente y se compara la suma SHA-256 del paquete antes de solicitar permisos de administración. APT instala el paquete y sus dependencias. Si se detectan varios puertos USB, se pide identificar el de la radio LoRa. Tras el arranque de los servicios se muestran en la terminal privada la dirección de acceso, la huella TLS y el código de configuración.
+
+Antes de desbloquear una Raspberry Pi nueva, la opción **Preparar la radio LoRa** permite utilizar la imagen incluida en la instalación. Se comprueba el modelo y se pide confirmar que se puede sustituir el contenido de la placa. Una vez comprobado el arranque, el código se puede consultar en la pantalla de la radio LoRa o por HDMI. La huella TLS se comprueba en la consola o por un canal de confianza independiente. El código y las credenciales se mantienen fuera de las respuestas de red.
+
+En Raspberry Pi, Linux nativo y Docker Compose se [prepara la radio LoRa](../adr/015-heltec-setup.md) después de desbloquear el Gateway y antes de configurar la red LoRa. Se admite una placa nueva o una que ya tenga el firmware. Si se necesita programar la placa, se exige confirmar el modelo y el puerto. El Gateway aporta la imagen.
 
 **Criterio de aceptación**
 
-Comprobar que una radio sin respuesta no se programa por el mero hecho de conectarla. Cancelar la confirmación y comprobar que se conserva el firmware. Tras confirmar una escritura, solo se permite continuar cuando la radio responde con la versión esperada. Si la versión instalada ya coincide o es posterior, se conserva. La restauración también requiere preparar la radio y confirmar la variante física.
+En Linux nativo, alterar la firma y el paquete por separado y comprobar que el proceso se detiene antes de solicitar permisos. Probar la detección sin placa y con varios puertos. Interrumpir el alta y reanudarla con el mismo paquete verificado. Comprobar que se rechaza otro paquete durante la reanudación y que se conservan la identidad, las claves, los datos y la configuración de una instalación existente.
+
+Comprobar que se conserva el firmware de una radio LoRa operativa y que una solicitud de red sin intervención física, una identificación dudosa, un cambio de placa o varios dispositivos posibles impiden la escritura. Comprobar que la opción de preparación previa deja de estar disponible al desbloquear el asistente. Mantener el paso posterior de comprobación de la radio LoRa en las tres modalidades.
+
+Comprobar que una radio LoRa sin respuesta no se programa por el mero hecho de conectarla. Cancelar la confirmación y comprobar que se conserva el firmware. Tras confirmar una escritura, solo se permite continuar cuando la radio LoRa responde con la versión esperada. Si la versión instalada ya coincide o es posterior, se conserva. La restauración también requiere preparar la radio LoRa y confirmar la variante física.
 
 Interrumpir la puesta en marcha antes de la activación. Al volver, el equipo sigue pendiente o permite recuperar el proceso. Una huella incorrecta impide confiar en el destino. Si falta el perfil de vinculación o la dirección del Servidor no coincide, se interrumpe la vinculación antes de usar las credenciales. Tras la activación se exige inicio de sesión.
 
 **Pruebas relacionadas**
 
-[test_setup_api.py](../../gateway/pi-web/tests/test_setup_api.py), [test_radio_gateway_update.py](../../gateway/pi-web/tests/test_radio_gateway_update.py), [test_setup_installation.py](../../gateway/pi-web/tests/test_setup_installation.py), [test_initial_admin.py](../../server/api/tests/test_initial_admin.py).
+[test_native_pc.py](../../gateway/service/installer/tests/test_native_pc.py), [test_setup_api.py](../../gateway/web/tests/test_setup_api.py), [test_setup_first_radio.py](../../gateway/web/tests/test_setup_first_radio.py), [test_radio_gateway_update.py](../../gateway/web/tests/test_radio_gateway_update.py), [test_setup_installation.py](../../gateway/web/tests/test_setup_installation.py), [test_initial_admin.py](../../server/api/tests/test_initial_admin.py).
 
 **Pendiente de validación integral**
 
-Probar cada instalador desde un equipo vacío, con y sin una instalación previa.
+Comprobar la puesta en marcha con una radio LoRa física en cada plataforma y verificar por separado el alta inicial y la restauración de una copia.
 
 ### DF-02. Aplicar permisos a cada solicitud
 
-Una sesión identifica a una persona. Se evalúan el perfil y las excepciones tanto al consultar como al ordenar una operación. La sesión puede caducar por inactividad o por duración máxima. El cierre y la desactivación de la cuenta invalidan su uso posterior.
+Una sesión identifica a una persona. Se aplican los permisos del perfil y los ajustes de la cuenta en el visor, el Gateway y el Servidor, también al solicitar una operación mediante Lirki. Al ampliar el catálogo se conservan los permisos efectivos de las cuentas existentes. Los nuevos permisos predeterminados se aplican a las altas. En la ficha se comparan los permisos efectivos con los del perfil.
+
+Se reserva al administrador la restauración de copias, la configuración de SMTP, la gestión de usuarios y perfiles, las políticas de seguridad y el restablecimiento del sistema. Solo el administrador puede autorizar escrituras externas. Estos permisos no se pueden delegar en una cuenta sin privilegios de administración. Las modificaciones de los permisos quedan registradas en la auditoría.
+
+Con el permiso de creación de copias se pueden listar y descargar las copias creadas en la misma sesión. El administrador conserva el acceso a todas las copias guardadas. Se comprueban de nuevo los permisos al ejecutar una actualización programada. La sesión puede caducar por inactividad o por duración máxima. El cierre y la desactivación de la cuenta invalidan su uso posterior.
 
 **Criterio de aceptación**
 
-Una cuenta de Consulta puede leer una medida permitida. Si solicita directamente una escritura, se deniega sin enviar la orden. Una sesión cerrada no vuelve a autorizar peticiones.
+Comparar los permisos efectivos de una cuenta existente antes y después de la actualización. Comprobar que dar acceso a una integración no lo concede en las demás. Una cuenta nueva con el perfil Consulta puede leer una medida permitida. Si solicita una escritura directamente o mediante Lirki, se deniega sin enviar la orden. Al retirar un permiso, se rechaza la siguiente operación que lo requiera. Una sesión cerrada no vuelve a autorizar peticiones.
 
 **Pruebas relacionadas**
 
-[test_identity_session.py](../../gateway/pi-web/tests/test_identity_session.py), [test_user_permissions.py](../../gateway/pi-web/tests/test_user_permissions.py), [test_user_management.py](../../server/api/tests/test_user_management.py).
+[test_identity_session.py](../../gateway/web/tests/test_identity_session.py), [test_user_permissions.py](../../gateway/web/tests/test_user_permissions.py), [test_user_management.py](../../server/api/tests/test_user_management.py).
 
 **Pendiente de validación integral**
 
@@ -72,15 +84,17 @@ Contrastar caducidad y revocación en dos navegadores.
 
 ### DF-03. Gestionar cuentas y acceso
 
-Se da de alta mediante enlace o contraseña temporal. Si falla el correo, se permite reintentar el envío para la misma cuenta. No se puede eliminar la cuenta propia, la inicial ni la del último administrador activo.
+Se crea la cuenta con una contraseña temporal o mediante un enlace de activación. Se abre la ficha por el identificador de la cuenta, aunque el directorio cambie las mayúsculas del nombre. Se informa por separado del resultado del alta y del envío. Si falla el correo, se puede reenviar el enlace a la misma cuenta. Si se rechaza el alta, se indica el motivo conocido.
+
+Si falta la confirmación, se consulta la solicitud original. Mientras la cuenta no figure en el directorio, se muestra el alta pendiente y se puede consultar de nuevo su estado. No se puede eliminar la cuenta propia, la inicial ni la del último administrador activo.
 
 **Criterio de aceptación**
 
-Reintentar una invitación fallida sin duplicar la cuenta. Al eliminar una cuenta admisible, se conservan las mediciones y la actividad y se retira su acceso.
+Comprobar el alta con contraseña temporal, el envío del enlace, el fallo del correo y el rechazo del alta. Repetir la pulsación, retrasar la aparición de la cuenta en el directorio y reenviar una invitación fallida sin duplicar la cuenta. Al eliminar una cuenta admisible, se conservan las mediciones y la actividad y se retira su acceso.
 
 **Pruebas relacionadas**
 
-[test_identity_mail.py](../../server/api/tests/test_identity_mail.py), [test_user_management_api.py](../../gateway/pi-web/tests/test_user_management_api.py), [test_lirki_cleanup.py](../../gateway/pi-web/tests/test_lirki_cleanup.py).
+[test_identity_mail.py](../../server/api/tests/test_identity_mail.py), [test_user_management_api.py](../../gateway/web/tests/test_user_management_api.py), [test_lirki_cleanup.py](../../gateway/web/tests/test_lirki_cleanup.py).
 
 **Pendiente de validación integral**
 
@@ -96,7 +110,7 @@ Presentar dos identidades con el mismo número. La segunda no debe reescribir el
 
 **Pruebas relacionadas**
 
-[test_physical_identity.py](../../gateway/pi-service/tests/test_physical_identity.py), [test_identity_quarantine.py](../../gateway/pi-web/tests/test_identity_quarantine.py), [test_physical_ingest.py](../../server/consumer/tests/test_physical_ingest.py).
+[test_physical_identity.py](../../gateway/service/tests/test_physical_identity.py), [test_identity_quarantine.py](../../gateway/web/tests/test_identity_quarantine.py), [test_physical_ingest.py](../../server/consumer/tests/test_physical_ingest.py).
 
 **Pendiente de validación integral**
 
@@ -106,13 +120,19 @@ Comprobar el intercambio físico con dos equipos de ensayo.
 
 Se prepara el catálogo con el dispositivo, la dirección, el tipo, la escala y la unidad. El borrador local, el envío y la configuración confirmada son estados distintos. Una lectura de comprobación permite contrastar la interpretación del registro.
 
+El Gateway selecciona la vía de comunicación y mantiene el [seguimiento de las lecturas y los envíos por red](../../shared/protocol/node-config.md#seguimiento-por-red) al salir del editor. Desde la ficha del nodo o la campana se recuperan la operación, la vía utilizada y el resultado sin sobrescribir el borrador. Se registra la entrega de la configuración. Solo se indica que se ha aplicado cuando el nodo lo confirma tras el arranque. Si falta la respuesta, se consulta la misma operación antes de repetir el envío.
+
+La lectura por red omite la clave LoRa y las credenciales del APN de NB-IoT. Al editar otros parámetros se mantienen los valores guardados en el nodo. Para sustituir la clave LoRa en la red se programa un cambio coordinado. Para borrar las credenciales del APN o comprobar el contenido completo de una copia se utiliza USB.
+
+Con el firmware de nodo 1.1.0 se admite un cambio por red si la copia USB pendiente se puede conservar por separado. En caso contrario se rechaza el cambio. Si la copia ya está registrada en el Gateway y se dispone de una clave de recuperación activa, se puede confirmar su recepción durante un envío posterior.
+
 **Criterio de aceptación**
 
-Rechazar una configuración inválida. Una solicitud que aún espera confirmación no debe aparecer como aplicada. Con escala 0,1 y sin desplazamiento, el registro 215 se presenta como 21,5.
+Cerrar el editor durante una lectura y recuperar el resultado sin perder las modificaciones locales. Comprobar que la ausencia de credenciales en la lectura no se presenta como un fallo. Rechazar una configuración inválida. Una solicitud que aún espera confirmación no debe aparecer como aplicada. Con escala 0,1 y sin desplazamiento, el registro 215 se presenta como 21,5.
 
 **Pruebas relacionadas**
 
-[test_config_validation.py](../../nodo/tests/test_config_validation.py), [test_node_config_outbox.py](../../gateway/pi-service/tests/test_node_config_outbox.py), [test_config_responses.py](../../gateway/pi-service/tests/test_config_responses.py).
+[test_config_validation.py](../../nodo/tests/test_config_validation.py), [test_node_config_outbox.py](../../gateway/service/tests/test_node_config_outbox.py), [test_config_responses.py](../../gateway/service/tests/test_config_responses.py), [node-operations.test.mjs](../../gateway/web/frontend/tests/node-operations.test.mjs), [test_mesh_config_api.py](../../gateway/web/tests/test_mesh_config_api.py), [test_usb_config_receipt.py](../../nodo/tests/test_usb_config_receipt.py).
 
 **Pendiente de validación integral**
 
@@ -120,7 +140,7 @@ Contrastar las escalas contra un instrumento conocido y verificar la configuraci
 
 ### DF-06. Transportar mediciones
 
-La radio del nodo envía por LoRa punto a punto, directamente o con repetidores. Un supernodo con módem puede usar NB-IoT y prestar esa conexión a vecinos autorizados. Se separa la actividad del enlace de la recepción y persistencia de una muestra.
+El nodo transmite por radio LoRa directamente o a través de repetidores. Un supernodo con módem puede usar NB-IoT y prestar esa conexión a vecinos autorizados. Se separa la actividad del enlace de la recepción y persistencia de una muestra.
 
 **Criterio de aceptación**
 
@@ -128,7 +148,7 @@ Recibir de nuevo una muestra por otra ruta. No se debe contar dos veces. Una tra
 
 **Pruebas relacionadas**
 
-[test_mesh_beacon.py](../../nodo/tests/test_mesh_beacon.py), [test_mqtt_storage_receipt.py](../../nodo/tests/test_mqtt_storage_receipt.py), [test_register_reassembly.py](../../gateway/pi-service/tests/test_register_reassembly.py), [test_physical_ingest.py](../../server/consumer/tests/test_physical_ingest.py).
+[test_mesh_beacon.py](../../nodo/tests/test_mesh_beacon.py), [test_mqtt_storage_receipt.py](../../nodo/tests/test_mqtt_storage_receipt.py), [test_register_reassembly.py](../../gateway/service/tests/test_register_reassembly.py), [test_physical_ingest.py](../../server/consumer/tests/test_physical_ingest.py).
 
 **Pendiente de validación integral**
 
@@ -144,7 +164,7 @@ Si una consulta falla tras un valor válido, la interfaz permite reconocer el fa
 
 **Pruebas relacionadas**
 
-[reading-availability.test.mjs](../../gateway/pi-web/frontend/tests/reading-availability.test.mjs), [topology-layout.test.mjs](../../gateway/pi-web/frontend/tests/topology-layout.test.mjs), [test_locations.py](../../server/api/tests/test_locations.py).
+[reading-availability.test.mjs](../../gateway/web/frontend/tests/reading-availability.test.mjs), [topology-layout.test.mjs](../../gateway/web/frontend/tests/topology-layout.test.mjs), [test_locations.py](../../server/api/tests/test_locations.py).
 
 **Pendiente de validación integral**
 
@@ -160,7 +180,7 @@ Rechazar un valor fuera de rango y una cuenta sin permiso. Si la respuesta se pi
 
 **Pruebas relacionadas**
 
-[test_command_api.py](../../gateway/pi-web/tests/test_command_api.py), [test_modbus_commands.py](../../gateway/pi-service/tests/test_modbus_commands.py), [write-history.test.mjs](../../gateway/pi-web/frontend/tests/write-history.test.mjs).
+[test_command_api.py](../../gateway/web/tests/test_command_api.py), [test_modbus_commands.py](../../gateway/service/tests/test_modbus_commands.py), [write-history.test.mjs](../../gateway/web/frontend/tests/write-history.test.mjs).
 
 **Pendiente de validación integral**
 
@@ -176,7 +196,7 @@ Consultar un periodo con un cero, un hueco y una muestra retrasada. El hueco per
 
 **Pruebas relacionadas**
 
-[test_history_gaps.py](../../gateway/pi-web/tests/test_history_gaps.py), [history-source-segments.test.mjs](../../gateway/pi-web/frontend/tests/history-source-segments.test.mjs), [history-rendering.test.mjs](../../gateway/pi-web/frontend/tests/history-rendering.test.mjs).
+[test_history_gaps.py](../../gateway/web/tests/test_history_gaps.py), [history-source-segments.test.mjs](../../gateway/web/frontend/tests/history-source-segments.test.mjs), [history-rendering.test.mjs](../../gateway/web/frontend/tests/history-rendering.test.mjs).
 
 **Pendiente de validación integral**
 
@@ -192,7 +212,7 @@ Comparar los registros de cada descarga con su selección. Sin escrituras en la 
 
 **Pruebas relacionadas**
 
-[test_csv_export.py](../../server/api/tests/test_csv_export.py), [history-csv.test.mjs](../../gateway/pi-web/frontend/tests/history-csv.test.mjs).
+[test_csv_export.py](../../server/api/tests/test_csv_export.py), [history-csv.test.mjs](../../gateway/web/frontend/tests/history-csv.test.mjs).
 
 **Pendiente de validación integral**
 
@@ -208,7 +228,7 @@ Atravesar el umbral y recuperar la condición normal. Comprobar el mismo episodi
 
 **Pruebas relacionadas**
 
-[test_alarm_sources.py](../../server/api/tests/test_alarm_sources.py), [test_alarm_store.py](../../server/api/tests/test_alarm_store.py), [test_alarm_mail.py](../../server/api/tests/test_alarm_mail.py), [test_alarm_api.py](../../gateway/pi-web/tests/test_alarm_api.py).
+[test_alarm_sources.py](../../server/api/tests/test_alarm_sources.py), [test_alarm_store.py](../../server/api/tests/test_alarm_store.py), [test_alarm_mail.py](../../server/api/tests/test_alarm_mail.py), [test_alarm_api.py](../../gateway/web/tests/test_alarm_api.py).
 
 **Pendiente de validación integral**
 
@@ -224,7 +244,7 @@ En la interfaz seleccionada se descubre el objeto publicado y se excluye el desh
 
 **Pruebas relacionadas**
 
-[test_bacnet_points.py](../../gateway/pi-service/tests/test_bacnet_points.py), [test_bacnet_service.py](../../gateway/pi-service/tests/test_bacnet_service.py), [test_bacnet_api.py](../../gateway/pi-web/tests/test_bacnet_api.py).
+[test_bacnet_points.py](../../gateway/service/tests/test_bacnet_points.py), [test_bacnet_service.py](../../gateway/service/tests/test_bacnet_service.py), [test_bacnet_api.py](../../gateway/web/tests/test_bacnet_api.py).
 
 **Pendiente de validación integral**
 
@@ -232,7 +252,9 @@ Verificar descubrimiento y operación con un cliente independiente en la misma r
 
 ### DF-13. Delegar acceso a otras aplicaciones
 
-MQTT externo y MCP limitan el acceso por cliente y punto. Los permisos de escritura requieren una decisión expresa. El acceso de consulta de PostgreSQL solo expone las vistas permitidas. Se puede revocar cada cliente sin retirar a los demás.
+Los permisos de BACnet/IP, MQTT externo, PostgreSQL externo y MCP se conceden por separado. Para operar sobre un servicio se necesita consultar su estado. El permiso de activación solo permite activar y desactivar el servicio. Si se conservan escrituras autorizadas, solo el administrador puede reactivarlo. En PostgreSQL externo se habilita el acceso al crear el primer cliente y se exige el permiso de gestión de accesos y credenciales.
+
+MQTT externo y MCP limitan el acceso por cliente y punto. Para seleccionar puntos al crear un cliente se requieren los permisos de configuración y gestión de accesos. La autorización de escrituras externas es independiente del envío de escrituras desde el visor. El acceso de consulta de PostgreSQL solo expone las vistas permitidas. Se puede revocar cada cliente sin retirar a los demás.
 
 **Criterio de aceptación**
 
@@ -248,15 +270,19 @@ Contrastar la revocación con sesiones reales ya abiertas de cada cliente.
 
 ### DF-14. Consultar la ayuda y usar Lirki
 
+Al cambiar de idioma en la Wiki se mantiene el tema y, en la guía de instalación, el método elegido. La portada identifica la edición. Los artículos y las guías permiten volver al índice del idioma seleccionado. Los enlaces de descarga corresponden a esa edición.
+
+**Ayuda** abre el inicio del manual instalado en el idioma seleccionado. En escritorio se muestran el índice y la primera página. En móvil se abre el índice. En ambos casos se puede buscar en el manual. Al volver a entrar por **Ayuda** se descartan el capítulo y la búsqueda anteriores. Se conserva el acceso directo a los artículos y a la ayuda de cada paso del asistente.
+
 El lector permite buscar, abrir capítulos, ampliar imágenes y volver al resultado en los siete idiomas. La consulta del manual no requiere conexión al proveedor de IA. Si se configura la API, Lirki puede enviar la consulta y su contexto al proveedor. Analizar un PDF implica transferir el archivo. Se advierte del posible coste.
 
 **Criterio de aceptación**
 
-Con la conexión externa deshabilitada se puede seguir leyendo el manual. Sin permiso para el dato, la conversación no debe devolverlo. Una propuesta de operación que requiere confirmación no se ejecuta al mostrarla.
+Abrir **Ayuda** desde dos pantallas distintas y comprobar que se muestra el inicio. Verificar que un enlace a un artículo abre ese artículo. Con la conexión externa deshabilitada se puede seguir leyendo el manual. Sin permiso para el dato, la conversación no debe devolverlo. Una propuesta de operación que requiere confirmación no se ejecuta al mostrarla.
 
 **Pruebas relacionadas**
 
-[help.test.mjs](../../gateway/pi-web/frontend/tests/help.test.mjs), [test_ai_settings.py](../../gateway/pi-web/tests/test_ai_settings.py), [test_lirki_workflow.py](../../gateway/pi-web/tests/test_lirki_workflow.py), [test_lirki.py](../../gateway/pi-web/tests/test_lirki.py).
+[help.test.mjs](../../gateway/web/frontend/tests/help.test.mjs), [test_ai_settings.py](../../gateway/web/tests/test_ai_settings.py), [test_lirki_workflow.py](../../gateway/web/tests/test_lirki_workflow.py), [test_lirki.py](../../gateway/web/tests/test_lirki.py).
 
 **Pendiente de validación integral**
 
@@ -266,19 +292,31 @@ Revisar las traducciones con hablantes y validar la correspondencia de la ayuda 
 
 Se consulta el catálogo, se comprueba la compatibilidad, se verifica el paquete y se instala en el destino previsto. La descarga, la aplicación y la confirmación de arranque tienen resultados distintos. Al programar firmware se identifica el equipo y se advierte de la interrupción de las lecturas.
 
+En **Configuración**, dentro de **Operación**, la pantalla **Actualizaciones** reúne el Servidor, el Gateway, la radio LoRa y los nodos. Se muestran las operaciones en curso y las programadas. **Descargar** prepara el paquete. **Instalar** requiere otra confirmación. La conexión y el puerto de la radio LoRa se configuran en **Red ModuLinkr**.
+
+En **Nodos** se puede elegir **Por red** o **Por USB**. Por red se seleccionan los nodos y el horario y se guarda el borrador o se programa la actualización. El Gateway elige la vía de envío. **Ver progreso** distingue **Esperando conexión** de **Sin confirmar**. Solo se cuenta como actualizado el nodo que confirma el arranque. El historial permite consultar las campañas archivadas.
+
+Por USB se comprueban la identidad y las versiones del nodo conectado. Antes de conectar el cable se indica que se desconecte la fuente externa de la base si la tiene. Durante la actualización se pide mantener el cable conectado y la pestaña abierta. Si el navegador no admite USB, se muestra la alternativa por red cuando los permisos lo permiten.
+
+Antes de renovar el actualizador nativo se comprueban la versión instalada, la procedencia del paquete de mantenimiento, la firma de la lista de sumas y la huella del archivo. Se utiliza una clave pública obtenida por un canal independiente. Si falla alguna comprobación, se conserva la instalación. Se comprueba la compatibilidad de los datos antes de restaurar una versión anterior.
+
+El [catálogo de actualizaciones](../../shared/protocol/software-updates.md#publicación) con esquema 2 incluye en la firma el tamaño de la descarga del Gateway, el tamaño del contenido extraído y el número de archivos. Si los valores reales no coinciden con los firmados, se descarta el paquete. El visor de la 1.0.0 solo admite el esquema 1 y no puede aplicar directamente la 1.1.0.
+
 **Criterio de aceptación**
 
-Rechazar paquetes con destino equivocado, firma incorrecta o contenido alterado. Una descarga completa no acredita que el firmware esté en ejecución. Comprobar la versión después del arranque.
+Después de la activación se comprueba que el servicio y el visor arrancan desde las rutas nuevas y que ninguna unidad activa depende de los directorios anteriores. Si se requiere un retorno compatible, se verifica que las unidades vuelven a utilizar las rutas de la versión recuperada y que se conservan la identidad, los ajustes y las lecturas pendientes.
+
+Volver a una campaña desde el historial y contrastar el resultado individual de cada nodo. Rechazar paquetes con destino equivocado, firma incorrecta o contenido alterado. Una descarga completa no acredita que el firmware esté en ejecución. Comprobar la versión después del arranque.
 
 Antes de descargar la actualización del Gateway y antes de detener los servicios, comprobar que haya espacio para instalar, recuperar la versión anterior y conservar las lecturas. Si falta espacio, indicar el volumen y la cantidad que se debe liberar. Mantener activos los servicios y conservar las lecturas pendientes. Se comprueba con [volúmenes y datos de ensayo](../../tools/tests/test_update_space.py).
 
 **Pruebas relacionadas**
 
-[test_update_nodes.py](../../tools/tests/test_update_nodes.py), [test_update_radio.py](../../tools/tests/test_update_radio.py), [test_update_distribution.py](../../tools/tests/test_update_distribution.py), [test_firmware_flash_guards.py](../../gateway/pi-web/tests/test_firmware_flash_guards.py), [test_rollback_recovery.py](../../gateway/pi-service/tests/test_rollback_recovery.py).
+[test_update_nodes.py](../../tools/tests/test_update_nodes.py), [test_update_radio.py](../../tools/tests/test_update_radio.py), [test_update_distribution.py](../../tools/tests/test_update_distribution.py), [test_firmware_flash_guards.py](../../gateway/web/tests/test_firmware_flash_guards.py), [test_rollback_recovery.py](../../gateway/service/tests/test_rollback_recovery.py).
 
 **Pendiente de validación integral**
 
-Validar actualización y retorno por plataforma y modelo, incluidos USB y radio.
+Validar actualización y retorno por plataforma y modelo, incluidas las transferencias por USB y por radio LoRa.
 
 ### DF-16. Guardar copias y recuperar el servicio
 
@@ -290,7 +328,7 @@ Rechazar una copia alterada o destinada a otro equipo. Tras una restauración au
 
 **Pruebas relacionadas**
 
-[test_backup_store.py](../../gateway/pi-web/tests/test_backup_store.py), [test_setup_backup_restore.py](../../gateway/pi-web/tests/test_setup_backup_restore.py), [test_backup_snapshot.py](../../gateway/pi-service/tests/test_backup_snapshot.py), [test_equipment_recovery_checkpoint.py](../../server/api/tests/test_equipment_recovery_checkpoint.py).
+[test_backup_store.py](../../gateway/web/tests/test_backup_store.py), [test_setup_backup_restore.py](../../gateway/web/tests/test_setup_backup_restore.py), [test_backup_snapshot.py](../../gateway/service/tests/test_backup_snapshot.py), [test_equipment_recovery_checkpoint.py](../../server/api/tests/test_equipment_recovery_checkpoint.py).
 
 **Pendiente de validación integral**
 
@@ -298,15 +336,19 @@ Completar el arranque desde la copia en un equipo de sustitución y comparar el 
 
 ### DF-17. Diagnosticar y recuperar fallos
 
+En las gráficas de recursos del Gateway y del Servidor se conservan los picos, los cortes y las muestras aisladas. Al tocar la línea o situar el puntero sobre ella se muestran la hora y el valor con su unidad.
+
+En **Red LoRa** se distinguen la región y la frecuencia en uso de los valores en edición. En **Servidor** se muestran el destino y el estado de cada conexión. En **MQTT interno** y **API del histórico** se consultan el avance y el resultado de cada prueba junto a la acción correspondiente.
+
 La vista del sistema separa servicios, comunicaciones y almacenamiento. Los eventos de actividad y el diagnóstico se conservan con fines distintos. Si falla una escritura local se controla la transacción antes de reutilizar la conexión.
 
 **Criterio de aceptación**
 
-Tras una interrupción, comprobar la integridad de la base y que no se confirma trabajo incompleto. Determinar por el diagnóstico qué servicio falló sin exponer credenciales.
+Comparar una gráfica y su vista ampliada con una serie que contenga un pico, un corte y una lectura aislada. Verificar que la curva se interrumpe donde faltan datos. Tras una interrupción, comprobar la integridad de la base y que no se confirma trabajo incompleto. Determinar por el diagnóstico qué servicio falló sin exponer credenciales.
 
 **Pruebas relacionadas**
 
-[test_storage_recovery.py](../../gateway/pi-service/tests/test_storage_recovery.py), [test_sqlite_contention.py](../../gateway/pi-service/tests/test_sqlite_contention.py), [test_sqlite_recovery.py](../../server/consumer/tests/test_sqlite_recovery.py), [test_operational_events.py](../../gateway/pi-web/tests/test_operational_events.py).
+[test_storage_recovery.py](../../gateway/service/tests/test_storage_recovery.py), [test_sqlite_contention.py](../../gateway/service/tests/test_sqlite_contention.py), [test_sqlite_recovery.py](../../server/consumer/tests/test_sqlite_recovery.py), [test_operational_events.py](../../gateway/web/tests/test_operational_events.py).
 
 **Pendiente de validación integral**
 
@@ -314,15 +356,15 @@ Contrastar la recuperación de cada servicio después de un reinicio de la plata
 
 ### DF-18. Utilizar el visor en escritorio y móvil
 
-Se puede navegar entre red, detalle, histórico, configuración y ayuda. Los permisos siguen vigentes al cambiar tamaño, idioma o tema. La información esencial debe poder leerse y las acciones deben poder completarse sin depender de pasar el puntero por encima.
+Se puede navegar entre red, detalle, histórico, configuración y ayuda. Los iconos de las pestañas se adaptan al tema del navegador. Los permisos siguen vigentes al cambiar tamaño, idioma o tema. La información esencial debe poder leerse y las acciones deben poder completarse sin depender de pasar el puntero por encima.
 
 **Criterio de aceptación**
 
-Repetir una consulta, una exportación y la vuelta desde ayuda con teclado y en pantalla táctil. Comprobar foco, controles, mensajes y opciones que queden fuera del área visible.
+Repetir una consulta, una exportación y la vuelta desde ayuda con teclado y en pantalla táctil. Comprobar el foco, los mensajes y el acceso a las opciones que queden fuera del área visible. Revisar la alineación de las casillas con los campos y selectores contiguos.
 
 **Pruebas relacionadas**
 
-[workspace-navigation.test.mjs](../../gateway/pi-web/frontend/tests/workspace-navigation.test.mjs), [interface-preferences.test.mjs](../../gateway/pi-web/frontend/tests/interface-preferences.test.mjs), [help.test.mjs](../../gateway/pi-web/frontend/tests/help.test.mjs).
+[workspace-navigation.test.mjs](../../gateway/web/frontend/tests/workspace-navigation.test.mjs), [interface-preferences.test.mjs](../../gateway/web/frontend/tests/interface-preferences.test.mjs), [help.test.mjs](../../gateway/web/frontend/tests/help.test.mjs).
 
 **Pendiente de validación integral**
 

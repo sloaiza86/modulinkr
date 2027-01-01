@@ -1,0 +1,61 @@
+.updateView,.updateTask,.updateUsb,.updateActions{display:flex;flex-direction:column;min-width:0;gap:16px}
+.updateView{container:updates / inline-size;overflow-wrap:anywhere}
+.updateView .updateBack{align-self:flex-start}
+.updateView .firmware39>h3,.updateView .health45 h3{font:650 19px/1.3 var(--face);letter-spacing:-.025em}
+.updateView .firmware39>h3{margin-bottom:14px}
+.updateView .health45 p,.updateView .updateUsb p{color:var(--mut);font-size:13px}
+.updateLine{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.updateLine>*{min-width:0}
+.updateRecord,.updateGrid{padding-block:14px;border-bottom:1px solid var(--grid)}
+.updateRecord:last-child,.updateGrid:last-child{padding-bottom:0;border-bottom:0}
+.updateRecord>div{flex:1 1 160px}
+.updateView .updateArchive{margin-top:14px}
+.updateTask [data-slot=progress]{flex:1 1 300px;min-width:0}
+.updateGrid{display:grid;grid-template-columns:1.55fr 1fr 1fr 1fr minmax(150px,1fr);align-items:center;gap:12px;font-size:13px}
+.updateGrid>*{min-width:0}
+.updateHead,.updateGrid small{font-size:12px;color:var(--mut)}
+.updateGrid small,.updateGrid .updateLink>svg:last-child{display:none}
+.updateGrid .health45-name h4{font:650 15px/1.35 var(--face)}
+.updateView .updateGrid .health45-icon{flex-shrink:0;width:38px;height:38px}
+.updateActions{gap:6px;justify-self:end;width:min(100%,165px)}
+.updateView [data-slot=button]{max-width:100%;height:auto;white-space:normal;line-height:1.35;min-height:36px}
+.updateView .firmware39 .fw39-usb{grid-template-columns:minmax(0,1fr)}
+.updateUsb{gap:20px}
+.updateUsb .review-facts{margin-top:16px}
+.updateView .firmware39>[data-slot=tabs]>div:first-child [data-slot=tabs-list]{display:flex;width:100%;background:transparent;border:0;border-bottom:1px solid var(--grid);border-radius:0;padding:0}
+.updateView .firmware39>[data-slot=tabs]>div:first-child [data-slot=tabs-trigger]{flex:1;min-height:44px;background:transparent;color:var(--mut);border-radius:0;border-bottom:3px solid transparent;box-shadow:none}
+.updateView .firmware39>[data-slot=tabs]>div:first-child [data-slot=tabs-trigger][aria-selected=true]{border-bottom-color:var(--selected30,#ffd040);color:var(--fg)}
+@container updates (max-width:780px){
+ .updateView .health45-search{flex-direction:row;align-items:center}
+ .updateView .health45-search .action43{flex:none;padding:0;width:42px}
+ .updateView .health45-search button span,.updateHead,.updateVersion{display:none}
+ .updateGrid{grid-template-columns:minmax(0,1fr) minmax(0,37%) 42px;gap:6px;padding-block:12px}
+ .updateGrid small{display:block;line-height:1.45}
+ .updateGrid [data-slot=badge]{grid-area:1/2;justify-self:end;text-align:center}
+ .updateActions{width:auto;display:contents}
+ .updateGrid .updateActions>.action43{grid-column:1/-1;width:100%}
+ .updateGrid .updateActions>.updateLink{grid-area:1/3;padding:0;min-width:0;width:42px;background:transparent;border-color:transparent;box-shadow:none}
+ .updateGrid .updateLink>span,.updateGrid .updateLink>svg:first-child{display:none}
+ .updateGrid .updateLink>svg:last-child{display:block}
+ .updateGrid:not(:has(.updateLink)){grid-template-columns:minmax(0,1fr) minmax(0,40%)}
+ .updateView .health45-name{gap:7px}
+ .updateView .updateGrid .health45-icon{width:30px;height:30px}
+ .updateView [data-slot=button]{min-height:42px}
+ .updateTask .updateLine>[data-slot=button]{width:100%}
+}
+@media(max-width:670px){
+ .updateUsb{gap:16px}
+ .updateUsb .updateLine>[data-slot=button]{width:100%}
+}
+.updateView .usbActions{justify-content:flex-end}
+.updateView .firmware39 .usbNotice{display:grid;grid-template-columns:18px minmax(0,1fr);grid-template-rows:auto;align-items:start;gap:0 10px;margin:0;padding:14px 16px;border:1px solid var(--grid);border-radius:12px;background:var(--tile)}
+.updateView .firmware39 .usbNotice>svg{width:17px;height:17px;color:var(--alert);margin:2px 0 0}
+.updateView .firmware39 .usbNotice [data-slot=alert-description]{margin:0;padding:0;color:var(--fg);font:450 14px/21px var(--num);text-wrap:pretty}
+.updateView .firmware39 .updateUsb .review-facts{background:transparent;padding:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+@container updates (max-width:620px){
+ .updateView .firmware39 .updateUsb .review-facts{grid-template-columns:minmax(0,1fr)}
+ .updateView .firmware39 .usbNotice{padding:12px;column-gap:8px}
+}
+@media (max-width:670px){
+ .updateHistory,.updateRecord{padding-inline-end:32px}
+}

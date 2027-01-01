@@ -18,7 +18,7 @@ Se eligen el tipo y el ámbito según el resultado. Los nombres de las ramas y l
 | Pruebas | `test/modbus-timeout` | `test(modbus): cover a missing response` |
 | Rendimiento | `perf/history-query` | `perf(server): limit history reads to the selected interval` |
 | Integración continua | `ci/release-packages` | `ci(build): verify package contents` |
-| Mantenimiento | `chore/dependencies` | `chore(pi-web): update build dependencies` |
+| Mantenimiento | `chore/dependencies` | `chore(web): update build dependencies` |
 
 Se sigue [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/). Se utiliza un verbo en imperativo y un asunto sin punto final. Cuando se rompe la compatibilidad se explica el efecto y la migración en el cuerpo del cambio. Una corrección urgente sigue el mismo control de integración. Si la versión afectada es anterior a `main`, se identifica su revisión y se incorpora también la corrección a la línea vigente.
 
@@ -46,9 +46,11 @@ La [guía de compilación](docs/development/build.md) permite preparar una copia
 | Instalación o actualizaciones | Utilizar un entorno vacío y otro con datos. Verificar el paquete, la interrupción, el arranque y el retorno aplicable. |
 | Manuales | Aplicar la [guía editorial](docs/development/documentation.md), cotejar la Wiki y la [edición de distribución](docs/help/README.md) y comprobar el recorrido en los idiomas y formatos afectados según el [procedimiento de sincronización](tools/wiki/README.md). |
 
-Si un cambio modifica una tarea, un control, un permiso, un instalador o una descarga, se consulta la [guía editorial de ModuLinkr](docs/development/documentation.md) antes de redactar. Se actualizan las instrucciones en los siete idiomas y se revisan los destinos de la ayuda contextual, los enlaces, las imágenes y los PDF afectados. Se conserva la correspondencia con la versión instalada. La solicitud de incorporación indica qué recorrido se ha seguido, cómo se ha comprobado el resultado y qué queda pendiente. Si el cambio no afecta al uso, basta con explicar el motivo.
+Si un cambio modifica una tarea, un control, un permiso, un instalador o una descarga, se consulta la [guía editorial de ModuLinkr](docs/development/documentation.md) antes de redactar. Se actualizan las instrucciones en los siete idiomas y se comprueban el índice de Ayuda, los enlaces al asistente y a los artículos, las imágenes y los PDF afectados. Se conserva la correspondencia con la versión instalada. La solicitud de incorporación indica qué recorrido se ha seguido, cómo se ha comprobado el resultado y qué queda pendiente. Si el cambio no afecta al uso, basta con explicar el motivo.
 
 Se documentan las reglas de producto en el [diseño funcional](docs/functional-design/README.md), las decisiones que cambian la arquitectura en un [ADR](docs/adr/README.md) y los contratos compartidos en [protocolos](shared/protocol/README.md). Para el código se escribe el contrato junto al elemento que se modifica y se genera la [referencia](docs/api/README.md). Los textos y nombres accesibles del visor se mantienen en los siete idiomas.
+
+La documentación de uso y de desarrollo corresponde a la revisión del código que la acompaña. Para consultar la versión general se utiliza [VERSION](VERSION). Se indican números concretos cuando identifican una descarga, un requisito de compatibilidad, una decisión de migración, un cambio publicado o la versión propia de un contrato. El estado de la publicación se consulta en [GitHub Releases](https://github.com/sloaiza86/modulinkr/releases).
 
 ## Solicitar la integración
 

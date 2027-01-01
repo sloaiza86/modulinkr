@@ -18,7 +18,7 @@ for ml_file in "${ml_files[@]}"; do
     if [ -f "$ml_target/$ml_file" ]; then cp -p "$ml_target/$ml_file" "$ml_backup/$ml_file"; fi
 done
 ml_shared="$ml_source/host_resources.py"
-if [ ! -f "$ml_shared" ]; then ml_shared="$ml_source/../gateway/pi-web/host_resources.py"; fi
+if [ ! -f "$ml_shared" ]; then ml_shared="$ml_source/../gateway/web/host_resources.py"; fi
 python3 - "$ml_source" "$ml_shared" <<'PY'
 import ast,sys
 from pathlib import Path

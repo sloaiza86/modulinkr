@@ -60,7 +60,7 @@ jobs:
           if [[ "$PRODUCTION" == true ]]; then
             test ! -e "$material/test-catalog.pub"
           else
-            install -m 0644 "$material/test-catalog.pub" gateway/pi-service/update-catalog.pub
+            install -m 0644 "$material/test-catalog.pub" gateway/service/update-catalog.pub
           fi
           export MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY="$material/firmware-release.pem"
           echo "MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY=$MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY" >> "$GITHUB_ENV"
@@ -73,11 +73,21 @@ jobs:
         if: matrix.target == 'linux'
         run: |
           set -euo pipefail
-          bash gateway/pi-web/get_vendor.sh --runtime-only
-          python -IB tools/build_gateway_install.py "$RUNNER_TEMP/packages/gateway-linux.tar.gz" \
+          bash gateway/web/get_vendor.sh --runtime-only
+          python -IB -m unittest discover -s gateway/service/installer/tests -p test_native_pc.py
+          python -IB tools/build_gateway_install.py "$RUNNER_TEMP/packages" \
             --version "$(cat VERSION)" --nodes "$RUNNER_TEMP/material/nodes.tar.gz" --revision "$GITHUB_SHA" \
             --server-material "$RUNNER_TEMP/material"
-          tar -xOzf "$RUNNER_TEMP/packages/gateway-linux.tar.gz" VERSION | cmp VERSION -
+          for arch in amd64 arm64; do
+            package="$RUNNER_TEMP/packages/modulinkr-gateway_$(cat VERSION)_$arch.deb"
+            test "$(dpkg-deb -f "$package" Architecture)" = "$arch"
+            test "$(dpkg-deb -f "$package" Version)" = "$(cat VERSION)"
+            dpkg-deb -x "$package" "$RUNNER_TEMP/$arch"
+            root="$RUNNER_TEMP/$arch/usr/lib/modulinkr-gateway"
+            (cd "$root" && sha256sum --strict --quiet -c SHA256SUMS)
+            cmp VERSION "$root/VERSION"
+            cmp "$RUNNER_TEMP/material/server-install.tar.gz" "$root/install-material/server-install.tar.gz"
+          done
       - name: Build and verify the Compose images
         if: matrix.target == 'amd64' || matrix.target == 'arm64'
         env:
@@ -98,7 +108,7 @@ jobs:
           compose=(docker compose -f deploy/gateway/compose.yml -f deploy/gateway/compose.installation.yml)
           "${compose[@]}" build gateway
           "${compose[@]}" up -d --no-build --pull never --wait
-          "${compose[@]}" exec -T -e PYTHONPATH=/opt/modulinkr/pi-web:/opt/modulinkr/pi-service gateway \
+          "${compose[@]}" exec -T -e PYTHONPATH=/opt/modulinkr/web:/opt/modulinkr/service gateway \
             python -B -c 'from setup_bundle import load_bundle; load_bundle("/opt/modulinkr/install-material", "/opt/modulinkr/update-catalog.pub")'
           "${compose[@]}" exec -T gateway cat /opt/modulinkr/update-versions/gateway | cmp VERSION -
           "${compose[@]}" exec -T gateway openssl x509 -in /var/lib/modulinkr-web/tls/live/web-cert.pem -outform PEM > "$RUNNER_TEMP/gateway-ca.pem"
@@ -107,7 +117,7 @@ jobs:
           done
           # El ejecutor de GitHub permite escribir en /opt a cualquier usuario.
           sudo chmod go-w /opt
-          export PYTHONPATH="$PWD/gateway/pi-web:$PWD/gateway/pi-service:$PWD/server"
+          export PYTHONPATH="$PWD/gateway/web:$PWD/gateway/service:$PWD/server"
           python tools/check_server_container.py
           for image in gateway server; do
             test "$(docker image inspect --format '{{.Architecture}}' "modulinkr/$image:local")" = "$ARCH"
@@ -119,8 +129,8 @@ jobs:
           docker image inspect --format '{{.Os}} {{.Architecture}} {{.Id}}' modulinkr/server:local >> "$kit/server-image"
           install -m 0644 "$MODULINKR_INSTALL_MATERIAL"/server-install.{tar.gz,sig} "$kit/install-material/"
           cp --parents VERSION LICENSE LICENSING.md THIRD_PARTY_NOTICES.md deploy/gateway/compose*.yml \
-            deploy/install_compose_updates.py gateway/pi-service/{compose_update,compose_update_worker,update_catalog,update_install,update_space,verify_viewer_build}.py \
-            gateway/pi-service/update-catalog.pub tools/install_package_updates.sh tools/install_update_runtime.py "$kit/"
+            deploy/install_compose_updates.py gateway/service/{compose_update,compose_update_worker,update_catalog,update_install,update_space,verify_viewer_build}.py \
+            gateway/service/update-catalog.pub tools/install_package_updates.sh tools/install_update_runtime.py "$kit/"
           MODULINKR_INSTALL_MATERIAL="$kit/install-material" MODULINKR_RADIO_DEVICE=/dev/ttyUSB0 MODULINKR_RADIO_GROUP=20 \
             docker compose -f "$kit/deploy/gateway/compose.yml" -f "$kit/deploy/gateway/compose.usb.yml" \
             -f "$kit/deploy/gateway/compose.installation.yml" config --quiet

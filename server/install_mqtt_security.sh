@@ -21,7 +21,7 @@ for security_file in "$security_source/consumer/"*.py; do
     install -v -m 0644 "$security_file" /opt/modulinkr/consumer/
 done
 for security_file in node_locations.py modbus_command.py; do
-    install -v -m 0644 "$security_source/../gateway/pi-service/$security_file" /opt/modulinkr/consumer/
+    install -v -m 0644 "$security_source/../gateway/service/$security_file" /opt/modulinkr/consumer/
 done
 cd /opt/modulinkr
 /opt/modulinkr/api/.venv/bin/python -m api.mqtt_installation "$@"

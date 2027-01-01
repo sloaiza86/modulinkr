@@ -4,7 +4,7 @@ La configuración de un nodo se transfiere por USB, por LoRa o por MQTT mediante
 
 ## 1. Acceso y selección de transporte
 
-El alta utiliza USB desde el navegador. En la edición se elige «Por USB» o «Por red». Esta última vía puede utilizar LoRa o NB-IoT mediante los recorridos descritos en este apartado. La Radio LoRa del Gateway se conecta al Pi por USB serie. El USB de alta del nodo se conecta al equipo que ejecuta el navegador.
+El alta del nodo se realiza por USB desde el navegador. Al editar su configuración se elige **Por USB** o **Por red (LoRa o NB-IoT)**. El Gateway selecciona automáticamente la vía de red. La radio LoRa se conecta al Gateway por USB. Para dar de alta el nodo se conecta su cable USB al equipo que ejecuta el navegador.
 
 Las peticiones remotas utilizan `POST /api/config/mesh/enviar` y `POST /api/config/mesh/leer`. La API comprueba identidad y consulta las rutas vigentes. Prefiere LoRa cuando la radio del gateway y una ruta están disponibles. Si el sondeo LoRa no obtiene respuesta, o la radio no está disponible o tiene estado desconocido, intenta una ruta celular antes de encolar. Un rechazo explícito del nodo por otro motivo no se convierte automáticamente en un intento por NB-IoT.
 
@@ -77,6 +77,6 @@ Los eventos se publican con QoS 1 en `modulinkr/v2/<deployment_id>/255/metrics` 
 
 ## 7. Fuentes y comprobación
 
-La selección y los límites de la API residen en [`otaapi.py`](../../gateway/pi-web/otaapi.py). El transporte celular está en [`mesh_config.py`](../../gateway/pi-service/mesh_config.py); el planificador LoRa y el presupuesto, en [`gateway_service.py`](../../gateway/pi-service/gateway_service.py). En el nodo intervienen [`cfgota.cpp`](../../nodo/src/cfgota.cpp), [`configstore.cpp`](../../nodo/src/configstore.cpp) y [`main.cpp`](../../nodo/src/main.cpp).
+La selección y los límites de la API residen en [`otaapi.py`](../../gateway/web/otaapi.py). El transporte celular está en [`mesh_config.py`](../../gateway/service/mesh_config.py); el planificador LoRa y el presupuesto, en [`gateway_service.py`](../../gateway/service/gateway_service.py). En el nodo intervienen [`cfgota.cpp`](../../nodo/src/cfgota.cpp), [`configstore.cpp`](../../nodo/src/configstore.cpp) y [`main.cpp`](../../nodo/src/main.cpp).
 
 Las pruebas locales comprueban selección de ruta, fragmentación, mapas, correlación de identidad, caducidad y métricas con almacenamiento temporal y transportes simulados. No acreditan compilación ESP32, despliegue, lectura o escritura celular real, cortes de una ruta física ni actualización por radio. No se atribuye una versión instalada a los dispositivos a partir de la versión declarada en los fuentes.

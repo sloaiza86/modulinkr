@@ -1,0 +1,45 @@
+{
+  "resume": "Resume replacement",
+  "sourceChanged": "The node configuration changed. Read it again before saving a backup.",
+  "confirmation": {
+    "resume": "The replacement status of node {node} will be checked with device {uid} connected via USB. The configuration will not be sent again.",
+    "newBackup": "A copy of node {node}’s configuration will be sent to the Server.",
+    "save": "The configuration of node {node} will replace revision {revision} as the latest backup on the Server.",
+    "restore": "Revision {revision} on the Server will replace the configuration of node {node} connected via USB.",
+    "replace": "Revision {revision} on the Server will be applied to device {uid} connected via USB. This device will replace node {node} once the network confirms the change."
+  },
+  "recovery": {
+    "retry": "Couldn’t prepare this node for recovery. Connect the same node via USB and try again. The configuration won’t be sent again.",
+    "waiting": "The node is ready. The Server still needs to confirm enrollment.",
+    "enrolled": "The Server confirmed the node’s recovery enrollment.",
+    "unauthorized": "An administrator account is required to prepare this node for recovery."
+  },
+  "activation": {
+    "disable": "Deactivate",
+    "enable": "Reactivate",
+    "inactive": "Inactive",
+    "stopDetail": "You will stop receiving readings from this node. Its history will remain available.",
+    "startDetail": "You will receive readings from this node again. Its history will remain available.",
+    "stopped": "Node deactivated.",
+    "started": "Node reactivated.",
+    "inUse": "Another device uses this node number.",
+    "checkFailed": "The change could not be confirmed. Check the node status before trying again.",
+    "unavailable": "Could not check the status of the nodes.",
+    "resume": "Retry"
+  },
+  "save": "Save node configuration",
+  "restore": "Apply Server backup",
+  "different": "The node configuration differs from the Server backup.",
+  "replacementReady": "The Server has a backup for this node.",
+  "missing": "The Server does not have a backup for this node yet.",
+  "changeKey": "To change the key, select “{action}”.",
+  "apnCredentials": "Leave both fields blank to keep the current values. To clear them, connect the node via USB.",
+  "pending": "The node configuration is waiting to sync with the Server.",
+  "waitingForUsb": "Reconnect the node via USB to confirm and save its configuration.",
+  "conflict": "The Server backup changed during sync. Read the node again to review the differences.",
+  "unavailable": "Couldn’t verify the Server backup. Check the connection and try again.",
+  "incomplete": "The Server backup is incomplete.",
+  "identityChanged": "The connected device changed. Read the node again.",
+  "unconfirmed": "The node is still checking the settings. Reconnect it via USB to verify them.",
+  "restored": "The Server backup was applied and the node configuration was verified."
+}

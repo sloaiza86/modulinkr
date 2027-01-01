@@ -14,7 +14,7 @@ import resource_observations
 import monitor_service
 
 ROOT = Path(__file__).resolve().parents[3]
-with patch.object(sys, 'path', [str(ROOT / 'server'), str(ROOT / 'gateway/pi-web'), *sys.path]):
+with patch.object(sys, 'path', [str(ROOT / 'server'), str(ROOT / 'gateway/web'), *sys.path]):
     from api.availability_history import node_availability
     from api.resource_history import resource_series
     from host_resources import HostResources

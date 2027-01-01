@@ -78,7 +78,7 @@ class EventPersistenceTests(unittest.TestCase):
             self.db.query("SELECT public.ensure_modulinkr_events('010203040506')")
 
     def test_gateway_queue_is_confirmed_only_after_real_postgresql_persistence(self):
-        service = Path(__file__).resolve().parents[3]/'gateway/pi-service'
+        service = Path(__file__).resolve().parents[3]/'gateway/service'
         sys.path.insert(0, str(service))
         import operational_events as events
         import json
@@ -109,7 +109,7 @@ class EventPersistenceTests(unittest.TestCase):
 
     def test_web_query_preserves_physical_action_filters_and_server_receipt_time(self):
         import importlib.util
-        web = Path(__file__).resolve().parents[3]/'gateway/pi-web'
+        web = Path(__file__).resolve().parents[3]/'gateway/web'
         sys.path.insert(0, str(web))
         spec = importlib.util.spec_from_file_location('events_api_pg', web/'eventsapi.py')
         api = importlib.util.module_from_spec(spec)

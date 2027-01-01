@@ -1,0 +1,13 @@
+[Unit]
+Description=Recover an interrupted ModuLinkr Gateway update
+After=local-fs.target
+Before=modulinkr-gateway.service modulinkr-web.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/modulinkr/web/.venv/bin/python -B /usr/local/libexec/modulinkr-updates/update_install.py gateway --recover
+RemainAfterExit=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

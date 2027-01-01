@@ -125,8 +125,8 @@ for api_file in "$api_source/api/"*.py "$api_source/api/requirements.txt" "$api_
     install -v -m 0644 "$api_file" /opt/modulinkr/api/
 done
 install -v -m 0644 "$api_source/requirements-mcp.txt" /opt/modulinkr/
-install -v -m 0644 "$api_source/../gateway/pi-service/node_locations.py" /opt/modulinkr/node_locations.py
-install -v -m 0644 "$api_source/../gateway/pi-service/update_catalog.py" /opt/modulinkr/update_catalog.py
+install -v -m 0644 "$api_source/../gateway/service/node_locations.py" /opt/modulinkr/node_locations.py
+install -v -m 0644 "$api_source/../gateway/service/update_catalog.py" /opt/modulinkr/update_catalog.py
 (
     umask 022
     if [ ! -x /opt/modulinkr/api/.venv/bin/python ]; then

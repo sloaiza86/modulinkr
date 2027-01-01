@@ -974,7 +974,7 @@ El Pi comunica el número de nodos en línea y el total de identificadores disti
 
 La orden `OLED_INSTALLING` muestra «Continúa en el navegador» mientras la sesión del asistente está activa tras usar el código. La orden `OLED_SETUP` incluye el código de ocho dígitos ASCII y su vigencia restante, entre 1 y 900 segundos. La vista muestra la IP y el código en letra grande junto al símbolo compacto. El código se borra al cambiar de vista, al vencer o al perder el enlace serie.
 
-Durante el hotspot se utiliza `WIFI_AP` con SSID, dirección HTTPS y contraseña temporal, separados por tabuladores. Se muestran el SSID, la contraseña completa, la IP y la indicación de PRG. La contraseña no se retransmite por LoRa ni se devuelve en el log serie. El botón PRG, mientras se muestra el hotspot, produce `[wifi] retry`. El procedimiento y la gestión de credenciales se describen en [`wifi-recovery.md`](../../gateway/pi-service/wifi-recovery.md).
+Durante el hotspot se utiliza `WIFI_AP` con SSID, dirección HTTPS y contraseña temporal, separados por tabuladores. Se muestran el SSID, la contraseña completa, la IP y la indicación de PRG. La contraseña no se retransmite por LoRa ni se devuelve en el log serie. El botón PRG, mientras se muestra el hotspot, produce `[wifi] retry`. El procedimiento y la gestión de credenciales se describen en [`wifi-recovery.md`](../../gateway/service/wifi-recovery.md).
 
 Cuando el recuperador confirma la fase `reconnecting`, el Pi envía `OLED_WIFI_CONNECTING`. En español, la radio LoRa muestra «Conectando a la red Wi-Fi» y limpia la contraseña del hotspot anterior. El estado de IP, hotspot o reinicio posterior sustituye este aviso. El límite sin actualización es de 20 s.
 
@@ -1005,11 +1005,11 @@ RADIO <id> <network_id> <frequency_hz> <sf> <bw_khz> <tx_dbm> <band>
 [radio] id=<id> net_id=<network_id> freq_hz=<frequency_hz> sf=<sf> bw_khz=<bw_khz> status=<codigo> rx=<codigo> valid=<0|1> tx_dbm=<tx_dbm> band=<LF|HF|NONE>
 ```
 
-Se indica el identificador de red de 1 a 254, la frecuencia central en hercios, el factor de dispersión de 7 a 12, el ancho de banda de 125, 250 o 500 kHz, la potencia de 2 a 22 dBm y la banda declarada. La Heltec comprueba que el canal completo quede entre 470 y 510 MHz para `LF` o entre 863 y 928 MHz para `HF`. El Gateway aplica además los límites de la región seleccionada. La palabra de sincronización y la tasa de codificación quedan fuera de la orden.
+Se indica el identificador de red de 1 a 254, la frecuencia central en hercios, el factor de dispersión de 7 a 12, el ancho de banda de 125, 250 o 500 kHz, la potencia de 2 a 22 dBm y la banda declarada. La radio LoRa comprueba que el canal completo quede entre 470 y 510 MHz para `LF` o entre 863 y 928 MHz para `HF`. El Gateway aplica además los límites de la región seleccionada. La palabra de sincronización y la tasa de codificación quedan fuera de la orden.
 
 Al arrancar se mantiene el transceptor en reinicio hasta recibir un perfil válido. Si falla el cambio, se intenta restablecer el último perfil comprobado. Con `valid=0` se devuelven ceros y `band=NONE`. El Gateway exige el identificador de la solicitud vigente, los seis parámetros solicitados y `status=0 valid=1`. Solo se permite transmitir tras confirmar la recepción con `rx=0` o con una recuperación posterior mediante `[radio-rx] status=0`. Si falta el acuse, se solicita de nuevo el perfil.
 
-El acuse acredita la configuración aplicada por el firmware. Para identificar la variante física se comprueba la referencia impresa en la Heltec y en la base de cada nodo. También se comprueba la banda de cada antena. El acuse no identifica la antena ni mide la potencia radiada.
+El acuse acredita la configuración aplicada por el firmware. Para identificar la variante física se comprueba la referencia impresa en la placa de radio LoRa y en la base de cada nodo. También se comprueba la banda de cada antena. El acuse no identifica la antena ni mide la potencia radiada.
 
 `FW?` conserva la respuesta `[fw] version=<version>`. La fecha de observación se actualiza al recibir una respuesta válida o el banner de arranque. El arranque de la radio LoRa requiere confirmar el perfil de nuevo. El actualizador admite hasta 32 segundos para comprobar la versión por USB, antes y después de escribir el firmware. El sondeo termina al recibir una respuesta y cubre la pausa configurable de hasta 20 segundos si la apertura del puerto reinicia la radio LoRa.
 
@@ -1078,10 +1078,10 @@ Las funciones de construcción, recepción y aplicación son la referencia para 
 | Catálogo mediante supernodo | [`catalog_relay.h`](../../nodo/src/catalog_relay.h) y [`catalog_transport.h`](../../nodo/src/catalog_transport.h). |
 | Órdenes Modbus | [`command_wire.h`](../../nodo/src/command_wire.h) y [`write_commands.cpp`](../../nodo/src/write_commands.cpp). |
 | Configuración y actualización | [`cfgota.h`](../../nodo/src/cfgota.h), [`fwbcast.cpp`](../../nodo/src/fwbcast.cpp) y [`fwota.cpp`](../../nodo/src/fwota.cpp). |
-| Parser y serialización del Pi | [`protocol.py`](../../gateway/pi-service/protocol.py), `parse_frame()`, `identity_frame()` y `parse_catalog()`. |
-| Procesamiento y confirmaciones del Pi | [`gateway_service.py`](../../gateway/pi-service/gateway_service.py), [`buffer.py`](../../gateway/pi-service/buffer.py) y [`identity.py`](../../gateway/pi-service/identity.py). |
-| Extensiones de catálogo en Python | [`modbus_command.py`](../../gateway/pi-service/modbus_command.py), `catalog_tail()`. |
+| Parser y serialización del Pi | [`protocol.py`](../../gateway/service/protocol.py), `parse_frame()`, `identity_frame()` y `parse_catalog()`. |
+| Procesamiento y confirmaciones del Pi | [`gateway_service.py`](../../gateway/service/gateway_service.py), [`buffer.py`](../../gateway/service/buffer.py) y [`identity.py`](../../gateway/service/identity.py). |
+| Extensiones de catálogo en Python | [`modbus_command.py`](../../gateway/service/modbus_command.py), `catalog_tail()`. |
 | Transporte local y radio del gateway | [`main.cpp` del módulo de radio LoRa](../../gateway/lora-radio/src/main.cpp). |
-| Restricciones de la actualización desde el visor | [`otaapi.py`](../../gateway/pi-web/otaapi.py). |
+| Restricciones de la actualización desde el visor | [`otaapi.py`](../../gateway/web/otaapi.py). |
 
 [`node-config.md`](node-config.md) define el JSON de configuración; [`batch-format.md`](batch-format.md) describe el transporte MQTT de medidas y catálogos; [`commands-format.md`](commands-format.md) y [`mesh-configuration.md`](mesh-configuration.md) desarrollan las operaciones remotas. [`identity-safety.md`](identity-safety.md) y [`identity-files.md`](identity-files.md) recogen las condiciones de identidad y conservación de datos. [`mac.md`](mac.md) y [`radio-recovery.md`](radio-recovery.md) describen acceso al canal y recuperación de radio.

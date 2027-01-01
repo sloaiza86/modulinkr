@@ -6,7 +6,7 @@ La integración MQTT publica medidas de los puntos autorizados y acepta solicitu
 
 Se utiliza MQTT 5 sobre TLS en el puerto 8885 del nombre de Servidor indicado en la configuración. Se verifica el nombre y la cadena con el certificado de autoridad entregado al administrador. Se usa `client_id` como usuario y como identificador de sesión. El alta muestra la contraseña una sola vez. Si se pierde, se revoca el acceso y se crea otro. Se recomienda una identidad por integración, ya que el broker limita cada usuario a una sesión simultánea.
 
-El administrador elige los puntos del catálogo vigente por equipo y dispositivo. Se admite un máximo de 64 clientes por despliegue y de 256 puntos por sentido y cliente. Los permisos se vinculan al UID, el nodo, la huella del catálogo, el sentido y la definición del punto. Una sustitución o un cambio de catálogo requiere volver a autorizar el punto. Una sesión ajena carece de acceso a los mensajes de otro cliente aunque solicite una suscripción con comodines.
+Al registrar el cliente se eligen los puntos del catálogo vigente por equipo y dispositivo. Se admite un máximo de 64 clientes por despliegue y de 256 puntos por sentido y cliente. Los permisos se vinculan al UID, el nodo, la huella del catálogo, el sentido y la definición del punto. Una sustitución o un cambio de catálogo requiere volver a autorizar el punto. Una sesión ajena carece de acceso a los mensajes de otro cliente aunque solicite una suscripción con comodines.
 
 Los identificadores de los ejemplos son ficticios. Se sustituye `{client_id}` por el identificador de alta y `{point_key}` por la clave de 32 dígitos hexadecimales del punto autorizado. La trama MQTT se publica con QoS 1, sin retención, y contiene JSON UTF-8. La instancia desconecta las publicaciones retenidas. Las marcas de tiempo expresan segundos Unix UTC.
 
@@ -80,7 +80,7 @@ La entrega al Gateway se reclama una sola vez. Si se pierde la respuesta de entr
 
 ## Administración y operación
 
-La API del Servidor utiliza el prefijo `/api/v1/external-mqtt`. Se comprueba el certificado mTLS del Gateway vigente y el despliegue. Las cuatro operaciones administrativas requieren además la sesión de un administrador. El cliente MQTT externo no tiene acceso a esta API.
+La API del Servidor utiliza el prefijo `/api/v1/external-mqtt`. Se comprueba el certificado mTLS del Gateway vigente y el despliegue. La sesión debe tener permiso de consulta de MQTT externo. Cambiar el estado del servicio requiere también el permiso de activación. Dar de alta un cliente y elegir sus puntos requiere los permisos de configuración y gestión de accesos y credenciales. Para revocarlo basta con la consulta y la gestión de accesos y credenciales. Solo el administrador puede autorizar escrituras o reactivar el servicio si conserva puntos de escritura. El cliente MQTT externo no tiene acceso a esta API.
 
 | Método | Ruta | Contenido |
 | --- | --- | --- |

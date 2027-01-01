@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[0:0] = [str(ROOT / 'gateway/pi-service'), str(ROOT / 'gateway/pi-web')]
+sys.path[0:0] = [str(ROOT / 'gateway/service'), str(ROOT / 'gateway/web')]
 from setup_bundle import BUNDLE_DOMAIN, BOOTSTRAP, load_bundle
 from setup_state import SetupError
 
@@ -45,19 +45,19 @@ def contents():
         'server/keycloak/embedded/resources/META-INF/services/org.keycloak.forms.login.LoginFormsProviderFactory',
         'deploy/server/Dockerfile', 'deploy/install_compose_updates.py', 'tools/install_package_updates.sh',
         'tools/install_update_runtime.py',
-        'gateway/pi-service/compose_update.py', 'gateway/pi-service/compose_update_worker.py',
-        'gateway/pi-service/install_package_updates.sh',
-        'gateway/pi-service/set_lora_port.sh',
-        'gateway/pi-service/update_catalog.py', 'gateway/pi-service/update_install.py',
-        'gateway/pi-service/update_space.py', 'gateway/pi-service/verify_viewer_build.py',
-        'gateway/pi-service/node_locations.py', 'gateway/pi-service/modbus_command.py',
-        'gateway/pi-service/setup_tls.py', 'gateway/pi-service/certificate_root_transition.py',
-        '.dockerignore', 'gateway/pi-service/update-catalog.pub', 'gateway/pi-web/host_resources.py',
+        'gateway/service/compose_update.py', 'gateway/service/compose_update_worker.py',
+        'gateway/service/install_package_updates.sh',
+        'gateway/service/set_lora_port.sh',
+        'gateway/service/update_catalog.py', 'gateway/service/update_install.py',
+        'gateway/service/update_space.py', 'gateway/service/verify_viewer_build.py',
+        'gateway/service/node_locations.py', 'gateway/service/modbus_command.py',
+        'gateway/service/setup_tls.py', 'gateway/service/certificate_root_transition.py',
+        '.dockerignore', 'gateway/service/update-catalog.pub', 'gateway/web/host_resources.py',
         'shared/backup/equipment_registry_command.py', 'shared/backup/equipment_registry_custody.py',
     )
     for name in includes:
         yield ROOT / name, name
-    for path in (ROOT / 'gateway/pi-service/systemd').glob('*.service'):
+    for path in (ROOT / 'gateway/service/systemd').glob('*.service'):
         relative = path.relative_to(ROOT)
         if install_source(relative):
             yield path, relative.as_posix()

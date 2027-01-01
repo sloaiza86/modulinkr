@@ -22,7 +22,7 @@ Una modificación de estructura, una imagen nueva, un cambio de nombre o una baj
 
 Al guardar una guía, el [flujo de la Wiki](../../.github/workflows/wiki-sync.yml) compara la edición completa con los manuales de la rama principal. Si hay cambios de texto admisibles, abre una solicitud de incorporación. En ella se indican los capítulos, las traducciones y las imágenes que se deben revisar. Se mantiene una sola vía de edición. Un cambio directo en `docs/help/` alteraría la referencia de la próxima comparación.
 
-Antes de la primera edición se restringe la escritura de la Wiki a colaboradores. En la [configuración de Actions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#setting-the-permissions-of-the-github_token-for-your-repository) se conserva la lectura como permiso predeterminado y se habilita **Allow GitHub Actions to create and approve pull requests**. El flujo usa ese permiso para abrir la propuesta. La revisión y la integración corresponden a una persona.
+La edición de la Wiki se limita a colaboradores. En la [configuración de Actions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#setting-the-permissions-of-the-github_token-for-your-repository) se conserva la lectura como permiso predeterminado y se habilita **Allow GitHub Actions to create and approve pull requests**. El flujo usa ese permiso para abrir la propuesta. La revisión y la integración corresponden a una persona.
 
 Si aparece **Approve workflows to run**, una persona con permiso de escritura revisa la diferencia y autoriza las [comprobaciones de la solicitud](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs). Esa autorización permite ejecutar las pruebas. Para integrar el cambio, se comprueba además que el artículo sigue vigente, que los pasos son correctos y que se han revisado las traducciones y las figuras afectadas.
 
@@ -30,7 +30,7 @@ Al integrar la propuesta, el [flujo de documentación](../../.github/workflows/d
 
 ## Preparar el entorno
 
-Se utiliza Python 3.12 en Linux o macOS. Los ejemplos se ejecutan en Bash desde la raíz de la revisión de confianza del código. En GitHub Actions se usa la rama principal para ejecutar las herramientas. La versión se toma de la portada aprobada en formato `x.y.z`. Se generan la portada con los siete índices de tareas, las 21 guías y el menú lateral de esa versión. La exportación y la comparación utilizan solo la biblioteca estándar.
+Se utiliza Python 3.12 en Linux o macOS. Los ejemplos se ejecutan en Bash desde la raíz de la revisión de confianza del código. En GitHub Actions se usa la rama principal para ejecutar las herramientas. La versión se toma de la portada aprobada en formato `x.y.z`. La portada identifica la edición y enlaza el índice de cada idioma. Se conserva la versión en las instrucciones que la requieren. La exportación y la comparación utilizan solo la biblioteca estándar.
 
 ```bash
 set -euo pipefail
@@ -48,7 +48,7 @@ Cada salida debe ser nueva, estar fuera de los árboles de entrada y tener una r
 python3 -B tools/wiki/manuals.py export --version "$VERSION" --source docs/help --out "$WORK/export"
 ```
 
-Se prepara únicamente el contenido de `$WORK/export/wiki/` para el repositorio de la Wiki. Se generan la portada, siete índices de tareas, 21 índices de guía y un artículo por tarea e idioma. Los índices de guía conservan las direcciones anteriores y sus anclas. GitHub utiliza `_Sidebar.md` para el menú lateral. En `$WORK/export/manifest.json` quedan la versión, la huella de edición y las huellas SHA-256 de los originales y de la Wiki. Se conserva ese manifiesto con la revisión aprobada, fuera de la Wiki. Las siguientes ediciones parten de la Wiki. Una exportación automática sobre ella podría borrar cambios en revisión.
+Se prepara únicamente el contenido de `$WORK/export/wiki/` para el repositorio de la Wiki. Se generan la portada, un índice por idioma, un índice por guía y un artículo por tarea e idioma. Los índices de guía conservan las direcciones anteriores y sus anclas. GitHub utiliza `_Sidebar.md` para el menú lateral. En `$WORK/export/manifest.json` quedan la versión, la huella de edición y las huellas SHA-256 de los originales y de la Wiki. Se conserva ese manifiesto con la revisión aprobada, fuera de la Wiki. Las siguientes ediciones parten de la Wiki. Una exportación automática sobre ella podría borrar cambios en revisión.
 
 A partir de la edición 1.1.0, la portada de la Wiki identifica la versión. Los artículos y las guías enlazan al índice de su idioma sin repetir la versión en la cabecera. Los requisitos, las instrucciones y las descargas conservan la versión que les corresponde. En los originales de distribución, la tercera línea de cada archivo de `docs/help/index/` identifica la versión que se comprueba al validar los paquetes de distribución.
 

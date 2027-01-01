@@ -46,7 +46,7 @@ El constructor añade al final del catálogo binario el JSON UTF-8 compacto de u
 
 El catálogo completo publicado por el gateway incorpora `location`. El recorrido celular fragmentado conserva el blob y su huella; el consumidor retira el pie antes de interpretar los descriptores Modbus. Las coordenadas dinámicas siguen en sus posiciones ordinarias de telemetría. No se repite la ubicación inicial ni el mapa de lecturas en cada muestra y no se cambia el protocolo de radio 4.0 por esta extensión.
 
-La versión 3.7 incorpora la ubicación al JSON del nodo. Al importar archivos internos de las versiones 3.3 a 3.6, la normalización en memoria conserva el original y su copia de reversión sin asignar coordenadas. El [importador del Gateway](../../gateway/pi-web/frontend/src/lib/node-configuration.ts) conserva la ubicación cuando está presente. La versión exigida para una configuración nueva se especifica en [`node-config.md`](node-config.md).
+La versión 3.7 incorpora la ubicación al JSON del nodo. Al importar archivos internos de las versiones 3.3 a 3.6, la normalización en memoria conserva el original y su copia de reversión sin asignar coordenadas. El [importador del Gateway](../../gateway/web/frontend/src/lib/node-configuration.ts) conserva la ubicación cuando está presente. La versión exigida para una configuración nueva se especifica en [`node-config.md`](node-config.md).
 
 ## Resolución y persistencia
 
@@ -79,8 +79,8 @@ Durante una disputa se conserva la posición atribuible al UID previamente vincu
 
 ## Instalación y validación
 
-El tratamiento de la ubicación requiere que el nodo, el Gateway y el consumidor interpreten la extensión del catálogo introducida en la versión 3.7. La persistencia en el Servidor requiere la migración 010. [`node_locations.py`](../../gateway/pi-service/node_locations.py) resuelve las posiciones y [`locationapi.py`](../../gateway/pi-web/locationapi.py) expone las consultas del Gateway. El búfer no proporciona un historial completo de recorridos.
+El tratamiento de la ubicación requiere que el nodo, el Gateway y el consumidor interpreten la extensión del catálogo introducida en la versión 3.7. La persistencia en el Servidor requiere la migración 010. [`node_locations.py`](../../gateway/service/node_locations.py) resuelve las posiciones y [`locationapi.py`](../../gateway/web/locationapi.py) expone las consultas del Gateway. El búfer no proporciona un historial completo de recorridos.
 
-El [formulario de ubicación](../../gateway/pi-web/frontend/src/interface/controls/review/node-location-fields.jsx) permite configurar la fuente de las coordenadas. [`geography.ts`](../../gateway/pi-web/frontend/src/interface/geography.ts) asocia las posiciones con los equipos del mapa. El [manual de topología y mapa](../../docs/help/manual/es.md#3-consultar-la-topología-y-el-mapa) describe su consulta.
+El [formulario de ubicación](../../gateway/web/frontend/src/interface/controls/review/node-location-fields.jsx) permite configurar la fuente de las coordenadas. [`geography.ts`](../../gateway/web/frontend/src/interface/geography.ts) asocia las posiciones con los equipos del mapa. El [manual de topología y mapa](../../docs/help/manual/es.md#3-consultar-la-topología-y-el-mapa) describe su consulta.
 
-Las [pruebas de ubicación](../../gateway/pi-service/tests/test_node_locations.py) y las [pruebas de la API](../../gateway/pi-web/tests/test_locations_api.py) utilizan datos controlados. La precisión de las posiciones y la recepción de la señal se comprueban con el GPS instalado.
+Las [pruebas de ubicación](../../gateway/service/tests/test_node_locations.py) y las [pruebas de la API](../../gateway/web/tests/test_locations_api.py) utilizan datos controlados. La precisión de las posiciones y la recepción de la señal se comprueban con el GPS instalado.

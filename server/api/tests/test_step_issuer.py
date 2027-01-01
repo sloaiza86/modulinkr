@@ -26,7 +26,7 @@ from fastapi.testclient import TestClient
 from test_security import CertificateFactory, NoDatabase
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'gateway/pi-web'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'gateway/web'))
 from cloud_identity import activate_certificate, create_request
 import viewer_identity
 from api.app import create_app

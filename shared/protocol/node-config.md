@@ -38,6 +38,20 @@ Estos límites corresponden a capas distintas. El analizador de configuración e
 
 La capacidad `usb_config_backup_ack` de `CFG.HELLO` habilita los campos `backup_pending` y `backup_recovery_required` en el comprobante. `CFG.CONFIG.BACKUP.GET <operation_id> <config_hash>` entrega los bytes exactos de la revisión confirmada. La respuesta lleva el encabezado `CFG:CONFIG.BACKUP.DATA ` seguido de Base64. `CFG.CONFIG.BACKUP.ACK <operation_id> <config_hash>` devuelve `CFG:CONFIG.BACKUP.ACK.OK` después de guardar el acuse. El cliente lo envía una vez guardada la copia en el Gateway. Si se perdió el acuse, se permite repetirlo con la misma operación y huella. El Atom protege los bytes antes de admitir otra edición. En una instalación anterior, un recibo que ya carece de bytes comprobables requiere una escritura válida por USB con un identificador nuevo.
 
+### Copia pendiente y escrituras posteriores
+
+Desde el firmware 1.1.0, antes de admitir un cambio remoto se comprueba que la revisión USB pendiente se pueda recuperar por separado. Se conserva en `/config.usb.json` y se verifica su huella antes de reutilizar los archivos de trabajo. Si no se puede conservar, se devuelve `usb_config_backup_pending`. El acuse se guarda antes de retirar la copia. Una interrupción permite repetir la confirmación sin repetir `CFG.PUT`. Cuando el Gateway recibe por USB una revisión anterior a otra ya confirmada por radio, conserva la primera cifrada como `archived` y evita publicarla como revisión vigente.
+
+Si ya se registró la copia y hay una clave de recuperación activa, se puede confirmar por la ruta de un envío posterior. La acción `4` de la consulta de copia utiliza los 73 bytes del formato existente. Se añade al cálculo del código de autenticación, después del byte de acción, la huella SHA-256 de los bytes originales, sin transmitirla en la consulta. El nodo obtiene esa huella del comprobante confirmado del mismo origen y operación. Se comprueba de nuevo antes de guardar el acuse. La respuesta autenticada contiene el estado de entrega `5`, el arranque y la huella. Se descarta si no corresponde a la solicitud y al equipo vinculados. Se conservan las versiones de las tramas y de la radio del Gateway. En un nodo anterior, la recuperación de una copia pendiente puede requerir la lectura por USB.
+
+### Seguimiento por red
+
+Las solicitudes `POST /api/config/mesh/leer` y `POST /api/config/mesh/enviar` admiten un `request_id` de 32 dígitos hexadecimales en minúsculas. Se registra con el tipo, el destino, la huella de la solicitud y las vinculaciones del nodo y del Gateway. Un reintento idéntico recupera el mismo `id`. Se rechaza la reutilización del identificador con datos o vinculaciones diferentes. El identificador de lectura o envío se interpreta junto con el tipo de operación.
+
+Se consulta `GET /api/config/lora/ultima?origin=7` para recuperar las últimas operaciones del nodo 7. El prefijo de la API se conserva para ambas vías. Los recursos `/api/config/lora/leer/estado?id=7` y `/api/config/lora/estado?id=7` consultan la lectura y el envío con identificador 7. Se informa de la vía en `transport`, del resultado en `outcome` y de la causa traducible en `code`. Se mantienen las marcas de tiempo de creación y actualización. Solo el recurso de lectura terminada devuelve la configuración filtrada, sin las credenciales de transporte.
+
+El estado `done` de la transferencia de escritura acredita la entrega. Para indicar `applied` se exige la confirmación de la revisión efectiva tras el arranque. Un rechazo explícito o una reversión comprobada produce `rejected`. Si falta la respuesta se indica `unconfirmed`. El comprobante posterior puede resolver la incertidumbre de esa misma operación. Se puede cerrar el cuadro y recuperar el avance desde la ficha del nodo. La campana conserva el enlace a la operación original.
+
 ## 3. Bloque `node`
 
 | Campo | Contrato y efecto |
@@ -365,7 +379,7 @@ Estas limitaciones se documentan como estado actual. Resolverlas requiere una mo
 
 El formulario expone identidad, radio y encaminamiento de la Red LoRa, perfil celular, MQTT, bus, lecturas, escrituras y `ui`. Cada dispositivo tiene una dirección `slave_id`. `schema_version` se genera automáticamente y `deployment_id` se gestiona al asignar o transferir.
 
-La importación conserva el orden de lecturas y escrituras aunque se agrupen visualmente por función, limpia los opcionales ausentes y compara los parámetros compartidos con la red antes de sustituirlos. Un archivo normalizado se valida y se reconstruye con el formato vigente. El alta utiliza USB y la edición admite «Por USB» y «Por red». La vía de red utiliza LoRa o NB-IoT según la ruta. El módulo de V2 [`node-configuration.ts`](../../gateway/pi-web/frontend/src/lib/node-configuration.ts) declara 3.8 y normaliza los archivos internos anteriores.
+La importación conserva el orden de lecturas y escrituras aunque se agrupen visualmente por función, limpia los opcionales ausentes y compara los parámetros compartidos con la red antes de sustituirlos. Un archivo normalizado se valida y se reconstruye con el formato vigente. El alta utiliza USB y la edición admite «Por USB» y «Por red (LoRa o NB-IoT)». La vía de red utiliza LoRa o NB-IoT según la ruta. El módulo de V2 [`node-configuration.ts`](../../gateway/web/frontend/src/lib/node-configuration.ts) declara 3.8 y normaliza los archivos internos anteriores.
 
 La configuración de Modbus incluye la ubicación y la asociación GPS. La importación conserva las asociaciones y la validación bloquea coordenadas y referencias inválidas antes de guardar.
 

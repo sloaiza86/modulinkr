@@ -1,4 +1,4 @@
-"""Permite al administrador activar y detener el diagnóstico por servicio."""
+"""Exige el permiso de diagnóstico avanzado para gestionar el seguimiento por servicio."""
 import logging
 from typing import Literal
 
@@ -31,13 +31,13 @@ def status(response):
 
 @router.get('/services')
 def get_services(request: Request, response: Response):
-    authorized(request)
+    authorized(request, 'diagnostics.run')
     return status(response)
 
 
 @router.post('/services')
 def change_service(request: Request, response: Response, body: ServiceDetail):
-    deployment, actor = authorized(request)
+    deployment, actor = authorized(request, 'diagnostics.run')
     try:
         deadline = detail.change(body.service, body.enabled)
     except OSError:

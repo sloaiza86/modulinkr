@@ -14,8 +14,8 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'gateway/pi-web/tests'))
-sys.path.insert(0, str(ROOT / 'gateway/pi-service'))
+sys.path.insert(0, str(ROOT / 'gateway/web/tests'))
+sys.path.insert(0, str(ROOT / 'gateway/service'))
 from test_cloud_client import TestAuthority
 from certificate_root_transition import sign as sign_transition
 

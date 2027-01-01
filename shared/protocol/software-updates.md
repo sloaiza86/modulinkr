@@ -6,7 +6,7 @@ El [índice de versiones](https://github.com/sloaiza86/modulinkr/releases) reún
 
 El flujo de [integración continua](../../.github/workflows/ci.yml) selecciona los componentes afectados por cada cambio. La [compilación](../../.github/workflows/build.yml) y el [montaje de instaladores](../../.github/workflows/installers.yml) utilizan claves de prueba para los ensayos. El material descargable de esos ensayos no se utiliza para actualizar equipos.
 
-El [constructor de la radio](../../tools/radio_package.py) contrasta la imagen de la Heltec con el modelo, la versión y las fuentes de la revisión. Al partir de un árbol limpio genera la imagen USB y el archivo de correspondencia `distribution.json` después de compilar. Si se aporta una distribución existente se verifican sus dos archivos antes de usarlos. La imagen para USB y la aplicación para la actualización por radio del nodo se obtienen de la misma compilación firmada del Atom.
+El [constructor de la radio](../../tools/radio_package.py) contrasta la imagen de la radio LoRa con el modelo, la versión y las fuentes de la revisión. Al partir de un árbol limpio genera la imagen USB y el archivo de correspondencia `distribution.json` después de compilar. Si se aporta una distribución existente se verifican sus dos archivos antes de usarlos. La imagen para USB y la aplicación para la actualización por radio del nodo se obtienen de la misma compilación firmada del Atom.
 
 ## Publicación
 
@@ -20,7 +20,7 @@ Se conserva la ejecución manual desde `main` para una etiqueta aprobada que tod
 
 El [empaquetador](../../tools/release_packages.py) obtiene la versión de cada firmware de los archivos verificados. El Gateway y el Servidor toman la versión de la etiqueta, salvo que se indique su versión de componente. Cada paquete nuevo debe superar la versión anterior de ese componente. Para renovar únicamente un catálogo firmado existente se indica `{}`. En la ejecución manual se deja desactivada la opción `installers`. Las referencias a los componentes conservados mantienen la etiqueta y la revisión que produjeron cada paquete.
 
-La variable `MODULINKR_APPROVED_RELEASE` identifica la etiqueta autorizada. La compilación de publicación recibe la clave pública P-256 del nodo en `MODULINKR_NODE_PUBLIC_PEM`. El entorno protegido `release-signing` custodia las claves de firma del nodo y del catálogo. La comprobación de la firma del catálogo utiliza la [clave pública Ed25519](../../gateway/pi-service/update-catalog.pub). El permiso para publicar corresponde al entorno `release-publication`. Las claves privadas se mantienen fuera del repositorio y de los archivos distribuidos.
+La variable `MODULINKR_APPROVED_RELEASE` identifica la etiqueta autorizada. La compilación de publicación recibe la clave pública P-256 del nodo en `MODULINKR_NODE_PUBLIC_PEM`. El entorno protegido `release-signing` custodia las claves de firma del nodo y del catálogo. La comprobación de la firma del catálogo utiliza la [clave pública Ed25519](../../gateway/service/update-catalog.pub). El permiso para publicar corresponde al entorno `release-publication`. Las claves privadas se mantienen fuera del repositorio y de los archivos distribuidos.
 
 Cada entrada del catálogo identifica la versión, la revisión, el destino, el archivo, el tamaño, la huella SHA-256, los requisitos y las notas. El catálogo incluye una secuencia creciente, las fechas de publicación y de vencimiento y el repositorio de procedencia. Su vigencia máxima es de 180 días. El cliente rechaza una secuencia anterior y un contenido diferente con la misma secuencia.
 
@@ -35,6 +35,18 @@ En el [índice de versiones](https://github.com/sloaiza86/modulinkr/releases) se
 Para una instalación inicial se verifican también la firma de `SHA256SUMS` y la entrada del archivo descargado. La [guía de instalación](../../docs/help/installation/es.md) describe la comprobación y la elección del paquete. La verificación del catálogo de actualizaciones y la de la lista de huellas son operaciones distintas.
 
 El paquete de mantenimiento `update-tools.tar.gz` incluye la [herramienta de renovación](../../tools/install_update_runtime.py) y los módulos del actualizador nativo de ambos equipos. Antes de extraerlo se verifica la firma de `SHA256SUMS` con la clave pública de confianza de la instalación y se coteja la huella del archivo. La clave se obtiene por un canal independiente de la descarga.
+
+### Renovación de una instalación nativa anterior
+
+La versión 1.0.0 del visor no puede aplicar el catálogo de la 1.1.0. La transición de mantenimiento descrita aquí es específica de la revisión nativa 0.65.23. Se rechazan otras versiones de origen. Para una instalación nueva se utiliza directamente el instalador de la edición elegida.
+
+Antes de comenzar se comprueba que existe una copia recuperable de la instalación y de sus datos. En cada equipo se reúnen en un directorio protegido el catálogo firmado `modulinkr-updates.json` y el paquete que corresponde al equipo, `server.tar.gz` o `gateway.tar.gz`. Se verifica la herramienta de mantenimiento antes de extraerla. Se utiliza el intérprete de Python del servicio instalado con la herramienta `tools/install_update_runtime.py`. Se indica en `--release` la ruta absoluta de ese directorio y en `--commit` el identificador completo de la revisión publicada. Se contrastan la firma, la versión, la secuencia del catálogo, el origen y la huella del paquete.
+
+1. En el Servidor se usa la operación `upgrade native server`. Se comprueba que han arrancado los servicios, que se reciben lecturas y que la versión instalada es la 1.1.0.
+2. En el Gateway se vuelve a consultar el Servidor. La operación `upgrade native gateway` requiere una respuesta correcta de los últimos cinco minutos que acredite la versión 1.1.0 del Servidor.
+3. Se comprueba que el servicio de comunicaciones y el visor se ejecutan desde `/opt/modulinkr/service` y `/opt/modulinkr/web`, que se conservan las identidades y que continúa la entrega de las lecturas pendientes.
+
+En cada equipo se guarda el actualizador anterior antes de renovarlo. Si falla la activación, se recuperan los archivos, las rutas y los servicios anteriores. Se recupera el actualizador previo cuando la transacción ha terminado y los datos permiten el retorno. Si queda una recuperación pendiente o se requiere revisar la base de datos, se conserva la copia y se interrumpe el proceso. No se continúa con el segundo equipo hasta resolver la incidencia.
 
 ## Consulta pública y conexión con el Gateway
 

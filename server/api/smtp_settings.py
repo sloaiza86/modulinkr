@@ -305,7 +305,7 @@ def send_mail(configuration, recipient, subject, text, *, tls_context=None, html
             session.close()
 
 
-def authorized(request):
+def authorized(request, *permissions):
     gateway = principal()
     gateway.require('identity.renew')
     with registry_context.get().connection() as conn:
@@ -313,7 +313,12 @@ def authorized(request):
             raise ApiError(403, 'permission_denied')
     management = service(request)
     with management.store.connection() as conn:
-        actor = management.actor(bearer(request), gateway, conn, admin=True)
+        if permissions:
+            actor = management.actor(bearer(request), gateway, conn, permissions=permissions)
+        else:
+            actor = management.actor(bearer(request), gateway, conn, admin=True)
+        request.state.integration_admin = actor.get('profile', {}).get('administrator') is True
+        request.state.integration_permissions = actor.get('permissions', ())
     return gateway.deployment_id, actor['user']['id']
 
 

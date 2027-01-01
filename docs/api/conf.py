@@ -5,7 +5,7 @@ import sys
 
 root = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(root / name) for name in (
-    'gateway/pi-service', 'gateway/pi-web', 'server', 'server/consumer',
+    'gateway/service', 'gateway/web', 'server', 'server/consumer',
 )]
 
 project = 'ModuLinkr'

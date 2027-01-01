@@ -188,36 +188,51 @@ def _validate_sources(condition, sources, deployment):
         raise ApiError(409, 'alarm_source_unavailable')
 
 
-def _authorize(request, response):
+def _authorize(request, response, permission='alarms.manage'):
     response.headers['Cache-Control'] = 'no-store'
-    return authorized(request)
+    return authorized(request, permission)
 
 
 @router.get('')
 def alarm_snapshot(request: Request, response: Response):
-    deployment, _ = _authorize(request, response)
+    deployment, _ = _authorize(request, response, 'alarms.view')
     state = request.app.state
     try:
         _, configuration = state.smtp_store.load(deployment)
         smtp_state = 'configured' if configuration is not None else 'unconfigured'
     except ApiError:
         smtp_state = 'unavailable'
-    return dict(state.alarm_store.snapshot(deployment), smtp_state=smtp_state)
+    result = dict(state.alarm_store.snapshot(deployment), smtp_state=smtp_state)
+    if not request.state.integration_admin and 'alarms.manage' not in request.state.integration_permissions:
+        result['rules'] = []
+    return result
 
 
 @router.get('/options')
 def alarm_options(request: Request, response: Response):
-    deployment, _ = _authorize(request, response)
+    deployment, _ = _authorize(request, response, 'alarms.view')
     state = request.app.state
-    return dict(state.alarm_sources.choices(deployment), recipients=state.alarm_recipients.choices(deployment))
+    choices = state.alarm_sources.choices(deployment)
+    if request.state.integration_admin or 'alarms.manage' in request.state.integration_permissions:
+        return dict(choices, recipients=state.alarm_recipients.choices(deployment))
+    # Para mostrar la condición solo hacen falta los nombres y las unidades de las alarmas visibles.
+    snapshot = state.alarm_store.snapshot(deployment)
+    conditions = [entry['condition'] for entry in snapshot['active'] + snapshot['history']]
+    nodes = {item.get('device_uid') for item in conditions}
+    channels = {(item.get('device_uid'), item.get('channel_id')) for item in conditions}
+    return dict(nodes=[row for row in choices['nodes'] if row['device_uid'] in nodes],
+                channels=[row for row in choices['channels'] if (row['device_uid'],row['channel_id']) in channels],
+                components=[], certificates=[], resources=[], recipients=[])
 
 
 @router.get('/episodes/{identifier}')
 def alarm_episode(identifier: Annotated[str, Path(pattern=r'^[0-9a-f]{32}$')], request: Request, response: Response):
-    deployment, _ = _authorize(request, response)
+    deployment, _ = _authorize(request, response, 'alarms.view')
     result = request.app.state.alarm_store.episode(deployment, identifier)
     if result is None:
         raise ApiError(404, 'alarm_episode_missing')
+    if not request.state.integration_admin and 'alarms.manage' not in request.state.integration_permissions:
+        result = dict(result, deliveries=[])
     return result
 
 

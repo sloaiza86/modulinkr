@@ -72,10 +72,10 @@ consumer_install_code() {
 
     /usr/bin/python3 -I "$SERVER_DIR/lib/consumer_runtime.py" "$SERVER_DIR" "$CONSUMER_DIR"
     cp "$SERVER_DIR/consumer/"*.py "$CONSUMER_DIR/"
-    cp "$SERVER_DIR/../gateway/pi-service/node_locations.py" "$CONSUMER_DIR/node_locations.py"
-    cp "$SERVER_DIR/../gateway/pi-service/modbus_command.py" "$CONSUMER_DIR/modbus_command.py"
+    cp "$SERVER_DIR/../gateway/service/node_locations.py" "$CONSUMER_DIR/node_locations.py"
+    cp "$SERVER_DIR/../gateway/service/modbus_command.py" "$CONSUMER_DIR/modbus_command.py"
     ml_host_resources="$SERVER_DIR/host_resources.py"
-    if [ ! -f "$ml_host_resources" ]; then ml_host_resources="$SERVER_DIR/../gateway/pi-web/host_resources.py"; fi
+    if [ ! -f "$ml_host_resources" ]; then ml_host_resources="$SERVER_DIR/../gateway/web/host_resources.py"; fi
     cp "$ml_host_resources" "$CONSUMER_DIR/host_resources.py"
     ok "Código en $CONSUMER_DIR, venv con paho-mqtt y psycopg2"
 }

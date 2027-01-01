@@ -1,12 +1,13 @@
 """Empaqueta el instalador nativo del Gateway para Debian y Ubuntu."""
 
 from argparse import ArgumentParser
-import gzip
 from hashlib import file_digest, sha256
 import io
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -27,13 +28,13 @@ def sources():
                  'installer/install.sh', 'installer/lib/common.sh', 'installer/lib/gateway.sh',
                  'installer/lib/install_runtime.py', 'installer/lib/runtime.sh', 'installer/lib/web.sh',
                  'systemd/modulinkr-package-recovery.service', 'systemd/modulinkr-package-update.service'):
-        yield SERVICE / name, 'gateway/pi-service/' + name
+        yield SERVICE / name, 'gateway/service/' + name
     for name in ('get_net', 'set_ai', 'set_db', 'set_lora_port', 'set_mqtt', 'set_net', 'set_wifi',
                  'install_api_identity', 'install_bacnet', 'install_gateway_diagnostics', 'install_maintenance',
                  'install_network_config', 'install_package_updates', 'install_radio_firmware',
                  'install_viewer_renewal', 'install_web_helpers', 'install_wifi_recovery'):
-        yield SERVICE / (name + '.sh'), 'gateway/pi-service/' + name + '.sh'
-    yield WEB / 'static/vendor/esptool-bundle.js', 'gateway/pi-web/static/vendor/esptool-bundle.js'
+        yield SERVICE / (name + '.sh'), 'gateway/service/' + name + '.sh'
+    yield WEB / 'static/vendor/esptool-bundle.js', 'gateway/web/static/vendor/esptool-bundle.js'
     yield ROOT / 'deploy/gateway/install-native.sh', 'install.sh'
 
 
@@ -59,7 +60,7 @@ def build(destination, version, materials, nodes, revision):
     if not re.fullmatch(r'(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})', version):
         raise ValueError('install_bundle_version_invalid')
     verify_radio(ROOT)
-    files = {'gateway/pi-service/' + name: data for name, data in node_files(nodes, revision)}
+    files = {'gateway/service/' + name: data for name, data in node_files(nodes, revision)}
     files['firmware-release.pem'] = public_key_bytes()
     files['VERSION'] = (version + '\n').encode()
     if materials:
@@ -74,30 +75,55 @@ def build(destination, version, materials, nodes, revision):
         if name in files or path.is_symlink() or not path.is_file() or path.resolve() != path:
             raise ValueError(f'gateway_install_source_invalid {name}')
         files[name] = path
-    vendor = files['gateway/pi-web/static/vendor/esptool-bundle.js']
+    vendor = files['gateway/web/static/vendor/esptool-bundle.js']
     if sha256(vendor.read_bytes()).hexdigest() != 'ac4fab0d5613f4ee784f62b666c03d3d94572d5aa9f8c52ac6fb704208a2c911':
         raise ValueError('esptool_js_0_4_5_invalid')
 
-    hashes = []
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=destination.parent) as directory:
-        output = Path(directory) / 'gateway.tar.gz'
-        with output.open('xb') as raw, gzip.GzipFile(filename='', fileobj=raw, mode='wb', mtime=0) as zipped:
-            with tarfile.open(fileobj=zipped, mode='w', format=tarfile.USTAR_FORMAT) as archive:
-                for name in [*sorted(files), 'SHA256SUMS']:
-                    if name == 'SHA256SUMS':
-                        content = ''.join(hashes).encode()
-                    else:
-                        source = files[name]
-                        content = source.read_bytes() if isinstance(source, Path) else source
-                        hashes.append(f'{sha256(content).hexdigest()}  {name}\n')
-                    member = tarfile.TarInfo(name)
-                    member.mode = 0o755 if name.endswith('.sh') else 0o644
-                    member.size = len(content)
-                    archive.addfile(member, io.BytesIO(content))
-        destination.hardlink_to(output)
-    with destination.open('rb') as stream:
-        print(f'{file_digest(stream, "sha256").hexdigest()}  {destination.name}')
+    build_packages(destination, version, files)
+
+
+def build_packages(destination, version, files):
+    destination.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination) as directory:
+        root = Path(directory) / 'root'
+        payload = root / 'usr/lib/modulinkr-gateway'
+        control = root / 'DEBIAN/control'
+        control.parent.mkdir(parents=True)
+        hashes = []
+        for name, source in sorted(files.items()):
+            content = source.read_bytes() if isinstance(source, Path) else source
+            target = payload / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+            target.chmod(0o755 if name.endswith('.sh') else 0o644)
+            hashes.append(f'{sha256(content).hexdigest()}  {name}\n')
+        manifest = payload / 'SHA256SUMS'
+        manifest.write_text(''.join(hashes))
+        manifest.chmod(0o644)
+        for folder in (root, *root.rglob('*')):
+            if folder.is_dir():
+                folder.chmod(0o755)
+
+        # APT instala las dependencias. El alta se ejecuta después en una terminal privada.
+        for arch in ('amd64', 'arm64'):
+            control.write_text(f"""Package: modulinkr-gateway
+Version: {version}
+Architecture: {arch}
+Section: net
+Priority: optional
+Maintainer: ModuLinkr <42628434+sloaiza86@users.noreply.github.com>
+Depends: python3 (>= 3.11), python3-venv, python3-serial, python3-cryptography,
+ network-manager, dnsmasq-base, nftables, iw, iproute2, python3-dbus,
+ ca-certificates, openssh-client, sudo, curl, unzip, openssl, systemd, util-linux
+Description: ModuLinkr Gateway installer for Debian and Ubuntu
+""")
+            control.chmod(0o644)
+            output = Path(directory) / f'modulinkr-gateway_{version}_{arch}.deb'
+            subprocess.run(['dpkg-deb', '--root-owner-group', '-Zxz', '-z1', '--build', root, output],
+                           env={**os.environ, 'SOURCE_DATE_EPOCH': '0'}, check=True)
+            (destination / output.name).hardlink_to(output)
+            with output.open('rb') as stream:
+                print(f'{file_digest(stream, "sha256").hexdigest()}  {output.name}')
 
 
 if __name__ == '__main__':

@@ -32,7 +32,7 @@ install -d -m 0700 "$(dirname "$marker")"
 [ ! -e "$marker" ] || exit 0
 
 printf '%s\n' install > "$stage"
-/bin/bash "$image/gateway/pi-service/installer/install.sh" --first-boot --yes
+/bin/bash "$image/gateway/service/installer/install.sh" --first-boot --yes
 printf '%s\n' web > "$stage"
 systemctl is-active --quiet modulinkr-web.service
 printf '%s\n' communications > "$stage"
