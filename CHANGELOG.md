@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## 1.2.0 en preparación
+## 1.2.0 publicada el 2027-01-01
 
 ### Antes de actualizar
 
