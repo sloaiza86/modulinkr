@@ -116,7 +116,7 @@ Eth Gateway a de besonh era ràdio LoRa entà comunicar-se damb es nòdes d’ag
 | Carta microSD e lector | [Raspberry Pi Imager](https://www.raspberrypi.com/software/) |
 | Hilat | Ethernet / Wi-Fi · IPv4 |
 | LoRa | Heltec WiFi LoRa 32 V3 · SX1262 |
-| Monitor | HDMI, opcionau se pòs verificar era emprenta TLS per ua auta via fidabla. Era Zero 2 W a un pòrt mini HDMI. |
+| Monitor | HDMI. Pòs prescindir deth monitor se configures eth compde de Raspberry Pi OS en Imager e pòs verificar era emprenta TLS per ua auta via fidabla. Era Zero 2 W a un pòrt mini HDMI. |
 
 Eth cablejat e era alimentacion illustradi empleguen era Zero 2 W coma exemple. En un aute modèl, consulta es sòns pòrts e era alimentacion abans de connectar era ràdio. Non supòses que necessite er adaptador OTG o eth pòrt PWR IN dera Zero 2 W.
 
@@ -180,6 +180,7 @@ rpi-imager --repo "$PWD/imager.json"
 <!-- screen:installation-imager-storage | Non se detecte cap carta · Imager en castelhan | Era lista ei vuèida e eth boton Siguiente ei desactivat. -->
 
 3. Abans de gravar, premanís ua connexion damb IPv4 d’administracion disponibla e establa, per exemple damb ua resèrva DHCP. Triga Wi-Fi de 2,4 GHz o Ethernet.
+   - Se vòs installar ModuLinkr sense monitor, emplega Raspberry Pi Imager entà configurar eth nòm d’usuari e era contrasenha de Raspberry Pi OS. Se non ac pòs hèr, connècta un monitor e un clavièr entà crear eth compde pendent eth prumèr arranc. Dempús crearàs eth compde de ModuLinkr damb er assistent deth Gateway.
    - Se Imager aufrís personalizacion Wi-Fi entà aguesta imatge, introdusís eth nòm deth hilat, era contrasenha e eth país. Se non l’aufrís, aconseguís un catalòg que la permeta o premanís Ethernet abans deth prumèr arranc.
    - Damb era Zero 2 W atudada, entà Ethernet connecta eth cable de hilat a un adaptador compatible e aguest ath concentrador USB OTG que compartirà damb era ràdio. Se auràs besonh d’un clavièr locau, connecta-lo tanben ath concentrador abans deth prumèr arranc.
 4. Inícia era gravacion, confirma qu’es donades s’escafaràn e demora era verificacion. Se falle, resol er error abans d’emplegar era carta.
@@ -220,7 +221,11 @@ Cèrca era Raspberry Pi ena lista de clients DHCP der encaminador. Verifica qu�
 
 ### S’er assistent non se daurís
 
-Se era Raspberry Pi non arrinque, verifica era alimentacion, qu’era imatge gravada sigue entath modèl de Raspberry Pi, era orientacion dera microSD e era verificacion d’Imager. Se eth navegador non daurís era pagina, verifica eth hilat des dus equips e emplega era IPv4 e eth pòrt indicadi peth Gateway. Se eth navegador avise deth certificat, contrasta era emprenta. Non acceptes ua identitat diferenta.
+Se era Raspberry Pi non arrinque, verifica era alimentacion, qu’era imatge gravada sigue entath modèl de Raspberry Pi, era orientacion dera microSD e era verificacion d’Imager.
+
+Se non as configurat eth compde de Raspberry Pi OS en Imager, connècta un monitor e un clavièr ara Pi. Se eth sistèma te demane de crear eth compde, hè-ac entà que s’inície eth Gateway.
+
+Se eth navegador non daurís era pagina, verifica eth hilat des dus equips e emplega era IPv4 e eth pòrt indicadi peth Gateway. Se eth navegador avise deth certificat, contrasta era emprenta. Non acceptes ua identitat diferenta.
 
 [Resòlver problèmes d’installacion](#chapter-8)
 
@@ -500,7 +505,11 @@ Eth valor `TLS SHA-256` pòt correspóner a ua autoritat certificadora. En agues
 
 ### S’er assistent non se daurís
 
-Se era Raspberry Pi non arrinque, verifica era alimentacion, qu’era imatge gravada sigue entath modèl de Raspberry Pi, era orientacion dera microSD e era verificacion d’Imager. Se eth navegador non daurís era pagina, verifica eth hilat des dus equips e emplega era IPv4 e eth pòrt indicadi peth Gateway. Se eth navegador avise deth certificat, contrasta era emprenta. Non acceptes ua identitat diferenta.
+Se era Raspberry Pi non arrinque, verifica era alimentacion, qu’era imatge gravada sigue entath modèl de Raspberry Pi, era orientacion dera microSD e era verificacion d’Imager.
+
+Se non as configurat eth compde de Raspberry Pi OS en Imager, connècta un monitor e un clavièr ara Pi. Se eth sistèma te demane de crear eth compde, hè-ac entà que s’inície eth Gateway.
+
+Se eth navegador non daurís era pagina, verifica eth hilat des dus equips e emplega era IPv4 e eth pòrt indicadi peth Gateway. Se eth navegador avise deth certificat, contrasta era emprenta. Non acceptes ua identitat diferenta.
 
 [Verificar eth certificat deth Gateway](#chapter-7) · [Consultar eth còdi ena Raspberry Pi](#chapter-6)
 

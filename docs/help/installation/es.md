@@ -116,7 +116,7 @@ La radio LoRa es necesaria para el enlace inalámbrico con los nodos de esa red.
 | Tarjeta microSD y lector | [Raspberry Pi Imager](https://www.raspberrypi.com/software/) |
 | Red | Ethernet / Wi-Fi · IPv4 |
 | LoRa | Heltec WiFi LoRa 32 V3 · SX1262 |
-| Monitor | HDMI, opcional si puedes comprobar la huella TLS por otra vía fiable. La Zero 2 W usa mini HDMI. |
+| Monitor | HDMI. El monitor es opcional si la cuenta de Raspberry Pi OS ya está configurada en Imager y puedes comprobar la huella TLS por otra vía fiable. La Zero 2 W usa mini HDMI. |
 
 El cableado y la alimentación ilustrados usan Zero 2 W como ejemplo. En otro modelo, consulta sus puertos y su fuente antes de conectar la radio. No presupongas que necesita el adaptador OTG o el puerto PWR IN de la Zero 2 W.
 
@@ -180,6 +180,7 @@ rpi-imager --repo "$PWD/imager.json"
 <!-- screen:installation-imager-storage | Almacenamiento sin tarjeta · Imager en español | La lista está vacía y el botón Siguiente está desactivado. -->
 
 3. Antes de grabar, prepara una conexión con IPv4 de administración disponible y estable, por ejemplo mediante una reserva DHCP. Elige Wi-Fi de 2,4 GHz o Ethernet.
+   - Si vas a instalar ModuLinkr sin monitor, configura en Raspberry Pi Imager el nombre de usuario y la contraseña de Raspberry Pi OS. Si no puedes hacerlo, conecta un monitor y un teclado para crear la cuenta en el primer arranque. La cuenta de ModuLinkr la crearás después en el asistente del Gateway.
    - Si Imager ofrece personalización Wi-Fi para esta imagen, introduce el nombre de red, la contraseña y el país. Si no la ofrece, consigue un catálogo que lo permita o prepara Ethernet antes del primer arranque.
    - Con la Zero 2 W apagada, para Ethernet conecta el cable de red al adaptador compatible y este al concentrador USB OTG que compartirá con la radio. Si vas a necesitar un teclado local, conéctalo también al concentrador antes del primer arranque.
 4. Inicia la grabación, confirma el borrado y espera a que termine la verificación. Si falla, resuelve el error antes de usar la tarjeta.
@@ -220,7 +221,11 @@ Busca la Raspberry Pi en la lista de clientes DHCP del router. Comprueba que la 
 
 ### Si el asistente no se abre
 
-Si la Raspberry Pi no arranca, comprueba la alimentación, que la imagen grabada corresponda al modelo de Raspberry Pi, la orientación de la microSD y el resultado de la verificación de Imager. Si el navegador no abre la página, comprueba la red de ambos equipos y usa la IPv4 y el puerto indicados por el Gateway. Si el navegador advierte sobre el certificado, contrasta su huella antes de continuar. No aceptes una identidad diferente.
+Si la Raspberry Pi no arranca, comprueba la alimentación, que la imagen grabada corresponda al modelo de Raspberry Pi, la orientación de la microSD y el resultado de la verificación de Imager.
+
+Si no configuraste la cuenta de Raspberry Pi OS en Imager, conecta un monitor y un teclado a la Pi. Si el sistema te pide que crees la cuenta, completa ese paso para que se inicie el Gateway.
+
+Si el navegador no abre la página, comprueba la red de ambos equipos y usa la IPv4 y el puerto indicados por el Gateway. Si el navegador advierte sobre el certificado, contrasta su huella antes de continuar. No aceptes una identidad diferente.
 
 [Resolver problemas de instalación](#chapter-8)
 
@@ -500,7 +505,11 @@ El valor `TLS SHA-256` puede corresponder a una autoridad certificadora. En ese 
 
 ### Si el asistente no se abre
 
-Si la Raspberry Pi no arranca, comprueba la alimentación, que la imagen grabada corresponda al modelo de Raspberry Pi, la orientación de la microSD y el resultado de la verificación de Imager. Si el navegador no abre la página, comprueba la red de ambos equipos y usa la IPv4 y el puerto indicados por el Gateway. Si el navegador advierte sobre el certificado, contrasta su huella antes de continuar. No aceptes una identidad diferente.
+Si la Raspberry Pi no arranca, comprueba la alimentación, que la imagen grabada corresponda al modelo de Raspberry Pi, la orientación de la microSD y el resultado de la verificación de Imager.
+
+Si no configuraste la cuenta de Raspberry Pi OS en Imager, conecta un monitor y un teclado a la Pi. Si el sistema te pide que crees la cuenta, completa ese paso para que se inicie el Gateway.
+
+Si el navegador no abre la página, comprueba la red de ambos equipos y usa la IPv4 y el puerto indicados por el Gateway. Si el navegador advierte sobre el certificado, contrasta su huella antes de continuar. No aceptes una identidad diferente.
 
 [Comprobar el certificado del Gateway](#chapter-7) · [Consultar el código en Raspberry Pi](#chapter-6)
 

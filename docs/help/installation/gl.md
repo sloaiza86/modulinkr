@@ -116,7 +116,7 @@ O Gateway precisa a radio LoRa para comunicarse cos nodos desa rede. Podes consu
 | Tarxeta microSD e lector | [Raspberry Pi Imager](https://www.raspberrypi.com/software/) |
 | Rede | Ethernet / Wi-Fi · IPv4 |
 | LoRa | Heltec WiFi LoRa 32 V3 · SX1262 |
-| Monitor | HDMI, opcional se podes comprobar a pegada TLS por outra vía fiable. A Zero 2 W ten un porto mini HDMI. |
+| Monitor | HDMI. Podes prescindir do monitor se configuras a conta de Raspberry Pi OS en Imager e podes comprobar a pegada TLS por outra vía fiable. A Zero 2 W ten un porto mini HDMI. |
 
 O cableado e a alimentación ilustrados usan a Zero 2 W como exemplo. Noutro modelo, consulta os portos e a fonte antes de conectar a radio. Non deas por feito que precisa o adaptador OTG ou o porto PWR IN da Zero 2 W.
 
@@ -180,6 +180,7 @@ rpi-imager --repo "$PWD/imager.json"
 <!-- screen:installation-imager-storage | Non se detecta ningunha tarxeta · Imager en castelán | A lista está baleira e o botón Siguiente está desactivado. -->
 
 3. Antes de gravar, prepara unha conexión cunha IPv4 de administración dispoñible e estable, por exemplo cunha reserva DHCP. Escolle Wi-Fi de 2,4 GHz ou Ethernet.
+   - Se vas instalar ModuLinkr sen monitor, usa Raspberry Pi Imager para definir o nome de usuario e o contrasinal de Raspberry Pi OS. Se non podes facelo, conecta un monitor e un teclado para crear a conta na primeira arrincada. Máis adiante crearás a conta de ModuLinkr co asistente do Gateway.
    - Se Imager ofrece personalización Wi-Fi para esta imaxe, introduce o nome da rede, o contrasinal e o país. Se non a ofrece, consegue un catálogo que o permita ou prepara Ethernet antes da primeira arrincada.
    - Coa Zero 2 W apagada, para Ethernet conecta o cable de rede a un adaptador compatible e este ao concentrador USB OTG que compartirá coa radio. Se vas necesitar un teclado local, conéctao tamén ao concentrador antes da primeira arrincada.
 4. Inicia a gravación, confirma o borrado e agarda pola verificación. Se falla, resolve o erro antes de usar a tarxeta.
@@ -220,7 +221,11 @@ Busca a Raspberry Pi na lista de clientes DHCP do encamiñador. Comproba que o e
 
 ### Se non se abre o asistente
 
-Se a Raspberry Pi non arrinca, comproba a alimentación, que a imaxe gravada corresponda ao modelo de Raspberry Pi, a orientación da microSD e a verificación de Imager. Se o navegador non abre a páxina, comproba a rede de ambos os equipos e usa a IPv4 e o porto indicados polo Gateway. Se o navegador advirte sobre o certificado, contrasta a pegada. Non aceptes unha identidade distinta.
+Se a Raspberry Pi non arrinca, comproba a alimentación, que a imaxe gravada corresponda ao modelo de Raspberry Pi, a orientación da microSD e a verificación de Imager.
+
+Se non configuraches a conta de Raspberry Pi OS en Imager, conecta un monitor e un teclado á Pi. Se o sistema che pide que crees a conta, faino para que se inicie o Gateway.
+
+Se o navegador non abre a páxina, comproba a rede de ambos os equipos e usa a IPv4 e o porto indicados polo Gateway. Se o navegador advirte sobre o certificado, contrasta a pegada. Non aceptes unha identidade distinta.
 
 [Resolver problemas de instalación](#chapter-8)
 
@@ -500,7 +505,11 @@ O valor `TLS SHA-256` pode corresponder a unha autoridade certificadora. Nese ca
 
 ### Se non se abre o asistente
 
-Se a Raspberry Pi non arrinca, comproba a alimentación, que a imaxe gravada corresponda ao modelo de Raspberry Pi, a orientación da microSD e a verificación de Imager. Se o navegador non abre a páxina, comproba a rede de ambos os equipos e usa a IPv4 e o porto indicados polo Gateway. Se o navegador advirte sobre o certificado, contrasta a pegada. Non aceptes unha identidade distinta.
+Se a Raspberry Pi non arrinca, comproba a alimentación, que a imaxe gravada corresponda ao modelo de Raspberry Pi, a orientación da microSD e a verificación de Imager.
+
+Se non configuraches a conta de Raspberry Pi OS en Imager, conecta un monitor e un teclado á Pi. Se o sistema che pide que crees a conta, faino para que se inicie o Gateway.
+
+Se o navegador non abre a páxina, comproba a rede de ambos os equipos e usa a IPv4 e o porto indicados polo Gateway. Se o navegador advirte sobre o certificado, contrasta a pegada. Non aceptes unha identidade distinta.
 
 [Comprobar o certificado do Gateway](#chapter-7) · [Consultar o código na Raspberry Pi](#chapter-6)
 
