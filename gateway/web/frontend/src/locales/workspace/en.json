@@ -6146,6 +6146,7 @@
       "update_service_unavailable": "The device can’t perform this action right now.",
       "update_recovery_incomplete": "Finish recovery before updating again.",
       "update_database_review_required": "Check the database before updating again.",
+      "update_runtime_invalid": "The installer couldn’t be prepared. The installed version is unchanged.",
       "update_install_failed": "Couldn’t start installation.",
       "update_package_older": "The Gateway already has that version or a later version.",
       "update_preparation_running": "An update is already being prepared.",

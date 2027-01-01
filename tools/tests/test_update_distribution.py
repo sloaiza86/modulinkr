@@ -28,6 +28,7 @@ sys.path[:0] = [str(ROOT / path) for path in ('gateway/web', 'gateway/service', 
 from api import configure_proxy, update_distribution, update_routes
 import update_catalog
 import update_gateway
+import installer_server
 import update_install
 import update_space
 import verify_viewer_build
@@ -754,6 +755,7 @@ class InstallationTests(unittest.TestCase):
         helpers.mkdir()
         for name, path in update_catalog.runtime_paths('server', 'native', source=ROOT).items():
             (helpers / name).write_bytes(path.read_bytes())
+        (helpers / 'installer_gateway.py').write_bytes((ROOT / 'gateway/service/installer_gateway.py').read_bytes())
         self.enterContext(patch.object(update_catalog, 'RUNTIME_DIRECTORY', helpers))
         self.port_helper = directory / 'modulinkr-web/set_lora_port.sh'
         self.port_helper.parent.mkdir()
@@ -765,7 +767,8 @@ class InstallationTests(unittest.TestCase):
                             if url.startswith('/assets/')})
         self.published = directory / 'gateway.tar.gz'
         with tarfile.open(self.published, 'w:gz') as output:
-            for name, content in (('service/gateway_service.py', b'version = 2\n'),
+            for name, content in ((update_catalog.RUNTIME_MANIFEST, build_files.pop(update_catalog.RUNTIME_MANIFEST)),
+                                  ('service/gateway_service.py', b'version = 2\n'),
                                   ('web/web_service.py', b'version = 2\n'),
                                   *build_files.items()):
                 entry = tarfile.TarInfo(name)
@@ -828,7 +831,7 @@ class InstallationTests(unittest.TestCase):
 
     def test_old_verifier_is_rejected_before_stopping_gateway(self):
         (update_catalog.RUNTIME_DIRECTORY / 'verify_viewer_build.py').write_bytes(b'# 0.64.1\n')
-        with self.assertRaisesRegex(update_catalog.UpdateError, 'runtime_mismatch'):
+        with self.assertRaisesRegex(update_catalog.UpdateError, 'runtime_invalid'):
             update_install.apply('gateway', self.catalog, self.published, self.digest)
         self.assertEqual(self.commands, [])
         self.assertEqual(self.app.read_text(), 'version = 1\n')
@@ -1190,7 +1193,7 @@ class InstallationTests(unittest.TestCase):
                     'systemd/modulinkr-api.service': b'[Service]\nRuntimeDirectory=modulinkr-diagnostics\n',
                     **self.restore_migrations}
         if optional:
-            for name in (*update_catalog.REGISTRATION_FILES, 'api/mcp_connect.py', 'api/mcp_registration.py',
+            for name in (*installer_server.REGISTRATION_FILES, 'api/mcp_connect.py', 'api/mcp_registration.py',
                          'api/viewer_address.py',
                          'api/native_external.py', 'api/mcp_service.py', 'api/mcp_install.py', 'api/external_mqtt_service.py',
                          'api/external_mqtt_worker.py', 'api/query_access.py', 'api/external_database.py',
@@ -1199,7 +1202,7 @@ class InstallationTests(unittest.TestCase):
             expected['consumer/modbus_command.py'] = (ROOT / 'gateway/service/modbus_command.py').read_bytes()
             expected['api/query_access.sql'] = (ROOT / 'server/api/query_access.sql').read_bytes()
             expected['api/mcp_access.sql'] = b'BEGIN; COMMIT;'
-            expected.update(dict.fromkeys(update_install.SERVER_OPTIONAL_PACKAGES, b'[Service]\nNewUnit=yes\n'))
+            expected.update(dict.fromkeys(installer_server.SERVER_OPTIONAL_PACKAGES, b'[Service]\nNewUnit=yes\n'))
         if capture is not None:
             expected[update_install.SERVER_BACKUP_CAPTURE] = capture
         source = self.state / 'server.tar.gz'
@@ -1241,7 +1244,7 @@ class InstallationTests(unittest.TestCase):
 
         self.enterContext(patch.object(update_install, 'extract', side_effect=with_network))
         self.enterContext(patch.object(update_install, 'healthy'))
-        self.enterContext(patch.object(update_install, 'verify_viewer_build'))
+        self.enterContext(patch.object(verify_viewer_build, 'verify_viewer_build'))
         run = self.enterContext(patch.object(update_install, 'run'))
         return rule, original, expected, run
 
@@ -1395,7 +1398,7 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(current.encode(), self.previous_api)
         self.assertEqual(self.commands.count(('reload', 'nginx.service')), 1)
         self.assertEqual([call.args[1] for call in probe.call_args_list], ['plan', 'plan', 'check', 'check'])
-        for unit in (*update_install.EXTERNAL_ACCOUNTS, update_install.REGISTRATION_UNIT):
+        for unit in (*update_install.EXTERNAL_ACCOUNTS, installer_server.REGISTRATION_UNIT):
             self.assertTrue((systemd / unit).is_file())
             self.assertIn(b'postgres-review', (systemd / (unit + '.d/package-recovery.conf')).read_bytes())
             for action in ('enable', 'start'):
@@ -1485,7 +1488,7 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(key.read_bytes(), b'preserved')
         self.assertEqual(probe.call_count, 1)
         self.assertEqual(probe.call_args.args[1:], ('plan', update_install.MCP_UNIT, ('010203040506', 'server.example.test')))
-        self.assertIn(update_install.REGISTRATION_UNIT, update_install.healthy.call_args.args[0])
+        self.assertIn(installer_server.REGISTRATION_UNIT, update_install.healthy.call_args.args[0])
         self.assertFalse(any(cmd[0] == 'enable' and set(cmd[1:]) & set(update_install.EXTERNAL_ACCOUNTS)
                              for cmd in self.commands))
         self.assertIn(update_install.QUERY_UNIT, update_install.healthy.call_args.args[0])
@@ -1521,7 +1524,7 @@ class InstallationTests(unittest.TestCase):
         self.assertFalse((update_install.ETC / update_install.MCP_ENV).exists())
         self.assertEqual(self.private_proxy.read_bytes(), self.previous_api)
         self.assertFalse(update_install.QUERY_STATE.exists())
-        for unit in (*update_install.EXTERNAL_ACCOUNTS, update_install.REGISTRATION_UNIT):
+        for unit in (*update_install.EXTERNAL_ACCOUNTS, installer_server.REGISTRATION_UNIT):
             self.assertFalse((systemd / unit).exists())
             self.assertFalse((systemd / (unit + '.d/package-recovery.conf')).exists())
             self.assertIn(('disable', unit), self.commands)
@@ -1541,7 +1544,7 @@ class InstallationTests(unittest.TestCase):
             side_effect=['010203040506|https://server.example.test/realms/modulinkr', 't', 'modulinkr-query']))
         (update_install.ETC / update_install.IDENTITY_PROXY).write_bytes(b'managed')
         self.enterContext(patch.object(update_install, 'external_command', return_value=b'{"proxy":"managed"}'))
-        active, inactive, absent, mcp, registration = update_install.SERVER_OPTIONAL_UNITS
+        active, inactive, absent, mcp, registration = installer_server.SERVER_OPTIONAL_UNITS
         self.assertEqual(mcp, 'modulinkr-external-mcp.service')
         for unit in (active, inactive, mcp, registration):
             (systemd / unit).write_text('previous')

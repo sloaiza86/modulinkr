@@ -38,7 +38,7 @@ El funcionamiento degradado se hace visible. Cuando falta un servicio se identif
 
 Se parte de un Gateway nuevo o de una copia. Se acredita la posesión del código de configuración, se comprueba la conexión y se instala el Servidor o se vincula uno ya existente. Al vincular un Servidor existente se utiliza el perfil preparado para ese Gateway y esa dirección. Se conserva la identidad del Servidor. [Cada despliegue admite un solo Gateway](../adr/014-single-gateway.md). Se comprueban las huellas antes de entregar credenciales. La activación requiere la cuenta inicial y su segundo factor.
 
-En la [instalación inicial en Debian o Ubuntu](../../gateway/service/installer/README.md#instalación-nativa-en-pc) se selecciona el paquete `.deb` para la arquitectura detectada, amd64 o arm64. Se verifica la firma de la lista de sumas con una clave pública obtenida por un canal independiente y se compara la suma SHA-256 del paquete antes de solicitar permisos de administración. APT instala el paquete y sus dependencias. Si se detectan varios puertos USB, se pide identificar el de la radio LoRa. Tras el arranque de los servicios se muestran en la terminal privada la dirección de acceso, la huella TLS y el código de configuración.
+En la [instalación inicial en Debian o Ubuntu](../../gateway/service/installer/README.md#instalación-nativa-en-pc) se descarga el instalador por HTTPS desde el dominio oficial. El instalador incluye la clave pública del catálogo y selecciona el paquete `.deb` de la última versión estable según la arquitectura, amd64 o arm64. Antes de solicitar permisos de administración, verifica la firma de la lista de sumas y la suma SHA-256 del paquete. Para elegir una versión concreta se ofrece la instalación manual con una clave de confianza obtenida por un canal independiente. APT instala el paquete y sus dependencias. Si se detectan varios puertos USB, se pide identificar el de la radio LoRa. Tras el arranque de los servicios se muestran en la terminal privada la dirección de acceso, la huella TLS y el código de configuración.
 
 Antes de desbloquear una Raspberry Pi nueva, la opción **Preparar la radio LoRa** permite utilizar la imagen incluida en la instalación. Se comprueba el modelo y se pide confirmar que se puede sustituir el contenido de la placa. Una vez comprobado el arranque, el código se puede consultar en la pantalla de la radio LoRa o por HDMI. La huella TLS se comprueba en la consola o por un canal de confianza independiente. El código y las credenciales se mantienen fuera de las respuestas de red.
 
@@ -46,7 +46,7 @@ En Raspberry Pi, Linux nativo y Docker Compose se [prepara la radio LoRa](../adr
 
 **Criterio de aceptación**
 
-En Linux nativo, alterar la firma y el paquete por separado y comprobar que el proceso se detiene antes de solicitar permisos. Probar la detección sin placa y con varios puertos. Interrumpir el alta y reanudarla con el mismo paquete verificado. Comprobar que se rechaza otro paquete durante la reanudación y que se conservan la identidad, las claves, los datos y la configuración de una instalación existente.
+En Linux nativo, interrumpir la descarga inicial, alterar la firma y modificar el paquete por separado. Comprobar que el proceso se detiene antes de solicitar permisos. Probar la detección sin placa y con varios puertos. Interrumpir el alta y reanudarla con el mismo paquete verificado. Comprobar que se rechaza otro paquete durante la reanudación y que se conservan la identidad, las claves, los datos y la configuración de una instalación existente.
 
 Comprobar que se conserva el firmware de una radio LoRa operativa y que una solicitud de red sin intervención física, una identificación dudosa, un cambio de placa o varios dispositivos posibles impiden la escritura. Comprobar que la opción de preparación previa deja de estar disponible al desbloquear el asistente. Mantener el paso posterior de comprobación de la radio LoRa en las tres modalidades.
 
@@ -88,13 +88,17 @@ Se crea la cuenta con una contraseña temporal o mediante un enlace de activaci�
 
 Si falta la confirmación, se consulta la solicitud original. Mientras la cuenta no figure en el directorio, se muestra el alta pendiente y se puede consultar de nuevo su estado. No se puede eliminar la cuenta propia, la inicial ni la del último administrador activo.
 
+El administrador puede cambiar la dirección HTTPS del visor desde **Estado del sistema**. Se distingue la dirección configurada de la que se está utilizando. El dominio y el certificado deben estar preparados. Tras comprobar el destino, ambas direcciones permiten el inicio de sesión hasta que el mismo administrador confirma el cambio desde la nueva. Al cancelar se conserva la anterior. La operación no cambia el nombre ni la IP del equipo.
+
 **Criterio de aceptación**
 
 Comprobar el alta con contraseña temporal, el envío del enlace, el fallo del correo y el rechazo del alta. Repetir la pulsación, retrasar la aparición de la cuenta en el directorio y reenviar una invitación fallida sin duplicar la cuenta. Al eliminar una cuenta admisible, se conservan las mediciones y la actividad y se retira su acceso.
 
+Probar un certificado sin confianza, un destino distinto y una interrupción. Confirmar que la dirección anterior sigue disponible antes de la confirmación. Verificar los retornos de inicio, cierre y recuperación de contraseña en la dirección nueva, la retirada de la anterior y la conservación de la cuenta y sus permisos.
+
 **Pruebas relacionadas**
 
-[test_identity_mail.py](../../server/api/tests/test_identity_mail.py), [test_user_management_api.py](../../gateway/web/tests/test_user_management_api.py), [test_lirki_cleanup.py](../../gateway/web/tests/test_lirki_cleanup.py).
+[test_identity_mail.py](../../server/api/tests/test_identity_mail.py), [test_user_management_api.py](../../gateway/web/tests/test_user_management_api.py), [test_lirki_cleanup.py](../../gateway/web/tests/test_lirki_cleanup.py), [test_viewer_address.py](../../gateway/web/tests/test_viewer_address.py), [test_viewer_binding.py](../../server/api/tests/test_viewer_binding.py).
 
 **Pendiente de validación integral**
 
@@ -156,11 +160,11 @@ Interrumpir y recuperar los enlaces en una red de prueba. Contrastar las muestra
 
 ### DF-07. Consultar la red y localizar incidencias
 
-El resumen y la ficha del nodo distinguen actividad, última lectura válida y resultado Modbus. La topología describe las rutas observadas. El mapa utiliza la ubicación que se haya configurado.
+El resumen y la ficha del nodo distinguen actividad, última lectura válida y resultado Modbus. En **Topología** se muestran las rutas observadas. En móvil se identifica cada nodo por el nombre, el tipo y el número. Si no tiene nombre propio, se muestra una sola vez el tipo y el número. Al seleccionarlo se consulta el nombre completo y su ruta. El mapa utiliza la ubicación que se haya configurado.
 
 **Criterio de aceptación**
 
-Si una consulta falla tras un valor válido, la interfaz permite reconocer el fallo y no atribuye la hora nueva al valor anterior. Un equipo sin coordenadas no debe aparecer en una posición inventada.
+Si una consulta falla tras un valor válido, la interfaz permite reconocer el fallo y no atribuye la hora nueva al valor anterior. Un equipo sin coordenadas no debe aparecer en una posición inventada. Comprobar la identificación de dos nodos con nombres largos y el acceso al detalle de cada uno en móvil.
 
 **Pruebas relacionadas**
 
@@ -254,19 +258,25 @@ Verificar descubrimiento y operación con un cliente independiente en la misma r
 
 Los permisos de BACnet/IP, MQTT externo, PostgreSQL externo y MCP se conceden por separado. Para operar sobre un servicio se necesita consultar su estado. El permiso de activación solo permite activar y desactivar el servicio. Si se conservan escrituras autorizadas, solo el administrador puede reactivarlo. En PostgreSQL externo se habilita el acceso al crear el primer cliente y se exige el permiso de gestión de accesos y credenciales.
 
-MQTT externo y MCP limitan el acceso por cliente y punto. Para seleccionar puntos al crear un cliente se requieren los permisos de configuración y gestión de accesos. La autorización de escrituras externas es independiente del envío de escrituras desde el visor. El acceso de consulta de PostgreSQL solo expone las vistas permitidas. Se puede revocar cada cliente sin retirar a los demás.
+En MQTT externo y MCP se autoriza el acceso por cliente y punto. Para seleccionar puntos al crear un cliente se requieren los permisos de configuración y gestión de accesos. La autorización de escrituras externas es independiente del envío de escrituras desde el visor.
+
+En [MQTT externo](../../server/external-mqtt.md) se anticipa el identificador de cliente. Los nuevos temas legibles se asignan al crear el acceso. Distinguen el nodo y el ID del punto aunque se repita su nombre visible. Las suscripciones se conservan al renombrar un equipo. Los accesos anteriores mantienen sus credenciales y sus temas.
+
+En [MCP](../../server/external-mcp.md) se conecta un asistente compatible desde el enlace del servicio, se registra una aplicación desde el visor o se crea un acceso para una automatización. El registro no concede acceso a las mediciones. Se eligen las lecturas, el histórico y las órdenes autorizadas. Se puede consultar la última actividad de cada acceso y revocarlo por separado.
+
+En [PostgreSQL](../../server/query-access.md) se usa una clave SSH existente o se genera en el navegador. El usuario guarda la clave privada en el ordenador desde el que se conectará. Solo se envía al Servidor la parte pública. La ficha muestra los datos de conexión a PostgreSQL y al túnel SSH, la huella y una consulta de las últimas mediciones. La herramienta solo puede consultar las cuatro vistas autorizadas.
 
 **Criterio de aceptación**
 
-Con un cliente de solo lectura, obtener un punto autorizado y rechazar un punto excluido y una orden. Tras la revocación se debe impedir la consulta. En PostgreSQL se rechaza el acceso directo a las tablas de origen.
+Suscribirse a un tema breve y a uno del formato anterior con sus respectivos clientes. Comprobar que se conserva cada tema al renombrar el nodo. En MCP, autorizar la consulta de temperatura y denegar otra medición, el histórico y una orden. Tras la revocación se debe impedir la consulta. En PostgreSQL se rechazan la escritura y el acceso a las tablas de origen. Verificar que revocar un acceso cierra su túnel y conserva los demás.
 
 **Pruebas relacionadas**
 
-[test_external_mqtt.py](../../server/api/tests/test_external_mqtt.py), [test_external_mcp.py](../../server/api/tests/test_external_mcp.py), [test_mcp_keycloak.py](../../server/api/tests/test_mcp_keycloak.py), [test_postgres_queries.py](../../server/api/tests/test_postgres_queries.py), [test_query_access.py](../../server/api/tests/test_query_access.py).
+[test_external_mqtt.py](../../server/api/tests/test_external_mqtt.py), [test_external_mcp.py](../../server/api/tests/test_external_mcp.py), [test_mcp_keycloak.py](../../server/api/tests/test_mcp_keycloak.py), [test_postgres_queries.py](../../server/api/tests/test_postgres_queries.py), [test_query_access.py](../../server/api/tests/test_query_access.py), [test_mcp_registration.py](../../server/api/tests/test_mcp_registration.py), [database-access.test.mjs](../../gateway/web/frontend/tests/database-access.test.mjs).
 
 **Pendiente de validación integral**
 
-Contrastar la revocación con sesiones reales ya abiertas de cada cliente.
+Contrastar la conexión y la revocación con los clientes externos utilizados en cada instalación, incluidos el asistente y DBeaver.
 
 ### DF-14. Consultar la ayuda y usar Lirki
 
@@ -302,7 +312,9 @@ Si el Gateway no puede verificar el firmware de los nodos, se bloquea la instala
 
 Por USB se comprueban la identidad y las versiones del nodo conectado. Antes de conectar el cable se indica que se desconecte la fuente externa de la base si la tiene. Durante la actualización se pide mantener el cable conectado y la pestaña abierta. Si el navegador no admite USB, se muestra la alternativa por red cuando los permisos lo permiten.
 
-Antes de renovar el actualizador nativo se comprueban la versión instalada, la procedencia del paquete de mantenimiento, la firma de la lista de sumas y la huella del archivo. Se utiliza una clave pública obtenida por un canal independiente. Si falla alguna comprobación, se conserva la instalación. Se comprueba la compatibilidad de los datos antes de restaurar una versión anterior.
+En **Actualizaciones** se instala primero el paquete del Servidor y se comprueba que recibe lecturas antes de continuar con el Gateway. Si hace falta otro instalador, el equipo lo obtiene del mismo paquete firmado, comprueba su arranque y continúa con la solicitud original. Se conservan el horario y los permisos. Una renovación del Servidor no obliga a renovar el instalador del Gateway.
+
+Si falla la preparación, se conserva el producto instalado y se muestra el resultado en el visor. Se mantiene disponible el instalador anterior. Si la operación alcanzó una migración de datos, se comprueba su compatibilidad antes de restaurar la versión anterior. El [contrato de actualización](../../shared/protocol/software-updates.md#instalación-desde-el-visor) recoge los controles de integridad, el alcance de la recuperación y el mantenimiento de versiones anteriores.
 
 El [catálogo de actualizaciones](../../shared/protocol/software-updates.md#publicación) con esquema 2 incluye en la firma el tamaño de la descarga del Gateway, el tamaño del contenido extraído y el número de archivos. Si los valores reales no coinciden con los firmados, se descarta el paquete. El visor de la 1.0.0 solo admite el esquema 1 y no puede aplicar directamente la 1.1.0.
 
@@ -346,9 +358,11 @@ En **Red LoRa** se distinguen la región y la frecuencia en uso de los valores e
 
 La vista del sistema separa servicios, comunicaciones y almacenamiento. Los eventos de actividad y el diagnóstico se conservan con fines distintos. Si falla una escritura local se controla la transacción antes de reutilizar la conexión.
 
+En **Registros**, la pestaña **Diagnóstico** conserva las líneas visibles mientras se leen. Al activar **Desplazamiento automático**, las entradas nuevas aparecen al principio. Al desactivarlo se conserva la posición de lectura. La búsqueda y la descarga corresponden a los registros mostrados.
+
 **Criterio de aceptación**
 
-Comparar una gráfica y su vista ampliada con una serie que contenga un pico, un corte y una lectura aislada. Verificar que la curva se interrumpe donde faltan datos. Tras una interrupción, comprobar la integridad de la base y que no se confirma trabajo incompleto. Determinar por el diagnóstico qué servicio falló sin exponer credenciales.
+Comparar una gráfica y su vista ampliada con una serie que contenga un pico, un corte y una lectura aislada. Verificar que la curva se interrumpe donde faltan datos. Tras una interrupción, comprobar la integridad de la base y que no se confirma trabajo incompleto. Determinar por el diagnóstico qué servicio falló sin exponer credenciales. Comprobar que una respuesta recibida después de desactivar el desplazamiento automático conserva las líneas visibles y la posición de lectura.
 
 **Pruebas relacionadas**
 
@@ -364,7 +378,7 @@ Se puede navegar entre red, detalle, histórico, configuración y ayuda. Los ico
 
 **Criterio de aceptación**
 
-Repetir una consulta, una exportación y la vuelta desde ayuda con teclado y en pantalla táctil. Comprobar el foco, los mensajes y el acceso a las opciones que queden fuera del área visible. Revisar la alineación de las casillas con los campos y selectores contiguos.
+Repetir una consulta, una exportación y la vuelta desde ayuda con teclado y en pantalla táctil. Comprobar el foco, los mensajes y el acceso a las opciones que queden fuera del área visible. Revisar la alineación de las casillas con los campos y selectores contiguos. En móvil se comprueba la alineación de los avisos de BACnet/IP, las acciones de descarga de certificados, los botones del historial y los resultados de actualización con mensajes de varias líneas.
 
 **Pruebas relacionadas**
 

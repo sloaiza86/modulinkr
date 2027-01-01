@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
-from edition import BOOKS, LABELS, RELEASES, chapter_link, edition, inventory, page_name, sha
+from edition import BOOKS, LABELS, RELEASES, chapter_link, check_linux_command, edition, inventory, page_name, sha
 from manuals import run
 from edition import ORDER, WIKI, index_name, validate_tasks, validate_output, validate_navigation
 from review import import_article, restore_line, verify_tree
@@ -89,6 +89,40 @@ class Wiki(unittest.TestCase):
             ):
                 with self.subTest(url=invalid):
                     self.assertFalse(release_asset(invalid))
+
+    def test_linux_quick_install_and_manual_alternative(self):
+        command = "curl -fsSLO https://modulinkr.com/install.sh &&\nbash install.sh\n"
+        for lang, labels in LABELS.items():
+            article = self.articles[lang, "installation.platform"]
+            page = self.pages[chapter_link(self.articles, lang, "installation.platform")]
+            with self.subTest(lang=lang):
+                title = labels["linuxManual"]
+                main, manual = page.split("<details><summary>" + title + "</summary>")
+                checks, following = manual.split("</details>", 1)
+                self.assertIn(chr(96) * 3 + "bash\n" + command + chr(96) * 3, main)
+                self.assertIn("openssl pkeyutl", checks)
+                self.assertIn("--setup-code", following)
+                lines = (SOURCE / article["source"]).read_text("utf-8").split("\n")
+                incoming = page.replace(manual, manual.replace("</details>", "</summary>", 1))
+                with self.assertRaisesRegex(ValueError, "Protected disclosure"):
+                    import_article(self.articles, lang, article, page, incoming, lines, "procedure")
+                body = article["body"]
+                for old, new in (("https://modulinkr.com/", "https://example.org/"),
+                                 ("&&", ""), ("bash install.sh", "sudo bash install.sh")):
+                    bad = body.replace(command, command.replace(old, new))
+                    with self.subTest(change=old), self.assertRaisesRegex(ValueError, "Linux quick command"):
+                        check_linux_command(bad, VERSION, lang)
+                heading = "### " + title + "\n"
+                previous = body.split(heading)[1].replace(VERSION, "1.1.0")
+                check_linux_command(previous, "1.1.0", lang)
+                with self.assertRaisesRegex(ValueError, "Linux command block"):
+                    check_linux_command(previous, VERSION, lang)
+                with self.assertRaisesRegex(ValueError, "Linux command block"):
+                    check_linux_command(body, "1.1.0", lang)
+                with self.assertRaisesRegex(ValueError, "Linux manual heading"):
+                    check_linux_command(body.replace(heading, ""), VERSION, lang)
+                with self.assertRaisesRegex(ValueError, "Linux manual section"):
+                    check_linux_command(heading + body.replace(heading, ""), VERSION, lang)
 
     def test_linux_guide_requires_both_packages_and_verification_before_sudo(self):
         key = ("es", "installation.platform")

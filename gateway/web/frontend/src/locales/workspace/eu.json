@@ -6191,6 +6191,7 @@
       "update_service_unavailable": "Gailuak ezin du ekintza hau une honetan egin.",
       "update_recovery_incomplete": "Amaitu berreskuratze-prozesua berriro eguneratu aurretik.",
       "update_database_review_required": "Egiaztatu datu-basea berriro eguneratu aurretik.",
+      "update_runtime_invalid": "Ezin izan da instalatzailea prestatu. Instalatutako bertsioa ez da aldatu.",
       "update_install_failed": "Ezin izan da instalazioa abiarazi.",
       "update_package_older": "Gatewayak bertsio hori edo berriago bat du dagoeneko.",
       "update_preparation_running": "Eguneratze bat prestatzen ari da.",

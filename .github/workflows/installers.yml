@@ -129,7 +129,8 @@ jobs:
           docker image inspect --format '{{.Os}} {{.Architecture}} {{.Id}}' modulinkr/server:local >> "$kit/server-image"
           install -m 0644 "$MODULINKR_INSTALL_MATERIAL"/server-install.{tar.gz,sig} "$kit/install-material/"
           cp --parents VERSION LICENSE LICENSING.md THIRD_PARTY_NOTICES.md deploy/gateway/compose*.yml \
-            deploy/install_compose_updates.py gateway/service/{compose_update,compose_update_worker,update_catalog,update_install,update_space,verify_viewer_build}.py \
+            deploy/install_compose_updates.py gateway/service/{installer_gateway,installer_server,update_handoff}.py \
+            gateway/service/{compose_update,compose_update_worker,update_catalog,update_install,update_space,verify_viewer_build}.py \
             gateway/service/update-catalog.pub tools/install_package_updates.sh tools/install_update_runtime.py "$kit/"
           MODULINKR_INSTALL_MATERIAL="$kit/install-material" MODULINKR_RADIO_DEVICE=/dev/ttyUSB0 MODULINKR_RADIO_GROUP=20 \
             docker compose -f "$kit/deploy/gateway/compose.yml" -f "$kit/deploy/gateway/compose.usb.yml" \

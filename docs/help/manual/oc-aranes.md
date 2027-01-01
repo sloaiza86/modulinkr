@@ -50,6 +50,8 @@ Entà localizar Sector A, escriu eth sòn nòm en **Cercar un nòde**. Verifica 
 
 Daurís [**Topologia**](/?screen=topology) entà veir es equips e es rotes de liurament observades. En seleccionar un equip, eth grafic se centre sus aqueth equip. Era activitat se consulte en detalh deth nòde, segontes eth apartat [Consultar lectures e hèr escritures](#chapter-9).
 
+En mobil, cada ficha mòstre eth nòm der equip e, dejós, eth tipe e eth numèro. S’eth nòm apareish abreujat, tòca era ficha entà veir eth nòm sancer e era rota. S’er equip non a nòm pròpri, sonque i apareishen eth tipe e eth numèro.
+
 <!-- screen:manual-topology | Enlaçi de ràdio entre eth Gateway e es nòdes de Vega Clara | 2 · Nòdes damb liurament disponible · 2 · Via Gateway · 0 · Via NB-IoT -->
 
 ### Localizar es nòdes en mapa
@@ -101,6 +103,21 @@ En [**Resumit de hilat**](/?screen=overview), cauca **Veir detalh** ena carta de
 <!-- screen:manual-system | Usatge des recorsi deth Gateway e estat des servicis | Gateway · Recorsi · CPU · 24,5 % · Memòria · 29 % -->
 
 Eth recompde distinguís errors, servicis principaus desactivadi e servicis sense donades. Excludís es servicis opcionaus desactivadi. BACnet/IP se mòstre en Gateway. MQTT extèrn, PostgreSQL de sonque lectura e MCP se mòstren en Servidor quan es sòns estats son disponibles. Se manquen donades actuaus, revisa era data, eth hilat e eth certificat.
+
+**Cambiar era adreça deth visor**
+
+Ena ficha deth Gateway, **Adreça d’accès** indique era adreça qu’as emplegat entà daurir eth visor. **Adreça configurada** mòstre era que s’emplegue entà iniciar era session. Sonque un administrador pòt cambiar-la. Eth cambi non modifique era IP locau ne eth nòm deth Gateway.
+
+> Abans de començar, verifica qu’eth nòm nau ja pòrte ath madeish Gateway e qu’eth certificat sigue valid entad aqueth nòm. Eth cambi d’adreça non configure eth DNS, eth tunèl ne eth certificat.
+
+1. Cauca **Cambiar era adreça** e escriu era naua adreça HTTPS, sense camins ne paramètres.
+2. Cauca **Verificar era adreça**. Demora que ModuLinkr confirme qu’era adreça correspon ad aguest Gateway.
+3. Cauca **Daurir era naua adreça** e inicia era session damb eth madeish compde d’administrador qu’as emplegat entà sollicitar eth cambi. Verifica que ves eth madeish Gateway e es madeishi nòdes.
+4. Ena naua session, cauca **Confirmar eth cambi**. Era adreça anteriora se consèrve enquiara confirmacion deth cambi.
+
+Se barres eth visor, torna ena ficha deth Gateway e cauca **Revisar eth cambi**. Pòs completar era operacion des dera naua adreça o caucar **Anullar eth cambi** entà conservar era anteriora.
+
+S’eth certificat non ei valid, se se daurís un aute Gateway o se non pòs iniciar era session, artura-te. Consèrva er accès anterior e revisa era destinacion e eth certificat abans de tornar a provar.
 
 - [Consultar eth diagnostic e es operacions](#chapter-18)
 - [Crear e restaurar còpies de seguretat](#chapter-17)
@@ -458,53 +475,125 @@ Entà retirar permisi, desmarca es punts de lectura o escritura que ja non s’a
 Se emplegues un Servidor existent, confirma damb er administrator deth Servidor que MQTT extèrn ei premanit e que TCP 8885 ei permetut.
 
 1. En [**Configuracion**](/?screen=settings&section=home), laguens deth grop **Integracions**, daurís [**MQTT extèrn**](/?screen=settings&section=external-mqtt). Se ei premanit e encara non ei actiu, cauca **Activar er MQTT extèrn**. Dempús cauca **Crear un accès**.
-2. Introdusís **Nòm der accès** e triga per nòde e dispositiu es **Lectures** e **Escritures** necessàries. **Selecciona-les totes** afecte era sua lista. Damb filtre, marcar o desmarcar **Selecciona es resultats** càmbie es coincidéncies e conserve era seleccion dehòra deth filtre.
+2. Introdusís **Nòm der accès** e triga per nòde e dispositiu es **Lectures** e **Escritures** necessàries. **Selecciona-les totes** afecte era sua lista. Damb filtre, marcar o desmarcar **Selecciona es resultats** càmbie es coincidéncies e conserve era seleccion dehòra deth filtre. Abans de crear er accès, verifica er identificador prepausat. Entà **SCADA** pòt èster `scada` o, s’ei ja ocupat, `scada_2`.
 3. Cauca **Crear un accès**. Sauva era contrasenha que sonque se mòstre un còp e dempús cauca **È guardat era contrasenha**. Se la pèrs, revòca er accès e crea-ne un aute.
 
-<!-- screen:manual-external-mqtt | Connexion MQTT e accèssi extèrns autorizadi | En servici · Servidor MQTT damb TLS · servidor.vegaclara.example:8885 · Crear un accès -->
+<!-- screen:manual-external-mqtt | Connexion MQTT e accèssi extèrns autorizadi | En servici · Servidor MQTT damb TLS · servidor.vegaclara.example:8885 · MQTT 5 · SCADA · Crear un accès -->
 
-En detalh der accès consulta er identificador de client e es tèmes de cada punt. En aguesti tèmes, `{client_id}` identifique er accès e `{point_key}` identifique eth punt concrèt. Es claus de lectura e escritura son diferentes.
+En **Accèssi autorizadi**, daurís **SCADA** entà consultar es donades de connexion e copiar es tèmes. Pòs tornar ena ficha quan te calgue. Era contrasenha sonque se mòstre en crear er accès.
 
-Configura eth client damb MQTT 5 sus TLS, era adreça e era CA indicades. Introdusís er identificador deth client coma usatgèr e ID de session. Introdusís tanben era contrasenha sauvada en crear er accès. Entà provar ua lectura autorizada, soscriu-te a `modulinkr/v1/{client_id}/measurements/{point_key}` damb era clau d’aqueth punt de lectura e verifica ua mòstra naua. Ua lectura damb qualitat diferenta de `good` non torne cap de nombre.
+En **Donades de connexion**, còpia eth nòm deth Servidor, eth pòrt TCP `8885`, er usuari e er ID de client. Descarga eth certificat dera autoritat de confiança. Configura eth client damb MQTT 5 e TLS, valida eth certificat deth Servidor damb aguesta autoritat e introdusís era contrasenha sauvada. En exemple, er usuari e er ID de client son `scada`.
 
-Per exemple, concedís sonque era lectura de temperatura de Sector A e verifica qu’arribe ua mòstra naua. Se non arribe, revisa era adreça, era CA, es permisi der accès e era clau deth punt abans de tornar a sajar.
+En **Receber mesures**, desplega eth nòde e còpia eth tèma dera variabla. Entath nòde **Invernadero**, soscriu-te a un des filtres següenti. Es comodins sonque includissen es lectures autorizades.
 
-Entà escríuer emplega era clau deth punt d’escritura autorizat, diferenta dera de lectura. Soscriu-te prumèr a `modulinkr/v1/{client_id}/results/{point_key}` e publica dempús en `modulinkr/v1/{client_id}/commands/{point_key}` damb aquera clau.
+| Soscripcion | Filtre o tèma |
+| --- | --- |
+| Totes es lectures | `scada/data/#` |
+| Sonque Invernadero | `scada/data/invernadero/#` |
+| Temperatura de toti es nòdes | `scada/data/+/temp` |
+| Temperatura d’Invernadero | `scada/data/invernadero/temp` |
+| Umiditat d’Invernadero | `scada/data/invernadero/hum` |
+| Pression d’Invernadero | `scada/data/invernadero/pres` |
+
+Verifica qu’arribe ua mòstra naua. Se `quality` non ei `good`, `value` serà `null`. Se non recebes mòstres, revisa era connexion TLS, es permisi e eth tèma.
+
+Es tèmes se fixen en crear er accès. **Depósito Norte** passe a èster `deposito-norte`. Un nòde sense nòm pòt aparéisher coma `nodo4` e un aute Invernadero coma `invernadero-5`. Eth darrèr segment identifique era lectura, per exemple `temp1` o `temp2`.
+
+Se dus dispositius deth nòde compartissen er ID d’escritura `valvula`, es tèmes d’enviament e de resultat distinguissen `valvula-d1` de `valvula-d2`. Còpia es dus tèmes dera madeisha accion.
+
+Se càmbies eth nòm o era lengua, se consèrven es tèmes. Se substituïsses er equip o càmbies eth catalòg, torna a autorizar es punts afectadi.
+
+**Enviar ordes** sonque apareish se i a escritures autorizades. Entara bomba, soscriu-te prumèr a `scada/result/invernadero/bomba` o a `scada/result/#` entà recéber toti es resultats.
+
+> Verifica que sigue segur accionar era gessuda.
 
 Emplega QoS 1 sense retencion e JSON UTF-8 damb `request_id`, `expires_at` en segondes Unix UTC e `value`. Eth venciment a d’èster futur e coma maxim 300 s dempús dera recepcion.
 
+Aguest exemple correspon a ua gessuda booleana. Càmbia eth venciment e er identificador dera sollicitud abans der enviament.
+
+`{"request_id":"riego_27","expires_at":1800000060,"value":true}`
+
+Dempús publica en `scada/set/invernadero/bomba`.
+
+Cèrca eth madeish `request_id` en resultat e verifica `state`. Per exemple, s’eth resultat conten `"request_id":"riego_27"` e `"state":"confirmed"`, eth dispositiu a confirmat era escritura en bus. Damb `queued`, era orde encara ei ena coa. Sonque `verified` indique qu’ua lectura vinculada a verificat eth valor.
+
 Era recepcion confirmada peth broker non demòstre era execucion. Consulta eth messatge de resultat entà saber se eth dispositiu a confirmat o verificat era accion. Torna a emplegar `request_id` sonque entara madeisha sollicitud. Se eth resultat ei incèrt, verifica er estat fisic abans de repetir. Pròva sonque es permisi concedidi.
+
+**Accèssi anteriors.** Se era ficha mòstre eth prefix `modulinkr/v1/`, consèrva es credenciaus e es messatges actuaus. Cada accès emplegue un solet format. Entà liéger, soscriu-te a `modulinkr/v1/{client_id}/measurements/{point_key}`. Entà escríuer, emplega era clau d’escritura e soscriu-te a `modulinkr/v1/{client_id}/results/{point_key}` abans de publicar en `modulinkr/v1/{client_id}/commands/{point_key}`.
+
+Substituís `{client_id}` e `{point_key}` per ID deth client e era clau deth punt qu’apareishen ena ficha. Es claus de lectura e d’escritura son diferentes.
 
 Desactivar eth servici conserve es permisi. Revocar er accès empache naues sollicituds damb aguestes credenciaus. Ua orde ja liurada ath Gateway pòt acabar.
 
 ### PostgreSQL de sonque lectura
 
-En [**Configuracion**](/?screen=settings&section=home), laguens deth grop **Integracions**, daurís [**Accès extèrne ara basa de donades**](/?screen=settings&section=external-database). Cauca **Crear un accès**, introdusís **Nòm der accès** e pège en **Clau publica SSH** ua clau Ed25519 o RSA de 3072 a 8192 bits en format OpenSSH. Cauca **Crear un accès** entà confirmar. Sauva era contrasenha SQL que sonque se mòstre un còp e cauca **È guardat era contrasenha**. Se la pèrs, revòca er accès e crea-ne un aute. Conserva era clau privada en client.
+**Consultar es darrères mesures damb DBeaver**
 
-<!-- screen:manual-external-database | Accès de lectura a PostgreSQL e donades deth tunèl SSH | Servidor SSH · servidor.vegaclara.example:2222 · Destinacion deth tunèl · 127.0.0.1:5432 -->
+Emplega er ordenador a on consultaràs es donades damb DBeaver. En [**Configuracion**](/?screen=settings&section=home), laguens deth grop **Integracions**, daurís [**Accès extèrne ara basa de donades**](/?screen=settings&section=external-database).
 
-Configura eth tunèu tath Servidor damb pòrt SSH 2222, usatgèr `modulinkr-query` e destinacion remòta `127.0.0.1:5432`. Abans d’acceptar, compara era emprenta que presente eth client SSH damb era emprenta deth Servidor obtenguda per un canau independent.
+> Consèrva era clau privada en aguest ordenador. Non la pègues en visor ne l’envies a arrés. Eth fichèr `.pem` se sauve sense contrasenha. Limita er accès ath fichèr ath tòn compde.
 
-Connecta er esturment SQL ath pòrt locau deth tunèu damb era basa, usatgèr e contrasenha indicadi. SSH chifre eth camin e PostgreSQL emplegue SCRAM laguens deth tunèu. Non exigisques ua dusau negociacion TLS ena connexion locau. Er esquèma expause es quate vistes `measurements`, `catalog`, `events` e `alarms`. Non se triguen per accès. Consulta ua vista e executa `SELECT has_table_privilege(current_user, 'measurements', 'INSERT');` entà verificar que torne `false` sense escríuer donades. Era consulta `has_table_privilege` sonque verifique eth permís `INSERT` sus era vista `measurements`. Non publiques eth pòrt 5432 en Internet.
+1. Cauca **Crear un accès** e escriu **DBeaver** en **Nòm der estrument**.
+2. Cauca **Guardar era clau**. Eth navegador genère eth parelh de claus. Verifica que s’age descargat eth fichèr `.pem` e mèrca **È guardat era clau privada**. Sonque s’envie era clau publica a ModuLinkr. Se ja as un parelh de claus, triga **Utilizar ua clau existenta** e pèga era clau publica en **Clau publica SSH**. Emplega ua clau publica en format OpenSSH, Ed25519 o RSA de 3072 a 8192 bits.
+3. Cauca **Crear un accès**. Sauva era contrasenha de PostgreSQL, que sonque se mòstre un còp. Se la pèrdes, revòca er accès e crea-ne un aute.
+
+Se tornes a daurir era ficha de DBeaver, emplega era contrasenha qu’as sauvat en crear er accès.
+
+<!-- screen:manual-external-database | Accès de lectura a PostgreSQL e donades deth tunèl SSH | PostgreSQL · 127.0.0.1 · 5432 · SSH · servidor.vegaclara.example · 2222 -->
+
+**Configurar era connexion en DBeaver**
+
+1. Crea ua connexion de tipe **PostgreSQL** e triga era connexion per servidor. Escriu exactament `127.0.0.1` en camp deth servidor e `5432` en deth pòrt. Còpia era basa de donades, er usuari e era contrasenha deth blòc **PostgreSQL**.
+2. Cauca **+** e triga **SSH**. Còpia deth blòc **SSH** eth servidor, eth pòrt e er usuari. Triga era autenticacion damb clau publica e selecciona eth fichèr dera clau privada qu’as sauvat en ordenador.
+
+> Abans d’acceptar era prumèra connexion, compara era emprenta SHA-256 que mòstre DBeaver damb era deth servidor SSH qu’indique ModuLinkr. Se non coincidissen, anulla era connexion e consulta er administrador deth Servidor.
+
+3. Pròva era connexion damb **Test Connection**. Se era pròva va ben, sauva era connexion. Se falle, revisa er usuari de cada blòc e verifica qu’era clau privada correspone ara publica der accès.
+4. En ModuLinkr, còpia era consulta de **Darrères mesures**. Daurís un editor SQL d’aguesta connexion, pège era consulta e executa-la. Verifica es dates e es valors. Se non obties cap de linha, verifica qu’eth Servidor age recebut mesures. Quan ages sauvat era contrasenha, cauca **È guardat era contrasenha**.
+
+Er accès ei de lectura sonque entàs quate vistes `measurements`, `catalog`, `events` e `alarms`. SSH chifre era connexion e PostgreSQL emplegue SCRAM laguens deth tunèl. Mantien eth pòrt 5432 barrat a Internet. Entà retirar eth permís, daurís er accès de DBeaver, cauca **Revocar er accès** e confirma era operacion. Se barraran es sessions SQL d’aguest accès.
 
 ### MCP entà assistents extèrns
 
-Er administrator deth Servidor a de premanir eth servici MCP, er accès a PostgreSQL e era adreça HTTPS deth servici qu’acabe en `/mcp`, damb `/.well-known/oauth-protected-resource/mcp` dirigit ath servici. A de registrar era aplicacion damb eth procediment `mcp-client` d’`install_keycloak.sh` entath recors e desplegament corrèctes. Registrar-la sonque en Keycloak non l’incorpòre ath directòri de ModuLinkr. Verifica qu’eth document de descobriment identifique eth recors e er emissor.
+**Consultar era temperatura des d’un assistent**
 
-1. En [**Configuracion**](/?screen=settings&section=home), laguens deth grop **Integracions**, daurís [**MCP**](/?screen=settings&section=external-mcp). Se ei premanit e encara non ei actiu, cauca **Activar MCP**. Dempús cauca **Crear un accès**.
-2. Introdusís **Nòm der accès**. Triga prumèr **Compte d’usuari** o **Agent autonòm** e dempús **Aplicacion registrada**. Se tries un compde d’usatgèr, selecciona er usatgèr ath quau se concedís er accès. Er agent emplegue eth compde de servici dera sua aplicacion.
-3. Selecciona **Lectures** e **Escritures** per separat. **Selecciona-les totes** afecte cada lista. Damb un filtre actiu, **Selecciona es resultats** marque o desmarque es coincidéncies d’aquera lista e conserve era seleccion dehòra deth filtre. Ua aplicacion de sonque lectura non aufrís punts d’escritura. Se era aplicacion a besonh de consultar er istoric, selecciona athmens ua lectura e marca **Perméter consultes der istoric e des estadistiques**. En retirar era darrèra lectura, era casa se desmarque e demore desabilitada.
-4. Cauca **Crear un accès** entà confirmar. Còpia **URL deth servidor MCP** ena configuracion deth client.
+En [**Configuracion**](/?screen=settings&section=home), laguens deth grop **Integracions**, daurís [**MCP**](/?screen=settings&section=external-mcp). Se ei premanit e encara non ei actiu, cauca **Activar MCP**. Er estat **Activat** indique qu’eth servici ei actiu. Entà consultar ua lectura, connècta er assistent e autoriza-lo a accedir-i.
 
-<!-- screen:manual-external-mcp | Estat deth servici MCP e accèssi autorizadi | Activat · Autenticacion · OAuth 2.1 · Crear un accès -->
+Se non as permís entà autorizar era connexion, demana a un administrador que la configure entath tòn compde.
 
-Configura OAuth en client. Damb un compde d’usatgèr, inícia session damb ua adreça de retorn registrada e PKCE. Un agent emplegue eth compde de servici damb `client_credentials`. Eth client obtien e presente eth token. Era interfàcia non genère ua contrasenha MCP. Sollicita er abast basic `modulinkr.mcp.read`. Entà escríuer cau tanben ua aplicacion damb escritura abilitada, sollicitar `modulinkr.mcp.write` e autorizar cada punt d’escritura.
+<!-- screen:manual-external-mcp | Estat deth servici MCP e accèssi autorizadi | Activat · Autenticacion · OAuth 2.1 · Ahíger ua aplicacion -->
+
+1. Còpia **URL deth servidor MCP** e pège-la ena configuracion de servidors MCP der assistent. Entà seguir aguesti passi, er assistent a d’adméter servidors MCP remòts e er inici de session damb OAuth.
+2. Inicia era connexion des der assistent. Quan se daurisque ModuLinkr, inicia era session damb eth compde que vòs emplegar. Verifica eth nòm dera aplicacion e era adreça de retorn. Se non reconeishes era destinacion, anulla era sollicitud.
+3. En **Lectures**, cèrca **Sensor Ambiental** e mèrca sonque **Temperatura**. Dèisha sense mercar es consultes der istoric e es escritures. Revisa eth compde e es permisi abans de caucar **Autorizar**.
+4. Torna en assistent e demana «Quina ei era darrèra temperatura de Sensor Ambiental e quan s’a mesurat?». Compara eth valor, era unitat e era ora damb era darrèra lectura deth nòde en ModuLinkr.
+
+En **Accèssi autorizadi**, daurís era aplicacion. Verifica eth compde, es punts autorizadi e era darrèra activitat, se i cònste. Entà retirar sonque aguest permís, cauca **Revocar er accès** e confirma era operacion.
+
+**Se era connexion o era consulta falle**
+
+- **Er assistent demane un ID de client.** En MCP, cauca **Ahíger ua aplicacion** e indica eth nòm der assistent. En **URL de retorn**, pèga era adreça tau coma apareish en assistent. Verifica eth compde en **Compte d’usuari**. Selecciona era lectura e cauca **Autorizar**. Còpia er ID de client e es donades d’OAuth que te demane er assistent. Torna a connectar-te e inicia session damb aguest compde. Eth registre dera aplicacion per eth solet non da accès as donades.
+- **Era aplicacion non apareish.** Escafa eth filtre. Se era lista ei ueda, demana a qui gestione es accèssi MCP que registre era aplicacion. Se era lista non se cargue, verifica era connexion damb eth Servidor e torna a provar.
+- **Non se daurís era pagina d’autorizacion.** Verifica era adreça completa deth servici e s’er assistent admet OAuth. Se era sollicitud a caducat, inicia-ne ua auta des der assistent.
+- **Non recebes era temperatura.** Verifica qu’eth compde dera session age accès a **Temperatura** e qu’eth nòde age ua lectura recenta. S’a cambiat er equip o eth catalòg, revisa eth permís deth punt.
+
+**Connectar ua automatizacion**
+
+Cauca **Connectar ua automatizacion**, escriu eth nòm deth programa, triga es punts que li hèn falta e cauca **Autorizar**. Emplega credenciaus de servici pròpries deth programa. Còpia er ID de client e sauva eth secrèt en gestor de credenciaus dera automatizacion abans de gésser. Sonque se mòstre un còp. Non compartisques cap de compde personau.
+
+**Administracion e permisi**
+
+S’era aplicacion ja figure en **Utilizar ua aplicacion registrada**, selecciona-la, da un nòm ar accès e triga eth compde e es punts. Se pòs autrejar er accès en nòm d’un aute compde, verifica quin as seleccionat abans d’autorizar er accès.
+
+Selecciona **Lectures** e **Escritures** per separat. **Selecciona-les totes** afecte cada lista. Damb un filtre actiu, **Selecciona es resultats** marque o desmarque es coincidéncies d’aquera lista e conserve era seleccion dehòra deth filtre. Ua aplicacion de sonque lectura non aufrís punts d’escritura. Se era aplicacion a besonh de consultar er istoric, selecciona athmens ua lectura e marca **Perméter consultes der istoric e des estadistiques**. En retirar era darrèra lectura, era casa se desmarque e demore desabilitada.
+
+Er administrador deth Servidor a de premanir eth servici, era connexion damb PostgreSQL e er accès HTTPS a `/mcp` e `/.well-known/oauth-protected-resource/mcp`. Eth document de descubèrta a d’identificar eth recors e er emissor corrèctes.
+
+Configura OAuth en client. Damb un compde d’usatgèr, inícia session damb ua adreça de retorn registrada e PKCE. Un agent emplegue eth compde de servici damb `client_credentials`. Eth client obtien e presente eth token. Sollicita er abast basic `modulinkr.mcp.read`. Entà escríuer cau tanben ua aplicacion damb escritura abilitada, sollicitar `modulinkr.mcp.write` e autorizar cada punt d’escritura.
 
 Entà verificar sense actuar sus un dispositiu, se i a lectura emplega `list_points` e `get_latest_reading`. Se er accès ei sonque d’escritura, emplega `list_write_points`. Desactivar MCP conserve es concessions e blòque sollicituds pendentes. Ua orde ja recuelhuda peth Gateway pòt acabar.
 
 Cada lectura autorizada permet consultar er estat deth nòde damb `get_network_status` e era darrèra recepcion dirècta per LoRa damb `get_lora_signal`. Es totaus includissen sonque es nòdes damb lectures autorizades. Verifica era antiquitat deth senhau. Se manque er RSSI o era SNR, eth valor figure coma desconeishut.
-
-Per exemple, concedís ath client era lectura de temperatura de Sector A e verifica que la pòt consultar. Se non apareish, verifica qu’eth servici ei premanit, era aplicacion registrada e eth punt autorizat.
 
 - [Administrar usatgèrs e permisi](#chapter-13)
 
@@ -576,21 +665,28 @@ En [**Hus orari**](/?screen=settings&section=timezone) revisa eth hus e emplega 
 
 ## 16. Actualizar eth sistèma e es dispositius
 
-> **Important**
->
-> Eth visor dera version 1.0.0 non pòt installar dirèctament era 1.1.0. Non utilizes er installador de naues nautes entà actualizar un Gateway en usatge.
+En [**Configuracion**](/?screen=settings&section=home), daurís **Operacion** e [**Actualizacions**](/?screen=settings&section=updates). Revisa prumèr es operacions en cors e es programades. Compara es versions installades e disponibles deth Servidor, deth Gateway, dera ràdio LoRa e des nòdes.
+
+Cauca **Cercar actualizacions**. Se vòs que ModuLinkr verifique cada dia se i a versions naues, activa **Cercar actualizacions cada dia**.
 
 Ena ficha deth compde pòdes verificar se consèrves eth permís entà installar de seguida es actualizacions deth Gateway. Entà programar-les o actualizar eth Servidor te cau eth permís d’actualizacion corresponent.
 
-En [**Configuracion**](/?screen=settings&section=home), daurís **Operacion** e [**Actualizacions**](/?screen=settings&section=updates). Revisa prumèr es operacions en cors e es programades. Compara es versions installades e disponibles deth Servidor, deth Gateway, dera ràdio LoRa e des nòdes.
-
-Cauca **Cercar actualizacions** o activa **Cercar actualizacions cada dia**. Verifica eth component, era version, es requisits e es nòtes dera version. Hè ua còpia de seguretat e planifica era interrupcion deth servici. Quan cauques **Descargar**, se premanís eth paquet e se’n verifique era integritat. Entà actualizar eth Gateway o eth Servidor, cauca **Installar** e confirma era installacion per separat. Eth Gateway pòt reiniciar eth visor e es comunicacions. Eth Servidor pòt arturar temporaument es servicis.
+Revisa es requisits e es nòtes dera version. Se vòs actualizar es dus equips, comença peth Servidor. Hè ua còpia de seguretat e planifica era interrupcion deth servici. Es servicis deth Servidor s’arturaràn temporaument e eth Gateway reiniciarà eth visor e es comunicacions.
 
 Abans de descargar eth paquet e abans d’arturar es servicis, eth Gateway verifique er espaci de cada volum. Ten en compde es fichèrs temporaus, era recuperacion e era resèrva entàs lectures. Damb Docker Compose tanben compde era imatge naua. Se manque espaci, libera era quantitat indicada en volum afectat sense esfaçar lectures pendentes e torna-ac a sajar.
 
 Eth Gateway verifique era signatura, era mida dera descarga e deth contengut extret e era emprenta SHA-256. Se era verificacion falle, artura era installacion e verifica era origina e era version deth paquet.
 
-<!-- screen:manual-updates | Estat d’actualizacion des components | Gateway · Installada · 1.1.0 · Disponible · 1.1.0 -->
+1. Ena linha **Servidor**, cauca **Descargar** e confirma era descarga. Se ja apareish **Prèsta entà installar**, passa ath pas següent.
+2. Cauca **Installar** e confirma era installacion. Se cau renauir er actualizador, ModuLinkr ac hè automaticament ena madeisha operacion.
+3. Verifica qu’eth Servidor mòstre era version prevista e que torne a recéber lectures. Non actualizes eth Gateway enquià qu’ages verificat totes dues causes.
+4. Ena linha **Gateway**, descarga eth paquet e installa-lo dera madeisha manèra. Dempús deth reinici, torna a iniciar era session e verifica era version installada e era comunicacion damb eth Servidor.
+
+S’eth visor non aufrís era opcion d’installar, revisa es requisits dera version e es permisi deth compde. S’eth resultat demore sense confirmar, verifica era version installada abans de tornar a provar.
+
+> **Non s’a podut verificar eth firmware des nòdes.** Eth fichèr pòt èster damnat o signat damb ua clau diferenta. S’a blocat era installacion per seguretat.
+
+<!-- screen:manual-updates | Estat d’actualizacion des components | Gateway · Installada · 1.2.0 · Disponible · 1.2.0 -->
 
 Ena linha **Nòdes**, cauca **Veir es nòdes** entà daurir **Actualizar es nòdes**. En mobil, tòca era sageta dera linha. Se pòs installar firmware mès non as permís de lectura deth hilat, emplega era pestanha **Per USB**.
 
@@ -615,6 +711,12 @@ Verifica era identitat deth nòde e es versions. Se era basa ei incompatibla, co
 > Abans de programar ua actualizacion per hilat, revisa-ne es efèctes. Era resèrva afècte tota era hilat LoRa, includidi es nòdes que non s’actualizen. Pendent era resèrva se pausaràn es lectures. Er istoriau demorarà sense donades d’aguest periòde. Se conservaràn es mòstres pendentes.
 
 En [**Per hilat**](/?screen=settings&section=updates&tab=mesh), selecciona es nòdes. Eth Gateway trigue era via d’enviament, per LoRa dirècte, a trauès d’un repetidor o per NB-IoT. Se manque era imatge, verifica er estat deth paquet en resum.
+
+Se non resèrves era ràdio, es nòdes contunhen de préner lectures e se manten eth limit abituau de transmission. Mèrca **Reservar ràdio entà firmware pendent er orari** entà arturar es lectures pendent era actualizacion. Era resèrva per era soleta non càmbie eth limit.
+
+Sonque pòs activar **Perméter er enviament sense eth limit abituau deth cicle de trabalh** en un banc de pròves isolat e abilitat exprèssament. Resèrva prumèr era ràdio. Er enviament s’accelère laguens der orari programat quan toti es equips que pòden transméter an confirmat era resèrva. Se se pèrd ua confirmacion, s’arture era acceleracion.
+
+En trèir era resèrva, era opcion d’enviament rapid se desmèrque e rèste desabilitada. Era installacion automatica se trigue a despart. En méter en pausa, anullar o acabar era actualizacion, o quan s’acabe er orari, se libère era ràdio e se reprenen es lectures.
 
 Cauca **Definir er orari**, triga era franja orària e cauca **Revisar actualizacion**. Verifica era resèrva abans de caucar **Programar**. Se preferisses decidir-ac mès tard, cauca **Sauvar borrolhon**.
 
@@ -710,7 +812,13 @@ Se [**Resumit de hilat**](/?screen=overview) mòstre ua incidéncia, cauca **Vei
 
 En [**Configuracion**](/?screen=settings&section=home), daurís [**Registres**](/?screen=settings&section=logs). En [**Eveniments deth hilat**](/?screen=settings&section=logs), cèrca era ora ena cronologia e compara er equip, era operacion e eth resultat. Se era data demore dehòra deth qu’ei visible, cauca **Mostrar es entrades anteriores**.
 
-En [**Diagnostic deth Gateway**](/?screen=settings&section=logs&tab=diagnostic), escriu eth nòm deth servici o ua part deth messatge en **Cercar en diagnostic**. Compara era data, era origina e eth messatge. **Descargar registres mostradi** sauve sonque es linhes visibles.
+Daurís [**Diagnostic deth Gateway**](/?screen=settings&section=logs&tab=diagnostic). En pantalhes petites, era pestanha se ditz **Diagnostic**. En daurir-la se carguen es registres actuaus. Era opcion **Desplaçament automatic**, dejós dera lista, non ei mercada. Atau pòs liéger sense qu’era lista se mògue.
+
+Escriu eth nòm deth servici o ua part deth messatge en **Cercar en diagnostic**. Cada viatge que càmbies era cèrca s’actualizen es coincidéncies. Compara era data, era origina e eth messatge.
+
+Mèrca **Desplaçament automatic** entà seguir eth registre. Es entrades naues apareishen ath començament dera lista. Desmèrca aguesta opcion entà conservar es linhes e era posicion de lectura. Eth Gateway contunhe de registrar era activitat.
+
+Se as permís entà exportar donades, cauca **Descargar registres mostradi** entà sauvar es linhes dera lista actuau.
 
 Entà veir es eveniments deth Gateway en dirècte, daurís [Diagnostic](/?screen=settings&section=diagnostic), selecciona eth Gateway e inicia eth seguiment. Filtra per component o nivèu e artura eth seguiment quan acabes.
 

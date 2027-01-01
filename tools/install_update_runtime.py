@@ -15,7 +15,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'gateway/service'))
-from update_catalog import (CATALOG_LIMIT, CATALOG_NAME, GATEWAY_PORT_HELPER, RUNTIME_MANIFEST, UpdateError,
+from update_catalog import (CATALOG_LIMIT, CATALOG_NAME, GATEWAY_PORT_HELPER, RUNTIME_MANIFEST, UpdateError, runtime_header,
                             canonical, download_verified, runtime_digest, runtime_paths, runtime_target,
                             verify_catalog, version_number, write_bytes)
 from update_install import direct_input, input_file, load_input, protected_directory, safe_target
@@ -97,11 +97,10 @@ class HostRuntime:
                 entry = archive.next()
                 if not entry or entry.name != RUNTIME_MANIFEST or not entry.isfile() or not 0 < entry.size <= 512:
                     raise UpdateError('update_runtime_invalid')
-                expected = json.loads(archive.extractfile(entry).read())
+                expected = runtime_header(self.component, archive.extractfile(entry).read())
         # La lista de destinos se determina en el instalador, nunca desde el archivo recibido.
         files = {name: path.read_bytes() for name, path in self.sources.items()}
-        if (not isinstance(expected, dict) or expected.keys() != {'native', 'compose'}
-                or expected[self.mode] != runtime_digest(files)):
+        if expected[self.mode] != runtime_digest(files):
             raise UpdateError('update_runtime_mismatch')
         for name, content in files.items():
             if name == GATEWAY_PORT_HELPER:

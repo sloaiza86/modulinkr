@@ -6191,6 +6191,7 @@
       "update_service_unavailable": "Eth dispositiu non pòt hèr aguesta accion en aguest moment.",
       "update_recovery_incomplete": "Acaba era recuperacion abans de tornar a actualizar.",
       "update_database_review_required": "Revisa era basa de donades abans de tornar a actualizar.",
+      "update_runtime_invalid": "Non s’a pogut premanir er installador. Se consèrve era version installada.",
       "update_install_failed": "Non s’a podut iniciar era installacion.",
       "update_package_older": "Eth Gateway ja a aguesta version o ua posteriora.",
       "update_preparation_running": "Ja s’està premanint ua actualizacion.",

@@ -334,11 +334,24 @@ def release_asset(dest):
     }
 
 
+LINUX_INSTALL = "curl -fsSLO https://modulinkr.com/install.sh &&\nbash install.sh\n"
+
+
 def check_linux_command(text, version, lang):
-    # La orden de APT usa una versión común para la URL y el nombre del paquete.
+    # La orden breve instala la última versión estable. La alternativa manual fija la edición.
     blocks = re.findall(rf"^{FENCE}bash\n(.*?)^{FENCE}$", text, re.M | re.S)
-    require(len(blocks) == 1, "Linux command block: " + lang)
-    lines = [line.strip() for line in blocks[0].splitlines()]
+    quick = tuple(map(int, version.split("."))) >= (1, 2, 0)
+    require(len(blocks) == (2 if quick else 1), "Linux command block: " + lang)
+    if quick:
+        require(blocks[0] == LINUX_INSTALL and text.count(FENCE) == 4, "Linux quick command: " + lang)
+        heading = "### " + LABELS[lang]["linuxManual"] + "\n"
+        require(text.count(heading) == 1, "Linux manual heading: " + lang)
+        main, rest = text.split(heading)
+        manual, boundary, _ = rest.partition("\n### ")
+        require(boundary and LINUX_INSTALL in main and blocks[1] in manual
+                and f"**ModuLinkr {version}**" in manual and RELEASES not in main,
+                "Linux manual section: " + lang)
+    lines = [line.strip() for line in blocks[-1].splitlines()]
     steps = [
         "set -eu",
         ". /etc/os-release",
@@ -578,14 +591,16 @@ def render_body(articles, lang, a):
 
     text = MEDIA.sub(photo, LINK.sub(target, a["body"]))
     # Se conserva una línea de origen por línea de texto editable. El resumen sustituye al subtítulo.
-    if a["book"] == "installation" and a["number"] == 3:
-        heading = "### " + labels["verification"]
-        require(text.count(heading + "\n") == 1, "Missing verification instructions")
-        before, steps = text.split(heading + "\n", 1)
-        checks, marker, following = steps.partition("\n### ")
-        require(marker and "pkeyutl" in checks, "Missing verification boundary")
-        text = (before + "<details><summary>" + labels["verification"] + "</summary>\n"
-                + checks.rstrip() + "\n\n</details>\n\n### " + following)
+    if a["book"] == "installation" and a["number"] in (2, 3):
+        summary = labels["verification"] if a["number"] == 3 else labels["linuxManual"]
+        heading = "### " + summary + "\n"
+        if a["number"] == 3 or heading in text:
+            require(text.count(heading) == 1, "Missing verification instructions")
+            before, steps = text.split(heading, 1)
+            checks, marker, following = steps.partition("\n### ")
+            require(marker and "pkeyutl" in checks, "Missing verification boundary")
+            text = (before + "<details><summary>" + summary + "</summary>\n"
+                    + checks.rstrip() + "\n\n</details>\n\n### " + following)
     return re.sub(r"^### ", "## ", text, flags=re.MULTILINE)
 
 

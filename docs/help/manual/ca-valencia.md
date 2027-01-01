@@ -50,6 +50,8 @@ Per a localitzar Sector A, escriu-ne el nom en **Busca un node**. Comprova l’i
 
 Obri [**Topologia**](/?screen=topology) per a veure els equips i les rutes de lliurament observades. En seleccionar un equip, el gràfic s’hi centra. L’activitat es consulta al detall del node, segons l’apartat [Consultar lectures i fer escriptures](#chapter-9).
 
+En el mòbil, cada targeta mostra el nom de l’equip i, davall, el tipus i el número. Si el nom ix acurtat, toca la targeta per a vore el nom complet i la ruta. Si l’equip no té nom propi, només hi apareixen el tipus i el número.
+
 <!-- screen:manual-topology | Enllaços de ràdio entre el Gateway i els nodes de Vega Clara | 2 · Nodes amb lliurament disponible · 2 · Via Gateway · 0 · Via NB-IoT -->
 
 ### Localitzar els nodes al mapa
@@ -101,6 +103,21 @@ En [**Resum de xarxa**](/?screen=overview), prem **Mostra els detalls** en la ta
 <!-- screen:manual-system | Ús de recursos del Gateway i estat dels servicis | Gateway · Recursos · CPU · 24,5 % · Memòria · 29 % -->
 
 El recompte distingix errors, serveis principals desactivats i serveis sense dades. Omet els serveis opcionals desactivats. BACnet/IP es mostra en el Gateway. MQTT extern, PostgreSQL de només lectura i MCP es mostren en el Servidor quan el seu estat està disponible. Si falten dades actuals, revisa la data, la xarxa i el certificat.
+
+**Canviar l’adreça del visor**
+
+En la fitxa del Gateway, **Adreça d’accés** indica l’adreça amb què has obert el visor. **Adreça configurada** mostra la que s’utilitza per a iniciar la sessió. Només un administrador pot canviar-la. El canvi no modifica la IP local ni el nom del Gateway.
+
+> Comprova primer que el nom nou ja porta al mateix Gateway i que el certificat és vàlid per a eixe nom. El canvi d’adreça no configura el DNS, el túnel ni el certificat.
+
+1. Prem **Canvia l’adreça** i escriu la nova adreça HTTPS, sense rutes ni paràmetres.
+2. Prem **Comprova l’adreça**. Espera que ModuLinkr confirme que l’adreça correspon a este Gateway.
+3. Prem **Obri l’adreça nova** i inicia la sessió amb el mateix compte d’administrador amb què has sol·licitat el canvi. Comprova que veus el mateix Gateway i els mateixos nodes.
+4. En la nova sessió, prem **Confirma el canvi**. L’adreça anterior es conserva fins que confirmes el canvi.
+
+Si tanques el visor, torna a la fitxa del Gateway i prem **Revisa el canvi**. Pots completar l’operació des de l’adreça nova o prémer **Cancel·la el canvi** per a conservar l’anterior.
+
+Si el certificat no és vàlid, s’obri un altre Gateway o no pots iniciar sessió, para. Conserva l’accés anterior i revisa la destinació i el certificat abans de tornar-ho a provar.
 
 - [Consultar el diagnòstic i les operacions](#chapter-18)
 - [Crear i restaurar còpies de seguretat](#chapter-17)
@@ -458,53 +475,125 @@ Per retirar permisos, desmarca els punts de lectura o escriptura que ja no s’h
 Si uses un Servidor existent, confirma amb l’administrador del Servidor que MQTT extern està preparat i que TCP 8885 està permés.
 
 1. En [**Configuració**](/?screen=settings&section=home), dins del grup **Integracions**, obri [**MQTT extern**](/?screen=settings&section=external-mqtt). Si està preparat i encara no està actiu, prem **Activa l’MQTT extern**. Després prem **Crea un accés**.
-2. Introduïx **Nom de l’accés** i tria per node i dispositiu les **Lectures** i **Escriptures** necessàries. **Selecciona-les totes** afecta la seua llista. Amb filtre, marcar o desmarcar **Selecciona els resultats** canvia les coincidències i conserva la selecció de fora del filtre.
+2. Introduïx **Nom de l’accés** i tria per node i dispositiu les **Lectures** i **Escriptures** necessàries. **Selecciona-les totes** afecta la seua llista. Amb filtre, marcar o desmarcar **Selecciona els resultats** canvia les coincidències i conserva la selecció de fora del filtre. Abans de crear l’accés, comprova l’identificador proposat. Per a **SCADA** pot ser `scada` o, si ja està ocupat, `scada_2`.
 3. Prem **Crea un accés**. Guarda la contrasenya que només es mostra una vegada i després prem **He guardat la contrasenya**. Si la perds, revoca l’accés i crea’n un altre.
 
-<!-- screen:manual-external-mqtt | Connexió MQTT i accessos externs autoritzats | En servici · Servidor MQTT amb TLS · servidor.vegaclara.example:8885 · Crea un accés -->
+<!-- screen:manual-external-mqtt | Connexió MQTT i accessos externs autoritzats | En servici · Servidor MQTT amb TLS · servidor.vegaclara.example:8885 · MQTT 5 · SCADA · Crea un accés -->
 
-En el detall de l’accés consulta l’identificador de client i els temes de cada punt. En estos temes, `{client_id}` identifica l’accés i `{point_key}` identifica el punt concret. Les claus de lectura i escriptura són diferents.
+En **Accessos autoritzats**, obri **SCADA** per a consultar les dades de connexió i copiar els temes. Pots tornar a la fitxa quan calga. La contrasenya només es mostra quan crees l’accés.
 
-Configura el client amb MQTT 5 sobre TLS, l’adreça i la CA indicades. Introduïx l’identificador del client com a usuari i ID de sessió. Introduïx també la contrasenya guardada en crear l’accés. Per provar una lectura autoritzada, subscriu-te a `modulinkr/v1/{client_id}/measurements/{point_key}` amb la clau del punt de lectura i comprova una mostra nova. Una lectura amb qualitat diferent de `good` no retorna cap número.
+En **Dades de connexió**, copia el nom del Servidor, el port TCP `8885`, l’usuari i l’ID de client. Descarrega el certificat de l’autoritat de confiança. Configura el client amb MQTT 5 i TLS, valida el certificat del Servidor amb esta autoritat i introduïx la contrasenya guardada. En l’exemple, tant l’usuari com l’ID de client són `scada`.
 
-Per exemple, concedix només la lectura de temperatura de Sector A i comprova que arriba una mostra nova. Si no arriba, revisa l’adreça, la CA, els permisos de l’accés i la clau del punt abans de tornar a provar-ho.
+En **Rebre mesures**, desplega el node i copia el tema de la variable. Per al node **Invernadero**, subscriu-te a un dels filtres següents. Els comodins només inclouen les lectures autoritzades.
 
-Per escriure usa la clau del punt d’escriptura autoritzat, diferent de la de lectura. Subscriu-te primer a `modulinkr/v1/{client_id}/results/{point_key}` i publica després a `modulinkr/v1/{client_id}/commands/{point_key}` amb eixa clau.
+| Subscripció | Filtre o tema |
+| --- | --- |
+| Totes les lectures | `scada/data/#` |
+| Només Invernadero | `scada/data/invernadero/#` |
+| Temperatura de tots els nodes | `scada/data/+/temp` |
+| Temperatura d’Invernadero | `scada/data/invernadero/temp` |
+| Humitat d’Invernadero | `scada/data/invernadero/hum` |
+| Pressió d’Invernadero | `scada/data/invernadero/pres` |
+
+Comprova que arribe una mostra nova. Si `quality` no és `good`, `value` és `null`. Si no reps mostres, revisa la connexió TLS, els permisos i el tema.
+
+Els temes s’assignen quan crees l’accés. **Depósito Norte** passa a ser `deposito-norte`. Un node sense nom pot aparéixer com a `nodo4` i un altre Invernadero, com a `invernadero-5`. L’últim segment identifica la lectura, per exemple `temp1` o `temp2`.
+
+Si dos dispositius del node compartixen l’ID d’escriptura `valvula`, els temes d’enviament i de resultat distingixen `valvula-d1` de `valvula-d2`. Copia els dos temes de la mateixa acció.
+
+Si canvies el nom o la llengua, es conserven els temes. Si substituïxes l’equip o canvies el catàleg, torna a autoritzar els punts afectats.
+
+**Enviar ordes** només apareix si hi ha escriptures autoritzades. Per a la bomba, subscriu-te primer a `scada/result/invernadero/bomba` o a `scada/result/#` per a rebre tots els resultats.
+
+> Comprova que siga segur accionar l’eixida.
 
 Usa QoS 1 sense retenció i JSON UTF-8 amb `request_id`, `expires_at` en segons Unix UTC i `value`. El venciment ha de ser futur i com a màxim 300 s després de rebre la sol·licitud.
 
+Este exemple correspon a una eixida booleana. Canvia el venciment i l’identificador de la sol·licitud abans de l’enviament.
+
+`{"request_id":"riego_27","expires_at":1800000060,"value":true}`
+
+Després publica en `scada/set/invernadero/bomba`.
+
+Busca el mateix `request_id` en el resultat i comprova `state`. Per exemple, si el resultat conté `"request_id":"riego_27"` i `"state":"confirmed"`, el dispositiu ha confirmat l’escriptura en el bus. Amb `queued`, l’orde encara està en la cua. Només `verified` indica que una lectura vinculada ha comprovat el valor.
+
 La confirmació de recepció del broker no acredita l’execució. Consulta el missatge de resultat per a saber si el dispositiu ha confirmat o verificat l’acció. Reutilitza `request_id` només per a una sol·licitud idèntica. Si el resultat és incert, comprova l’estat físic abans de repetir. Prova només els permisos concedits.
+
+**Accessos anteriors.** Si la fitxa mostra el prefix `modulinkr/v1/`, conserva les credencials i els missatges actuals. Cada accés té un únic format. Per a llegir, subscriu-te a `modulinkr/v1/{client_id}/measurements/{point_key}`. Per a escriure, utilitza la clau d’escriptura i subscriu-te a `modulinkr/v1/{client_id}/results/{point_key}` abans de publicar en `modulinkr/v1/{client_id}/commands/{point_key}`.
+
+Substituïx `{client_id}` i `{point_key}` per l’ID de client i la clau del punt que figuren en la fitxa. Les claus de lectura i d’escriptura són diferents.
 
 Desactivar el servei conserva els permisos. Revocar l’accés impedix noves sol·licituds amb eixes credencials. Una orde ja lliurada al Gateway pot acabar.
 
 ### PostgreSQL de només lectura
 
-En [**Configuració**](/?screen=settings&section=home), dins del grup **Integracions**, obri [**Accés extern a la base de dades**](/?screen=settings&section=external-database). Prem **Crea un accés**, introduïx **Nom de l’accés** i apega en **Clau pública SSH** una clau Ed25519 o RSA de 3072 a 8192 bits en format OpenSSH. Prem **Crea un accés** per a confirmar. Guarda la contrasenya SQL que només es mostra una vegada i prem **He guardat la contrasenya**. Si la perds, revoca l’accés i crea’n un altre. Conserva la clau privada al client.
+**Consultar les últimes mesures amb DBeaver**
 
-<!-- screen:manual-external-database | Accés de només lectura a PostgreSQL i dades del túnel SSH | Servidor SSH · servidor.vegaclara.example:2222 · Destinació del túnel · 127.0.0.1:5432 -->
+Utilitza l’ordinador on faràs les consultes amb DBeaver. En [**Configuració**](/?screen=settings&section=home), dins del grup **Integracions**, obri [**Accés extern a la base de dades**](/?screen=settings&section=external-database).
 
-Configura el túnel al Servidor amb port SSH 2222, usuari `modulinkr-query` i destí remot `127.0.0.1:5432`. Abans d’acceptar, compara l’empremta que presenta el client SSH amb l’empremta del Servidor obtinguda per un canal independent.
+> La clau privada s’ha de quedar en este ordinador. No l’apegues en el visor ni l’envies a ningú. El fitxer `.pem` es guarda sense contrasenya. Limita l’accés al fitxer al teu compte.
 
-Connecta l’eina SQL al port local del túnel amb la base, usuari i contrasenya indicats. SSH xifra el trajecte i PostgreSQL usa SCRAM dins del túnel. No exigisques una segona negociació TLS a l’enllaç local. L’esquema exposa les quatre vistes `measurements`, `catalog`, `events` i `alarms`. No es trien per accés. Consulta una vista i executa `SELECT has_table_privilege(current_user, 'measurements', 'INSERT');` per comprovar que retorna `false` sense escriure dades. La consulta `has_table_privilege` només comprova el permís `INSERT` sobre la vista `measurements`. No publiques el port 5432 a Internet.
+1. Prem **Crea un accés** i escriu **DBeaver** en **Nom de la ferramenta**.
+2. Prem **Guarda la clau**. El navegador genera el parell de claus. Comprova que s’haja baixat el fitxer `.pem` i marca **He guardat la clau privada**. Només s’envia la clau pública a ModuLinkr. Si ja tens un parell de claus, tria **Utilitza una clau existent** i apega la clau pública en **Clau pública SSH**. Utilitza una clau pública en format OpenSSH, Ed25519 o RSA de 3072 a 8192 bits.
+3. Prem **Crea un accés**. Guarda la contrasenya de PostgreSQL, que només es mostra una vegada. Si la perds, revoca l’accés i crea’n un altre.
+
+Si tornes a obrir la fitxa de DBeaver, utilitza la contrasenya que has guardat en crear l’accés.
+
+<!-- screen:manual-external-database | Accés de només lectura a PostgreSQL i dades del túnel SSH | PostgreSQL · 127.0.0.1 · 5432 · SSH · servidor.vegaclara.example · 2222 -->
+
+**Configurar la connexió en DBeaver**
+
+1. Crea una connexió de tipus **PostgreSQL** i tria la connexió per nom de servidor. Escriu exactament `127.0.0.1` en el camp del servidor i `5432` en el del port. Copia la base de dades, l’usuari i la contrasenya del bloc **PostgreSQL**.
+2. Prem **+** i tria **SSH**. Copia del bloc **SSH** el servidor, el port i l’usuari. Tria l’autenticació amb clau pública i selecciona el fitxer de clau privada que has guardat en l’ordinador.
+
+> Abans d’acceptar la primera connexió, compara l’empremta SHA-256 que mostra DBeaver amb la del servidor SSH que indica ModuLinkr. Si no coincidixen, cancel·la la connexió i consulta l’administrador del Servidor.
+
+3. Prova la connexió amb **Test Connection**. Si la prova va bé, guarda la connexió. Si falla, revisa l’usuari de cada bloc i comprova que la clau privada corresponga a la pública de l’accés.
+4. En ModuLinkr, copia la consulta de **Últims mesuraments**. Obri un editor SQL d’esta connexió, apega la consulta i executa-la. Revisa les dates i els valors. Si no obtens cap fila, comprova que el Servidor haja rebut mesures. Quan hages guardat la contrasenya, prem **He guardat la contrasenya**.
+
+L’accés és de només lectura a les quatre vistes `measurements`, `catalog`, `events` i `alarms`. SSH xifra la connexió i PostgreSQL utilitza SCRAM dins del túnel. Mantín el port 5432 tancat a Internet. Per a retirar el permís, obri l’accés de DBeaver, prem **Revoca l’accés** i confirma l’operació. Es tancaran les sessions SQL d’eixe accés.
 
 ### MCP per a assistents externs
 
-L’administrador del Servidor ha de preparar el servei MCP, l’accés a PostgreSQL i l’adreça HTTPS del servei que acaba en `/mcp`, amb `/.well-known/oauth-protected-resource/mcp` dirigit al servei. Ha de registrar l’aplicació amb el procediment `mcp-client` d’`install_keycloak.sh` per al recurs i desplegament correctes. Registrar-la només en Keycloak no l’incorpora al directori de ModuLinkr. Comprova que el document de descobriment identifica el recurs i l’emissor.
+**Consultar la temperatura des d’un assistent**
 
-1. En [**Configuració**](/?screen=settings&section=home), dins del grup **Integracions**, obri [**MCP**](/?screen=settings&section=external-mcp). Si està preparat i encara no està actiu, prem **Activa MCP**. Després prem **Crea un accés**.
-2. Introduïx **Nom de l’accés**. Tria primer **Compte d’usuari** o **Agent autònom** i després **Aplicació registrada**. Si tries un compte d’usuari, selecciona l’usuari a qui es concedix l’accés. L’agent usa el compte de servei de la seua aplicació.
-3. Selecciona **Lectures** i **Escriptures** per separat. **Selecciona-les totes** afecta cada llista. Amb un filtre actiu, **Selecciona els resultats** marca o desmarca les coincidències de la llista i conserva la selecció fora del filtre. Una aplicació de només lectura no oferix punts d’escriptura. Si l’aplicació necessita consultar l’històric, selecciona almenys una lectura i marca **Permet consultar l’històric i les estadístiques**. En llevar l’última lectura, la casella es desmarca i queda deshabilitada.
-4. Prem **Crea un accés** per a confirmar. Copia **URL del servidor MCP** en la configuració del client.
+En [**Configuració**](/?screen=settings&section=home), dins del grup **Integracions**, obri [**MCP**](/?screen=settings&section=external-mcp). Si està preparat i encara no està actiu, prem **Activa MCP**. L’estat **Activat** indica que el servici està actiu. Per a consultar una lectura, connecta l’assistent i autoritza’l a accedir-hi.
 
-<!-- screen:manual-external-mcp | Estat del servici MCP i accessos autoritzats | Activat · Autenticació · OAuth 2.1 · Crea un accés -->
+Si no tens permís per a autoritzar la connexió, demana a un administrador que la configure per al teu compte.
 
-Configura OAuth en el client. Amb un compte d’usuari, inicia la sessió amb una adreça de retorn registrada i PKCE. Un agent usa el compte de servei amb `client_credentials`. El client obté i presenta el token. La interfície no genera cap contrasenya MCP. Sol·licita l’abast bàsic `modulinkr.mcp.read`. Per a escriure també cal una aplicació amb escriptura habilitada, sol·licitar `modulinkr.mcp.write` i autoritzar cada punt d’escriptura.
+<!-- screen:manual-external-mcp | Estat del servici MCP i accessos autoritzats | Activat · Autenticació · OAuth 2.1 · Afig una aplicació -->
+
+1. Copia el valor de **URL del servidor MCP** i apega’l en la configuració de servidors MCP de l’assistent. Per a seguir estos passos, l’assistent ha d’admetre servidors MCP remots i l’inici de sessió amb OAuth.
+2. Inicia la connexió des de l’assistent. Quan s’òbriga ModuLinkr, inicia sessió amb el compte que vulgues utilitzar. Comprova el nom de l’aplicació i l’adreça de retorn. Si no reconeixes la destinació, cancel·la la sol·licitud.
+3. En **Lectures**, busca **Sensor Ambiental** i marca només **Temperatura**. Deixa desmarcades les consultes de l’històric i les escriptures. Revisa el compte i els permisos abans de prémer **Autoritza**.
+4. Torna a l’assistent i pregunta «Quina és l’última temperatura de Sensor Ambiental i quan s’ha mesurat?». Compara el valor, la unitat i l’hora amb l’última lectura del node en ModuLinkr.
+
+En **Accessos autoritzats**, obri l’aplicació. Comprova el compte, els punts autoritzats i l’última activitat, si hi consta. Per a retirar només este permís, prem **Revoca l’accés** i confirma l’operació.
+
+**Si falla la connexió o la consulta**
+
+- **L’assistent demana un ID de client.** En MCP, prem **Afig una aplicació** i indica el nom de l’assistent. En **URL de retorn**, apega l’adreça tal com apareix en l’assistent. Comprova el compte en **Compte d’usuari**. Selecciona la lectura i prem **Autoritza**. Copia l’ID de client i les dades d’OAuth que et demane l’assistent. Torna a connectar-te i inicia la sessió amb eixe compte. El registre de l’aplicació per si sol no dona accés a les dades.
+- **No apareix l’aplicació.** Esborra el filtre. Si la llista està buida, demana a qui gestiona els accessos MCP que registre l’aplicació. Si la llista no es carrega, comprova la connexió amb el Servidor i torna-ho a provar.
+- **No s’obri la pàgina d’autorització.** Comprova l’adreça completa del servici i si l’assistent admet OAuth. Si la sol·licitud ha caducat, inicia’n una altra des de l’assistent.
+- **No reps cap temperatura.** Comprova que el compte de la sessió tinga accés a **Temperatura** i que el node tinga una lectura recent. Si ha canviat l’equip o el catàleg, revisa el permís del punt.
+
+**Connectar una automatització**
+
+Prem **Connecta una automatització**, escriu el nom del programa, tria els punts que necessita i prem **Autoritza**. Utilitza credencials de servici pròpies del programa. Copia l’ID de client i guarda el secret en el gestor de credencials de l’automatització abans d’eixir. Només es mostra una vegada. No compartisques cap compte personal.
+
+**Administració i permisos**
+
+Si l’aplicació ja figura en **Utilitza una aplicació registrada**, selecciona-la, dona un nom a l’accés i tria el compte i els punts. Si pots concedir accés en nom d’un altre compte, comprova quin has seleccionat abans d’autoritzar l’accés.
+
+Selecciona **Lectures** i **Escriptures** per separat. **Selecciona-les totes** afecta cada llista. Amb un filtre actiu, **Selecciona els resultats** marca o desmarca les coincidències de la llista i conserva la selecció fora del filtre. Una aplicació de només lectura no oferix punts d’escriptura. Si l’aplicació necessita consultar l’històric, selecciona almenys una lectura i marca **Permet consultar l’històric i les estadístiques**. En llevar l’última lectura, la casella es desmarca i queda deshabilitada.
+
+L’administrador del Servidor ha de preparar el servici, la connexió amb PostgreSQL i l’accés HTTPS a `/mcp` i `/.well-known/oauth-protected-resource/mcp`. El document de descobriment ha d’identificar el recurs i l’emissor correctes.
+
+Configura OAuth en el client. Amb un compte d’usuari, inicia la sessió amb una adreça de retorn registrada i PKCE. Un agent usa el compte de servei amb `client_credentials`. El client obté i presenta el token. Sol·licita l’abast bàsic `modulinkr.mcp.read`. Per a escriure també cal una aplicació amb escriptura habilitada, sol·licitar `modulinkr.mcp.write` i autoritzar cada punt d’escriptura.
 
 Per comprovar sense actuar sobre un dispositiu, si hi ha lectura usa `list_points` i `get_latest_reading`. Si l’accés és només d’escriptura, usa `list_write_points`. Desactivar MCP conserva les concessions i bloqueja sol·licituds pendents. Una orde ja recollida pel Gateway pot acabar.
 
 Cada lectura autoritzada permet consultar l’estat del node amb `get_network_status` i l’última recepció directa per LoRa amb `get_lora_signal`. Els totals només inclouen nodes amb lectures autoritzades. Comprova l’antiguitat del senyal. Si falta l’RSSI o l’SNR, el valor consta com a desconegut.
-
-Per exemple, concedix al client la lectura de temperatura de Sector A i comprova que la pot consultar. Si no apareix, comprova que el servici està preparat, l’aplicació registrada i el punt autoritzat.
 
 - [Administrar usuaris i permisos](#chapter-13)
 
@@ -576,21 +665,28 @@ En [**Zona horària**](/?screen=settings&section=timezone) revisa la zona i usa 
 
 ## 16. Actualitzar el sistema i els dispositius
 
-> **Important**
->
-> El visor de la versió 1.0.0 no pot instal·lar directament la 1.1.0. No utilitzes l’instal·lador d’altes noves per a actualitzar un Gateway en ús.
+En [**Configuració**](/?screen=settings&section=home), obri **Operació** i [**Actualitzacions**](/?screen=settings&section=updates). Revisa primer les operacions en curs i les programades. Compara les versions instal·lades i disponibles del Servidor, el Gateway, la ràdio LoRa i els nodes.
+
+Prem **Busca actualitzacions**. Si vols que ModuLinkr comprove cada dia si hi ha versions noves, activa **Busca actualitzacions cada dia**.
 
 En la fitxa del compte pots comprovar si conserves el permís per a instal·lar actualitzacions del Gateway immediatament. Per programar-les o actualitzar el Servidor cal tenir el permís d’actualització corresponent.
 
-En [**Configuració**](/?screen=settings&section=home), obri **Operació** i [**Actualitzacions**](/?screen=settings&section=updates). Revisa primer les operacions en curs i les programades. Compara les versions instal·lades i disponibles del Servidor, el Gateway, la ràdio LoRa i els nodes.
-
-Prem **Busca actualitzacions** o activa **Busca actualitzacions cada dia**. Revisa el component, la versió, els requisits i les notes de la versió. Fes una còpia de seguretat i planifica la interrupció del servici. Amb **Descarrega** es prepara el paquet i se’n verifica la integritat. Per a actualitzar el Gateway o el Servidor, prem **Instal·la** i confirma la instal·lació a banda. El Gateway pot reiniciar visor i comunicacions. El Servidor pot parar temporalment els serveis.
+Revisa els requisits i les notes de la versió. Si has d’actualitzar els dos equips, comença pel Servidor. Fes una còpia de seguretat i planifica la interrupció del servici. Els servicis del Servidor es pararan temporalment i el Gateway reiniciarà el visor i les comunicacions.
 
 Abans de descarregar el paquet i abans d’parar els servicis, el Gateway comprova l’espai de cada volum. Té en compte els fitxers temporals, la recuperació i la reserva per a les lectures. Amb Docker Compose també hi compta la nova imatge. Si falta espai, allibera la quantitat indicada al volum afectat sense esborrar lectures pendents i torna-ho a provar.
 
 El Gateway comprova la signatura, les grandàries de la descàrrega i del contingut extret i l’empremta SHA-256. Si la verificació falla, para la instal·lació i comprova l’origen i la versió del paquet.
 
-<!-- screen:manual-updates | Estat d’actualització dels components | Gateway · Instal·lada · 1.1.0 · Disponible · 1.1.0 -->
+1. En la fila **Servidor**, prem **Descarrega** i confirma la baixada. Si ja apareix **A punt per instal·lar**, passa al pas següent.
+2. Prem **Instal·la** i confirma la instal·lació. Si cal renovar l’actualitzador, ModuLinkr ho fa automàticament durant la mateixa operació.
+3. Comprova que el Servidor mostra la versió prevista i que torna a rebre lectures. No actualitzes el Gateway fins que hages fet les dos comprovacions amb èxit.
+4. En la fila **Gateway**, baixa el paquet i instal·la’l de la mateixa manera. Després del reinici, torna a iniciar la sessió i comprova la versió instal·lada i la comunicació amb el Servidor.
+
+Si el visor no oferix l’opció d’instal·lar, revisa els requisits de la versió i els permisos del compte. Si el resultat queda sense confirmar, comprova la versió instal·lada abans de tornar-ho a provar.
+
+> **No s’ha pogut verificar el firmware dels nodes.** El fitxer pot estar danyat o firmat amb una clau diferent. S’ha bloquejat la instal·lació per seguretat.
+
+<!-- screen:manual-updates | Estat d’actualització dels components | Gateway · Instal·lada · 1.2.0 · Disponible · 1.2.0 -->
 
 En la fila **Nodes**, prem **Mostra els nodes** per a obrir **Actualitza els nodes**. En el mòbil, toca la fletxa de la fila. Si pots instal·lar firmware però no tens permís de lectura de la xarxa, utilitza la pestanya **Per USB**.
 
@@ -615,6 +711,12 @@ Comprova la identitat del node i les versions. Si la base és incompatible, com 
 > Abans de programar una actualització per xarxa, revisa’n els efectes. La reserva afecta tota la xarxa LoRa, inclosos els nodes que no s’actualitzen. Durant la reserva es pausaran les lectures. L’historial quedarà sense dades d’este període. Es conservaran les mostres pendents.
 
 En [**Per xarxa**](/?screen=settings&section=updates&tab=mesh), selecciona els nodes. El Gateway tria la via d’enviament, per LoRa directe, a través d’un repetidor o per NB-IoT. Si falta la imatge, comprova l’estat del paquet en el resum.
+
+Si no reserves la ràdio, els nodes continuen prenent lectures i es manté el límit de transmissió habitual. Marca **Reserva la ràdio per al firmware durant la franja programada** per a interrompre les lectures durant l’actualització. La reserva per si sola manté el límit.
+
+Només pots activar **Permet l’enviament sense el límit habitual del cicle de treball** en un banc de proves aïllat i habilitat expressament. Reserva primer la ràdio. L’enviament s’accelera dins de la franja programada quan tots els equips que poden emetre han confirmat la reserva. Si es perd alguna confirmació, es torna al ritme habitual.
+
+Quan lleves la reserva, l’opció d’enviament ràpid es desmarca i queda inhabilitada. La instal·lació automàtica es tria a banda. Si poses en pausa, cancel·les o acabes l’actualització, o si s’acaba la franja programada, s’allibera la ràdio i es reprenen les lectures.
 
 Prem **Definix l’horari**, tria la franja horària i prem **Revisa l’actualització**. Comprova la reserva abans de prémer **Programa**. Si preferixes decidir-ho més avant, prem **Guarda l’esborrany**.
 
@@ -710,7 +812,13 @@ Si [**Resum de xarxa**](/?screen=overview) assenyala una incidència, prem **Mos
 
 En [**Configuració**](/?screen=settings&section=home), obri [**Registres**](/?screen=settings&section=logs). En [**Esdeveniments de xarxa**](/?screen=settings&section=logs), busca per l’hora en la cronologia i contrasta l’equip, l’operació i el resultat. Si la data queda fora del que es veu, prem **Mostra les entrades anteriors**.
 
-En [**Diagnòstic del Gateway**](/?screen=settings&section=logs&tab=diagnostic), escriu el nom del servei o part del missatge en **Busca en el diagnòstic**. Compara la data, l’origen i el missatge. **Descarrega els registres mostrats** guarda només les línies visibles.
+Obri [**Diagnòstic del Gateway**](/?screen=settings&section=logs&tab=diagnostic). En pantalles menudes, la pestanya es diu **Diagnòstic**. Quan l’obris, es carreguen els registres actuals. La casella **Desplaçament automàtic**, davall de la llista, està desmarcada. Així pots llegir sense que es moga la llista.
+
+Escriu el nom del servici o una part del missatge en **Busca en el diagnòstic**. Cada vegada que canvies la busca s’actualitzen les coincidències. Compara la data, l’origen i el missatge.
+
+Marca **Desplaçament automàtic** per a seguir el registre. Les entrades noves apareixen al principi de la llista. Desmarca la casella per a conservar les línies i el punt de lectura. El Gateway continua registrant l’activitat.
+
+Si tens permís per a exportar dades, prem **Descarrega els registres mostrats** per a guardar les línies de la llista actual.
 
 Per a vore els esdeveniments del Gateway en directe, obri [Diagnòstic](/?screen=settings&section=diagnostic), selecciona el Gateway i inicia el seguiment. Filtra per component o nivell i para el seguiment quan acabes.
 

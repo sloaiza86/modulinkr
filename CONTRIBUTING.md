@@ -6,6 +6,8 @@ Se trabaja con [GitHub Flow](https://docs.github.com/es/get-started/using-github
 
 Se comprueba si existe una incidencia o una propuesta. Se describe el comportamiento esperado, el alcance y la forma de comprobarlo. Para un fallo que pueda comprometer datos o accesos se utiliza el [canal de seguridad](SECURITY.md).
 
+Antes de programar, se compara lo que hace hoy el usuario con lo que tendrá que hacer después del cambio. Si se añaden pasos manuales, se exige la terminal, se complica una tarea, se altera un recorrido aprobado o se interrumpe la actualización desde la edición anterior, se explica el efecto en la propuesta y se espera la aprobación de quien mantiene el producto. Mientras tanto se conserva el recorrido actual.
+
 Se eligen el tipo y el ámbito según el resultado. Los nombres de las ramas y los mensajes de commit se escriben en inglés. Se separan las palabras del nombre con guiones. Los nombres de código, los campos de los contratos y los mensajes de registro se mantienen en inglés. La documentación técnica y los comentarios se redactan en español. Se conservan las denominaciones originales de terceros.
 
 | Trabajo | Rama de ejemplo | Mensaje de ejemplo |

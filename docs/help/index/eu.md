@@ -1,6 +1,6 @@
 # Aurkibidea
 
-ModuLinkr 1.1.0
+ModuLinkr 1.2.0
 
 ## Lehen urratsak
 

@@ -10,6 +10,9 @@ Explica cómo reproducir cada prueba con datos ficticios, qué resultado se obtu
 
 Indica el efecto sobre los datos, los permisos, los contratos y las versiones. Explica cómo recuperar el servicio si el cambio falla.
 
+- [ ] Se han comparado los pasos del usuario antes y después del cambio. Si se altera el recorrido o se exige una intervención manual, se indica dónde se aprobó antes de programar.
+- [ ] Si cambia la actualización, se ha comprobado el salto desde la versión publicada y la recuperación ante un fallo.
+
 ## Documentación y revisión
 
 Indica qué documentación, traducciones, licencias y avisos se revisaron. Confirma la revisión del contenido y del historial de la rama antes de enviarla.
