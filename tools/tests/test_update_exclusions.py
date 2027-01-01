@@ -14,6 +14,7 @@ sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'tools/tests')]
 import build_install_bundle as bundle
 import radio_package
 import release_packages as release
+from update_catalog import runtime_paths
 from viewer_fixture import write_viewer
 
 CRITIQUE = '.impeccable/critique/example.md'
@@ -109,12 +110,13 @@ class PackageExclusionsTests(unittest.TestCase):
         write_viewer(web / 'frontend/dist')
         with patch.object(release, 'viewer_assets', return_value=[]):
             for component in ('gateway', 'server'):
-                for path, _ in release.release_paths(component):
+                paths = {path for path, _ in release.release_paths(component)}
+                for mode in ('native', 'compose'):
+                    paths.update(runtime_paths(component, mode, source=ROOT).values())
+                for path in paths:
                     target = self.source / path.relative_to(ROOT)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(path, target)
-        helper = Path('gateway/service/set_lora_port.sh')
-        shutil.copyfile(ROOT / helper, self.source / helper)
         with patch.multiple(release, ROOT=self.source, WEB=web, SERVICE=self.source / 'gateway/service'):
             for component in ('gateway', 'server'):
                 release.package(self.destination, component)
