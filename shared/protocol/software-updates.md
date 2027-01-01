@@ -34,11 +34,21 @@ En el [índice de versiones](https://github.com/sloaiza86/modulinkr/releases) se
 
 Para una instalación inicial se verifican también la firma de `SHA256SUMS` y la entrada del archivo descargado. La [guía de instalación](../../docs/help/installation/es.md) describe la comprobación y la elección del paquete. La verificación del catálogo de actualizaciones y la de la lista de huellas son operaciones distintas.
 
-El paquete de mantenimiento `update-tools.tar.gz` incluye la [herramienta de renovación](../../tools/install_update_runtime.py) y los módulos del actualizador nativo de ambos equipos. Antes de extraerlo se verifica la firma de `SHA256SUMS` con la clave pública de confianza de la instalación y se coteja la huella del archivo. La clave se obtiene por un canal independiente de la descarga.
+### Instalación desde el visor
+
+El [trabajador nativo](../../gateway/service/update_install.py) y el [trabajador de Compose](../../gateway/service/compose_update_worker.py) reciben la solicitud del visor. Se mantiene el permiso de instalación y se respeta el horario indicado. Si el Gateway depende de una versión nueva del Servidor, se instala primero el Servidor y se comprueba la recepción de lecturas.
+
+El trabajador comprueba el catálogo firmado, el componente, la revisión, la versión y la huella de la copia privada. El primer archivo del paquete es `update-runtime.json`. Contiene el componente, las huellas de mantenimiento del anfitrión y las de los módulos de instalación por modalidad en `engines`. En el Gateway también se identifica el auxiliar del puerto USB para la modalidad nativa. A continuación se incluyen los módulos en `installer/`. La lista de nombres permitidos la determina el trabajador instalado.
+
+[La selección del instalador](../../gateway/service/update_handoff.py) se realiza antes de extraer los archivos del producto. Si hace falta renovar el instalador, se comprueban los módulos del equipo y su arranque en un intérprete aislado. Se conserva la selección anterior y se continúa con la misma operación. Los módulos de instalación se guardan aparte de los archivos del producto. Se comprueba la lista de destinos correspondiente al Servidor o al Gateway incluso después de renovar el instalador.
+
+Un fallo de preparación deja intacto el producto. Si se interrumpe una instalación que ya tiene diario, se conserva el instalador que sabe interpretarlo. La recuperación respeta el bloqueo de la base de datos si se ha iniciado una migración.
 
 ### Renovar el actualizador del anfitrión
 
-Al pasar de la 1.1.0 a la 1.2.0 se renueva el actualizador antes de aplicar el paquete. El anterior no reconoce el servicio de registro ni sus archivos. La renovación cambia las herramientas locales de instalación. Se conserva la versión del producto hasta que se instale el paquete desde el visor.
+El siguiente procedimiento de administración corresponde al paso inicial de la 1.1.0 a la 1.2.0. La 1.1.0 desconoce el formato nuevo y el servicio de registro de aplicaciones. La operación prepara las herramientas y conserva el producto instalado hasta que se solicite la actualización en el visor.
+
+El paquete de mantenimiento `update-tools.tar.gz` incluye la [herramienta de renovación](../../tools/install_update_runtime.py) y los módulos de instalación nativos y de Docker Compose. Antes de extraerlo se verifica la firma de `SHA256SUMS` con la clave pública de confianza de la instalación y se coteja la huella del archivo. La clave se obtiene por un canal independiente de la descarga.
 
 Se empieza por el Servidor. En cada equipo se descarga de la misma publicación `update-tools.tar.gz`, `SHA256SUMS`, `SHA256SUMS.sig`, `modulinkr-updates.json` y el paquete del componente. Se comprueba la firma de `SHA256SUMS` con la clave de catálogo de confianza y la suma de cada archivo antes de extraer las herramientas en una carpeta protegida. Se conserva una copia recuperable de la instalación y de sus datos.
 

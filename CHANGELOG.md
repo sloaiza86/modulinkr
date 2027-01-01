@@ -4,7 +4,9 @@
 
 ### Antes de actualizar
 
-Para pasar de la 1.1.0 a la 1.2.0 se debe [renovar el actualizador del anfitrión](shared/protocol/software-updates.md#renovar-el-actualizador-del-anfitrión). La versión anterior no reconoce el servicio de registro de aplicaciones. Se empieza por el Servidor. Tras comprobar que está operativo, se continúa con el Gateway. La radio LoRa conserva su firmware 1.0.0.
+Si se actualizan ambos equipos, se instala primero el paquete del Servidor y se comprueba que recibe lecturas. Después se actualiza el Gateway. La radio LoRa conserva su firmware 1.0.0.
+
+A partir de la 1.2.0, si un paquete necesita una versión distinta del instalador, el visor la utiliza durante la misma operación. Se conserva el instalador anterior para la recuperación. El [procedimiento de administración](shared/protocol/software-updates.md#renovar-el-actualizador-del-anfitrión) cubre los equipos anteriores que aún carecen de esta función.
 
 ### Instalación en Linux
 

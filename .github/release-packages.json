@@ -2,7 +2,7 @@
   "server": {
     "requires": {},
     "notes": [
-      "Para pasar de la 1.1.0 a la 1.2.0, renueva primero el actualizador del Servidor. Consulta el procedimiento en la ayuda «Actualizar el sistema y los dispositivos».",
+      "Si también vas a actualizar el Gateway, instala primero esta versión del Servidor y comprueba que recibe lecturas.",
       "Los accesos nuevos de MQTT externo usan temas breves con el nombre del nodo y el ID del punto. Los accesos anteriores conservan sus credenciales y sus temas.",
       "Puedes registrar un asistente y autorizar consultas por MCP desde el visor. Se conservan los accesos existentes."
     ]
@@ -12,7 +12,7 @@
       "server": "1.2.0"
     },
     "notes": [
-      "Actualiza primero el Servidor a la 1.2.0. Si usas la 1.1.0, renueva el actualizador del Gateway antes de instalar el paquete.",
+      "Instala esta actualización cuando el Servidor tenga la versión 1.2.0 o posterior y reciba lecturas.",
       "En Estado del sistema puedes cambiar la dirección del visor y comprobar que funciona antes de confirmarla.",
       "En Integraciones puedes copiar temas MQTT, conectar asistentes por MCP y preparar el acceso a PostgreSQL sin utilizar la terminal.",
       "En Registros puedes detener el desplazamiento automático. En Topología se muestran los nombres de los nodos en móvil.",

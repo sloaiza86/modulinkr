@@ -18,6 +18,6 @@ El alta de una aplicación MCP y la concesión sobre sus puntos son operaciones 
 
 ## Consecuencias
 
-Se puede revocar una concesión sin eliminar las demás. Si falla la comprobación de la dirección, se conserva la dirección de acceso anterior. La activación de un dominio o un túnel se gestiona por separado. Para añadir el proceso a una instalación cuyo actualizador desconoce los archivos nuevos se renueva primero el actualizador del anfitrión.
+Se puede revocar una concesión sin eliminar las demás. Si falla la comprobación de la dirección, se conserva la dirección de acceso anterior. La activación de un dominio o un túnel se gestiona por separado. La incorporación de servicios durante una actualización se rige por el [ADR-018](018-package-installer.md).
 
 [Acceso por aplicación y punto](011-external-access.md) · [Registro de aplicaciones](../../server/external-mcp.md#registro-en-keycloak) · [Referencia HTTP](../api/http.rst) · [Índice de decisiones](README.md)

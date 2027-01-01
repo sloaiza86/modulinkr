@@ -665,32 +665,24 @@ En [**Zona horaria**](/?screen=settings&section=timezone) revisa la zona y usa *
 
 ## 16. Actualizar el sistema y los dispositivos
 
-> **Importante**
->
-> El visor de la versión 1.0.0 no puede instalar directamente la 1.1.0. No uses el instalador de altas nuevas para actualizar un Gateway en uso.
+En [**Configuración**](/?screen=settings&section=home), abre **Operación** y [**Actualizaciones**](/?screen=settings&section=updates). Revisa primero las operaciones en curso y las programadas. En la lista, compara la versión instalada y la disponible para el Servidor, el Gateway, la radio LoRa y los nodos.
 
-**Actualizar desde la versión 1.1.0**
-
-La versión 1.2.0 cambia el actualizador del anfitrión. Antes de continuar en el visor, pide al administrador de cada equipo que siga el apartado «Renovar el actualizador del anfitrión» de `shared/protocol/software-updates.md`.
-
-> Antes de extraer `update-tools.tar.gz` de la versión 1.2.0, verifica la firma de `SHA256SUMS` con una clave pública de confianza obtenida por un canal independiente y compara la huella del paquete con la del archivo firmado. Si falla alguna comprobación, detén la actualización.
-
-1. Renueva primero el actualizador del Servidor. La operación es `refresh native server` en una instalación nativa o `refresh compose server` con Docker Compose.
-2. Desde el visor, instala el paquete del Servidor. Comprueba que el Servidor recibe lecturas antes de continuar.
-3. Solo entonces renueva el actualizador del Gateway con `refresh native gateway` o `refresh compose gateway`, según su instalación. La imagen de Raspberry Pi usa el modo nativo.
-4. Desde el visor, instala el paquete del Gateway. Comprueba la versión instalada y la comunicación entre el Gateway y el Servidor.
-
-Las instalaciones nuevas ya incluyen el actualizador necesario.
+Pulsa **Buscar actualizaciones**. Si quieres que el sistema compruebe la disponibilidad cada día, activa **Buscar actualizaciones a diario**.
 
 Si tu cuenta conserva el permiso para instalar de inmediato una actualización del Gateway, puedes comprobarlo en su ficha. Para programarla o actualizar el Servidor necesitas el permiso de actualización correspondiente.
 
-En [**Configuración**](/?screen=settings&section=home), abre **Operación** y [**Actualizaciones**](/?screen=settings&section=updates). Revisa primero las operaciones en curso y las programadas. En la lista, compara la versión instalada y la disponible para el Servidor, el Gateway, la radio LoRa y los nodos.
-
-Pulsa **Buscar actualizaciones** o activa **Buscar actualizaciones a diario**. Revisa la versión, el componente, los requisitos y las notas. Antes de instalar, guarda una copia de seguridad y planifica la interrupción. **Descargar** prepara el paquete y comprueba su integridad. Para actualizar el Gateway o el Servidor, pulsa **Instalar** y confirma la instalación por separado. El Gateway puede reiniciar el visor y las comunicaciones. El Servidor puede detener temporalmente sus servicios.
+Revisa los requisitos y las notas de la versión. Si vas a actualizar ambos equipos, empieza por el Servidor. Guarda una copia de seguridad y planifica la interrupción. Los servicios del Servidor se detendrán temporalmente y el Gateway reiniciará el visor y las comunicaciones.
 
 Antes de descargar y antes de detener los servicios, el Gateway comprueba el espacio de cada volumen. Cuenta los archivos temporales, la recuperación y la reserva para lecturas. Con Docker Compose también cuenta la nueva imagen. Si falta espacio, libera la cantidad indicada en el volumen señalado sin borrar lecturas pendientes y vuelve a intentarlo.
 
 El Gateway verifica la firma, los tamaños de descarga y extracción y la huella SHA-256. Si falla la verificación, detén la instalación y comprueba el origen y la versión del paquete.
+
+1. En la fila **Servidor**, pulsa **Descargar** y confirma la descarga. Si el estado es **Lista para instalar**, continúa con la instalación.
+2. Pulsa **Instalar** y confirma la instalación. Si ModuLinkr necesita renovar el actualizador, lo hace automáticamente durante la misma operación.
+3. Comprueba que el Servidor muestra la versión esperada y que vuelve a recibir lecturas. No actualices el Gateway hasta comprobar ambas cosas.
+4. En la fila **Gateway**, descarga el paquete e instálalo del mismo modo. Tras el reinicio, vuelve a iniciar sesión y comprueba la versión instalada y la comunicación con el Servidor.
+
+Si el visor no ofrece la instalación, revisa los requisitos de la versión y los permisos de tu cuenta. Si el resultado queda sin confirmar, comprueba la versión instalada antes de repetir la operación.
 
 > **No se pudo verificar el firmware de los nodos.** El archivo puede estar dañado o firmado con una clave diferente. La instalación se ha bloqueado por seguridad.
 

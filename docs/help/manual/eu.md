@@ -665,32 +665,24 @@ Konfiguratzeko baimenarekin, ireki [**Ezarpenak**](/?screen=settings&section=hom
 
 ## 16. Sistema eta gailuak eguneratu
 
-> **Garrantzitsua**
->
-> 1.0.0 bertsioko bisoreak ezin du 1.1.0 bertsioa zuzenean instalatu. Ez erabili instalazio berrietarako instalatzailea martxan dagoen Gateway bat eguneratzeko.
+Ireki [**Ezarpenak**](/?screen=settings&section=home) atala, hautatu **Eragiketa** eta ireki [**Eguneratzeak**](/?screen=settings&section=updates). Berrikusi lehenik abian dauden eta programatutako eragiketak. Alderatu Zerbitzariaren, Gatewayaren, LoRa irratiaren eta nodoen bertsio instalatuak eta erabilgarriak.
 
-**1.1.0 bertsiotik eguneratzea**
-
-1.2.0 bertsioan aldatu egin da ostalariaren eguneratzailea. Bisorean jarraitu aurretik, eskatu ekipo bakoitzeko administratzaileari `shared/protocol/software-updates.md` fitxategiko «Renovar el actualizador del anfitrión» ataleko urratsak egiteko.
-
-> 1.2.0 bertsioko `update-tools.tar.gz` erauzi aurretik, egiaztatu `SHA256SUMS` fitxategiaren sinadura beste bide batetik lortutako konfiantzazko gako publiko batekin. Alderatu paketearen kontrol-batura sinatutako fitxategian ageri denarekin. Egiaztapenen batek huts egiten badu, eten eguneratzea.
-
-1. Berritu lehenik Zerbitzariaren eguneratzailea. Erabili `refresh native server` eragiketa jatorrizko instalazioetan eta `refresh compose server` Docker Compose bidezkoetan.
-2. Instalatu Zerbitzariaren paketea bisoretik. Jarraitu aurretik, egiaztatu Zerbitzaria irakurketak jasotzen ari dela.
-3. Hori egiaztatu ondoren bakarrik berritu Gatewayaren eguneratzailea. Erabili `refresh native gateway` edo `refresh compose gateway`, instalazio motaren arabera. Raspberry Pi-ren irudiak jatorrizko modua erabiltzen du.
-4. Instalatu Gatewayaren paketea bisoretik. Egiaztatu instalatutako bertsioa eta Gatewayaren eta Zerbitzariaren arteko komunikazioa.
-
-Instalazio berriek badute dagoeneko behar den eguneratzailea.
+Sakatu **Bilatu eguneratzeak**. ModuLinkr-ek egunero bertsio berririk dagoen egiaztatzea nahi baduzu, aktibatu **Bilatu eguneratzeak egunero**.
 
 Kontuaren fitxan egiazta dezakezu Gatewayaren eguneraketak berehala instalatzeko baimena mantentzen duzun. Eguneraketak programatzeko edo Zerbitzaria eguneratzeko, dagokion eguneratze-baimena behar duzu.
 
-Ireki [**Ezarpenak**](/?screen=settings&section=home) atala, hautatu **Eragiketa** eta ireki [**Eguneratzeak**](/?screen=settings&section=updates). Berrikusi lehenik abian dauden eta programatutako eragiketak. Alderatu Zerbitzariaren, Gatewayaren, LoRa irratiaren eta nodoen bertsio instalatuak eta erabilgarriak.
-
-Sakatu **Bilatu eguneratzeak** edo aktibatu **Bilatu eguneratzeak egunero**. Egiaztatu osagaia, bertsioa, baldintzak eta bertsioaren oharrak. Egin babeskopia eta planifikatu zerbitzuaren etenaldia. **Deskargatu** sakatzean, paketea prestatu eta osorik dagoela egiaztatzen da. Gatewaya edo Zerbitzaria eguneratzeko, sakatu **Instalatu** eta berretsi instalazioa beste urrats batean. Gatewayak ikuslea eta komunikazioak berrabiaraz ditzake. Zerbitzariak zerbitzuak aldi baterako geldi ditzake.
+Berrikusi eskakizunak eta bertsioaren oharrak. Bi ekipoak eguneratu behar badituzu, hasi Zerbitzaritik. Egin babeskopia eta planifikatu zerbitzuaren etenaldia. Zerbitzariaren zerbitzuak aldi baterako geldituko dira, eta Gatewayak bisorea eta komunikazioak berrabiaraziko ditu.
 
 Paketea deskargatu aurretik eta zerbitzuak gelditu aurretik, Gatewayak bolumen bakoitzean dagoen leku librea egiaztatzen du. Aldi baterako fitxategiak, berreskuratzea eta irakurketetarako lekua hartzen ditu kontuan. Docker Compose erabiliz gero, irudi berria ere bai. Lekurik falta bada, askatu adierazitako tokia dagokion bolumenean, bidaltzeke dauden irakurketak ezabatu gabe, eta saiatu berriro.
 
 Gatewayak sinadura, deskargaren eta erauzitako edukiaren tamainak eta SHA-256 aztarna egiaztatzen ditu. Egiaztapenak huts egiten badu, gelditu instalazioa eta egiaztatu paketearen jatorria eta bertsioa.
+
+1. **Zerbitzaria** errenkadan, sakatu **Deskargatu** eta berretsi deskarga. **Instalatzeko prest** ageri bada, joan hurrengo urratsera.
+2. Sakatu **Instalatu** eta berretsi instalazioa. Eguneratzailea berritu behar bada, ModuLinkr-ek automatikoki berrituko du eragiketa berean.
+3. Egiaztatu Zerbitzariak espero zenuen bertsioa erakusten duela eta irakurketak berriro jasotzen ari dela. Ez eguneratu Gatewaya biak egiaztatu arte.
+4. **Gatewaya** errenkadan, deskargatu eta instalatu paketea modu berean. Berrabiarazi ondoren, hasi saioa berriro eta egiaztatu instalatutako bertsioa eta Zerbitzariarekiko komunikazioa.
+
+Bisoreak instalatzeko aukerarik eskaintzen ez badu, berrikusi bertsioaren eskakizunak eta kontuaren baimenak. Emaitza baieztatu gabe geratu bada, egiaztatu instalatutako bertsioa berriro saiatu aurretik.
 
 > **Ezin izan da nodoen firmwarea egiaztatu.** Baliteke fitxategia hondatuta egotea edo beste gako batekin sinatuta egotea. Segurtasunagatik blokeatu da instalazioa.
 

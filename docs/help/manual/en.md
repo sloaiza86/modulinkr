@@ -665,32 +665,24 @@ In [**Time zone**](/?screen=settings&section=timezone), check the zone and use *
 
 ## 16. Update the system and devices
 
-> **Important**
->
-> The 1.0.0 viewer cannot install 1.1.0 directly. Do not use the first-time installer to update an existing Gateway.
+In [**Settings**](/?screen=settings&section=home), open **Operation** and select [**Updates**](/?screen=settings&section=updates). Check running and scheduled operations first. Compare the installed and available versions for the Server, Gateway, LoRa radio and nodes.
 
-**Update from version 1.1.0**
-
-Version 1.2.0 changes the updater on the host. Before continuing in the web interface, have the administrator of each host follow the procedure under “Renovar el actualizador del anfitrión” in `shared/protocol/software-updates.md`.
-
-> Before extracting `update-tools.tar.gz` for version 1.2.0, verify the signature on `SHA256SUMS` using a trusted public key obtained through an independent channel. Check the package checksum against the signed file. Stop if either check fails.
-
-1. Refresh the Server updater first. Use the `refresh native server` operation for a native installation or `refresh compose server` for Docker Compose.
-2. Install the Server package from the web interface. Check that the Server is receiving readings before you continue.
-3. Only then refresh the Gateway updater using `refresh native gateway` or `refresh compose gateway`, depending on how the Gateway was installed. The Raspberry Pi image uses native mode.
-4. Install the Gateway package from the web interface. Check the installed version and verify that the Gateway and Server can communicate.
-
-New installations already include the required updater.
+Select **Check for updates**. To have ModuLinkr check automatically each day, turn on **Check for updates daily**.
 
 Check the account details to see whether you retain permission to install Gateway updates immediately. Scheduling an update or updating the Server requires the corresponding update permission.
 
-In [**Settings**](/?screen=settings&section=home), open **Operation** and select [**Updates**](/?screen=settings&section=updates). Check running and scheduled operations first. Compare the installed and available versions for the Server, Gateway, LoRa radio and nodes.
-
-Select **Check for updates** or turn on **Check for updates daily**. Check the component, version, requirements and release notes. Back up your system and plan for downtime. **Download** prepares the package and verifies its integrity. To update the Gateway or Server, select **Install** and confirm the installation separately. The Gateway may restart the viewer and communications. The Server may temporarily stop its services.
+Read the requirements and release notes. If you’re updating both systems, start with the Server. Back up your system and plan for downtime. Server services will stop temporarily. The Gateway will restart the web interface and communications.
 
 Before downloading the update and again before stopping services, the Gateway checks free space on each volume. It allows for temporary files, recovery and storage for readings. With Docker Compose, it also allows for the new image. If space is low, free the indicated amount on the specified volume without deleting pending readings, then try again.
 
 The Gateway verifies the signature, download size, extracted size and SHA-256 digest. If verification fails, stop and check the package source and version.
+
+1. In the **Server** row, select **Download** and confirm the download. If the status is already **Ready to install**, go to the next step.
+2. Select **Install** and confirm the installation. If the updater itself needs an update, ModuLinkr handles it automatically during installation.
+3. Check that the Server shows the expected version and is receiving readings again. Wait until you can verify both before updating the Gateway.
+4. In the **Gateway** row, download and install the package in the same way. After the restart, sign in again, check the installed version and verify that the Gateway can communicate with the Server.
+
+If the installation option is unavailable, check the release requirements and your account permissions. If the result is unconfirmed, check the installed version before trying again.
 
 > **Couldn’t verify the node firmware.** The file may be damaged or signed with a different key. Installation was blocked for security reasons.
 

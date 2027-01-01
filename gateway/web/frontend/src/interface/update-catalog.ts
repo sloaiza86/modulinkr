@@ -107,6 +107,14 @@ function updateErrorDescription(code?: string | null, space?: GatewayRequestErro
   }
   return code && Object.hasOwn(copy.errors, code) ? copy.errors[code as keyof typeof copy.errors] : undefined
 }
+
+function packageResult(title: string, code?: string | null, space?: GatewayRequestError['space']) {
+  if (code === 'update_runtime_invalid' || code === 'update_runtime_mismatch') {
+    return { title: copy.errors.update_runtime_invalid }
+  }
+  return { title, description: updateErrorDescription(code, space) }
+}
+
 export function useUpdateCatalog() {
   const { access } = useSession()
   const configure = access.allowed('gateway.configure')
@@ -168,7 +176,7 @@ export function useUpdateCatalog() {
     if (reported && (current.action !== 'download' || reported.phase !== 'completed')) {
       const title = current.action === 'download' && reported.phase === 'failed'
         ? downloadFailure(reported.code) : copy.phases[reported.phase]
-      return { ...current, result: { title, description: updateErrorDescription(reported.code, reported.space) } }
+      return { ...current, result: packageResult(title, reported.code, reported.space) }
     }
     return current
   }
@@ -275,8 +283,7 @@ export function useUpdateCatalog() {
         if (current?.id !== id || current.result) return current
         if (!(error instanceof GatewayRequestError) || error.status === 502 || error.status === 504) return current
         const code = error.code ?? error.message
-        return { ...current, result: { title: installing ? copy.installFailed : downloadFailure(code),
-          description: updateErrorDescription(code, error.space) } }
+        return { ...current, result: packageResult(installing ? copy.installFailed : downloadFailure(code), code, error.space) }
       })
     } finally {
       resource.refresh()

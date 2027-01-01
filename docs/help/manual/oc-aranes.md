@@ -665,32 +665,24 @@ En [**Hus orari**](/?screen=settings&section=timezone) revisa eth hus e emplega 
 
 ## 16. Actualizar eth sistèma e es dispositius
 
-> **Important**
->
-> Eth visor dera version 1.0.0 non pòt installar dirèctament era 1.1.0. Non utilizes er installador de naues nautes entà actualizar un Gateway en usatge.
+En [**Configuracion**](/?screen=settings&section=home), daurís **Operacion** e [**Actualizacions**](/?screen=settings&section=updates). Revisa prumèr es operacions en cors e es programades. Compara es versions installades e disponibles deth Servidor, deth Gateway, dera ràdio LoRa e des nòdes.
 
-**Actualizar des dera version 1.1.0**
-
-Era version 1.2.0 càmbie er actualizador der ordenador anfitrion. Abans de contunhar en visor, demana ar administrador de cada equip que seguisque eth procediment der apartat «Renovar el actualizador del anfitrión» de `shared/protocol/software-updates.md`.
-
-> Abans d’extrèir `update-tools.tar.gz` dera version 1.2.0, verifica era signatura de `SHA256SUMS` damb ua clau publica de confiança obtenguda per un canau independent. Compara era soma de verificacion deth paquet damb era deth fichèr signat. Se falle bèra verificacion, artura era actualizacion.
-
-1. Renauís prumèr er actualizador deth Servidor. Era operacion ei `refresh native server` en ua installacion nativa o `refresh compose server` damb Docker Compose.
-2. Des deth visor, installa eth paquet deth Servidor. Abans de contunhar, verifica qu’eth Servidor recep lectures.
-3. Sonque alavetz renauís er actualizador deth Gateway damb `refresh native gateway` o `refresh compose gateway`, segontes eth tipe d’installacion. Era imatge de Raspberry Pi emplegue eth mòde natiu.
-4. Des deth visor, installa eth paquet deth Gateway. Verifica era version installada e era comunicacion entre eth Gateway e eth Servidor.
-
-Es installacions naues ja includissen er actualizador de besonh.
+Cauca **Cercar actualizacions**. Se vòs que ModuLinkr verifique cada dia se i a versions naues, activa **Cercar actualizacions cada dia**.
 
 Ena ficha deth compde pòdes verificar se consèrves eth permís entà installar de seguida es actualizacions deth Gateway. Entà programar-les o actualizar eth Servidor te cau eth permís d’actualizacion corresponent.
 
-En [**Configuracion**](/?screen=settings&section=home), daurís **Operacion** e [**Actualizacions**](/?screen=settings&section=updates). Revisa prumèr es operacions en cors e es programades. Compara es versions installades e disponibles deth Servidor, deth Gateway, dera ràdio LoRa e des nòdes.
-
-Cauca **Cercar actualizacions** o activa **Cercar actualizacions cada dia**. Verifica eth component, era version, es requisits e es nòtes dera version. Hè ua còpia de seguretat e planifica era interrupcion deth servici. Quan cauques **Descargar**, se premanís eth paquet e se’n verifique era integritat. Entà actualizar eth Gateway o eth Servidor, cauca **Installar** e confirma era installacion per separat. Eth Gateway pòt reiniciar eth visor e es comunicacions. Eth Servidor pòt arturar temporaument es servicis.
+Revisa es requisits e es nòtes dera version. Se vòs actualizar es dus equips, comença peth Servidor. Hè ua còpia de seguretat e planifica era interrupcion deth servici. Es servicis deth Servidor s’arturaràn temporaument e eth Gateway reiniciarà eth visor e es comunicacions.
 
 Abans de descargar eth paquet e abans d’arturar es servicis, eth Gateway verifique er espaci de cada volum. Ten en compde es fichèrs temporaus, era recuperacion e era resèrva entàs lectures. Damb Docker Compose tanben compde era imatge naua. Se manque espaci, libera era quantitat indicada en volum afectat sense esfaçar lectures pendentes e torna-ac a sajar.
 
 Eth Gateway verifique era signatura, era mida dera descarga e deth contengut extret e era emprenta SHA-256. Se era verificacion falle, artura era installacion e verifica era origina e era version deth paquet.
+
+1. Ena linha **Servidor**, cauca **Descargar** e confirma era descarga. Se ja apareish **Prèsta entà installar**, passa ath pas següent.
+2. Cauca **Installar** e confirma era installacion. Se cau renauir er actualizador, ModuLinkr ac hè automaticament ena madeisha operacion.
+3. Verifica qu’eth Servidor mòstre era version prevista e que torne a recéber lectures. Non actualizes eth Gateway enquià qu’ages verificat totes dues causes.
+4. Ena linha **Gateway**, descarga eth paquet e installa-lo dera madeisha manèra. Dempús deth reinici, torna a iniciar era session e verifica era version installada e era comunicacion damb eth Servidor.
+
+S’eth visor non aufrís era opcion d’installar, revisa es requisits dera version e es permisi deth compde. S’eth resultat demore sense confirmar, verifica era version installada abans de tornar a provar.
 
 > **Non s’a podut verificar eth firmware des nòdes.** Eth fichèr pòt èster damnat o signat damb ua clau diferenta. S’a blocat era installacion per seguretat.
 

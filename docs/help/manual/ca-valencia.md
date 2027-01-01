@@ -665,32 +665,24 @@ En [**Zona horària**](/?screen=settings&section=timezone) revisa la zona i usa 
 
 ## 16. Actualitzar el sistema i els dispositius
 
-> **Important**
->
-> El visor de la versió 1.0.0 no pot instal·lar directament la 1.1.0. No utilitzes l’instal·lador d’altes noves per a actualitzar un Gateway en ús.
+En [**Configuració**](/?screen=settings&section=home), obri **Operació** i [**Actualitzacions**](/?screen=settings&section=updates). Revisa primer les operacions en curs i les programades. Compara les versions instal·lades i disponibles del Servidor, el Gateway, la ràdio LoRa i els nodes.
 
-**Actualitzar des de la versió 1.1.0**
-
-La versió 1.2.0 canvia l’actualitzador de l’amfitrió. Abans de continuar en el visor, demana a l’administrador de cada equip que seguisca el procediment de l’apartat «Renovar el actualizador del anfitrión» de `shared/protocol/software-updates.md`.
-
-> Abans d’extraure `update-tools.tar.gz` de la versió 1.2.0, verifica la firma de `SHA256SUMS` amb una clau pública de confiança obtinguda per un canal independent. Compara la suma de verificació del paquet amb la del fitxer firmat. Si falla alguna comprovació, para l’actualització.
-
-1. Renova primer l’actualitzador del Servidor. L’operació és `refresh native server` en una instal·lació nativa o `refresh compose server` amb Docker Compose.
-2. Des del visor, instal·la el paquet del Servidor. Comprova que el Servidor rep lectures abans de continuar.
-3. Només llavors renova l’actualitzador del Gateway amb `refresh native gateway` o `refresh compose gateway`, segons el tipus d’instal·lació. La imatge de Raspberry Pi utilitza el mode natiu.
-4. Des del visor, instal·la el paquet del Gateway. Comprova la versió instal·lada i la comunicació entre el Gateway i el Servidor.
-
-Les instal·lacions noves ja inclouen l’actualitzador necessari.
+Prem **Busca actualitzacions**. Si vols que ModuLinkr comprove cada dia si hi ha versions noves, activa **Busca actualitzacions cada dia**.
 
 En la fitxa del compte pots comprovar si conserves el permís per a instal·lar actualitzacions del Gateway immediatament. Per programar-les o actualitzar el Servidor cal tenir el permís d’actualització corresponent.
 
-En [**Configuració**](/?screen=settings&section=home), obri **Operació** i [**Actualitzacions**](/?screen=settings&section=updates). Revisa primer les operacions en curs i les programades. Compara les versions instal·lades i disponibles del Servidor, el Gateway, la ràdio LoRa i els nodes.
-
-Prem **Busca actualitzacions** o activa **Busca actualitzacions cada dia**. Revisa el component, la versió, els requisits i les notes de la versió. Fes una còpia de seguretat i planifica la interrupció del servici. Amb **Descarrega** es prepara el paquet i se’n verifica la integritat. Per a actualitzar el Gateway o el Servidor, prem **Instal·la** i confirma la instal·lació a banda. El Gateway pot reiniciar visor i comunicacions. El Servidor pot parar temporalment els serveis.
+Revisa els requisits i les notes de la versió. Si has d’actualitzar els dos equips, comença pel Servidor. Fes una còpia de seguretat i planifica la interrupció del servici. Els servicis del Servidor es pararan temporalment i el Gateway reiniciarà el visor i les comunicacions.
 
 Abans de descarregar el paquet i abans d’parar els servicis, el Gateway comprova l’espai de cada volum. Té en compte els fitxers temporals, la recuperació i la reserva per a les lectures. Amb Docker Compose també hi compta la nova imatge. Si falta espai, allibera la quantitat indicada al volum afectat sense esborrar lectures pendents i torna-ho a provar.
 
 El Gateway comprova la signatura, les grandàries de la descàrrega i del contingut extret i l’empremta SHA-256. Si la verificació falla, para la instal·lació i comprova l’origen i la versió del paquet.
+
+1. En la fila **Servidor**, prem **Descarrega** i confirma la baixada. Si ja apareix **A punt per instal·lar**, passa al pas següent.
+2. Prem **Instal·la** i confirma la instal·lació. Si cal renovar l’actualitzador, ModuLinkr ho fa automàticament durant la mateixa operació.
+3. Comprova que el Servidor mostra la versió prevista i que torna a rebre lectures. No actualitzes el Gateway fins que hages fet les dos comprovacions amb èxit.
+4. En la fila **Gateway**, baixa el paquet i instal·la’l de la mateixa manera. Després del reinici, torna a iniciar la sessió i comprova la versió instal·lada i la comunicació amb el Servidor.
+
+Si el visor no oferix l’opció d’instal·lar, revisa els requisits de la versió i els permisos del compte. Si el resultat queda sense confirmar, comprova la versió instal·lada abans de tornar-ho a provar.
 
 > **No s’ha pogut verificar el firmware dels nodes.** El fitxer pot estar danyat o firmat amb una clau diferent. S’ha bloquejat la instal·lació per seguretat.
 

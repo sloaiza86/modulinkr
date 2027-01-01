@@ -6191,6 +6191,7 @@
       "update_service_unavailable": "O equipo non pode realizar esta acción neste momento.",
       "update_recovery_incomplete": "Remata a recuperación antes de actualizar de novo.",
       "update_database_review_required": "Revisa a base de datos antes de actualizar de novo.",
+      "update_runtime_invalid": "Non se puido preparar o instalador. Mantense a versión instalada.",
       "update_install_failed": "Non se puido iniciar a instalación.",
       "update_package_older": "O Gateway xa ten esa versión ou unha posterior.",
       "update_preparation_running": "Xa se está a preparar unha actualización.",

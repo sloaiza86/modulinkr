@@ -63,6 +63,9 @@
  /* Se descuenta el margen de la vista y el relleno de la tarjeta al reservar el lateral de Lirki. */
  .trial:has(>[data-lirki-toggle]) .updateView:has(.updateHistory){margin-inline-end:max(0px,calc(56px - (100vw - 100cqw) / 2 - var(--pad39)))}
 }
+@media (min-width:768px){
+ .health45-dialog .health45-result{flex:1 1 0;min-width:0;align-self:center;overflow-wrap:anywhere}
+}
 @media (max-width:767px){
  .health45-dialog [data-slot=dialog-footer]:has(>.health45-result){flex-flow:column;align-items:stretch;padding-block:14px;gap:14px}
  .health45-dialog .health45-result{margin:0;text-align:start;white-space:pre-line;overflow-wrap:anywhere}
