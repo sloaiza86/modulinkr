@@ -13,9 +13,33 @@ export function accessIntegration(page: string | null) {
   return match && match.service !== 'database' ? match : undefined
 }
 
-export type Point = { key: string; direction: 'read' | 'write'; origin: number; node_name: string; device_name: string; entry_id: string; name: string; unit: string }
+export type Point = { key: string; direction: 'read' | 'write'; origin: number; node_name: string; device_name: string; entry_id: string; name: string; unit: string; example_value?: number | boolean | boolean[] }
 export type PointGrant = { name: string; read_points: string[]; write_points: string[] }
-export type MqttClient = PointGrant & { client_id: string }
+type MqttTopics = {data?: string; node_filter?: string; variable_filter?: string; set?: string; result?: string}
+export type MqttClient = PointGrant & {
+  client_id: string; topics: Record<string, MqttTopics>; filters: {data?: string; result?: string}
+}
+
+export function mqttGroups(points: Point[], client: MqttClient) {
+  const indexed = new Map(points.map(point => [point.key, point]))
+  const nodes = new Map<number, Point[]>()
+  const writes: Point[] = []
+  let missing = false
+  for (const key of client.read_points) {
+    const point = indexed.get(key)
+    if (point?.direction !== 'read' || !client.topics?.[key]?.data) { missing = true; continue }
+    const group = nodes.get(point.origin) ?? []
+    group.push(point)
+    nodes.set(point.origin, group)
+  }
+  for (const key of client.write_points) {
+    const point = indexed.get(key)
+    const routes = client.topics?.[key]
+    if (point?.direction !== 'write' || !routes?.set || !routes.result) { missing = true; continue }
+    writes.push(point)
+  }
+  return {nodes: [...nodes.values()], writes, missing}
+}
 export type MqttStatus = {
   installed: boolean; enabled: boolean; available: boolean; connected: boolean; host: string; port: number
   clients: MqttClient[]; points: Point[]; server_ca?: string

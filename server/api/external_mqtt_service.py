@@ -11,14 +11,13 @@ import subprocess
 import sys
 import time
 
-from .external_mqtt import CLIENT, KEY, PORT, PREFIX, password_hash
+from .external_mqtt import BRIDGE, CLIENT, PORT, PREFIX, mqtt_topic, password_hash, short_id
 
 ROOT = Path('/run/modulinkr-external-mqtt')
 POLICY = ROOT / 'policy'
 SOCKET = ROOT / 'broker' / 'local.sock'
 HEALTH = ROOT / 'health.json'
 COMPOSE_HEALTH = Path('/var/lib/modulinkr/external-mqtt/health.json')
-BRIDGE = 'modulinkr_local_worker'
 
 
 def configuration(certificate, key, *, directory=ROOT, port=PORT, bind=''):
@@ -56,19 +55,20 @@ max_qos 1
 def access_files(clients, password):
     passwords = [BRIDGE + ':' + password_hash(password)]
     acl = [f'user {BRIDGE}', f'topic read {PREFIX}/+/commands/+',
-           f'topic write {PREFIX}/+/measurements/+', f'topic write {PREFIX}/+/results/+']
+           f'topic write {PREFIX}/+/measurements/+', f'topic write {PREFIX}/+/results/+',
+           'topic read +/set/+/+', 'topic write +/data/+/+', 'topic write +/result/+/+']
     for client_id, client in sorted(clients.items()):
-        if (not CLIENT.fullmatch(client_id) or not re.fullmatch(r'\$7\$\d+\$[a-zA-Z0-9+/=]+\$[a-zA-Z0-9+/=]+',
-                                                                 client['digest'])
-                or any(not KEY.fullmatch(key) for key in client['read_points'] + client['write_points'])):
+        paths = client.get('paths')
+        valid = CLIENT.fullmatch(client_id) if paths is None else short_id(client_id)
+        if not valid or not re.fullmatch(r'\$7\$\d+\$[a-zA-Z0-9+/=]+\$[a-zA-Z0-9+/=]+', client['digest']):
             raise ValueError('external_mqtt_policy_invalid')
         passwords.append(client_id + ':' + client['digest'])
-        base = f'{PREFIX}/{client_id}'
         acl.append('user ' + client_id)
         for key in client['read_points']:
-            acl.append(f'topic read {base}/measurements/{key}')
+            acl.append('topic read ' + mqtt_topic(client_id, 'measurements', key, paths))
         for key in client['write_points']:
-            acl.extend((f'topic write {base}/commands/{key}', f'topic read {base}/results/{key}'))
+            acl.append('topic write ' + mqtt_topic(client_id, 'commands', key, paths))
+            acl.append('topic read ' + mqtt_topic(client_id, 'results', key, paths))
     return '\n'.join(passwords) + '\n', '\n'.join(acl) + '\n'
 
 

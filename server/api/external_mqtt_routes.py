@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .context import principal, registry_context
 from .errors import ApiError
-from .external_mqtt import PORT, PUBLIC, catalog
+from .external_mqtt import PORT, catalog, public_point
 from .external_mqtt_store import ExternalStore
 from .identities import authoritative_gateway
 from .mqtt_routes import broker_endpoint
@@ -26,9 +26,13 @@ class SettingsInput(BaseModel):
     enabled: bool
 
 
-class ClientInput(BaseModel):
+class ClientName(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     name: str = Field(min_length=1, max_length=64)
+
+
+class ClientInput(ClientName):
+    expected_client_id: str | None = Field(default=None, pattern=r'^[a-z][a-z0-9_]{0,62}$')
     read_points: list[Point] = Field(max_length=256)
     write_points: list[Point] = Field(max_length=256)
 
@@ -67,12 +71,22 @@ def snapshot(request, deployment, points=None):
     if points is None:
         points = catalog(state.database, deployment)
     status = state.external_mqtt.status(deployment)
-    return integration_status(request, 'mqtt', dict(status, installed=status['available'] or service_installed('mqtt'), host=endpoint['host'], port=PORT,
-                server_ca=endpoint['server_ca'], points=[{name: p[name] for name in PUBLIC} for p in points.values()]))
+    status.update(installed=status['available'] or service_installed('mqtt'), host=endpoint['host'], port=PORT,
+                  server_ca=endpoint['server_ca'], points=[public_point(p) for p in points.values()])
+    status = integration_status(request, 'mqtt', status)
+    if not request.state.integration_admin:
+        visible = {point['key'] for point in status['points']}
+        for client in status['clients']:
+            client['read_points'] = [key for key in client['read_points'] if key in visible]
+            client['write_points'] = []
+            client['topics'] = {key: client['topics'][key] for key in client['read_points']}
+            client['filters'] = {'data': client['filters']['data']} if client['read_points'] else {}
+    return status
 
 
 @router.get('/status')
 def external_mqtt_status(request: Request):
+    """Devuelve los temas y filtros asignados por cliente y los puntos visibles del catálogo."""
     deployment, _ = authorize(request)
     return snapshot(request, deployment)
 
@@ -89,13 +103,27 @@ def configure_external_mqtt(request: Request, body: SettingsInput):
     return snapshot(request, deployment)
 
 
+@router.post('/preview')
+def preview_external_mqtt_client(request: Request, response: Response, body: ClientName):
+    """Calcula el usuario y el ID de cliente sin reservarlos ni generar una contraseña."""
+    authorize(request, 'credentials', 'configure')
+    response.headers['Cache-Control'] = 'no-store'
+    return dict(client_id=request.app.state.external_mqtt.preview(body.name))
+
+
 @router.post('/clients')
 def create_external_mqtt_client(request: Request, response: Response, body: ClientInput):
+    """Crea el acceso y devuelve la contraseña una sola vez.
+
+    Sin expected_client_id se asignan los temas de la versión 1.1.0.
+    Si se confirma el ID previsto se asignan temas breves. Si cambió, se responde con 409.
+    """
     deployment, actor = authorize(request, 'credentials', 'configure', *(['writes'] if body.write_points else []))
     state = request.app.state
     broker_endpoint(request)
     points = catalog(state.database, deployment)
-    client, password = state.external_mqtt.add(deployment, body.name, body.read_points, body.write_points, points)
+    client, password = state.external_mqtt.add(
+        deployment, body.name, body.read_points, body.write_points, points, expected_client_id=body.expected_client_id)
     LOG.info('event=external_mqtt.created deployment=%s actor=%s client=%s reads=%d writes=%d',
              deployment, actor, client, len(body.read_points), len(body.write_points))
     response.headers['Cache-Control'] = 'no-store'

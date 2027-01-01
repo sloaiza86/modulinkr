@@ -241,7 +241,8 @@ class CloudClient:
         diagnostics = method in ('GET', 'POST') and path == 'diagnostics/services'
         integrations = ((method == 'GET' and path in ('external-mqtt/status', 'external-database/status', 'external-mcp/status',
                                                  'external-mcp/directory'))
-                        or (method == 'POST' and path in ('external-mqtt/clients', 'external-database/clients', 'external-mcp/clients'))
+                        or (method == 'POST' and path in ('external-mqtt/clients', 'external-mqtt/preview',
+                                                          'external-database/clients', 'external-mcp/clients'))
                         or (method == 'PUT' and path in ('external-mqtt/settings', 'external-mcp/settings'))
                         or (method == 'DELETE' and re.fullmatch(r'external-mcp/clients/mcp_[0-9a-f]{24}', path))
                         or (method == 'DELETE' and re.fullmatch(r'external-(?:database|mqtt)/clients/[a-z][a-z0-9_]{0,62}', path)))

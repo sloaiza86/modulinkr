@@ -82,6 +82,33 @@ La validación de parámetros puede devolver 422 con ``request_invalid``.
 Un error interno sin tratamiento específico se comunica como 503 con
 ``service_unavailable``.
 
+Accesos de MQTT externo
+-----------------------
+
+El visor consulta ``POST /api/integrations/mqtt/preview`` con un objeto JSON
+que solo contiene ``name``, de 1 a 64 caracteres. El Gateway verifica la
+sesión, el origen, el token CSRF y los permisos de consulta, configuración
+y gestión de credenciales. El Servidor recibe la petición en
+``POST /api/v1/external-mqtt/preview`` y devuelve ``client_id`` sin reservarlo.
+
+Al crear el acceso, ``POST /api/integrations/mqtt/clients`` admite ``name``,
+``read_points``, ``write_points`` y el campo opcional ``expected_client_id``.
+Cada lista admite hasta 256 claves de 32 dígitos hexadecimales en minúsculas.
+Se exige al menos un punto y se rechazan las repeticiones. Solo un administrador
+puede autorizar escrituras. Al omitir ``expected_client_id``, como hace el visor 1.1.0,
+se conservan el identificador y los temas del formato anterior. Al confirmar
+el ID previsto se asignan los temas breves. Si el identificador ya está ocupado,
+``POST /api/v1/external-mqtt/clients`` responde con 409 y el código
+``external_mqtt_client_id_changed``. Se vuelve a consultar el identificador.
+La contraseña se devuelve una sola vez al crear el acceso.
+
+En ``GET /api/integrations/mqtt`` y ``GET /api/v1/external-mqtt/status``,
+cada cliente visible incluye ``topics`` por clave de punto y ``filters``
+para las suscripciones generales. Cada lectura dispone de ``data`` y cada
+escritura de ``set`` y ``result``. Las lecturas con temas breves añaden
+``node_filter`` y ``variable_filter``. Se usan las rutas devueltas por el Servidor,
+también en los accesos anteriores. El nombre visible del nodo puede cambiar.
+
 Alcance de la exportación
 -------------------------
 

@@ -15,7 +15,7 @@ import paho.mqtt.client as mqtt
 from consumer.durable_queue import Inbox
 from .configuration import Settings
 from .database import Database
-from .external_mqtt import PREFIX, TOPIC, catalog, compact, decode_command, measurement, samples
+from .external_mqtt import PREFIX, catalog, compact, decode_command, measurement, mqtt_topic, samples
 from .external_mqtt_service import BRIDGE, POLICY, SOCKET, policy_files
 from .external_mqtt_store import ExternalStore
 
@@ -67,7 +67,7 @@ class Bridge:
 
     def on_connect(self, client, userdata, flags, reason, properties):
         if not reason.is_failure:
-            client.subscribe(f'{PREFIX}/+/commands/+', qos=1)
+            client.subscribe([(f'{PREFIX}/+/commands/+', 1), ('+/set/+/+', 1)])
 
     def on_subscribe(self, client, userdata, mid, reasons, properties):
         if reasons and not any(reason.is_failure for reason in reasons):
@@ -97,31 +97,37 @@ class Bridge:
         if self.inbox is not None:
             self.inbox.close()
 
-    def publish(self, client, stream, key, payload, ttl):
+    def publish(self, client, stream, key, payload, ttl, *, paths=None):
         if ttl <= 0:
             return
         properties = mqtt.Properties(mqtt.PacketTypes.PUBLISH)
         properties.MessageExpiryInterval = int(ttl)
         properties.ContentType = 'application/json'
-        info = self.client.publish(f'{PREFIX}/{client}/{stream}/{key}', compact(payload), qos=1,
+        info = self.client.publish(mqtt_topic(client, stream, key, paths), compact(payload), qos=1,
                                    retain=False, properties=properties)
         info.wait_for_publish(timeout=2)
         if not info.is_published():
             raise ConnectionError('external_mqtt_publish_timeout')
 
     def requests(self, store, clients, points):
-        for session, mid, received, topic, payload in self.pending.drain(16):
-            match = TOPIC.fullmatch(topic)
-            if match:
-                client_id, key = match.groups()
-                client = clients.get(client_id)
-                if client and key in client['write_points']:
-                    now = int(time.time())
-                    point = points[client['deployment']].get(key)
-                    state = store.accept(client_id, key, payload, point, now, received=received)
-                    if state in ('busy', 'conflict'):
-                        self.publish(client_id, 'results', key, dict(request_id=payload['request_id'],
-                                     point_key=key, state='rejected', reason=state, updated_at=now), 300)
+        allowed = {}
+        for session, mid, received, address, payload in self.pending.drain(16):
+            client_id = address.split('/', 1)[0]
+            if address.startswith(PREFIX + '/'):
+                client_id = address.split('/')[2]
+            client = clients.get(client_id)
+            if client and client_id not in allowed:
+                allowed[client_id] = {mqtt_topic(client_id, 'commands', k, client.get('paths')): k
+                                      for k in client['write_points']}
+            key = allowed.get(client_id, {}).get(address)
+            if key:
+                now = int(time.time())
+                point = points[client['deployment']].get(key)
+                state = store.accept(client_id, key, payload, point, now, received=received)
+                if state in ('busy', 'conflict'):
+                    self.publish(client_id, 'results', key, dict(request_id=payload['request_id'],
+                                 point_key=key, state='rejected', reason=state, updated_at=now), 300,
+                                 paths=client.get('paths'))
             # El intermediario puede reutilizar el número de mensaje tras la reconexión.
             if session == self.session:
                 self.client.ack(mid, 1)
@@ -133,7 +139,8 @@ class Bridge:
                 continue
             body = {name: row[name] for name in ('request_id', 'command_id', 'point_key', 'state')}
             body['updated_at'] = row['created_at']
-            self.publish(row['client_id'], 'results', row['point_key'], body, row['created_at'] + 300 - int(time.time()))
+            self.publish(row['client_id'], 'results', row['point_key'], body,
+                         row['created_at'] + 300 - int(time.time()), paths=client.get('paths'))
             store.sent(row)
 
     def measurements(self, store, database, revision, enabled, clients, points):
@@ -154,7 +161,7 @@ class Bridge:
                     for client_id, start in targets[item['point_key']]:
                         if sample[7] >= start:
                             self.publish(client_id, 'measurements', item['point_key'], item,
-                                         item['expires_at'] - int(time.time()))
+                                         item['expires_at'] - int(time.time()), paths=clients[client_id].get('paths'))
 
 
 def run(settings, health):

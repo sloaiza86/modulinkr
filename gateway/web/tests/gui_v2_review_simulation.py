@@ -13,6 +13,7 @@ from firmware_schedule import agenda, instant, local_boundary, window
 from modbus_raw import catalog_revision, crc16, parse_hex, validate_request
 from gui_v2_review_data import review_devices
 from server.api.alarm_message import preview_alarm_message
+from server.api.external_mqtt import assign_paths, available_id, client_routes
 
 
 CAMPAIGN_PATH = '/api/firmware/campaigns'
@@ -164,16 +165,20 @@ def raw_node(node):
 
 def review_integrations(nodes):
     points = [dict(key=f"{node['device_uid']}:{direction}:{index}:{entry['id']}", direction=direction,
-                   origin=node['origin'], node_name=node['name'], device_name=device['name'],
+                   origin=node['origin'], node_name=node['name'], device_name=device['name'], device=index,
                    entry_id=entry['id'], name=entry['name'], unit=entry.get('unit', ''))
               for node in nodes for index, device in enumerate(review_devices(node['origin']))
               for direction in ('read', 'write') for entry in device[direction+'s']]
+    mqtt_points = [dict(p, key=f'{i:032x}') for i, p in enumerate(points, 1)]
+    for point in mqtt_points:
+        if point['direction'] == 'write':
+            point['example_value'] = True if point['entry_id'] == 'fan_cmd' else 0
     return {
         'mcp': dict(installed=True, available=True, configured=True, enabled=False, resource='https://server.example.test/mcp',
                     issuer='https://identity.example.test/realms/modulinkr', clients=[],
                     points=[dict(p, key=f'{index:032x}') for index, p in enumerate(points, 1)]),
         'mqtt': dict(installed=True, available=True, enabled=False, connected=False, host='mqtt.example.test',
-                     port=8885, clients=[], points=points),
+                     port=8885, clients=[], points=mqtt_points),
         'database': dict(available=True, enabled=True, host='api.example.test', port=2222, clients=[],
                          username='modulinkr-query', database='modulinkr', schema='ml_ffffffffffff',
                          host_key='SHA256:' + 'A'*43, views=['measurements', 'catalog', 'events', 'alarms']),
@@ -187,6 +192,7 @@ class ReviewSimulation:
         self.clock = dict(available=True, synchronized=True, server='')
         self.trace_until = dict.fromkeys(('gateway', 'web', 'bacnet', 'wifi', 'api', 'consumer', 'monitor', 'alarms'))
         self.integrations = review_integrations(nodes)
+        self.mqtt_users = set()
         self.proxy = dict(revision=0, mode='direct', host='', port=None, username='', password_configured=False, bypass=[])
         self.smtp = dict(revision=0, state='configured', settings=dict(
             host='smtp.example.invalid', port=587, security='starttls', sender_address='laboratorio@example.invalid',
@@ -485,6 +491,10 @@ class ReviewSimulation:
             status = self.integrations.get(service)
             if not status:
                 return None
+            if service == 'mqtt' and operation in ('preview', 'clients'):
+                mqtt_id = available_id(body['name'], self.mqtt_users.__contains__)
+                if operation == 'preview':
+                    return dict(client_id=mqtt_id)
             if operation == 'settings' and service in ('mqtt', 'mcp'):
                 status['enabled'] = body.get('enabled') is True
                 if service == 'mqtt':
@@ -494,6 +504,11 @@ class ReviewSimulation:
                 if service in ('mqtt', 'mcp'):
                     for key in ('read_points', 'write_points'):
                         client[key] = [p['key'] for p in status['points'] if p['key'] in body.get(key, [])]
+                if service == 'mqtt':
+                    reads, writes = client['read_points'], client['write_points']
+                    paths = assign_paths({p['key']: p for p in status['points']}, reads, writes)
+                    client.update(client_id=mqtt_id, **client_routes(mqtt_id, reads, writes, paths))
+                    self.mqtt_users.add(mqtt_id)
                 if service == 'mcp':
                     client.update(client_id='mcp_' + uuid4().hex[:24], created_at=int(time.time()),
                                   oauth_client_id=body['oauth_client_id'], subject=body['subject'],

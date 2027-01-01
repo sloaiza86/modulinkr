@@ -61,6 +61,42 @@ class AdminTests(unittest.TestCase):
         self.assertEqual(self.browser.post(self.url+'/clients',headers=HEADERS,json=body).status_code,403)
         self.assertEqual(self.request.call_args.args[0],'PUT')
 
+    def test_mqtt_preview_is_protected_and_does_not_issue_credentials(self):
+        url = self.url + '/preview'
+        self.request.return_value = dict(client_id='scada_2', password='hidden')
+        body = dict(name='SCADA')
+        self.assertEqual(self.browser.post(url, headers=HEADERS, json=body).json(), dict(client_id='scada_2'))
+        self.assertEqual(self.request.call_args.args, ('POST', 'external-mqtt/preview'))
+        self.assertFalse(self.wake.is_set())
+        self.assertEqual(self.browser.post(url, headers=HEADERS, json=dict(body, extra=1)).status_code, 400)
+        self.assertEqual(self.browser.post(url, json=body).status_code, 403)
+        self.manager.item.access = dict(canManage=False, permissions=['integrations.mqtt.view'])
+        self.assertEqual(self.browser.post(url, headers=HEADERS, json=body).status_code, 403)
+
+    def test_restrict_topics_and_examples_to_visible_grants(self):
+        read, write = '1' * 32, '2' * 32
+        point = dict(key=read, direction='read', origin=1, device_uid='123456789012', node_name='Vega',
+                     device=0, device_name='Sensor', entry_id='temp', name='Temperatura', unit='°C')
+        topics = {read: dict(data='scada/data/vega/temp', password='hidden'),
+                  write: dict(set='scada/set/vega/bomba', result='scada/result/vega/bomba')}
+        client = dict(name='SCADA', client_id='scada', read_points=[read], write_points=[write], created_at=1,
+                      filters=dict(data='scada/data/#', result='scada/result/#'), topics=topics, reference='hidden')
+        status = dict(self.status, clients=[client], points=[point, dict(point, key=write, direction='write',
+                                                                        example_value=True, definition='hidden')])
+        self.request.return_value = dict(status=status, client_id='scada', password='once')
+        grant = dict(name='SCADA', read_points=[read], write_points=[write], expected_client_id='scada')
+        created = self.browser.post(self.url + '/clients', headers=HEADERS, json=grant)
+        self.assertNotIn('hidden', created.text)
+        self.assertTrue(created.json()['status']['points'][1]['example_value'])
+        self.assertEqual(created.json()['status']['clients'][0]['topics'][write], topics[write])
+        self.manager.item.access = dict(canManage=False, permissions=['integrations.mqtt.' + action
+                                        for action in ('view', 'configure', 'credentials')])
+        self.request.return_value = status
+        visible = self.browser.get(self.url).json()
+        self.assertTrue(visible['has_writes'])
+        self.assertEqual(visible['clients'][0]['topics'], {read: dict(data='scada/data/vega/temp')})
+        self.assertEqual(visible['clients'][0]['filters'], dict(data='scada/data/#'))
+
     def test_only_human_administrators_on_matching_origin(self):
         self.manager.item.access = {'canManage': False}
         self.assertEqual(self.browser.get(self.url).status_code, 403)
@@ -75,6 +111,7 @@ class AdminTests(unittest.TestCase):
 
     def test_cloud_permissions_separate_administration_and_delivery(self):
         for method, path, body in [('GET', 'external-mqtt/status', None), ('POST', 'external-database/clients', {}),
+                                   ('POST', 'external-mqtt/preview', {}),
                                    ('DELETE', 'external-mqtt/clients/ext_a', None), ('PUT', 'external-mqtt/settings', {})]:
             with self.assertRaises(CloudError) as caught:
                 CloudClient.request(None, method, path, body=body)
@@ -242,7 +279,7 @@ class DeliveryTests(unittest.TestCase):
         # Se reutiliza el broker de pruebas del Servidor. Solo escucha en la interfaz local.
         server = Path(__file__).resolve().parents[3] / 'server'
         with patch.object(sys, 'path', [str(server), str(server/'api/tests'), *sys.path]):
-            from test_external_mqtt_broker import ExternalBrokerTests, PREFIX
+            from test_external_mqtt_broker import ExternalBrokerTests
             from api import external_mqtt_routes as routes
 
         broker = ExternalBrokerTests()
@@ -250,7 +287,8 @@ class DeliveryTests(unittest.TestCase):
         broker.setUp()
         store = ExternalStore(broker.directory/'paired.sqlite')
         store.configure(self.deployment, True)
-        broker.id, broker.password = store.add(self.deployment, 'SCADA', [], [self.key], self.points)
+        broker.id, broker.password = store.add(self.deployment, 'SCADA', [], [self.key], self.points,
+                                               expected_client_id='scada')
         broker.clients = store.policy()[2]
         broker.start()
         app = FastAPI()
@@ -271,7 +309,7 @@ class DeliveryTests(unittest.TestCase):
         self.enterContext(patch.object(worker.cloud_runtime, 'request', request))
         client, messages = broker.external(broker.password)
         expires = int(time.time()) + 60
-        topic = f'{PREFIX}/{broker.id}/commands/{self.key}'
+        topic = 'scada/set/lab/setpoint'
         body = json.dumps(dict(value=42, request_id='twice', expires_at=expires))
         for _ in range(2):
             client.publish(topic, body, qos=1).wait_for_publish(2)
@@ -288,7 +326,7 @@ class DeliveryTests(unittest.TestCase):
         for state in ('queued', 'confirmed', 'verified'):
             message = messages.get(timeout=3)
             result = json.loads(message.payload)
-            self.assertEqual(message.topic, f'{PREFIX}/{broker.id}/results/{self.key}')
+            self.assertEqual(message.topic, 'scada/result/lab/setpoint')
             self.assertEqual((result['request_id'], result['state']), ('twice', state))
 
     def simulate_confirmation(self, expected_expiry, report):
