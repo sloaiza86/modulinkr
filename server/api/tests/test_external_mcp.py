@@ -168,6 +168,7 @@ class McpPostgresTests(PostgresFixture):
         self.applications = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.object(mcp_directory, 'APPLICATIONS', self.applications))
         self.enterContext(patch.object(mcp_directory, 'REGISTRY_OWNER', os.geteuid()))
+        self.enterContext(patch.object(mcp_directory, 'REGISTRATIONS', self.applications / 'registrations'))
         self.application_metadata = dict(deployment=DEPLOYMENT, issuer=ISSUER, resource=RESOURCE, name='Assistant',
                                 oauth_client_id=CLIENT, subject=None, allow_writes=True)
         self.register_application()
@@ -280,7 +281,7 @@ class McpPostgresTests(PostgresFixture):
                                             dict(id='machine', enabled=True, serviceAccountClientId='agent')]
         reply = self.admin.get(BASE + '/directory')
         self.assertEqual(reply.status_code, 200)
-        self.assertEqual(reply.json(), dict(applications=[
+        self.assertEqual(reply.json(), dict(current_subject='admin', applications=[
             dict(name='Assistant', oauth_client_id=CLIENT, subject=None, allow_writes=True),
             dict(name='Machine', oauth_client_id='agent', subject='machine', allow_writes=True)],
             accounts=[dict(name='Ada', username='operator', subject=SUBJECT)]))
@@ -396,8 +397,12 @@ class McpPostgresTests(PostgresFixture):
         self.assertFalse(self.admin.put(BASE + '/settings', json={'enabled': False}).json()['enabled'])
         self.assertEqual(self.admin.delete(BASE + '/clients/' + self.client_id).json()['clients'], [])
         file.unlink()
-        self.assertEqual(self.admin.get(BASE + '/directory').json(), dict(applications=[], accounts=[]))
         self.provider.users.assert_not_called()
+        directory = self.admin.get(BASE + '/directory').json()
+        self.assertEqual(directory['applications'], [])
+        self.assertEqual(directory['current_subject'], 'admin')
+        self.assertEqual([user['subject'] for user in directory['accounts']],
+                         [SUBJECT, 'observer', 'readonly', 'second'])
 
     def enable(self):
         response = self.admin.post(BASE + '/clients', json=self.grant)

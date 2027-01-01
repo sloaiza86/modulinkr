@@ -6,6 +6,7 @@ import { mcpApplications, mcpAccountLabel, newMcpDraft } from "@/review/mcp-mode
 import { ReviewSearch } from "@/review/review-search.tsx";
 import { DirectoryField } from "@/interface/controls/review/mcp-settings.jsx";
 import { ValueSelector44 } from "@/interface/settings/access44Value.jsx";
+import { McpFields44 } from './integration44mcp.jsx';
 import { Name44, Refresh44 } from "@/interface/settings/integration44shared.jsx";
 import t from "@/locales/integrations.catalog.ts";
 import messages from "@/locales/messages.catalog";
@@ -58,26 +59,37 @@ function PointSelect({ points, draft, change, disabled, mcp, readOnly }) {
  </div>;
 }
 export function Create44({ points, directory, draft, change, busy, mcp, preview }) {
-    const apps = mcp ? mcpApplications(directory, draft.mode) : [];
+    const apps = mcp && !draft.flow ? mcpApplications(directory, draft.mode) : [];
     const app = apps.find(a => a.oauth_client_id === draft.application);
     const user = draft.mode === 'user';
-    const locked = !!busy || (mcp && (!app || (user && !draft.account)));
+    const registered = mcp && !draft.flow;
+    const locked = !!busy || (registered && (!app || (user && !draft.account)));
+    const readOnly = mcp && (draft.flow === 'direct' ? !draft.preview.allow_writes : !!app && !app.allow_writes);
     return <>
   <div className={'draft44' + (mcp ? ' hasMCP44' : ' mqttDraft44')}>
-    <Name44 name={draft.name} busy={busy} setName={name => change({ ...draft, name })}/>
+    {draft.flow ? <McpFields44 directory={directory} draft={draft} change={change} busy={busy}/>
+      : (!registered || !!apps.length) && <Name44 name={draft.name} busy={busy} setName={name => change({ ...draft, name })}/>}
     {!mcp && draft.name.trim() && <div className="mqttPreview44" role="status">
       <FieldDescription>{t.client}</FieldDescription>
       {preview.failed ? <div className="heading44"><span>{t.mqtt.previewError}</span><Refresh44 busy={busy} refresh={preview.refresh}/></div>
         : <strong>{preview.id || messages.common.loading}</strong>}
     </div>}
-    {mcp && <>
+    {registered && <>
       <Field><FieldLabel id="mode-label44">{m.mode}</FieldLabel>
        <ValueSelector44 id="mcp-mode" label={m.mode} value={draft.mode} disabled={!!busy} options={[{ value: 'user', label: m.user }, { value: 'agent', label: m.agent }]} onChange={mode => change(newMcpDraft(mode, draft.name))}/>
       </Field>
-      <DirectoryField id="mcp-application" label={m.application} prompt={m.chooseApp} disabled={!!busy} items={apps.map(a => ({ value: a.oauth_client_id, label: a.name }))} value={draft.application} change={application => change({ ...newMcpDraft(draft.mode, draft.name), application })}/>
-      {user && <DirectoryField id="mcp-account" label={messages.login.username} prompt={m.chooseUser} disabled={!!busy || !app} items={directory.accounts.map(a => ({ value: a.subject, label: mcpAccountLabel(a) }))} value={draft.account} change={account => change({ ...draft, account, selection: [], history: false })}/>}
+      {apps.length ? <DirectoryField id="mcp-application" label={m.application} prompt={m.chooseApp} disabled={!!busy} items={apps.map(a => ({ value: a.oauth_client_id, label: a.name }))} value={draft.application} change={application => change({ ...newMcpDraft(draft.mode, draft.name), application })}/> : <FieldDescription>{m.noApps}</FieldDescription>}
+      {user && !!apps.length && (directory.accounts.length ? <DirectoryField id="mcp-account" label={messages.login.username} prompt={m.chooseUser} disabled={!!busy || !app} items={directory.accounts.map(a => ({ value: a.subject, label: mcpAccountLabel(a) }))} value={draft.account} change={account => change({ ...draft, account, selection: [], history: false })}/> : <FieldDescription>{m.noUsers}</FieldDescription>)}
     </>}
   </div>
-  <PointSelect points={points} draft={draft} change={change} disabled={locked} mcp={mcp} readOnly={mcp && !!app && !app.allow_writes}/>
+  {(!registered || !!apps.length) && <PointSelect points={points} draft={draft} change={change} disabled={locked} mcp={mcp} readOnly={readOnly}/>}
+  {mcp && draft.selection.length > 0 && <div className="mcpScope44">
+    <h3>{m.scope}</h3>
+    {['read','write'].map(direction => {
+        const selected = points.filter(p => p.direction === direction && draft.selection.includes(p.key));
+        return selected.length > 0 && <p key={direction}><strong>{direction === 'read' ? t.measurements : t.commands}</strong> · {selected.map(pointLabel).join(', ')}</p>;
+    })}
+    <p>{m.historyLabel} · {draft.history ? m.allowed : m.denied}</p>
+  </div>}
  </>;
 }

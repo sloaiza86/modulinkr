@@ -59,6 +59,8 @@ def create_app(settings=None, database=None, registry=None, issuer=None, mqtt_en
 
     if user_management is None and Path(settings.user_management_config).is_file():
         configuration = ManagementSettings.load(settings.user_management_config)
+        from .mcp_connect import update_viewer
+        update_viewer(database, configuration)
         identity_mail = IdentityMail(smtp_store)
         user_management = UserManagement(KeycloakManagement(configuration, identity_mail=identity_mail),
                                          UserStore(configuration.store_path),

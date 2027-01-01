@@ -24,7 +24,7 @@ SERVICE = ROOT / 'gateway/service'
 WEB = ROOT / 'gateway/web'
 sys.path[:0] = [str(SERVICE), str(WEB)]
 from verify_viewer_build import ViewerBuildError, validate_viewer_dist
-from update_catalog import (CATALOG_NAME, COMPONENTS, MAX_AGE, REPOSITORY, TAG, canonical,
+from update_catalog import (CATALOG_NAME, COMPONENTS, MAX_AGE, REGISTRATION_FILES, REPOSITORY, TAG, canonical,
                             RUNTIME_MANIFEST, package_matches, runtime_manifest, validate_catalog, verify_catalog, version_number)
 
 
@@ -78,6 +78,7 @@ def release_paths(component):
     else:
         server = ROOT / 'server'
         paths = {path: 'api/' + path.name for path in (server / 'api').glob('*.py')}
+        paths.update({server / name: name for name in sorted(REGISTRATION_FILES)})
         paths.update({path: 'consumer/' + path.name for path in (server / 'consumer').glob('*.py')})
         paths[server / 'api/user-profile-labels.es.json'] = 'api/user-profile-labels.es.json'
         for sql in ('query_access.sql', 'mcp_access.sql'):
@@ -85,6 +86,7 @@ def release_paths(component):
         for module, unit in (('api', 'modulinkr-api.service'),
                              ('api', 'modulinkr-alarms.service'),
                              ('api', 'modulinkr-external-mcp.service'),
+                             ('api', 'modulinkr-mcp-registration.service'),
                              ('api', 'modulinkr-external-mqtt.service'), ('api', 'modulinkr-query-access.service'),
                              ('consumer', 'modulinkr-monitor.service')):
             paths[server / module / 'systemd' / unit] = 'systemd/' + unit

@@ -228,7 +228,8 @@ jobs:
             'gateway/web/frontend/*-notices.txt' > licenses.tar.gz
           if [[ "$INSTALLERS" == true ]]; then
             git -C "$GITHUB_WORKSPACE" archive --format=tar.gz "$GITHUB_SHA" -- \
-              tools/install_update_runtime.py server/api/server_update_worker.py \
+              tools/install_package_updates.sh tools/install_update_runtime.py ':(glob)server/api/*.py' \
+              gateway/service/{compose_update.py,compose_update_worker.py} \
               gateway/service/{update_install.py,update_catalog.py,update_space.py,verify_viewer_build.py,set_lora_port.sh} \
               > update-tools.tar.gz
             install -m 0644 ../signed/{server-install.tar.gz,server-install.sig,firmware-release.pem} .

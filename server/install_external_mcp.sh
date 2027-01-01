@@ -22,7 +22,13 @@ umask 077
 printf 'MODULINKR_API_DB_NAME=%s\nMODULINKR_MCP_PORT=%s\nMODULINKR_MCP_DEPLOYMENT=%s\n' \
     "$MODULINKR_API_DB_NAME" "$MODULINKR_MCP_PORT" "$deployment" > /etc/modulinkr/external-mcp.env
 install -v -m 0644 "$source_dir/api/systemd/modulinkr-external-mcp.service" /etc/systemd/system/
+install -d -m 0755 /opt/modulinkr/keycloak
+install -v -m 0644 "$source_dir/keycloak/"{__init__,activate,artifacts,installation,management,mcp_client,mcp_registration,realm,security_events}.py \
+    "$source_dir/keycloak/release.json" /opt/modulinkr/keycloak/
+"$python" -EBs -c 'import keycloak.mcp_registration'
+install -v -m 0644 "$source_dir/api/systemd/modulinkr-mcp-registration.service" /etc/systemd/system/
 systemctl daemon-reload
+systemctl enable --now modulinkr-mcp-registration.service
 systemctl enable modulinkr-external-mcp.service
 systemctl restart modulinkr-external-mcp.service
 systemctl is-active --quiet modulinkr-external-mcp.service

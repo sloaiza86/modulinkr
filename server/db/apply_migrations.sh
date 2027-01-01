@@ -109,6 +109,25 @@ if [ -f "$policy" ] && [ "$(psql_run -t -A -c "SELECT to_regclass('modulinkr_que
     psql_run < "$policy"
 fi
 
+# La actualización de MCP conserva el emisor, las concesiones y el estado del servicio.
+mcp="$SCRIPT_DIR/../api/mcp_access.sql"
+if [ -f "$mcp" ] && [ "$(psql_run -t -A -c "SELECT to_regclass('modulinkr_mcp.service') IS NOT NULL")" = t ]; then
+    {
+        cat <<'SQL'
+BEGIN;
+DO $binding$
+BEGIN
+    PERFORM set_config('modulinkr.mcp_deployment', deployment, true),
+            set_config('modulinkr.mcp_issuer', issuer, true),
+            set_config('modulinkr.mcp_resource', resource, true)
+      FROM modulinkr_mcp.service WHERE singleton;
+END $binding$;
+SQL
+        cat "$mcp"
+        printf '\nCOMMIT;\n'
+    } | psql_run
+fi
+
 if [ "$applied_count" -eq 0 ]; then
     echo "[ OK ] No hay migraciones pendientes. La base de datos está actualizada."
 else

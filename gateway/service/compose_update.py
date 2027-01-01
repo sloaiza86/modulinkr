@@ -23,11 +23,12 @@ CONTAINER_ID = re.compile(r'[0-9a-f]{64}\Z')
 SERVICES = {
     'gateway': ('gateway', 'communications', 'bacnet'),
     'server': ('entry', 'database', 'authority', 'identity', 'proxy', 'broker', 'api',
-               'alarms', 'consumer', 'monitor', 'external-mqtt', 'external-mcp', 'query-access',
+               'alarms', 'consumer', 'monitor', 'external-mqtt', 'external-mcp', 'mcp-registration', 'query-access',
                'maintenance', 'tls-renewal', 'update-distribution'),
 }
 PRIMARY = {'gateway': 'gateway', 'server': 'api'}
-ADDED_SERVICES = {'gateway': ('bacnet',), 'server': ('tls-renewal', 'monitor', 'external-mqtt', 'external-mcp', 'query-access')}
+ADDED_SERVICES = {'gateway': ('bacnet',), 'server': ('tls-renewal', 'monitor', 'external-mqtt', 'external-mcp',
+                                                   'mcp-registration', 'query-access')}
 BLUEPRINT_FILES = ('compose.yml', 'compose.updates.yml')
 BLUEPRINT_ID = re.compile('[0-9a-f]{64}')
 ACTIVE_BLUEPRINT = object()

@@ -317,7 +317,8 @@ def install_native(data):
         write_private(installed_version, artifact_version() + '\n')
         installed_version.chmod(0o644)
     for service in ('modulinkr-api.service', 'modulinkr-keycloak.service', 'modulinkr-consumer.service',
-                    'modulinkr-monitor.service', 'modulinkr-external-mcp.service', 'mosquitto.service'):
+                    'modulinkr-monitor.service', 'modulinkr-external-mcp.service',
+                    'modulinkr-mcp-registration.service', 'mosquitto.service'):
         if not installed(service):
             raise ValueError('bootstrap_service_unavailable')
     return {

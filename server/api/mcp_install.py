@@ -6,7 +6,7 @@ import sys
 from .mcp_identity import Endpoint
 
 
-def identity_site(host, port, certificate, key, realm, *, mcp):
+def identity_site(host, port, certificate, key, realm, *, mcp, discovery=True):
     headers = f'''        proxy_pass http://127.0.0.1:{port};
         proxy_http_version 1.1;
         proxy_set_header Connection "";
@@ -23,7 +23,10 @@ def identity_site(host, port, certificate, key, realm, *, mcp):
     locations = ''.join('    location ' + location + ' {\n' + headers + '    }\n'
                         for location in ('= /realms/' + realm, '^~ /realms/' + realm + '/', '^~ /resources/'))
     if mcp:
-        for path in ('/mcp', '/.well-known/oauth-protected-resource/mcp'):
+        paths = ['/mcp', '/.well-known/oauth-protected-resource/mcp']
+        if discovery:
+            paths.extend(('/.well-known/oauth-authorization-server/realms/' + realm, '/mcp/register', '/mcp/authorize'))
+        for path in paths:
             locations += f'''    location = {path} {{
         proxy_pass http://127.0.0.1:8082;
         proxy_http_version 1.1;
@@ -62,7 +65,7 @@ def enable_proxy(text, host):
         raise ValueError('mcp_proxy_unmanaged')
     args = (host, int(port[1]), cert[1], key[1], 'modulinkr')
     enabled = identity_site(*args, mcp=True)
-    if marker + site not in (identity_site(*args, mcp=False), enabled):
+    if marker + site not in (identity_site(*args, mcp=False), identity_site(*args, mcp=True, discovery=False), enabled):
         raise ValueError('mcp_proxy_unmanaged')
     return prefix + enabled
 

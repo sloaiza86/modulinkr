@@ -3,6 +3,7 @@ import interfaceText from '@/locales/interface.catalog';
 import messages from '@/locales/messages.catalog';
 import { actionTitle } from '@/review/lirki-labels';
 import { useSettingsPage } from '@/interface/session';
+import integrations from '@/locales/integrations.catalog';
 import operations from '@/locales/operations.catalog';
 import { cloneElement, useEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription, AlertTitle, AlertAction } from "@/components/ui/alert.tsx";
@@ -41,6 +42,7 @@ export function SettingsNotice({ kind, state }) {
      <div className="notice52" tabIndex={-1}>
       <Alert role={failure ? 'alert' : 'status'} aria-busy={state.loading}>
        <Icon aria-hidden/><AlertTitle>{failure ? c.unavailable : operations.permissionTitle}</AlertTitle>
+       {!failure && kind === 'external-mcp' && <AlertDescription>{integrations.mcp.permission}</AlertDescription>}
        {failure && <AlertDescription>{state.error}</AlertDescription>}
        {failure && <AlertAction><Button variant="outline" type="button" busy={state.loading} onClick={state.refresh}>
         <RefreshCw aria-hidden/>{state.loading ? c.check : messages.login.retry}

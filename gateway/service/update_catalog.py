@@ -82,6 +82,10 @@ def check_install_minute(due):
 
 
 RUNTIME_MANIFEST = 'update-runtime.json'
+REGISTRATION_FILES = frozenset('keycloak/' + name for name in (
+    '__init__.py', 'activate.py', 'artifacts.py', 'installation.py', 'management.py',
+    'mcp_client.py', 'mcp_registration.py', 'realm.py', 'release.json', 'security_events.py',
+))
 RUNTIME_DIRECTORY = Path(__file__).resolve().parent
 COMMON_RUNTIME = ('update_install.py', 'update_catalog.py', 'update_space.py', 'verify_viewer_build.py')
 COMPOSE_RUNTIME = ('compose_update_worker.py', 'compose_update.py', *COMMON_RUNTIME)

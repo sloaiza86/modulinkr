@@ -4,9 +4,10 @@ import json
 import pwd
 import re
 import secrets
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode
 
 from api.mcp_identity import APPLICATIONS, Endpoint, SCOPE, WRITE_SCOPE
+from api.mcp_registration import REGISTRATIONS, check_callback
 from .management import read_configuration
 from .realm import CONFIG_DIR, MANAGED_ATTRIBUTE, OWNER_ATTRIBUTE, REALM, LocalIdentity, identifier
 
@@ -18,13 +19,7 @@ def client_definition(client_id, endpoint, owner, redirect_uri, allow_writes):
     attributes = {OWNER_ATTRIBUTE: owner, 'modulinkr.mcp.resource': endpoint.resource,
                   'modulinkr.mcp.deployment': endpoint.deployment, 'access.token.signed.response.alg': 'RS256'}
     if human:
-        uri = urlsplit(redirect_uri)
-        local = uri.scheme == 'http' and uri.hostname in ('127.0.0.1', 'localhost') and uri.port
-        if ((uri.scheme != 'https' and not local) or not uri.hostname or uri.port == 0
-                or not re.fullmatch(r'[a-zA-Z0-9.-]+(:[0-9]+)?', uri.netloc)
-                or not re.fullmatch(r'/[a-zA-Z0-9_./~-]*', uri.path) or '..' in uri.path.split('/')
-                or uri.query or uri.fragment or uri.geturl() != redirect_uri):
-            raise ValueError('identity_mcp_callback_invalid')
+        check_callback(redirect_uri)
         attributes['pkce.code.challenge.method'] = 'S256'
     access_only = {'access.token.claim': 'true', 'id.token.claim': 'false', 'userinfo.token.claim': 'false'}
     return dict(clientId=client_id, protocol='openid-connect', enabled=True, publicClient=human,
@@ -74,15 +69,41 @@ def check_client(actual, expected):
             raise ValueError('identity_mcp_client_changed:' + key)
 
 
-def register(identity, owner, endpoint, client_id, redirect_uri, allow_writes, *, api_gid=None):
+def register(identity, owner, endpoint, client_id, redirect_uri, allow_writes, *, api_gid=None,
+             registration_name=None):
     expected = client_definition(client_id, endpoint, owner, redirect_uri, allow_writes)
     clients = identity.call('/clients?' + urlencode({'clientId': client_id}))
+    service = expected['serviceAccountsEnabled']
+    private = registration_name is not None
+    if private:
+        # Solo se reutiliza una aplicación interactiva del índice nuevo. Un reintento
+        # nunca cambia la devolución, los permisos ni las credenciales de un cliente.
+        metadata = dict(oauth_client_id=client_id, name=registration_name, subject=None, allow_writes=allow_writes,
+                        deployment=endpoint.deployment, issuer=endpoint.issuer, resource=endpoint.resource,
+                        redirect_uri=redirect_uri)
+        destination = REGISTRATIONS / (client_id + '.json')
+        if identity.system.path(APPLICATIONS / destination.name).exists():
+            raise ValueError('identity_mcp_client_conflict')
+        if clients:
+            if service:
+                raise ValueError('identity_mcp_client_conflict')
+            saved = json.loads(identity.installer.read_file(destination))
+            # Una autorización de solo lectura puede utilizar un cliente que ya
+            # admite órdenes. La definición de ese cliente se comprueba sin cambiarla.
+            if not allow_writes and saved.get('allow_writes') is True:
+                metadata['allow_writes'] = True
+                expected = client_definition(client_id, endpoint, owner, redirect_uri, True)
+            if saved != metadata:
+                raise ValueError('identity_mcp_client_conflict')
+        elif identity.system.path(destination).exists():
+            raise ValueError('identity_mcp_client_conflict')
     if clients:
         actual = identity.call('/clients/' + identifier(identity.client(client_id)['id']))
         check_client(actual, expected)
     ensure_scopes(identity, owner, [SCOPE] + expected['optionalClientScopes'])
-    service = expected['serviceAccountsEnabled']
-    if service:
+    if service and private:
+        secret = secrets.token_hex(32)
+    elif service:
         directory = CONFIG_DIR / 'mcp'
         identity.installer.directory(directory, 0o700)
         destination = directory / (client_id + '.json')
@@ -107,7 +128,16 @@ def register(identity, owner, endpoint, client_id, redirect_uri, allow_writes, *
         if not secrets.compare_digest(identity.call(path + '/client-secret')['value'], secret):
             raise ValueError('identity_mcp_secret_changed')
         subject = identifier(identity.call(path + '/service-account-user')['id'])
-        result.update(subject=subject, handover_file=str(destination))
+        if private:
+            result.update(subject=subject, client_secret=secret)
+            metadata['subject'] = subject
+        else:
+            result.update(subject=subject, handover_file=str(destination))
+    if private:
+        if not clients:
+            identity.installer.directory(REGISTRATIONS, 0o750, gid=api_gid)
+            identity.installer.write_file(destination, json.dumps(metadata, sort_keys=True), mode=0o640, gid=api_gid)
+        return result
     # La API solo puede leer los datos necesarios para seleccionar una aplicación.
     label = (actual.get('name') or '').strip()
     if not label.isprintable() or not 1 <= len(label) <= 128 or label.startswith('${'):
@@ -120,8 +150,7 @@ def register(identity, owner, endpoint, client_id, redirect_uri, allow_writes, *
     return result
 
 
-def prepare(client_id, resource, redirect_uri, allow_writes):
-    identity = LocalIdentity()
+def managed_endpoint(identity, resource=None):
     state = identity.state()
     identity.bootstrap()
     realm = identity.owned_realm(state)
@@ -133,9 +162,16 @@ def prepare(client_id, resource, redirect_uri, allow_writes):
     issuer = 'https://' + identity.metadata['hostname'] + '/realms/' + REALM
     if len(deployments) != 1 or settings['issuer'] != issuer:
         raise ValueError('identity_mcp_binding_invalid')
-    endpoint = Endpoint(deployments.pop(), issuer, resource)
+    if resource is None:
+        resource = 'https://' + identity.metadata['hostname'] + '/mcp'
+    return state['installation_id'], Endpoint(deployments.pop(), issuer, resource)
+
+
+def prepare(client_id, resource, redirect_uri, allow_writes):
+    identity = LocalIdentity()
+    owner, endpoint = managed_endpoint(identity, resource)
     with identity.installer.lock():
-        return register(identity, state['installation_id'], endpoint, client_id, redirect_uri, allow_writes,
+        return register(identity, owner, endpoint, client_id, redirect_uri, allow_writes,
                         api_gid=pwd.getpwnam('modulinkr-api').pw_gid)
 
 

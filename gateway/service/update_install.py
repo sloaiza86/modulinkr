@@ -24,7 +24,7 @@ import httpx
 
 from update_catalog import (CATALOG_LIMIT, CATALOG_NAME, COMPONENTS, DIGEST, UpdateError, atomic_output, canonical,
                             check_install_minute, download_verified, matched, package_matches, package_stamp,
-                            MAX_ARCHIVE_FILES, RUNTIME_MANIFEST, require_newer_catalog, require_runtime,
+                            MAX_ARCHIVE_FILES, REGISTRATION_FILES, RUNTIME_MANIFEST, require_newer_catalog, require_runtime,
                             unsatisfied, verify_catalog, version_number, write_bytes)
 from verify_viewer_build import ViewerBuildError, validate_viewer_dist, verify_viewer_build
 from update_space import SpaceRequired, check_activation, check_native, require_space
@@ -52,12 +52,13 @@ NETWORK_RULE = 'sudoers.d/modulinkr-network'
 NETWORK_MODULES = {'service/network_config.py', 'service/network_profile.py', 'service/network_time.py'}
 MQTT_UNIT = 'modulinkr-external-mqtt.service'
 MCP_UNIT = 'modulinkr-external-mcp.service'
+REGISTRATION_UNIT = 'modulinkr-mcp-registration.service'
 QUERY_UNIT = 'modulinkr-query-access.service'
 QUERY_STATE = Path('/var/lib/modulinkr-query')
 QUERY_RECOVERY = QUERY_UNIT + '.d/package-recovery.conf'
 API_PROXY = 'nginx/conf.d/modulinkr-api.conf'
 EXTERNAL_ACCOUNTS = {MQTT_UNIT: 'modulinkr-external', MCP_UNIT: 'modulinkr-mcp', QUERY_UNIT: 'modulinkr-query'}
-EXTERNAL_DROP_INS = {unit + '.d/package-recovery.conf' for unit in EXTERNAL_ACCOUNTS}
+EXTERNAL_DROP_INS = {unit + '.d/package-recovery.conf' for unit in (*EXTERNAL_ACCOUNTS, REGISTRATION_UNIT)}
 BOOTSTRAP_OWNER = Path('/var/lib/modulinkr-bootstrap/installation.json')
 MQTT_STORE = Path('/var/lib/modulinkr-api/external-mqtt.sqlite')
 USER_STORE = Path('/var/lib/modulinkr-api/users.sqlite')
@@ -71,7 +72,7 @@ GATEWAY_PATH_UNITS = (BACNET_UNIT, DIAGNOSTICS_UNIT, 'modulinkr-setup-console.se
 GATEWAY_FOLDERS = ('service', 'web')
 GATEWAY_ENV = ('modulinkr/web.env', 'modulinkr/gateway.env')
 RECOVERY_UNIT = 'modulinkr-package-recovery.service'
-SERVER_OPTIONAL_UNITS = (MQTT_UNIT, QUERY_UNIT, 'modulinkr-monitor.service', MCP_UNIT)
+SERVER_OPTIONAL_UNITS = (MQTT_UNIT, QUERY_UNIT, 'modulinkr-monitor.service', MCP_UNIT, REGISTRATION_UNIT)
 SERVER_OPTIONAL_PACKAGES = {'systemd/' + unit for unit in SERVER_OPTIONAL_UNITS}
 SERVER_ALARM_UNIT = 'modulinkr-alarms.service'
 SERVER_ALARM_PACKAGE = 'systemd/' + SERVER_ALARM_UNIT
@@ -190,7 +191,7 @@ def permitted_file(component, name):
                 or name in {'api/user-profile-labels.es.json', 'update_catalog.py', 'node_locations.py',
                             'db/apply_migrations.sh', 'server-backup/backup_restore.py', SERVER_BACKUP_CAPTURE}
                 or name in SERVER_TLS_HELPERS or name == SERVER_TLS_PACKAGE
-                or name in SERVER_OPTIONAL_PACKAGES or name in SERVER_CORE_PACKAGES
+                or name in SERVER_OPTIONAL_PACKAGES or name in SERVER_CORE_PACKAGES or name in REGISTRATION_FILES
                 or name in {'api/query_access.sql', 'api/mcp_access.sql'}
                 or re.fullmatch(r'db/migrations/[0-9]{3}_[a-z0-9_]+\.sql', name))
 
@@ -697,6 +698,28 @@ def require_mqtt_disabled():
             raise UpdateError('update_external_mqtt_already_enabled')
 
 
+def registration_plan(staging, files, installed, host_files):
+    if 'systemd/' + REGISTRATION_UNIT not in files:
+        return ()
+    if not REGISTRATION_FILES | {'api/mcp_connect.py', 'api/mcp_registration.py', 'api/mcp_install.py',
+                                 'api/native_external.py', 'systemd/' + MCP_UNIT} <= files:
+        raise UpdateError('update_archive_incomplete')
+    if MCP_UNIT in installed:
+        # Solo se amplía el sitio gestionado. Se conserva el emisor del servicio ya instalado.
+        binding = service_database('postgres', 'SELECT deployment, issuer FROM modulinkr_mcp.service')
+        match = re.fullmatch(r'([a-z0-9]+)\|https://([a-z0-9.-]+)/realms/modulinkr', binding)
+        if not match:
+            raise UpdateError('update_external_mcp_unprepared')
+        plan = json.loads(external_command(staging, 'plan', MCP_UNIT, match.groups()))
+        if host_target('server', IDENTITY_PROXY).read_text() != plan['proxy']:
+            host_files[IDENTITY_PROXY] = (plan['proxy'].encode(), 0o644)
+    if REGISTRATION_UNIT in installed:
+        return ()
+    if systemctl('show', REGISTRATION_UNIT, '--property=LoadState', '--value') != 'not-found':
+        raise UpdateError('update_external_unit_conflict')
+    return (REGISTRATION_UNIT,)
+
+
 def external_plan(staging, units, files, host_files):
     binding = ('', '')
     sql = None
@@ -1058,6 +1081,7 @@ def _apply(component, catalog, source, digest):
     installed_optional = ()
     installed_core = ()
     missing = ()
+    introduced = ()
     query_package = False
     recovery_files = ()
     if component == 'server':
@@ -1076,16 +1100,17 @@ def _apply(component, catalog, source, digest):
         if any('systemd/' + unit in files for unit in EXTERNAL_ACCOUNTS):
             private_api_plan(staging, files, host_files)
         binding, sql = external_plan(staging, missing, files, host_files)
-        start_on_install += missing
-        enable_on_install += missing
-        for unit in missing:
+        introduced = missing + registration_plan(staging, files, installed_optional, host_files)
+        start_on_install += introduced
+        enable_on_install += introduced
+        for unit in introduced:
             drop_in = unit + '.d/package-recovery.conf'
             if any((SYSTEMD_DIRECTORY / (unit + '.d')).glob('*.conf')):
                 raise UpdateError('update_external_unit_conflict')
             recovery_files += (drop_in,)
         if QUERY_UNIT in installed_optional and not os.path.lexists(SYSTEMD_DIRECTORY / QUERY_RECOVERY):
             recovery_files += (QUERY_RECOVERY,)
-        systemd_files += missing + recovery_files
+        systemd_files += introduced + recovery_files
         installed_core = tuple(unit for unit in SERVER_CORE_UNITS if 'systemd/' + unit in files)
         systemd_files += installed_core + installed_optional
         units += tuple(unit for unit in installed_optional
@@ -1177,12 +1202,12 @@ def _apply(component, catalog, source, digest):
                     raise UpdateError('update_external_mcp_not_disabled')
         for drop_in in recovery_files:
             write_bytes(systemd_target(drop_in), SERVER_RECOVERY, 0o644)
-        for unit in installed_core + installed_optional + missing:
+        for unit in installed_core + installed_optional + introduced:
             write_bytes(systemd_target(unit), (staging / 'systemd' / unit).read_bytes(), 0o644)
         if install_tls:
             write_bytes(systemd_target(SERVER_TLS_UNIT, create_parent=True), (staging / SERVER_TLS_PACKAGE).read_bytes(), 0o644)
             write_bytes(systemd_target(SERVER_TLS_DROP_IN, create_parent=True), SERVER_RECOVERY, 0o644)
-        if installed_optional or installed_core or install_tls or missing:
+        if installed_optional or installed_core or install_tls or introduced:
             systemctl('daemon-reload')
             if enable_on_install:
                 systemctl('enable', *enable_on_install)

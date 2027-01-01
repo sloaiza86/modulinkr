@@ -109,6 +109,28 @@ escritura de ``set`` y ``result``. Las lecturas con temas breves añaden
 ``node_filter`` y ``variable_filter``. Se usan las rutas devueltas por el Servidor,
 también en los accesos anteriores. El nombre visible del nodo puede cambiar.
 
+Conexión de asistentes por MCP
+------------------------------
+
+Con el permiso de gestión de accesos, el visor consulta una solicitud
+mediante ``POST /api/integrations/mcp/preview``. El cuerpo contiene solo
+``request_id``. La solicitud no otorga permisos. Caduca a los diez minutos.
+La autorización usa ``POST /api/integrations/mcp/connect`` con los puntos
+de lectura y escritura y el permiso de histórico. El campo ``mode``
+distingue tres recorridos.
+
+* ``direct`` consume la solicitud de la cuenta actual y devuelve
+  ``authorization_url`` para continuar en el emisor configurado.
+* ``manual`` recibe ``name``, ``redirect_uri`` y, si se delega el acceso,
+  ``subject``. Devuelve el identificador de la aplicación.
+* ``agent`` recibe ``name`` y entrega una sola vez ``client_secret``.
+
+La API privada usa esas mismas operaciones bajo ``/api/v1/external-mcp``.
+``client_id`` identifica la concesión y ``oauth_client_id`` la aplicación.
+Se conserva ``/clients`` para autorizar una aplicación ya registrada.
+``last_used_at`` se actualiza al atender una operación. La baja de una
+concesión no revoca las de otras cuentas.
+
 Alcance de la exportación
 -------------------------
 

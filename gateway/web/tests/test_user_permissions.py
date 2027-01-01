@@ -47,11 +47,16 @@ class PermissionsTests(unittest.TestCase):
             else:
                 self.assertIsNone(required_permissions('POST',base+'/settings'))
             self.allowed('POST',base+'/clients',client)
-            if service == 'mqtt':
+            if service in ('mqtt', 'mcp'):
                 self.allowed('POST', base + '/preview', client)
                 self.assertIsNone(required_permissions('GET', base + '/preview'))
             else:
                 self.assertIsNone(required_permissions('POST', base + '/preview'))
+            if service == 'mcp':
+                self.allowed('POST', base + '/connect', client)
+                self.assertIsNone(required_permissions('GET', base + '/connect'))
+            else:
+                self.assertIsNone(required_permissions('POST', base + '/connect'))
             for key in client:
                 with self.assertRaises(HTTPException):
                     self.allowed('POST',base+'/clients',set(client+[prefix+'toggle'])-{key})

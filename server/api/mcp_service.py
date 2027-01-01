@@ -21,6 +21,7 @@ import uvicorn
 from .database import Database
 from .errors import ApiError
 from .mcp_commands import WriteCommands, lock_queue
+from .mcp_connect import attach
 from .mcp_identity import Endpoint, KeycloakVerifier, SCOPE, WRITE_SCOPE
 from .reading_queries import MAX_RANGE, MAX_RESULTS, QueryError, ReadAccess, ReadingQueries
 
@@ -154,6 +155,25 @@ class ServerQueries:
                 queries = ReadingQueries(cursor, ReadAccess(frozenset(grant.read_points), grant.history))
                 return getattr(queries, name)(**args)
 
+    def note_activity(self, token):
+        # La consulta sigue siendo de solo lectura. Una incidencia al guardar la fecha
+        # no debe convertir una orden ya aceptada en un fallo que invite a repetirla.
+        try:
+            with self.database.connection(self.endpoint.deployment) as connection:
+                connection.set_session(readonly=False)
+                with connection.cursor() as cursor:
+                    cursor.execute("""INSERT INTO modulinkr_mcp.activity AS a (client_id,last_used_at)
+                        SELECT c.client_id,floor(extract(epoch FROM clock_timestamp()))::bigint
+                        FROM modulinkr_mcp.clients c JOIN modulinkr_mcp.service s USING (deployment)
+                        WHERE s.enabled AND s.deployment=%s AND s.issuer=%s AND s.resource=%s
+                          AND c.oauth_client_id=%s AND c.subject=%s AND c.client_id=%s
+                        ON CONFLICT (client_id) DO UPDATE SET last_used_at=excluded.last_used_at
+                        WHERE a.last_used_at < excluded.last_used_at""",
+                        (self.endpoint.deployment, self.endpoint.issuer, self.endpoint.resource,
+                         token.client_id, token.subject, token.claims['grant_id']))
+        except (psycopg2.Error, ApiError):
+            LOG.warning('event=mcp.activity_unavailable')
+
     async def list_tools(self, context, params):
         token = get_access_token()
         if token is None:
@@ -169,7 +189,9 @@ class ServerQueries:
             args = TOOLS[name][0].model_validate(params.arguments or {})
             data = await asyncio.to_thread(self.execute, token, name, args.model_dump())
             text = json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
-            return CallToolResult(content=[TextContent(text=text)], structured_content=data)
+            result = CallToolResult(content=[TextContent(text=text)], structured_content=data)
+            await asyncio.to_thread(self.note_activity, token)
+            return result
         except ValidationError:
             return failure('invalid_arguments')
         except QueryError as error:
@@ -217,6 +239,7 @@ def create_app(database, endpoint, *, transport=None, issuer_ca=None):
     app = server.streamable_http_app(
         stateless_http=True, json_response=True, max_request_body_size=32768, transport_security=security,
         auth=auth, token_verifier=KeycloakVerifier(endpoint, queries.lookup, transport, verify=context))
+    attach(app, database, endpoint)
     app.add_middleware(McpHeaders)
     return app
 

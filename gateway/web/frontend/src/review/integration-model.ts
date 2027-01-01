@@ -71,11 +71,17 @@ export function pointGroup(points: Point[], direction: Point['direction'], selec
 
 export function pointGrant(name: string, selection: string[], points: Point[]): PointGrant | null {
   const label = name.trim()
+  if (!label || label.length > 64) return null
+  const scope = pointSelection(selection, points)
+  return scope ? {name: label, ...scope} : null
+}
+
+export function pointSelection(selection: string[], points: Point[]) {
   const selected = new Set(selection)
-  if (!label || label.length > 64 || !selection.length || selected.size !== selection.length) return null
+  if (!selection.length || selected.size !== selection.length) return null
   const keys = (direction: Point['direction']) => points.filter(p => p.direction === direction && selected.has(p.key)).map(p => p.key)
   const reads = keys('read')
   const writes = keys('write')
   if (reads.length + writes.length !== selected.size || reads.length > pointLimit || writes.length > pointLimit) return null
-  return { name: label, read_points: reads, write_points: writes }
+  return { read_points: reads, write_points: writes }
 }
