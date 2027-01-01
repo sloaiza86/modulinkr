@@ -16,7 +16,7 @@ import { hideFirmwareBuildInLog } from '@/lib/firmware-version';
 import { downloadText } from '@/lib/download-text';
 import messages from '@/locales/messages.catalog';
 import admin from '@/review/admin-copy.catalog';
-import { Stream45 } from "@/interface/settings/trace45Panel.jsx";
+import { Follow45, Stream45 } from "@/interface/settings/trace45Panel.jsx";
 const c = messages.operationalLog, t = admin.logsViews;
 const fmt = new Intl.DateTimeFormat(activeLocale, { dateStyle: 'medium', timeStyle: 'medium' });
 function Export45({ network = false, items }) {
@@ -54,10 +54,13 @@ function Event45({ event }) {
   </Collapsible>
  </Item>;
 }
-export function Archive45({ view }) {
-    const [query, filter] = useState('');
-    const { resource, events: rows, next, busy, older, issue } = useOperationalEvents('/api/logs?limit=50', view === 'network');
-    const journal = useGatewayResource(view === 'diagnostic' ? '/api/logs/diagnostico?search=' + encodeURIComponent(query) : null, 5000, undefined, { visibleOnly: true });
+function Journal45() {
+    const [{ query, follow, held }, display] = useState({ query: '', follow: false, held: null });
+    const current = useGatewayResource(held ? null : '/api/logs/diagnostico?search=' + encodeURIComponent(query), follow ? 5000 : 0, undefined, { visibleOnly: true });
+    const journal = held ?? current;
+    const filter = value => display({ query: value, follow, held: null });
+    // Al detener el seguimiento se conserva la lista que se puede leer y descargar, sin otra petición.
+    const toggle = checked => display({ query, follow: checked, held: !checked && current.data ? current : null });
     const found = useMemo(() => (journal.data?.lines ?? []).map((line, index) => {
         const level = journalDiagnosticLevel(line.priority, line.message);
         return {
@@ -65,7 +68,21 @@ export function Archive45({ view }) {
             component: line.source + ' [' + line.boot + ']', message: hideFirmwareBuildInLog(line.message),
         };
     }), [journal.data]);
-    return view === 'network' ? <section className="archive45" aria-label={c.label}>
+    return <section className="archive45 journal45">
+    <div className="archiveHead45">
+     <ReviewSearch id="gateway-diagnostic-search" label={t.search} value={query} onValueChange={filter}/>
+     <Export45 items={journal.data?.lines ?? []}/>
+    </div>
+    {journal.error && <p role="alert">{journal.error}</p>}
+    {journal.loading && !journal.data ? <LoadingPanel label={t.loading} /> :
+      <Stream45 lines={found} blank={journal.error ? '' : t.empty} name={t.console} query={query} followNewest={follow}/>}
+    <div className="feedBase45"><Follow45 checked={follow} onChange={toggle}/></div>
+  </section>;
+}
+export function Archive45({ view }) {
+    const { resource, events: rows, next, busy, older, issue } = useOperationalEvents('/api/logs?limit=50', view === 'network');
+    if (view === 'diagnostic') return <Journal45/>;
+    return <section className="archive45" aria-label={c.label}>
    <header className="archiveHead45"><h3>{c.label}</h3><Export45 network items={rows}/></header>
    {resource.error && <p role="alert">{c.error}</p>}
    {resource.data?.cloud_available === false && <p role="status">{c.localOnly}</p>}
@@ -74,13 +91,5 @@ export function Archive45({ view }) {
           <p role="status">{resource.data?.cloud_available === false ? c.emptyLocal : c.empty}</p>)}
    {issue && <p role="alert">{c.olderError}</p>}
    {next && <Action43 icon={ChevronDown} variant="outline" busy={busy} onClick={older}>{c.older}</Action43>}
-  </section> : <section className="archive45 journal45">
-    <div className="archiveHead45">
-     <ReviewSearch id="gateway-diagnostic-search" label={t.search} value={query} onValueChange={filter}/>
-     <Export45 items={journal.data?.lines ?? []}/>
-    </div>
-    {journal.error && <p role="alert">{journal.error}</p>}
-    {journal.loading && !journal.data ? <LoadingPanel label={t.loading} /> :
-      <Stream45 lines={found} blank={journal.error ? '' : t.empty} name={t.console} query={query}/>}
   </section>;
 }

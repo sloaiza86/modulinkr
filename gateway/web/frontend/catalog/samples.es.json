@@ -1137,7 +1137,7 @@
   "interface/settings/Trace45.jsx#TabsTrigger.2": {"labels": ["Diagnóstico"]},
   "interface/settings/Trace45.jsx#TabsTrigger.3": {"labels": ["Registros"]},
   "interface/settings/trace45Panel.jsx#SelectTrigger.1": {"labels": ["Nivel de registro"]},
-  "interface/settings/trace45Panel.jsx#Checkbox.1": {"labels": ["Seguir los registros"]},
+  "interface/settings/trace45Panel.jsx#Checkbox.1": {"labels": ["Desplazamiento automático"]},
   "interface/settings/trace45Panel.jsx#SelectTrigger.2": {"labels": ["Servicio"]},
   "interface/settings/trace45Archive.jsx#Button.1": {"labels": ["Ver detalles"], "variants": ["ghost"], "binding": "d6a85791e4a4d3a7", "size": "sm"},
   "interface/settings/Health45.jsx#SettingsCategoryList.1": {"labels": ["Equipo de mantenimiento"]},

@@ -35,7 +35,7 @@ const LogRow = memo(function LogRow({ line }) {
    <time>{line.time}</time>{' '}<b>{line.severity}</b>{' '}<span className="unit45">{line.component}</span>{' '}<span className="msg45">{line.message}</span>{'\n'}
  </span>;
 });
-export function Stream45({ lines, blank, restore, remember, follow, query, name }) {
+export function Stream45({ lines, blank, restore, remember, follow, followNewest, query, name }) {
     const out = useRef(null), lastQuery = useRef(query);
     const initialPosition = useRef(restore);
     const lastLineIndex = lines.at(-1)?.index;
@@ -48,11 +48,21 @@ export function Stream45({ lines, blank, restore, remember, follow, query, name 
     }, [query, follow]);
     useLayoutEffect(() => { if (out.current && follow)
         out.current.scrollTop = out.current.scrollHeight; }, [follow, lastLineIndex]);
+    useLayoutEffect(() => {
+        if (followNewest && out.current) out.current.scrollTop = 0;
+    }, [followNewest, lines]);
     return <CodeBlock size="sm" className="stream45">
    <CodeBlockContent wrap ref={out} aria-label={name} onScroll={e => remember?.(e.currentTarget.scrollTop)}>
     {lines.length ? lines.map(line => <LogRow line={line} key={line.index}/>) : <span className="quiet45">{blank}</span>}
    </CodeBlockContent>
  </CodeBlock>;
+}
+export function Follow45({ checked, onChange }) {
+    const id = useId();
+    return <Field orientation="horizontal" className="follow45">
+    <Checkbox id={id} checked={checked} onCheckedChange={onChange}/>
+    <FieldLabel htmlFor={id}>{c.autoScroll}</FieldLabel>
+   </Field>;
 }
 function Console45({ entry, patch, hide, scroll }) {
     const id = useId();
@@ -79,10 +89,7 @@ function Console45({ entry, patch, hide, scroll }) {
   {entry.error && <p role="alert" className="text-destructive">{entry.error}</p>}
   <Stream45 lines={found} blank={empty} name={c.console} follow={follow} restore={() => scroll.read(entry.id)} remember={v => scroll.remember(entry.id, v)} query={[level, component, query].join('/')}/>
   <div className="feedBase45">
-   <Field orientation="horizontal" className="follow45">
-    <Checkbox id={id + '-follow'} checked={follow} onCheckedChange={v => patch({ follow: v })}/>
-    <FieldLabel htmlFor={id + '-follow'}>{c.autoScroll}</FieldLabel>
-   </Field>
+   <Follow45 checked={follow} onChange={v => patch({ follow: v })}/>
    <span className="number45">{title}</span>
    <div className="feedActions45">
     {source === 'modbus' && !run && <Action43 icon={EyeOff} variant="outline" onClick={hide}>{c.hideConsole}</Action43>}
