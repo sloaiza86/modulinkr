@@ -28,7 +28,7 @@ La confirmació només indica que la ràdio ha acceptat els paràmetres: no iden
 
 ## 2. Instal·lar ModuLinkr al Linux
 
-Fes servir el paquet `.deb` només per instal·lar un Gateway nou. Per actualitzar un Gateway en ús, consulta les notes de la teva versió. El visor de la 1.0.0 no pot instal·lar directament la 1.1.0.
+Per instal·lar un Gateway nou al Debian o a l’Ubuntu, fes servir l’instal·lador de la darrera versió estable. Si el Gateway ja està en servei, consulta les notes de la versió i actualitza’l des del visor.
 
 ### Abans de començar
 
@@ -37,6 +37,7 @@ Fes servir el paquet `.deb` només per instal·lar un Gateway nou. Per actualitz
 | Linux | Debian / Ubuntu · amd64 / arm64 |
 | Python | 3.11+ · systemd |
 | Xarxa | Ethernet · IPv4 · TCP 443 |
+| Eines | Bash · `curl` · OpenSSL 3 · `sudo` |
 | LoRa | Heltec WiFi LoRa 32 V3 · USB |
 
 Cal Debian o Ubuntu de 64 bits (amd64 o arm64), amb Python 3.11 o posterior del sistema, systemd i permisos d’administració. Reserva una adreça IPv4 estable, assegura’t que el port TCP 443 estigui lliure i comprova l’accés als repositoris de la distribució i a PyPI. Connecta el PC per Ethernet abans de començar. L’instal·lador afegeix el NetworkManager. Per recuperar la connexió per Wi-Fi cal un adaptador que admeti el mode de punt d’accés.
@@ -49,11 +50,26 @@ Amb l’equip apagat, connecta primer l’antena i després la ràdio LoRa a un 
 
 ### Baixar, verificar i instal·lar el Gateway
 
-**ModuLinkr 1.1.0**
+> Baixa l’instal·lador únicament de `modulinkr.com` per HTTPS. Conté la clau pública per verificar la signatura del fitxer de sumes de verificació.
 
-- [modulinkr-gateway_1.1.0_amd64.deb](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/modulinkr-gateway_1.1.0_amd64.deb)
-- [modulinkr-gateway_1.1.0_arm64.deb](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/modulinkr-gateway_1.1.0_arm64.deb)
-- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS.sig)
+Cal tenir connexió a Internet. Al terminal, situa’t en un directori buit i enganxa les dues línies alhora. La segona ordre només s’executa si la baixada acaba bé.
+
+```bash
+curl -fsSLO https://modulinkr.com/install.sh &&
+bash install.sh
+```
+
+L’instal·lador detecta la distribució i l’arquitectura. Abans de demanar permisos d’administració, verifica la signatura i compara l’empremta SHA-256 del paquet amb la de la mateixa versió. Si alguna comprovació falla, atura’t. Si totes dues són correctes, l’APT instal·la el paquet i les dependències.
+
+### Instal·lació manual avançada
+
+Tria aquesta alternativa només si et cal la versió indicada. Fes servir un sol procediment.
+
+**ModuLinkr 1.2.0**
+
+- [modulinkr-gateway_1.2.0_amd64.deb](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/modulinkr-gateway_1.2.0_amd64.deb)
+- [modulinkr-gateway_1.2.0_arm64.deb](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/modulinkr-gateway_1.2.0_arm64.deb)
+- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS.sig)
 
 > **Important**
 >
@@ -70,7 +86,7 @@ A l’equip Linux, obre el Bash a la carpeta on has desat la clau de confiança.
   arch=$(dpkg --print-architecture)
   case "$ID:$arch" in debian:amd64|debian:arm64|ubuntu:amd64|ubuntu:arm64) ;; *) echo "$ID $arch" >&2; exit 1 ;; esac
   key="$PWD/update-catalog.pub"
-  version=1.1.0
+  version=1.2.0
   file="modulinkr-gateway_${version}_$arch.deb"
   dir=$(mktemp -d)
   trap 'rm -rf -- "$dir"' EXIT
@@ -86,9 +102,11 @@ A l’equip Linux, obre el Bash a la carpeta on has desat la clau de confiança.
 )
 ```
 
-Comprova que aparegui `OK` al costat del nom del paquet. Si la verificació falla, atura’t i revisa la clau i l’origen de la baixada. Si hi ha diversos ports, introdueix el camí del port de la ràdio LoRa. Si no es detecta la placa, comprova l’antena i el cable USB de dades.
+Comprova que aparegui `OK` al costat del nom del paquet. Si la verificació falla, atura’t i revisa la clau i l’origen de la baixada.
 
 ### Comprovar el resultat i reprendre la instal·lació
+
+Si hi ha diversos ports, introdueix el camí del port de la ràdio LoRa. Si no es detecta la placa, comprova l’antena i el cable USB de dades.
 
 Quan s’iniciïn els serveis, consulta `URL` · `TLS SHA-256` · `CODE` al terminal. Si el codi caduca i no tens cap sessió de configuració activa, executa `sudo /usr/lib/modulinkr-gateway/install.sh --setup-code` en un terminal privat sense redirigir la sortida.
 
@@ -128,11 +146,11 @@ Abans de començar, comprova que pots consultar les assignacions DHCP de l’enc
 
 ### Baixar la imatge
 
-**ModuLinkr 1.1.0**
+**ModuLinkr 1.2.0**
 
-- [Imatge · modulinkr-gateway.img.xz](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/modulinkr-gateway.img.xz)
-- [Catàleg · imager.json](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/imager.json)
-- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS.sig)
+- [Imatge · modulinkr-gateway.img.xz](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/modulinkr-gateway.img.xz)
+- [Catàleg · imager.json](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/imager.json)
+- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS.sig)
 
 > **Important**
 >
@@ -259,11 +277,11 @@ sudo docker info
 
 ### Baixar i verificar el paquet
 
-**ModuLinkr 1.1.0**
+**ModuLinkr 1.2.0**
 
-- [compose-amd64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/compose-amd64.tar.gz)
-- [compose-arm64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/compose-arm64.tar.gz)
-- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS.sig)
+- [compose-amd64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/compose-amd64.tar.gz)
+- [compose-arm64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/compose-arm64.tar.gz)
+- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS.sig)
 
 > **Important**
 >
@@ -274,7 +292,7 @@ Obtén la clau pública Ed25519 del catàleg, `update-catalog.pub`, per un canal
 A l’equip Linux, obre el Bash en un directori nou que contingui la clau de confiança. Calen curl, OpenSSL 3 o posterior i sha256sum. Executa les ordres per ordre i atura’t si hi ha cap error.
 
 ```bash
-base=https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0
+base=https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0
 case "$(uname -m)" in
   x86_64) package=compose-amd64.tar.gz ;;
   aarch64) package=compose-arm64.tar.gz ;;

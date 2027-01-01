@@ -27,7 +27,8 @@
       "Solución de problemas",
       "Referencia técnica"
     ],
-    "verification": "Cómo comprobar la integridad de la imagen"
+    "verification": "Cómo comprobar la integridad de la imagen",
+    "linuxManual": "Instalación manual avanzada"
   },
   "en": {
     "name": "English",
@@ -57,7 +58,8 @@
       "Troubleshooting",
       "Technical reference"
     ],
-    "verification": "How to verify the image"
+    "verification": "How to verify the image",
+    "linuxManual": "Advanced manual installation"
   },
   "ca": {
     "name": "Català",
@@ -87,7 +89,8 @@
       "Resolució de problemes",
       "Referència tècnica"
     ],
-    "verification": "Com comprovar la integritat de la imatge"
+    "verification": "Com comprovar la integritat de la imatge",
+    "linuxManual": "Instal·lació manual avançada"
   },
   "ca-valencia": {
     "name": "Valencià",
@@ -117,7 +120,8 @@
       "Resolució de problemes",
       "Referència tècnica"
     ],
-    "verification": "Com comprovar la integritat de la imatge"
+    "verification": "Com comprovar la integritat de la imatge",
+    "linuxManual": "Instal·lació manual avançada"
   },
   "eu": {
     "name": "Euskara",
@@ -147,7 +151,8 @@
       "Arazoak konpontzea",
       "Erreferentzia teknikoa"
     ],
-    "verification": "Irudiaren osotasuna nola egiaztatu"
+    "verification": "Irudiaren osotasuna nola egiaztatu",
+    "linuxManual": "Eskuzko instalazio aurreratua"
   },
   "gl": {
     "name": "Galego",
@@ -177,7 +182,8 @@
       "Resolución de problemas",
       "Referencia técnica"
     ],
-    "verification": "Como comprobar a integridade da imaxe"
+    "verification": "Como comprobar a integridade da imaxe",
+    "linuxManual": "Instalación manual avanzada"
   },
   "oc-aranes": {
     "name": "Aranés",
@@ -207,6 +213,7 @@
       "Resolucion de problèmes",
       "Referéncia tecnica"
     ],
-    "verification": "Com verificar era integritat dera imatge"
+    "verification": "Com verificar era integritat dera imatge",
+    "linuxManual": "Installacion manuau auançada"
   }
 }

@@ -50,6 +50,8 @@ Sector A aurkitzeko, idatzi haren izena **Bilatu nodoa** eremuan. Egiaztatu ager
 
 Ireki [**Topologia**](/?screen=topology) ekipoak eta ikusitako entrega-ibilbideak ikusteko. Ekipo bat hautatzeak grafikoa haren gainean zentratzen du. Jarduera nodoaren xehetasunean kontsultatzen da, [Irakurketak kontsultatu eta idazketak egin](#chapter-9) atalean bezala.
 
+Mugikorrean, txartel bakoitzak ekipoaren izena erakusten du, eta azpian, mota eta zenbakia. Izena moztuta ageri bada, ukitu txartela izen osoa eta ibilbidea ikusteko. Ekipoak berezko izenik ez badu, mota eta zenbakia bakarrik ageri dira.
+
 <!-- screen:manual-topology | Gatewayaren eta Vega Clarako nodoen arteko irrati-loturak | 2 · Datuak bidal ditzaketen nodoak · 2 · Gateway bidez · 0 · NB-IoT bidez -->
 
 ### Bilatu nodoak mapan
@@ -101,6 +103,21 @@ Sakatu **Probatu konexioa**. Botoiak proba abian dela adieraziko du. Itxaron ema
 <!-- screen:manual-system | Gatewayaren baliabideen erabilera eta zerbitzuen egoera | Gatewaya · Baliabideak · CPU · % 24,5 · Memoria · % 29 -->
 
 Zenbaketak hutsegiteak, desgaitutako zerbitzu nagusiak eta daturik gabeko zerbitzuak bereizten ditu. Desgaitutako aukerako zerbitzuak baztertzen ditu. BACnet/IP Gatewayan erakusten da. Kanpoko MQTT, irakurtzeko soilik den PostgreSQL eta MCP Zerbitzarian erakusten dira haien egoera eskuragarri dagoenean. Uneko datuak falta badira, berrikusi data, sarea eta ziurtagiria.
+
+**Bisorearen helbidea aldatzea**
+
+Gatewayaren fitxan, **Sarbide-helbidea** eremuak bisorea irekitzeko erabili duzun helbidea erakusten du. **Konfiguratutako helbidea** eremuan saioa hasteko helbidea ageri da. Administratzaileak bakarrik alda dezake. Gatewayaren izena eta IP helbide lokala bere horretan geratuko dira.
+
+> Hasi aurretik, egiaztatu izen berriak Gateway berera eramaten zaituela eta ziurtagiria izen horretarako baliozkoa dela. ModuLinkr-ek ez ditu DNSa, tunela edo ziurtagiria konfiguratzen helbidea aldatzean.
+
+1. Sakatu **Aldatu helbidea** eta idatzi HTTPS helbide berria, bide-izenik eta parametrorik gabe.
+2. Sakatu **Egiaztatu helbidea**. Itxaron ModuLinkr-ek helbidea Gateway honi dagokiola egiaztatu arte.
+3. Sakatu **Ireki helbide berria** eta hasi saioa aldaketa eskatzeko erabili duzun administratzaile-kontu berarekin. Egiaztatu Gateway bera eta nodo berak ikusten dituzula.
+4. Saio berrian, sakatu **Berretsi aldaketa**. Aurreko helbideak indarrean jarraituko du aldaketa berretsi arte.
+
+Bisorea ixten baduzu, itzuli Gatewayaren fitxara eta sakatu **Berrikusi aldaketa**. Helbide berritik amaitu dezakezu eragiketa. Aurreko helbideari eusteko, sakatu **Utzi aldaketa bertan behera**.
+
+Ziurtagiria baliozkoa ez bada, beste Gateway bat agertzen bada edo ezin baduzu saioa hasi, gelditu. Jarraitu aurreko helbidea erabiltzen eta egiaztatu helmuga eta ziurtagiria berriro saiatu aurretik.
 
 - [Diagnostikoa eta eragiketak kontsultatu](#chapter-18)
 - [Babeskopiak sortu eta leheneratu](#chapter-17)
@@ -458,53 +475,125 @@ Baimenak kentzeko, desmarkatu argitaratu behar ez diren irakurketa- edo idazketa
 Dagoen Zerbitzari bat erabiltzen baduzu, egiaztatu Zerbitzariaren administratzailearekin kanpoko MQTT prestatuta dagoela eta TCP 8885 baimenduta dagoela.
 
 1. [**Ezarpenak**](/?screen=settings&section=home) atalean, **Integrazioak** taldean, ireki [**Kanpoko MQTT**](/?screen=settings&section=external-mqtt). Prestatuta baina aktibatu gabe badago, sakatu **Gaitu kanpoko MQTTa**. Ondoren sakatu **Sortu sarbidea**.
-2. Sartu **Sarbidearen izena** eta hautatu behar diren **Irakurketak** eta **Idazketak** nodo eta gailuaren arabera. **Hautatu guztiak** dagokion zerrendari aplikatzen zaio. Iragazkiarekin, **Hautatu emaitzak** markatu edo desmarkatzeak emaitzak aldatzen ditu eta iragazkitik kanpoko hautapena mantentzen du.
+2. Sartu **Sarbidearen izena** eta hautatu behar diren **Irakurketak** eta **Idazketak** nodo eta gailuaren arabera. **Hautatu guztiak** dagokion zerrendari aplikatzen zaio. Iragazkiarekin, **Hautatu emaitzak** markatu edo desmarkatzeak emaitzak aldatzen ditu eta iragazkitik kanpoko hautapena mantentzen du. Sarbidea sortu aurretik, egiaztatu proposatutako identifikatzailea. **SCADA** izenari `scada` egokitu dakioke edo, hori hartuta badago, `scada_2`.
 3. Sakatu **Sortu sarbidea**. Gorde behin bakarrik erakusten den pasahitza eta sakatu **Pasahitza gorde dut**. Galtzen baduzu, kendu sarbidea eta sortu beste bat.
 
-<!-- screen:manual-external-mqtt | MQTT konexioa eta baimendutako kanpoko sarbideak | Martxan · TLS darabilen MQTT zerbitzaria · servidor.vegaclara.example:8885 · Sortu sarbidea -->
+<!-- screen:manual-external-mqtt | MQTT konexioa eta baimendutako kanpoko sarbideak | Martxan · TLS darabilen MQTT zerbitzaria · servidor.vegaclara.example:8885 · MQTT 5 · SCADA · Sortu sarbidea -->
 
-Sarbidearen xehetasunean kontsultatu bezeroaren identifikatzailea eta puntu bakoitzaren gaiak. Gai horietan `{client_id}` sarbidearen identifikatzailea da eta `{point_key}` puntu jakinaren gakoa. Irakurketa eta idazketa gakoak desberdinak dira.
+**Baimendutako sarbideak** atalean, ireki **SCADA** konexioaren datuak ikusteko eta gaiak kopiatzeko. Nahi duzunean ireki dezakezu fitxa berriro. Pasahitza sarbidea sortzean bakarrik agertzen da.
 
-Konfiguratu bezeroa MQTT 5 eta TLS erabiliz, adierazitako helbidearekin eta CArekin. Sartu bezeroaren identifikatzailea erabiltzaile eta saioaren bezero-ID gisa. Sartu sarbidea sortzean gordetako pasahitza ere. Baimendutako irakurketa probatzeko, harpidetu `modulinkr/v1/{client_id}/measurements/{point_key}` gaira irakurketa-puntu horren gakoarekin eta egiaztatu lagin berri bat. Kalitatea `good` ez duen irakurketak ez du zenbakirik itzultzen.
+**Konexioaren datuak** atalean, kopiatu zerbitzariaren izena, `8885` TCP ataka, erabiltzailea eta bezeroaren IDa. Deskargatu konfiantzazko ziurtagiri-emailearen ziurtagiria. Konfiguratu bezeroa MQTT 5 eta TLS erabiliz, egiaztatu zerbitzariaren ziurtagiria ziurtagiri horrekin eta idatzi gordetako pasahitza. Adibide honetan, erabiltzailea eta bezeroaren IDa `scada` dira.
 
-Adibidez, baimendu Sector Sector A nodoko tenperaturaren irakurketa soilik eta egiaztatu lagin berri bat iristen dela. Iristen ez bada, berrikusi helbidea, CA, sarbidearen baimenak eta puntuaren gakoa berriro saiatu aurretik.
+**Jaso neurketak** atalean, zabaldu nodoa eta kopiatu aldagaiaren gaia. **Invernadero** nodoaren kasuan, harpidetu beheko iragazkietako batera. Komodinek baimendutako irakurketak baino ez dituzte hartzen.
 
-Idazteko, erabili baimendutako idazketa-puntuaren gakoa, irakurketa-gakoa ez bezalakoa. Harpidetu lehenik `modulinkr/v1/{client_id}/results/{point_key}` gaira eta gero argitaratu `modulinkr/v1/{client_id}/commands/{point_key}` gaian gako horrekin.
+| Harpidetza | Iragazkia edo gaia |
+| --- | --- |
+| Irakurketa guztiak | `scada/data/#` |
+| Invernadero bakarrik | `scada/data/invernadero/#` |
+| Nodo guztien tenperatura | `scada/data/+/temp` |
+| Invernadero nodoko tenperatura | `scada/data/invernadero/temp` |
+| Invernadero nodoko hezetasuna | `scada/data/invernadero/hum` |
+| Invernadero nodoko presioa | `scada/data/invernadero/pres` |
+
+Egiaztatu lagin berri bat iristen dela. `quality` eremuak `good` ez badio, `value` eremuaren balioa `null` izango da. Laginik jasotzen ez baduzu, egiaztatu TLS konexioa, baimenak eta gaia.
+
+Sarbidea sortzean finkatzen dira gaiak. **Depósito Norte** izenari `deposito-norte` dagokio. Izenik gabeko nodo bati `nodo4` egokitu dakioke, eta Invernadero izeneko bigarren bati `invernadero-5`. Azken zatiak irakurketa identifikatzen du, adibidez `temp1` edo `temp2`.
+
+Nodo bateko bi gailuk `valvula` idazketa-IDa badute, aginduaren eta emaitzaren gaietan `valvula-d1` eta `valvula-d2` bereizten dira. Kopiatu bi gaiak ekintza beretik.
+
+Izena edo hizkuntza aldatuta ere, gaiek bere horretan jarraitzen dute. Ekipoa ordezten baduzu edo katalogoa aldatzen baduzu, baimendu berriro eragindako puntuak.
+
+**Bidali aginduak** aukera idazketak baimenduta badaude soilik agertzen da. Ponparen kasuan, harpidetu lehenik `scada/result/invernadero/bomba` gaira edo, emaitza guztiak jasotzeko, `scada/result/#` iragazkira.
+
+> Ziurtatu irteera aktibatzea segurua dela.
 
 Erabili QoS 1 atxikipenik gabe eta UTF-8 JSON `request_id`, Unix UTC segundoko `expires_at` eta `value` eremuekin. Iraungipena etorkizunean eta jasotzetik gehienez 300 segundora izan behar da.
 
+Adibide hau irteera boolear bati dagokio. Aldatu iraungitze-unea eta eskaeraren identifikatzailea mezua bidali aurretik.
+
+`{"request_id":"riego_27","expires_at":1800000060,"value":true}`
+
+Ondoren, argitaratu mezua `scada/set/invernadero/bomba` gaian.
+
+Bilatu `request_id` bera emaitzan eta egiaztatu `state` eremua. Adibidez, emaitzan `"request_id":"riego_27"` eta `"state":"confirmed"` ageri badira, gailuak idazketa berretsi du busean. `queued` ageri bada, agindua ilaran dago oraindik. Lotutako irakurketa batek balioa egiaztatu duela adierazten du `verified` egoerak soilik.
+
 Brokerraren berrespenak harrera bakarrik baieztatzen du, ez exekuzioa. Kontsultatu emaitza-mezua gailuak ekintza baieztatu edo egiaztatu duen jakiteko. Berrerabili `request_id` eskaera berdinerako bakarrik. Emaitza zalantzazkoa bada, egiaztatu egoera fisikoa errepikatu aurretik. Probatu emandako baimenak bakarrik.
+
+**Lehendik dauden sarbideak.** Fitxan `modulinkr/v1/` aurrizkia agertzen bada, mantendu oraingo kredentzialak eta mezuak. Sarbide bakoitzak formatu bakarra du. Irakurtzeko, harpidetu `modulinkr/v1/{client_id}/measurements/{point_key}` gaira. Idazteko, erabili idazketa-gakoa eta harpidetu `modulinkr/v1/{client_id}/results/{point_key}` gaira `modulinkr/v1/{client_id}/commands/{point_key}` gaian argitaratu aurretik.
+
+Jarri fitxako bezeroaren IDa eta puntuaren gakoa `{client_id}` eta `{point_key}` eremuen ordez, hurrenez hurren. Irakurtzeko eta idazteko gakoak desberdinak dira.
 
 Zerbitzua desgaitzeak baimenak mantentzen ditu. Sarbidea kentzeak kredentzial horiekin eskaera berriak egitea eragozten du. Gatewayari jada emandako agindua amaitu daiteke.
 
 ### Irakurtzeko soilik den PostgreSQL
 
-[**Ezarpenak**](/?screen=settings&section=home) atalean, **Integrazioak** taldean, ireki [**Datu-baserako kanpoko sarbidea**](/?screen=settings&section=external-database). Sakatu **Sortu sarbidea**, sartu **Sarbidearen izena** eta itsatsi **SSH gako publikoa** eremuan Ed25519 gako bat edo 3072 eta 8192 bit arteko RSA gako bat, OpenSSH formatuan. Sakatu **Sortu sarbidea** berresteko. Gorde behin bakarrik erakusten den SQL pasahitza eta sakatu **Pasahitza gorde dut**. Galtzen baduzu, kendu sarbidea eta sortu beste bat. Mantendu gako pribatua bezeroan.
+**Azken neurketak DBeaver bidez kontsultatzea**
 
-<!-- screen:manual-external-database | PostgreSQL datuak irakurtzeko sarbidea eta SSH tunelaren ezarpenak | SSH zerbitzaria · servidor.vegaclara.example:2222 · Tunelaren helmuga · 127.0.0.1:5432 -->
+Erabili DBeaver exekutatuko duzun ordenagailua. [**Ezarpenak**](/?screen=settings&section=home) atalean, **Integrazioak** taldean, ireki [**Datu-baserako kanpoko sarbidea**](/?screen=settings&section=external-database).
 
-Konfiguratu tunela Zerbitzarira SSH 2222 atakarekin, `modulinkr-query` erabiltzailearekin eta `127.0.0.1:5432` urruneko helburuarekin. Onartu aurretik, alderatu SSH bezeroak erakusten duen hatz-marka kanal independente batetik lortutako Zerbitzariaren hatz-markarekin.
+> Gorde gako pribatua ordenagailu horretan. Ez itsatsi bisorean eta ez bidali inori. `.pem` fitxategia pasahitzik gabe gordetzen da. Zure kontuari bakarrik eman fitxategia irakurtzeko baimena.
 
-Konektatu SQL tresna tunelaren ataka lokalera emandako datu-base, erabiltzaile eta pasahitzarekin. SSHk bidea zifratzen du eta PostgreSQLk SCRAM erabiltzen du tunelaren barruan. Ez eskatu bigarren TLS negoziaziorik lotura lokalean. Kontsulta-eskemak lau bistak erakusten ditu, `measurements`, `catalog`, `events` eta `alarms`. Ez dira sarbide bakoitzerako aukeratzen. Kontsultatu bista bat eta exekutatu `SELECT has_table_privilege(current_user, 'measurements', 'INSERT');` datuak idatzi gabe `false` itzultzen duela egiaztatzeko. `has_table_privilege` kontsultak `measurements` bistaren `INSERT` baimena bakarrik egiaztatzen du. Ez ireki 5432 ataka Internetera.
+1. Sakatu **Sortu sarbidea** eta idatzi **DBeaver** **Tresnaren izena** eremuan.
+2. Sakatu **Gorde gakoa**. Nabigatzaileak gako-parea sortuko du. Egiaztatu `.pem` fitxategia deskargatu dela eta markatu **Gako pribatua gorde dut**. Gako publikoa bakarrik bidaliko zaio ModuLinkr-i. Gako-pare bat baduzu, hautatu **Erabili lehendik dagoen gako bat** eta itsatsi gako publikoa **SSH gako publikoa** eremuan. Erabili OpenSSH formatuko Ed25519 gako publikoa edo 3072 eta 8192 bit arteko RSA gako publikoa.
+3. Sakatu **Sortu sarbidea**. Gorde PostgreSQLren pasahitza. Behin bakarrik erakusten da. Galtzen baduzu, kendu sarbidea eta sortu beste bat.
+
+DBeaver-en fitxa berriro irekitzen baduzu, erabili sarbidea sortzean gordetako pasahitza.
+
+<!-- screen:manual-external-database | PostgreSQL datuak irakurtzeko sarbidea eta SSH tunelaren ezarpenak | PostgreSQL · 127.0.0.1 · 5432 · SSH · servidor.vegaclara.example · 2222 -->
+
+**Konexioa DBeaver-en konfiguratzea**
+
+1. Sortu **PostgreSQL** motako konexioa eta hautatu ostalariaren bidezko konexioa. Idatzi zehazki `127.0.0.1` zerbitzariaren eremuan eta `5432` atakaren eremuan. Kopiatu datu-basea, erabiltzailea eta pasahitza **PostgreSQL** ataletik.
+2. Sakatu **+** eta hautatu **SSH**. Kopiatu **SSH** ataleko zerbitzaria, ataka eta erabiltzailea. Hautatu gako publiko bidezko autentifikazioa eta aukeratu ordenagailuan gordetako gako pribatuaren fitxategia.
+
+> Lehen konexioa onartu aurretik, alderatu DBeaver-ek erakusten duen SHA-256 hatz-marka eta ModuLinkr-ek SSH zerbitzariarentzat erakusten duena. Bat ez badatoz, bertan behera utzi konexioa eta galdetu Zerbitzariaren administratzaileari.
+
+3. Sakatu **Test Connection** konexioa probatzeko. Probak ondo funtzionatzen badu, gorde konexioa. Huts egiten badu, egiaztatu atal bakoitzeko erabiltzailea eta gako pribatua erregistratutako gako publikoari dagokiola.
+4. ModuLinkr-en, kopiatu **Azken neurketak** ataleko kontsulta. Ireki SQL editore bat konexio horretan, itsatsi kontsulta eta exekutatu. Egiaztatu datak eta balioak. Errenkadarik agertzen ez bada, egiaztatu Zerbitzariak neurketak jaso dituela. Pasahitza gordetakoan, sakatu **Pasahitza gorde dut**.
+
+`measurements`, `catalog`, `events` eta `alarms` ikuspegiak irakurtzeko baimena bakarrik izango duzu. SSHk konexioa zifratzen du, eta PostgreSQLk SCRAM erabiltzen du tunelaren barruan. Ez ireki 5432 ataka Internetera. Baimena kentzeko, ireki DBeaver-en sarbidea, sakatu **Kendu sarbidea** eta berretsi eragiketa. Sarbide horren SQL saioak itxiko dira.
 
 ### Kanpoko laguntzaileentzako MCP
 
-Zerbitzariaren administratzaileak MCP zerbitzua, PostgreSQLrako sarbidea eta `/mcp` amaierako zerbitzuaren HTTPS helbidea prestatu behar ditu, `/.well-known/oauth-protected-resource/mcp` zerbitzura bideratuta. Aplikazioa `install_keycloak.sh` fitxategiko `mcp-client` prozedurarekin erregistratu behar du, baliabide eta hedapen egokirako. Keycloak-en bakarrik erregistratzeak ez du ModuLinkr sistemaren direktoriora gehitzen. Egiaztatu aurkikuntza-dokumentuak baliabidea eta jaulkitzailea identifikatzen dituela.
+**Laguntzaile batetik tenperatura kontsultatzea**
 
-1. [**Ezarpenak**](/?screen=settings&section=home) atalean, **Integrazioak** taldean, ireki [**MCP**](/?screen=settings&section=external-mcp). Prestatuta baina aktibatu gabe badago, sakatu **Aktibatu MCP**. Ondoren sakatu **Sortu sarbidea**.
-2. Sartu **Sarbidearen izena**. Aukeratu lehenik **Erabiltzaile-kontua** edo **Agente autonomoa** eta ondoren **Erregistratutako aplikazioa**. Erabiltzaile-kontua aukeratzen baduzu, hautatu sarbidea jasoko duen erabiltzailea. Agenteak aplikazioaren zerbitzu-kontua erabiltzen du.
-3. Hautatu **Irakurketak** eta **Idazketak** bereizita. **Hautatu guztiak** zerrenda bakoitzari dagokio. Iragazkia aktibo dagoela, **Hautatu emaitzak** aukerak zerrenda horretako emaitzak markatu edo desmarkatzen ditu, eta iragazkitik kanpoko hautapena mantentzen du. Irakurtzeko soilik den aplikazioak ez du idazketa-punturik eskaintzen. Aplikazioak historikoa kontsultatu behar badu, hautatu gutxienez irakurketa bat eta markatu **Baimendu historikoa eta estatistikak kontsultatzea**. Azken irakurketa kentzean, laukia desmarkatu eta desgaitu egiten da.
-4. Sakatu **Sortu sarbidea** berresteko. Kopiatu **MCP zerbitzariaren URLa** bezeroaren konfigurazioan.
+[**Ezarpenak**](/?screen=settings&section=home) atalean, **Integrazioak** taldean, ireki [**MCP**](/?screen=settings&section=external-mcp). Prestatuta baina aktibatu gabe badago, sakatu **Aktibatu MCP**. **Aktibatuta** egoerak zerbitzua martxan dagoela adierazten du. Irakurketa bat kontsultatzeko, konektatu laguntzailea eta eman irakurketa hori eskuratzeko baimena.
 
-<!-- screen:manual-external-mcp | MCP zerbitzuaren egoera eta baimendutako sarbideak | Aktibatuta · Autentifikazioa · OAuth 2.1 · Sortu sarbidea -->
+Baimenik ez baduzu, eskatu administratzaile bati zure konturako konexioa baimentzeko.
 
-Konfiguratu OAuth bezeroan. Erabiltzaile-kontu batekin, hasi saioa erregistratutako itzulera-helbidea eta PKCE erabiliz. Agenteak zerbitzu-kontua erabiltzen du `client_credentials` bidez. Bezeroak tokena lortu eta aurkezten du. Interfazeak ez du MCP pasahitzik sortzen. Eskatu oinarrizko `modulinkr.mcp.read` esparrua. Idazteko, gainera, idazketa gaituta duen aplikazioa, `modulinkr.mcp.write` eskatzea eta idazketa-puntu bakoitzaren baimena behar dira.
+<!-- screen:manual-external-mcp | MCP zerbitzuaren egoera eta baimendutako sarbideak | Aktibatuta · Autentifikazioa · OAuth 2.1 · Gehitu aplikazioa -->
+
+1. Kopiatu **MCP zerbitzariaren URLa** eta itsatsi laguntzailearen MCP zerbitzarien konfigurazioan. Urrats hauek egiteko, laguntzaileak urruneko MCP zerbitzariak eta OAuth bidezko saio-hasiera onartu behar ditu.
+2. Hasi konexioa laguntzailetik. ModuLinkr irekitzen denean, hasi saioa erabili nahi duzun kontuarekin. Egiaztatu aplikazioaren izena eta itzulera-helbidea. Helmuga ezagutzen ez baduzu, utzi eskaera bertan behera.
+3. **Irakurketak** atalean, bilatu **Sensor Ambiental** eta markatu **Tenperatura** bakarrik. Utzi markatu gabe historiako kontsultak eta idazketak. Berrikusi kontua eta baimenak **Baimendu** sakatu aurretik.
+4. Itzuli laguntzailera eta galdetu «Zein da Sensor Ambiental nodoaren azken tenperatura eta noiz neurtu da?». Alderatu balioa, unitatea eta ordua ModuLinkr-eko nodoaren azken irakurketarekin.
+
+Ireki aplikazioa **Baimendutako sarbideak** atalean. Egiaztatu kontua, baimendutako puntuak eta azken jarduera, halakorik ageri bada. Baimen hori bakarrik kentzeko, sakatu **Kendu sarbidea** eta berretsi eragiketa.
+
+**Konexioak edo kontsultak huts egiten badu**
+
+- **Laguntzaileak bezeroaren IDa eskatzen du.** MCP atalean, sakatu **Gehitu aplikazioa** eta idatzi laguntzailearen izena. Itsatsi laguntzaileak emandako helbidea **Birbideratze-URLa** eremuan, aldatu gabe. Egiaztatu kontua **Erabiltzaile-kontua** eremuan. Hautatu irakurketa eta sakatu **Baimendu**. Kopiatu bezeroaren IDa eta laguntzaileak eskatzen dituen OAuth datuak. Konektatu berriro eta hasi saioa kontu horrekin. Aplikazioa erregistratzeak berez ez du datuak eskuratzeko baimenik ematen.
+- **Aplikazioa ez da agertzen.** Garbitu iragazkia. Zerrenda hutsik badago, eskatu MCP sarbideak kudeatzen dituenari aplikazioa erregistratzeko. Zerrenda kargatzen ez bada, egiaztatu Zerbitzariarekiko konexioa eta saiatu berriro.
+- **Baimena emateko orria ez da irekitzen.** Egiaztatu zerbitzuaren helbide osoa eta laguntzaileak OAuth onartzen duela. Eskaera iraungi bada, hasi beste bat laguntzailetik.
+- **Ez duzu tenperaturarik jasotzen.** Egiaztatu saioa hasi duen kontuak **Tenperatura** irakurtzeko baimena duela eta nodoak duela gutxiko irakurketa bat duela. Ekipoa edo katalogoa aldatu bada, berrikusi puntuaren baimena.
+
+**Automatizazio bat konektatzea**
+
+Sakatu **Konektatu automatizazioa**, idatzi programaren izena, aukeratu behar dituen puntuak eta sakatu **Baimendu**. Erabili programaren zerbitzu-kredentzialak. Kopiatu bezeroaren IDa eta gorde sekretua automatizazioaren kredentzial-kudeatzailean irten aurretik. Behin bakarrik erakusten da. Ez partekatu kontu pertsonalik.
+
+**Administrazioa eta baimenak**
+
+Aplikazioa **Erabili erregistratutako aplikazioa** atalean ageri bada, hautatu aplikazioa, jarri izena sarbideari eta aukeratu kontua eta puntuak. Beste kontu baten izenean baimena eman badezakezu, egiaztatu zer kontu hautatu duzun baimena eman aurretik.
+
+Hautatu **Irakurketak** eta **Idazketak** bereizita. **Hautatu guztiak** zerrenda bakoitzari dagokio. Iragazkia aktibo dagoela, **Hautatu emaitzak** aukerak zerrenda horretako emaitzak markatu edo desmarkatzen ditu, eta iragazkitik kanpoko hautapena mantentzen du. Irakurtzeko soilik den aplikazioak ez du idazketa-punturik eskaintzen. Aplikazioak historikoa kontsultatu behar badu, hautatu gutxienez irakurketa bat eta markatu **Baimendu historikoa eta estatistikak kontsultatzea**. Azken irakurketa kentzean, laukia desmarkatu eta desgaitu egiten da.
+
+Zerbitzariaren administratzaileak zerbitzua, PostgreSQLrekiko konexioa eta `/mcp` eta `/.well-known/oauth-protected-resource/mcp` bideetarako HTTPS sarbidea prestatu behar ditu. Egiaztatu aurkikuntza-dokumentuak baliabide eta jaulkitzaile zuzenak adierazten dituela.
+
+Konfiguratu OAuth bezeroan. Erabiltzaile-kontu batekin, hasi saioa erregistratutako itzulera-helbidea eta PKCE erabiliz. Agenteak zerbitzu-kontua erabiltzen du `client_credentials` bidez. Bezeroak tokena lortu eta aurkezten du. Eskatu oinarrizko `modulinkr.mcp.read` esparrua. Idazteko, gainera, idazketa gaituta duen aplikazioa, `modulinkr.mcp.write` eskatzea eta idazketa-puntu bakoitzaren baimena behar dira.
 
 Gailuan eragin gabe egiaztatzeko, irakurketa badago erabili `list_points` eta `get_latest_reading`. Sarbidea idazteko bakarrik bada, erabili `list_write_points`. MCP desgaitzeak baimenak mantendu eta zain dauden eskaerak blokeatzen ditu. Gatewayak bildutako agindua amaitu daiteke.
 
 Baimendutako irakurketa bakoitzari dagokion nodoaren egoera kontsultatzeko, erabili `get_network_status`. LoRa bidez zuzenean jasotako azken seinalea kontsultatzeko, erabili `get_lora_signal`. Baimendutako irakurketak dituzten nodoak soilik zenbatzen dira. Egiaztatu noiz jaso zen seinalea. RSSI edo SNR daturik ez badago, balioa ezezaguna dela adierazten da.
-
-Adibidez, baimendu bezeroari Sector Sector A nodoko tenperaturaren irakurketa eta egiaztatu kontsulta dezakeela. Agertzen ez bada, egiaztatu zerbitzua prestatuta, aplikazioa erregistratuta eta puntua baimenduta daudela.
 
 - [Erabiltzaileak eta baimenak administratu](#chapter-13)
 
@@ -580,6 +669,19 @@ Konfiguratzeko baimenarekin, ireki [**Ezarpenak**](/?screen=settings&section=hom
 >
 > 1.0.0 bertsioko bisoreak ezin du 1.1.0 bertsioa zuzenean instalatu. Ez erabili instalazio berrietarako instalatzailea martxan dagoen Gateway bat eguneratzeko.
 
+**1.1.0 bertsiotik eguneratzea**
+
+1.2.0 bertsioan aldatu egin da ostalariaren eguneratzailea. Bisorean jarraitu aurretik, eskatu ekipo bakoitzeko administratzaileari `shared/protocol/software-updates.md` fitxategiko «Renovar el actualizador del anfitrión» ataleko urratsak egiteko.
+
+> 1.2.0 bertsioko `update-tools.tar.gz` erauzi aurretik, egiaztatu `SHA256SUMS` fitxategiaren sinadura beste bide batetik lortutako konfiantzazko gako publiko batekin. Alderatu paketearen kontrol-batura sinatutako fitxategian ageri denarekin. Egiaztapenen batek huts egiten badu, eten eguneratzea.
+
+1. Berritu lehenik Zerbitzariaren eguneratzailea. Erabili `refresh native server` eragiketa jatorrizko instalazioetan eta `refresh compose server` Docker Compose bidezkoetan.
+2. Instalatu Zerbitzariaren paketea bisoretik. Jarraitu aurretik, egiaztatu Zerbitzaria irakurketak jasotzen ari dela.
+3. Hori egiaztatu ondoren bakarrik berritu Gatewayaren eguneratzailea. Erabili `refresh native gateway` edo `refresh compose gateway`, instalazio motaren arabera. Raspberry Pi-ren irudiak jatorrizko modua erabiltzen du.
+4. Instalatu Gatewayaren paketea bisoretik. Egiaztatu instalatutako bertsioa eta Gatewayaren eta Zerbitzariaren arteko komunikazioa.
+
+Instalazio berriek badute dagoeneko behar den eguneratzailea.
+
 Kontuaren fitxan egiazta dezakezu Gatewayaren eguneraketak berehala instalatzeko baimena mantentzen duzun. Eguneraketak programatzeko edo Zerbitzaria eguneratzeko, dagokion eguneratze-baimena behar duzu.
 
 Ireki [**Ezarpenak**](/?screen=settings&section=home) atala, hautatu **Eragiketa** eta ireki [**Eguneratzeak**](/?screen=settings&section=updates). Berrikusi lehenik abian dauden eta programatutako eragiketak. Alderatu Zerbitzariaren, Gatewayaren, LoRa irratiaren eta nodoen bertsio instalatuak eta erabilgarriak.
@@ -590,7 +692,9 @@ Paketea deskargatu aurretik eta zerbitzuak gelditu aurretik, Gatewayak bolumen b
 
 Gatewayak sinadura, deskargaren eta erauzitako edukiaren tamainak eta SHA-256 aztarna egiaztatzen ditu. Egiaztapenak huts egiten badu, gelditu instalazioa eta egiaztatu paketearen jatorria eta bertsioa.
 
-<!-- screen:manual-updates | Osagaien eguneratze-egoera | Gatewaya · Instalatuta · 1.1.0 · Erabilgarri · 1.1.0 -->
+> **Ezin izan da nodoen firmwarea egiaztatu.** Baliteke fitxategia hondatuta egotea edo beste gako batekin sinatuta egotea. Segurtasunagatik blokeatu da instalazioa.
+
+<!-- screen:manual-updates | Osagaien eguneratze-egoera | Gatewaya · Instalatuta · 1.2.0 · Erabilgarri · 1.2.0 -->
 
 Sakatu **Ikusi nodoak** aukera **Nodoak** errenkadan, **Eguneratu nodoak** irekitzeko. Mugikorrean, ukitu errenkadako gezia. Firmwarea instalatzeko baimena baduzu baina sareko datuak irakurtzekorik ez, erabili **USB bidez** fitxa.
 
@@ -615,6 +719,12 @@ Egiaztatu nodoaren identitatea eta bertsioak. Oinarria bateragarria ez bada, ASR
 > Sare bidezko eguneratzea programatu aurretik, berrikusi haren ondorioak. Erreserbak LoRa sare osoari eragiten dio, eguneratzen ez diren nodoei ere bai. Irratia erreserbatuta dagoen bitartean ez da irakurketarik egingo. Tarte horretan ez da daturik egongo historian. Zain dauden laginak gordeko dira.
 
 Hautatu nodoak [**Sare bidez**](/?screen=settings&section=updates&tab=mesh) fitxan. Gatewayak erabakitzen du firmwarea nola bidali, LoRa bidez zuzenean edo errepikagailu baten bitartez, edo NB-IoT bidez. Irudia falta bada, egiaztatu paketearen egoera laburpenean.
+
+Irratia erreserbatu ezean, nodoek irakurketak egiten jarraituko dute eta ohiko transmisio-mugari eutsiko zaio. Eguneratzeak iraun bitartean irakurketak eteteko, markatu **Erreserbatu irratia firmwarea eguneratzeko ezarritako ordutegian**. Erreserbak berez ez du muga aldatzen.
+
+**Baimendu bidalketa lan-zikloaren ohiko mugarik gabe** aukera berariaz gaitutako saiakuntza-banku isolatu batean soilik erabil daiteke. Erreserbatu irratia lehenik. Transmiti dezaketen ekipo guztiek erreserba berretsitakoan azkartuko da bidalketa, ezarritako ordutegiaren barruan. Berrespenen bat galduz gero, bidalketa ez da gehiago azkartuko.
+
+Erreserba kentzean, bidalketa azkarraren aukera desmarkatu eta desgaitu egiten da. Instalazio automatikoa bereiz hautatzen da. Eguneratzea pausatu, bertan behera utzi edo amaitzean, edo ordutegia bukatzean, irratia libre geldituko da eta irakurketak berriz hasiko dira.
 
 Sakatu **Ezarri ordutegia**, hautatu ordutegia eta sakatu **Berrikusi eguneratzea**. Egiaztatu erreserba **Programatu** sakatu aurretik. Geroago erabaki nahi baduzu, sakatu **Gorde zirriborroa**.
 
@@ -710,7 +820,13 @@ Diagnostiko aurreratuak egiteko, diagnostikoak kontsultatzeko eta egiaztapen aur
 
 [**Ezarpenak**](/?screen=settings&section=home) atalean ireki [**Erregistroak**](/?screen=settings&section=logs). [**Sarearen gertaerak**](/?screen=settings&section=logs) atalean bilatu ordua kronologian eta alderatu ekipoa, eragiketa eta emaitza. Data ikusgai dauden sarreretatik kanpo badago, sakatu **Erakutsi aurreko sarrerak**.
 
-[**Gatewayaren diagnostikoa**](/?screen=settings&section=logs&tab=diagnostic) atalean idatzi zerbitzuaren izena edo mezuaren zati bat **Bilatu diagnostikoan** eremuan. Alderatu data, jatorria eta mezua. **Deskargatu ikusgai dauden erregistroak** aukerak ikusgai dauden lerroak bakarrik gordetzen ditu.
+Ireki [**Gatewayaren diagnostikoa**](/?screen=settings&section=logs&tab=diagnostic) fitxa. Pantaila txikietan **Diagnostikoa** izena du. Fitxa irekitzean, uneko erregistroak kargatzen dira. Zerrendaren azpiko **Desplazamendu automatikoa** kontrol-laukia markatu gabe dago hasieran. Horrela, zerrenda ez da mugitzen irakurri bitartean.
+
+Idatzi zerbitzuaren izena edo mezuaren zati bat **Bilatu diagnostikoan** eremuan. Bilaketa aldatzen duzun bakoitzean, emaitzak eguneratzen dira. Alderatu data, jatorria eta mezua.
+
+Markatu **Desplazamendu automatikoa** erregistroari jarraitzeko. Sarrera berriak zerrendaren hasieran agertzen dira. Kendu marka uneko lerroak eta irakurtzen ari zaren tokia mantentzeko. Gatewayak jarduera erregistratzen jarraitzen du.
+
+Datuak esportatzeko baimena baduzu, sakatu **Deskargatu ikusgai dauden erregistroak** uneko zerrendako lerroak gordetzeko.
 
 Gatewayaren gertaerak zuzenean ikusteko, ireki [diagnostikoa](/?screen=settings&section=diagnostic), hautatu Gatewaya eta hasi jarraipena. Iragazi osagaiaren edo mailaren arabera eta amaitzean gelditu jarraipena.
 

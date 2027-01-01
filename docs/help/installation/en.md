@@ -28,7 +28,7 @@ Confirmation only means that the radio accepted the settings: it does not identi
 
 ## 2. Install ModuLinkr on Linux
 
-Use the `.deb` package only to set up a new Gateway. To update an existing Gateway, check the release notes for your version. The 1.0.0 viewer cannot install 1.1.0 directly.
+Use the installer to set up a new Gateway on Debian or Ubuntu with the latest stable release. For an existing Gateway, check the release notes and update it from the web interface.
 
 ### Before you start
 
@@ -37,6 +37,7 @@ Use the `.deb` package only to set up a new Gateway. To update an existing Gatew
 | Linux | Debian / Ubuntu · amd64 / arm64 |
 | Python | 3.11+ · systemd |
 | Network | Ethernet · IPv4 · TCP 443 |
+| Tools | Bash · `curl` · OpenSSL 3 · `sudo` |
 | LoRa | Heltec WiFi LoRa 32 V3 · USB |
 
 Use a dedicated PC running 64-bit Debian or Ubuntu (amd64 or arm64) with system Python 3.11 or later, systemd and administrator access. Make sure the PC has a stable IPv4 address, TCP port 443 is free and the distribution repositories and PyPI are reachable. Connect Ethernet before you start. The installer adds NetworkManager. Wi-Fi recovery requires an adapter that supports access point mode.
@@ -49,11 +50,26 @@ With the host powered off, attach the antenna first, then connect the LoRa radio
 
 ### Download, verify and install the Gateway
 
-**ModuLinkr 1.1.0**
+> Download the installer only from `modulinkr.com` over HTTPS. It contains the public key used to verify the signature on the checksum file.
 
-- [modulinkr-gateway_1.1.0_amd64.deb](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/modulinkr-gateway_1.1.0_amd64.deb)
-- [modulinkr-gateway_1.1.0_arm64.deb](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/modulinkr-gateway_1.1.0_arm64.deb)
-- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS.sig)
+You need Internet access. In the terminal, switch to an empty directory and paste both lines together. The second command runs only if the download succeeds.
+
+```bash
+curl -fsSLO https://modulinkr.com/install.sh &&
+bash install.sh
+```
+
+The installer detects your distribution and CPU architecture. Before requesting administrator privileges, it verifies the signature and checks the package’s SHA-256 digest against the checksum file for the same release. Stop if either check fails. If both pass, APT installs the package and its dependencies.
+
+### Advanced manual installation
+
+Use this alternative only if you need the specific release shown below. Run just one of the two procedures.
+
+**ModuLinkr 1.2.0**
+
+- [modulinkr-gateway_1.2.0_amd64.deb](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/modulinkr-gateway_1.2.0_amd64.deb)
+- [modulinkr-gateway_1.2.0_arm64.deb](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/modulinkr-gateway_1.2.0_arm64.deb)
+- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS.sig)
 
 > **Important**
 >
@@ -70,7 +86,7 @@ On the Linux host, open Bash in the directory containing the trusted key. You ne
   arch=$(dpkg --print-architecture)
   case "$ID:$arch" in debian:amd64|debian:arm64|ubuntu:amd64|ubuntu:arm64) ;; *) echo "$ID $arch" >&2; exit 1 ;; esac
   key="$PWD/update-catalog.pub"
-  version=1.1.0
+  version=1.2.0
   file="modulinkr-gateway_${version}_$arch.deb"
   dir=$(mktemp -d)
   trap 'rm -rf -- "$dir"' EXIT
@@ -86,9 +102,11 @@ On the Linux host, open Bash in the directory containing the trusted key. You ne
 )
 ```
 
-Look for `OK` next to the package name. If verification fails, stop and check the key and download source. If several ports appear, enter the path of the LoRa radio port. If no board is detected, check the antenna and USB data cable.
+Look for `OK` next to the package name. If verification fails, stop and check the key and download source.
 
 ### Check the result and resume setup
+
+If several ports appear, enter the path of the LoRa radio port. If no board is detected, check the antenna and USB data cable.
 
 Once the services start, find `URL` · `TLS SHA-256` · `CODE` in the terminal. If the code expires and no setup session is active, run `sudo /usr/lib/modulinkr-gateway/install.sh --setup-code` in a private terminal without redirecting the output.
 
@@ -128,11 +146,11 @@ Before you start, make sure you can view DHCP leases on the router or ask the ne
 
 ### Download the image
 
-**ModuLinkr 1.1.0**
+**ModuLinkr 1.2.0**
 
-- [Image · modulinkr-gateway.img.xz](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/modulinkr-gateway.img.xz)
-- [Catalogue · imager.json](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/imager.json)
-- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS.sig)
+- [Image · modulinkr-gateway.img.xz](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/modulinkr-gateway.img.xz)
+- [Catalogue · imager.json](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/imager.json)
+- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS.sig)
 
 > **Important**
 >
@@ -259,11 +277,11 @@ sudo docker info
 
 ### Download and verify the package
 
-**ModuLinkr 1.1.0**
+**ModuLinkr 1.2.0**
 
-- [compose-amd64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/compose-amd64.tar.gz)
-- [compose-arm64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/compose-arm64.tar.gz)
-- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0/SHA256SUMS.sig)
+- [compose-amd64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/compose-amd64.tar.gz)
+- [compose-arm64.tar.gz](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/compose-arm64.tar.gz)
+- [SHA256SUMS](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0/SHA256SUMS.sig)
 
 > **Important**
 >
@@ -274,7 +292,7 @@ Get the catalogue’s Ed25519 public key, `update-catalog.pub`, through a truste
 On the Linux host, open Bash in a new directory containing the trusted key. You need curl, OpenSSL 3 or later and sha256sum. Run the commands in order. Stop on any error.
 
 ```bash
-base=https://github.com/sloaiza86/modulinkr/releases/download/v1.1.0
+base=https://github.com/sloaiza86/modulinkr/releases/download/v1.2.0
 case "$(uname -m)" in
   x86_64) package=compose-amd64.tar.gz ;;
   aarch64) package=compose-arm64.tar.gz ;;

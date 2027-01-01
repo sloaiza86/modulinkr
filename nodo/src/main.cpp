@@ -1,4 +1,4 @@
-#define MODULINKR_FIRMWARE_VERSION "1.1.0"
+#define MODULINKR_FIRMWARE_VERSION "1.2.0"
 #include "mqtt_identity.h"
 #include "catalog_transport.h"
 #include "status_led.h"

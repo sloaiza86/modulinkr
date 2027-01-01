@@ -1,6 +1,6 @@
 # Índex
 
-ModuLinkr 1.1.0
+ModuLinkr 1.2.0
 
 ## Primers passos
 

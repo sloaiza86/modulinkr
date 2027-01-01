@@ -1,5 +1,41 @@
 # Historial de cambios
 
+## 1.2.0 en preparación
+
+### Antes de actualizar
+
+Para pasar de la 1.1.0 a la 1.2.0 se debe [renovar el actualizador del anfitrión](shared/protocol/software-updates.md#renovar-el-actualizador-del-anfitrión). La versión anterior no reconoce el servicio de registro de aplicaciones. Se empieza por el Servidor. Tras comprobar que está operativo, se continúa con el Gateway. La radio LoRa conserva su firmware 1.0.0.
+
+### Instalación en Linux
+
+La [instalación inicial del Gateway en Debian y Ubuntu](gateway/service/installer/README.md#instalación-inicial) se reduce a dos órdenes. El instalador detecta la arquitectura y comprueba la firma y la suma del paquete antes de solicitar permisos de administración. Se conserva el procedimiento manual para elegir otra versión o utilizar una clave de verificación obtenida de forma independiente.
+
+### Actualizaciones por LoRa
+
+En un banco aislado habilitado para la prueba se puede acelerar el envío de firmware cuando todos los equipos que pueden transmitir han confirmado la reserva de la radio. La reserva pausa las mediciones de toda la red LoRa. Se conservan las muestras pendientes. El límite habitual se mantiene si se siguen tomando medidas.
+
+Cuando el Gateway no puede verificar el firmware de los nodos, el visor indica el motivo del rechazo antes de la instalación.
+
+### MQTT externo
+
+Al crear un acceso se muestra el usuario que se utilizará como ID de cliente. Los [temas nuevos](server/external-mqtt.md) identifican el nodo por su nombre y cada lectura u orden por su ID. Por ejemplo, `scada/data/invernadero/temp` recibe la temperatura del Invernadero y `scada/data/#` reúne todas las mediciones autorizadas para ese cliente.
+
+Los accesos anteriores conservan sus credenciales y sus temas. Se actualiza primero el Servidor y después el Gateway. Si se crea un acceso desde el visor anterior durante la actualización, se conserva el formato anterior para ese acceso.
+
+### MCP y PostgreSQL
+
+Con un [asistente compatible con MCP](server/external-mcp.md) se puede iniciar la conexión desde el enlace del servicio. Si la aplicación requiere registro previo, se puede registrar desde el visor. Se eligen los puntos autorizados y se puede consultar el último uso y revocar cada acceso.
+
+Para [consultar PostgreSQL](server/query-access.md) se puede generar la clave SSH en el navegador o utilizar una existente. La ficha reúne los datos del túnel y de la conexión, la huella y una consulta de las últimas mediciones.
+
+### Visor
+
+En **Estado del sistema**, el administrador puede comprobar una dirección HTTPS nueva e iniciar sesión en ella antes de confirmar el cambio. La dirección anterior sigue disponible durante la comprobación.
+
+En móvil, **Topología** muestra el nombre de cada equipo y debajo su tipo y número. Al seleccionar un equipo se puede consultar el nombre completo y su ruta. Se ajustan los avisos de BACnet/IP, las descargas de certificados, los botones del historial y la presentación del resultado de las actualizaciones.
+
+En **Registros**, la pestaña **Diagnóstico** conserva las líneas mientras se leen. Al marcar **Desplazamiento automático**, las entradas más recientes aparecen arriba. Al desmarcar la casilla se mantiene la posición y se puede descargar la lista que se está consultando.
+
 ## 1.1.0 publicada el 2027-01-01
 
 ### Instalación y compatibilidad

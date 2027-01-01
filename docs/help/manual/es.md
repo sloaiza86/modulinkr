@@ -50,6 +50,8 @@ Para localizar Sector A, escribe su nombre en **Buscar nodo**. Comprueba el inte
 
 Abre [**Topología**](/?screen=topology) para ver los equipos y las rutas de entrega observadas. Seleccionar un equipo centra el gráfico en él. La actividad se consulta en el detalle del nodo, como indica el apartado [Consultar lecturas y realizar escrituras](#chapter-9).
 
+En el móvil, cada tarjeta muestra el nombre del equipo y, debajo, el tipo y el número. Si el nombre aparece cortado, toca la tarjeta para ver el nombre completo y la ruta. Si el equipo no tiene nombre propio, solo aparece el tipo con su número.
+
 <!-- screen:manual-topology | Enlaces de radio entre el Gateway y los nodos de Vega Clara | 2 · Nodos con entrega disponible · 2 · Vía Gateway · 0 · Vía NB-IoT -->
 
 ### Localizar los nodos en el mapa
@@ -101,6 +103,21 @@ En [**Resumen de red**](/?screen=overview) pulsa **Ver detalle** en la tarjeta d
 <!-- screen:manual-system | Recursos del Gateway y estado de sus servicios | Gateway · Recursos · CPU · 24,5 % · Memoria · 29 % -->
 
 El recuento distingue fallos, servicios principales desactivados y servicios sin datos. Omite los servicios opcionales desactivados. BACnet/IP se muestra en el Gateway. MQTT externo, PostgreSQL de solo lectura y MCP se muestran en el Servidor cuando sus estados están disponibles. Si faltan datos actuales, revisa la fecha, la red y el certificado.
+
+**Cambiar la dirección del visor**
+
+En la ficha del Gateway, **Dirección de acceso** indica la dirección con la que abriste el visor. **Dirección configurada** muestra la que se usa para iniciar sesión. Solo un administrador puede cambiarla. El cambio no modifica la IP local ni el nombre del Gateway.
+
+> Antes de empezar, comprueba que el nombre nuevo ya dirige al mismo Gateway y que el certificado es válido para ese nombre. ModuLinkr no configura el DNS, el túnel ni el certificado.
+
+1. Pulsa **Cambiar dirección** y escribe la dirección HTTPS nueva, sin rutas ni parámetros.
+2. Pulsa **Comprobar dirección**. Espera a que ModuLinkr confirme que la dirección corresponde a este Gateway.
+3. Pulsa **Abrir nueva dirección** e inicia sesión con la misma cuenta de administrador que usaste para solicitar el cambio. Comprueba que ves el mismo Gateway y los mismos nodos.
+4. En la sesión nueva, pulsa **Confirmar cambio**. La dirección anterior se conserva hasta que confirmes.
+
+Si cierras el visor, vuelve a la ficha del Gateway y pulsa **Revisar cambio**. Puedes completar la operación desde la dirección nueva o pulsar **Cancelar cambio** para conservar la anterior.
+
+Si el certificado no es válido, aparece otro Gateway o no puedes iniciar sesión, detente. Conserva el acceso anterior y revisa el destino y el certificado antes de repetir la comprobación.
 
 - [Consultar el diagnóstico y las operaciones](#chapter-18)
 - [Crear y restaurar copias de seguridad](#chapter-17)
@@ -458,53 +475,125 @@ Para retirar permisos, desmarca los puntos de escritura o lectura que ya no deba
 Si usas un Servidor existente, confirma con el administrador del Servidor que MQTT externo está preparado y que TCP 8885 está permitido.
 
 1. En [**Configuración**](/?screen=settings&section=home), dentro del grupo **Integraciones**, abre [**MQTT externo**](/?screen=settings&section=external-mqtt). Si está preparado y aún no está activo, pulsa **Activar MQTT externo**. Después pulsa **Crear acceso**.
-2. Introduce **Nombre del acceso** y elige por nodo y dispositivo las **Lecturas** y **Escrituras** necesarias. **Seleccionar todas** actúa sobre su lista. Con un filtro, marcar o desmarcar **Seleccionar resultados** cambia las coincidencias y conserva la selección fuera del filtro.
+2. Introduce **Nombre del acceso** y elige por nodo y dispositivo las **Lecturas** y **Escrituras** necesarias. **Seleccionar todas** actúa sobre su lista. Con un filtro, marcar o desmarcar **Seleccionar resultados** cambia las coincidencias y conserva la selección fuera del filtro. Antes de crear el acceso, comprueba el identificador propuesto. Para **SCADA** puede ser `scada` o, si ya está ocupado, `scada_2`.
 3. Pulsa **Crear acceso**. Guarda la contraseña que se muestra una sola vez y después pulsa **He guardado la contraseña**. Si la pierdes, revoca el acceso y crea otro.
 
-<!-- screen:manual-external-mqtt | Conexión MQTT y accesos externos autorizados | En servicio · Servidor MQTT con TLS · servidor.vegaclara.example:8885 · Crear acceso -->
+<!-- screen:manual-external-mqtt | Conexión MQTT y accesos externos autorizados | En servicio · Servidor MQTT con TLS · servidor.vegaclara.example:8885 · MQTT 5 · SCADA · Crear acceso -->
 
-En el detalle del acceso consulta el identificador de cliente y los temas de cada punto. En esos temas, `{client_id}` es el identificador de ese acceso y `{point_key}` es la clave del punto concreto. La clave de escritura es distinta de la de lectura.
+En **Accesos autorizados**, abre **SCADA** para consultar la conexión y copiar los temas. Puedes volver a esta ficha en cualquier momento. La contraseña solo se muestra al crear el acceso.
 
-Configura el cliente con MQTT 5 sobre TLS, la dirección y CA indicadas. Introduce el identificador de cliente como usuario e ID de sesión. Introduce también la contraseña que guardaste al crear el acceso. Para probar una lectura autorizada, suscríbete a `modulinkr/v1/{client_id}/measurements/{point_key}` con la clave de ese punto de lectura y comprueba una muestra nueva. Una lectura cuya calidad no sea `good` no devuelve un número.
+En **Datos de conexión**, copia el nombre del Servidor, el puerto TCP `8885`, el usuario y el ID de cliente. Descarga el certificado de la autoridad de confianza. Configura el cliente con MQTT 5 y TLS, valida el certificado del Servidor con esa autoridad e introduce la contraseña guardada. En este ejemplo, el usuario y el ID de cliente son `scada`.
 
-Por ejemplo, concede solo la lectura de temperatura de Sector A y comprueba que llega una muestra nueva. Si no llega, revisa la dirección, la CA, los permisos del acceso y la clave del punto antes de volver a probar.
+En **Recibir mediciones**, despliega el nodo y copia el tema de la variable. Para el nodo **Invernadero**, suscríbete a uno de estos filtros. Los comodines solo incluyen lecturas autorizadas.
 
-Para una escritura autorizada usa la clave de escritura correspondiente, distinta de la clave de lectura. Suscríbete primero a `modulinkr/v1/{client_id}/results/{point_key}` y después publica en `modulinkr/v1/{client_id}/commands/{point_key}` con esa clave.
+| Suscripción | Filtro o tema |
+| --- | --- |
+| Todas las lecturas | `scada/data/#` |
+| Solo Invernadero | `scada/data/invernadero/#` |
+| Temperatura de todos los nodos | `scada/data/+/temp` |
+| Temperatura del Invernadero | `scada/data/invernadero/temp` |
+| Humedad del Invernadero | `scada/data/invernadero/hum` |
+| Presión del Invernadero | `scada/data/invernadero/pres` |
+
+Comprueba que llega una muestra nueva. Si `quality` no es `good`, `value` será `null`. Si no recibes muestras, revisa la conexión TLS, los permisos y el tema.
+
+Los temas se fijan al crear el acceso. **Depósito Norte** pasa a `deposito-norte`. Un nodo sin nombre puede aparecer como `nodo4` y otro Invernadero como `invernadero-5`. El último segmento identifica la lectura, por ejemplo `temp1` o `temp2`.
+
+Si dos dispositivos del nodo comparten el ID de escritura `valvula`, los temas de envío y de resultado distinguen `valvula-d1` de `valvula-d2`. Copia ambos temas de la misma acción.
+
+Cambiar el nombre o el idioma conserva los temas. Si sustituyes el equipo o cambias el catálogo, vuelve a autorizar los puntos afectados.
+
+**Enviar órdenes** solo aparece si hay escrituras autorizadas. Para la bomba, suscríbete primero a `scada/result/invernadero/bomba` o a `scada/result/#` para todos los resultados.
+
+> Comprueba que sea seguro accionar la salida.
 
 Usa QoS 1 sin retención y JSON UTF-8 con `request_id`, `expires_at` en segundos Unix UTC y `value`. El vencimiento debe ser futuro y como máximo 300 s después de recibir la solicitud.
 
+Para una salida booleana, el mensaje tendría esta forma. Sustituye el vencimiento y el identificador antes de enviarlo.
+
+`{"request_id":"riego_27","expires_at":1800000060,"value":true}`
+
+Después publica en `scada/set/invernadero/bomba`.
+
+Busca el mismo `request_id` en el resultado y comprueba `state`. Por ejemplo, si el resultado contiene `"request_id":"riego_27"` y `"state":"confirmed"`, el dispositivo ha confirmado la escritura en el bus. Con `queued` la orden sigue en cola. Solo `verified` indica que una lectura vinculada ha comprobado el valor.
+
 El acuse del broker solo confirma la recepción, no la ejecución. Consulta el mensaje de resultado para saber si el dispositivo confirmó o verificó la acción. Reutiliza `request_id` solo para la solicitud idéntica. Si el resultado es incierto, comprueba el estado físico antes de repetir. Prueba solo los permisos concedidos.
+
+**Accesos anteriores.** Si la ficha muestra el prefijo `modulinkr/v1/`, conserva las credenciales y los mensajes actuales. Cada acceso utiliza un solo formato. Para leer, suscríbete a `modulinkr/v1/{client_id}/measurements/{point_key}`. Para escribir, usa la clave de escritura. Suscríbete a `modulinkr/v1/{client_id}/results/{point_key}` antes de publicar en `modulinkr/v1/{client_id}/commands/{point_key}`.
+
+En estos temas, sustituye `{client_id}` y `{point_key}` por el ID del cliente y la clave del punto que aparecen en la ficha. Las claves de lectura y escritura son distintas.
 
 Desactivar el servicio conserva los permisos. Al revocar el acceso se impiden nuevas solicitudes con esas credenciales. Una orden ya entregada al Gateway puede terminar.
 
 ### PostgreSQL de solo lectura
 
-En [**Configuración**](/?screen=settings&section=home), dentro del grupo **Integraciones**, abre [**Acceso externo a la base de datos**](/?screen=settings&section=external-database). Pulsa **Crear acceso**, introduce **Nombre del acceso** y pega en **Clave pública SSH** una clave Ed25519 o RSA de 3072 a 8192 bits en formato OpenSSH. Pulsa **Crear acceso** para confirmar. Guarda la contraseña SQL que se muestra una sola vez y pulsa **He guardado la contraseña**. Si la pierdes, revoca el acceso y crea otro. Conserva la clave privada en el cliente.
+**Consultar las últimas mediciones con DBeaver**
 
-<!-- screen:manual-external-database | Acceso de solo lectura a PostgreSQL y datos del túnel SSH | Servidor SSH · servidor.vegaclara.example:2222 · Destino del túnel · 127.0.0.1:5432 -->
+Abre ModuLinkr en el ordenador donde usarás DBeaver. En [**Configuración**](/?screen=settings&section=home), ve a **Integraciones** y abre [**Acceso externo a la base de datos**](/?screen=settings&section=external-database).
 
-Configura el túnel hacia el Servidor con puerto SSH 2222, usuario `modulinkr-query` y destino remoto `127.0.0.1:5432`. Antes de aceptar, compara la huella que presenta el cliente SSH con la huella del Servidor obtenida por un canal independiente.
+> La clave privada debe permanecer en ese ordenador. No la pegues en el visor ni la envíes a nadie. El archivo `.pem` se guarda sin contraseña. Limita el acceso al archivo a tu cuenta.
 
-Conecta la herramienta SQL al puerto local del túnel con la base, usuario y contraseña indicados. SSH cifra el trayecto y PostgreSQL usa SCRAM dentro del túnel. No exijas una segunda negociación TLS en el enlace local. El esquema de consulta expone las cuatro vistas `measurements`, `catalog`, `events` y `alarms`. No se eligen por acceso. Consulta una vista y ejecuta `SELECT has_table_privilege(current_user, 'measurements', 'INSERT');` para comprobar que devuelve `false` sin escribir datos. La consulta `has_table_privilege` solo comprueba el permiso `INSERT` sobre la vista `measurements`. No publiques el puerto 5432 en Internet.
+1. Pulsa **Crear acceso** y escribe **DBeaver** en **Nombre de la herramienta**.
+2. Pulsa **Guardar clave**. El navegador genera el par de claves. Comprueba que se haya descargado el archivo `.pem` y marca **He guardado la clave privada**. Solo se envía la clave pública a ModuLinkr. Si ya tienes un par de claves, elige **Usar una clave existente** y pega la parte pública en **Clave pública SSH**. Utiliza una clave pública en formato OpenSSH, Ed25519 o RSA de 3072 a 8192 bits.
+3. Pulsa **Crear acceso**. Guarda la contraseña de PostgreSQL, que solo se muestra una vez. Si la pierdes, revoca el acceso y crea otro.
+
+Si vuelves a abrir la ficha de DBeaver, usa la contraseña que guardaste al crear el acceso.
+
+<!-- screen:manual-external-database | Acceso de solo lectura a PostgreSQL y datos del túnel SSH | PostgreSQL · 127.0.0.1 · 5432 · SSH · servidor.vegaclara.example · 2222 -->
+
+**Configurar la conexión en DBeaver**
+
+1. Crea una conexión de tipo **PostgreSQL** y elige la conexión por host. Escribe exactamente `127.0.0.1` en el campo del servidor y `5432` en el del puerto. Copia la base de datos, el usuario y la contraseña del bloque **PostgreSQL**.
+2. Pulsa **+** y elige **SSH**. Copia del bloque **SSH** el servidor, el puerto y el usuario. Elige la autenticación por clave pública y selecciona el archivo de clave privada guardado en este ordenador.
+
+> Antes de aceptar la primera conexión, compara la huella SHA-256 que presenta DBeaver con la del servidor SSH que muestra ModuLinkr. Si no coinciden, cancela y consulta al administrador del Servidor.
+
+3. Pulsa **Probar conexión**. Si la prueba se completa correctamente, guarda la conexión. Si falla, revisa qué usuario corresponde a cada bloque y si la clave privada coincide con la pública del acceso.
+4. En ModuLinkr, copia la consulta de **Últimas mediciones**. Abre un editor SQL en esa conexión, pega la consulta y ejecútala. Comprueba las fechas y los valores. Si no hay filas, comprueba que el Servidor haya recibido mediciones. Cuando hayas guardado la contraseña, pulsa **He guardado la contraseña**.
+
+El acceso permite consultar las cuatro vistas `measurements`, `catalog`, `events` y `alarms`. SSH cifra la conexión y PostgreSQL usa SCRAM dentro del túnel. Mantén el puerto 5432 cerrado a Internet. Para retirar el permiso, abre el acceso de DBeaver y confirma **Revocar acceso**. Se cerrarán sus sesiones SQL.
 
 ### MCP para asistentes externos
 
-El administrador del Servidor debe preparar el servicio MCP, su acceso a PostgreSQL y la dirección HTTPS del servicio que termina en `/mcp`, con `/.well-known/oauth-protected-resource/mcp` dirigido al servicio. Debe registrar la aplicación mediante el procedimiento `mcp-client` de `install_keycloak.sh` para el recurso y despliegue correctos. Registrarla solo en Keycloak no la incorpora al directorio de ModuLinkr. Comprueba que el documento de descubrimiento identifica el recurso y el emisor.
+**Consultar la temperatura desde un asistente**
 
-1. En [**Configuración**](/?screen=settings&section=home), dentro del grupo **Integraciones**, abre [**MCP**](/?screen=settings&section=external-mcp). Si está preparado y aún no está activo, pulsa **Activar MCP**. Después pulsa **Crear acceso**.
-2. Introduce **Nombre del acceso**. Elige primero **Cuenta de usuario** o **Agente autónomo** y después **Aplicación registrada**. Si eliges una cuenta de usuario, selecciona el usuario al que se concede el acceso. El agente usa la cuenta de servicio de su aplicación.
-3. Selecciona **Lecturas** y **Escrituras** por separado. **Seleccionar todas** afecta a cada lista. Con un filtro activo, **Seleccionar resultados** marca o desmarca las coincidencias de esa lista y conserva la selección fuera del filtro. Una aplicación de solo lectura no ofrece puntos de escritura. Si la aplicación necesita consultar el histórico, selecciona al menos una lectura y marca **Permitir consultas del histórico y estadísticas**. Al quitar la última lectura, la casilla se desmarca y queda deshabilitada.
-4. Pulsa **Crear acceso** para confirmar. Copia **URL del servidor MCP** en la configuración del cliente.
+En [**Configuración**](/?screen=settings&section=home), dentro del grupo **Integraciones**, abre [**MCP**](/?screen=settings&section=external-mcp). Si está preparado y aún no está activo, pulsa **Activar MCP**. Cuando veas **Activado**, ya puedes conectar el asistente. Para que pueda consultar la temperatura, debes autorizar esa lectura.
 
-<!-- screen:manual-external-mcp | Estado del servicio MCP y accesos autorizados | Activado · Autenticación · OAuth 2.1 · Crear acceso -->
+Si no puedes autorizar la conexión, pide a un administrador que la configure para tu cuenta.
 
-Configura OAuth en el cliente. Con una cuenta de usuario, inicia sesión mediante una dirección de retorno registrada y PKCE. Un agente usa la cuenta de servicio mediante `client_credentials`. El cliente obtiene y presenta el token. La interfaz no genera una contraseña MCP. Se solicita el alcance básico `modulinkr.mcp.read`. Para escribir también se necesita una aplicación con escritura habilitada, solicitar `modulinkr.mcp.write` y autorizar cada punto de escritura.
+<!-- screen:manual-external-mcp | Estado del servicio MCP y accesos autorizados | Activado · Autenticación · OAuth 2.1 · Añadir aplicación -->
+
+1. Copia la dirección que figura en **URL del servidor MCP** y pégala en la configuración de servidores MCP de tu asistente. El asistente debe admitir servidores MCP remotos y el inicio de sesión con OAuth.
+2. Inicia la conexión desde el asistente. Cuando se abra ModuLinkr, inicia sesión con la cuenta que vas a usar. Comprueba el nombre de la aplicación y la dirección de retorno. Si no reconoces el destino, cancela la solicitud.
+3. En **Lecturas**, busca **Sensor Ambiental** y marca solo **Temperatura**. Deja sin marcar las consultas del histórico y las escrituras. Revisa la cuenta y los permisos antes de pulsar **Autorizar**.
+4. Vuelve al asistente y pregunta «¿Cuál es la última temperatura de Sensor Ambiental y cuándo se midió?». Compara el valor, la unidad y la hora con la última lectura del nodo en ModuLinkr.
+
+En **Accesos autorizados**, abre la aplicación. Comprueba la cuenta, los puntos autorizados y la última actividad, si consta. Para retirar solo este permiso, pulsa **Revocar acceso** y confirma.
+
+**Si la conexión o la consulta falla**
+
+- **El asistente pide un ID de cliente.** En MCP, pulsa **Añadir aplicación** e indica el nombre del asistente. En **URL de retorno**, pega la dirección que indica el asistente sin modificarla. En **Cuenta de usuario**, comprueba la cuenta. Selecciona la lectura y pulsa **Autorizar**. Copia el ID de cliente y los datos de OAuth que pida el asistente. Vuelve a conectar e inicia sesión con esa cuenta. El registro de la aplicación por sí solo no da acceso a los datos.
+- **No aparece la aplicación.** Borra el filtro. Si la lista está vacía, pide a quien gestione los accesos MCP que registre la aplicación. Si la lista no se carga, comprueba la conexión al Servidor y vuelve a intentarlo.
+- **No se abre la autorización.** Comprueba la dirección completa del servicio y la compatibilidad del asistente con OAuth. Si la solicitud ha caducado, inicia otra desde el asistente.
+- **No recibes una temperatura.** Comprueba que el acceso corresponde a la cuenta conectada, que incluye **Temperatura** y que el nodo tiene una lectura reciente. Si cambió el equipo o el catálogo, revisa la autorización del punto.
+
+**Conectar una automatización**
+
+Pulsa **Conectar automatización**, escribe el nombre del programa, elige los puntos que necesita y pulsa **Autorizar**. Usa credenciales de servicio propias del programa. Copia el ID de cliente y guarda el secreto en el almacén de credenciales de la automatización antes de salir. Solo se muestra una vez. No compartas una cuenta personal.
+
+**Administración y permisos**
+
+Si la aplicación ya figura en **Usar aplicación registrada**, selecciónala, asigna un nombre al acceso y elige la cuenta y los puntos. Si tienes permiso para actuar en nombre de otra cuenta, comprueba cuál has seleccionado antes de autorizar.
+
+Selecciona **Lecturas** y **Escrituras** por separado. **Seleccionar todas** afecta a cada lista. Con un filtro activo, **Seleccionar resultados** marca o desmarca las coincidencias de esa lista y conserva la selección fuera del filtro. Una aplicación de solo lectura no ofrece puntos de escritura. Si la aplicación necesita consultar el histórico, selecciona al menos una lectura y marca **Permitir consultas del histórico y estadísticas**. Al quitar la última lectura, la casilla se desmarca y queda deshabilitada.
+
+El administrador del Servidor debe preparar el servicio, su conexión con PostgreSQL y el acceso HTTPS a `/mcp` y `/.well-known/oauth-protected-resource/mcp`. El documento de descubrimiento debe identificar el recurso y el emisor correctos.
+
+Configura OAuth en el cliente. Con una cuenta de usuario, inicia sesión mediante una dirección de retorno registrada y PKCE. Un agente usa la cuenta de servicio mediante `client_credentials`. El cliente obtiene y presenta el token. Se solicita el alcance básico `modulinkr.mcp.read`. Para escribir también se necesita una aplicación con escritura habilitada, solicitar `modulinkr.mcp.write` y autorizar cada punto de escritura.
 
 Para comprobar sin actuar sobre un dispositivo, si hay lectura usa `list_points` y `get_latest_reading`. Si el acceso es solo de escritura, usa `list_write_points`. Desactivar MCP conserva las concesiones y bloquea solicitudes pendientes. Una orden ya recogida por el Gateway puede terminar.
 
 Cada lectura autorizada permite consultar el estado de su nodo con `get_network_status` y la última recepción directa por LoRa con `get_lora_signal`. Los totales solo incluyen nodos con lecturas autorizadas. Comprueba la antigüedad de la señal. Si faltan el RSSI o la SNR, el valor se muestra como desconocido.
-
-Por ejemplo, concede al cliente la lectura de temperatura de Sector A y comprueba que puede consultarla. Si no aparece, revisa que el servicio esté preparado, la aplicación registrada y los permisos del punto.
 
 - [Administrar usuarios y permisos](#chapter-13)
 
@@ -580,6 +669,19 @@ En [**Zona horaria**](/?screen=settings&section=timezone) revisa la zona y usa *
 >
 > El visor de la versión 1.0.0 no puede instalar directamente la 1.1.0. No uses el instalador de altas nuevas para actualizar un Gateway en uso.
 
+**Actualizar desde la versión 1.1.0**
+
+La versión 1.2.0 cambia el actualizador del anfitrión. Antes de continuar en el visor, pide al administrador de cada equipo que siga el apartado «Renovar el actualizador del anfitrión» de `shared/protocol/software-updates.md`.
+
+> Antes de extraer `update-tools.tar.gz` de la versión 1.2.0, verifica la firma de `SHA256SUMS` con una clave pública de confianza obtenida por un canal independiente y compara la huella del paquete con la del archivo firmado. Si falla alguna comprobación, detén la actualización.
+
+1. Renueva primero el actualizador del Servidor. La operación es `refresh native server` en una instalación nativa o `refresh compose server` con Docker Compose.
+2. Desde el visor, instala el paquete del Servidor. Comprueba que el Servidor recibe lecturas antes de continuar.
+3. Solo entonces renueva el actualizador del Gateway con `refresh native gateway` o `refresh compose gateway`, según su instalación. La imagen de Raspberry Pi usa el modo nativo.
+4. Desde el visor, instala el paquete del Gateway. Comprueba la versión instalada y la comunicación entre el Gateway y el Servidor.
+
+Las instalaciones nuevas ya incluyen el actualizador necesario.
+
 Si tu cuenta conserva el permiso para instalar de inmediato una actualización del Gateway, puedes comprobarlo en su ficha. Para programarla o actualizar el Servidor necesitas el permiso de actualización correspondiente.
 
 En [**Configuración**](/?screen=settings&section=home), abre **Operación** y [**Actualizaciones**](/?screen=settings&section=updates). Revisa primero las operaciones en curso y las programadas. En la lista, compara la versión instalada y la disponible para el Servidor, el Gateway, la radio LoRa y los nodos.
@@ -590,7 +692,9 @@ Antes de descargar y antes de detener los servicios, el Gateway comprueba el esp
 
 El Gateway verifica la firma, los tamaños de descarga y extracción y la huella SHA-256. Si falla la verificación, detén la instalación y comprueba el origen y la versión del paquete.
 
-<!-- screen:manual-updates | Estado de actualización de los componentes | Gateway · Instalada · 1.1.0 · Disponible · 1.1.0 -->
+> **No se pudo verificar el firmware de los nodos.** El archivo puede estar dañado o firmado con una clave diferente. La instalación se ha bloqueado por seguridad.
+
+<!-- screen:manual-updates | Estado de actualización de los componentes | Gateway · Instalada · 1.2.0 · Disponible · 1.2.0 -->
 
 En la fila **Nodos**, pulsa **Ver nodos** para abrir **Actualizar nodos**. En el móvil, toca la flecha de la fila. Si te falta el permiso de lectura de la red, pero puedes instalar firmware, utiliza la pestaña **Por USB**.
 
@@ -615,6 +719,12 @@ Comprueba la identidad del nodo y las versiones. Si la base es incompatible, com
 > Antes de programar una actualización por red, revisa sus efectos. La reserva afecta a toda la red LoRa, incluidos los nodos que no se actualizan. Durante la reserva se pausará la toma de lecturas. El histórico quedará sin datos de ese periodo. Se conservarán las muestras pendientes.
 
 En [**Por red**](/?screen=settings&section=updates&tab=mesh), selecciona los nodos. El Gateway elige la vía de envío, por LoRa directo, a través de un repetidor o por NB-IoT. Si falta la imagen, comprueba el estado del paquete en el resumen.
+
+Si no reservas la radio, los nodos siguen tomando lecturas y se mantiene el límite habitual de transmisión. Para pausar las lecturas durante la actualización, marca **Reservar radio para firmware durante el horario**. La reserva por sí sola mantiene ese límite.
+
+Solo puedes activar **Permitir transmitir por encima del límite de duty cycle** en un banco de pruebas aislado y habilitado expresamente. Marca primero la reserva. El envío se acelera dentro del horario cuando todos los equipos que pueden transmitir han confirmado la reserva. Si se pierde una confirmación, cesa la aceleración.
+
+Al quitar la reserva, la opción de envío rápido se desmarca y queda deshabilitada. La instalación automática se elige por separado. Al poner en pausa, cancelar o terminar la actualización, o cuando vence el horario, se libera la radio y se reanudan las lecturas.
 
 Pulsa **Definir horario**, elige la franja horaria y pulsa **Revisar actualización**. Comprueba la reserva antes de pulsar **Programar**. Si prefieres decidirlo más tarde, elige **Guardar borrador**.
 
@@ -710,7 +820,13 @@ Si [**Resumen de red**](/?screen=overview) señala una incidencia, pulsa **Ver d
 
 En [**Configuración**](/?screen=settings&section=home), abre [**Registros**](/?screen=settings&section=logs). En [**Eventos de la red**](/?screen=settings&section=logs), busca por la hora en la cronología y coteja el equipo, la operación y el resultado. Si la fecha queda fuera de lo visible, pulsa **Mostrar anteriores**.
 
-En [**Diagnóstico del Gateway**](/?screen=settings&section=logs&tab=diagnostic), escribe el nombre del servicio o parte del mensaje en **Buscar en el diagnóstico**. Compara la fecha, el origen y el mensaje. **Descargar registros mostrados** guarda solo las líneas visibles.
+Abre [**Diagnóstico del Gateway**](/?screen=settings&section=logs&tab=diagnostic). En pantallas pequeñas, la pestaña se llama **Diagnóstico**. Al abrirla se cargan los registros actuales. La casilla **Desplazamiento automático**, debajo de la lista, está desmarcada. Así puedes leer sin que se mueva la lista.
+
+En **Buscar en el diagnóstico**, escribe el nombre del servicio o parte del mensaje. Cada vez que cambias la búsqueda se actualizan las coincidencias. Compara la fecha, el origen y el mensaje.
+
+Marca **Desplazamiento automático** para seguir el registro. Las entradas nuevas aparecen al principio de la lista. Desmarca la casilla para conservar las líneas y la posición de lectura. El Gateway sigue registrando la actividad.
+
+Si tienes permiso para exportar datos, pulsa **Descargar registros mostrados** para guardar las líneas de la lista actual.
 
 Para seguir los eventos del Gateway en directo, abre [Diagnóstico](/?screen=settings&section=diagnostic), selecciona el Gateway e inicia el seguimiento. Filtra por componente o por nivel y detén el seguimiento al terminar.
 
