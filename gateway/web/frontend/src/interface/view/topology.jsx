@@ -13,7 +13,7 @@ import { motion } from 'framer-motion'
 import nbiotConnectedImage from '@/assets/network/nbiot-connected.png'
 import { WorkspaceButton } from './controls.jsx'
 import { Empty, EmptyHeader, EmptyTitle } from './feedback.jsx'
-import { networkText, geoLabels } from './labels.js'
+import { networkText, geoLabels, nodeLocationLabels } from './labels.js'
 import { useSmallViewport } from './context.js'
 import { ChoiceList } from './combobox.jsx'
 import { markerIcons } from './protocols.js'
@@ -285,17 +285,39 @@ function topologyGraph(e) {
     totals: i,
   }
 }
-function fitTopology(e, t) {
+function compactNodeText({ id, label, role }) {
+  const node = nodeLocationLabels.nodeName.replace('{id}', id)
+  const detail = role === 'supernode' ? nodeLocationLabels.supernode + ' ' + id : node
+  const name = label.trim()
+  const fallback = [id, node, detail, 'nodo ' + id].some(value => value.toLowerCase() === name.toLowerCase())
+  return !name || fallback ? { title: detail } : { title: name, detail }
+}
+
+function fitName(ctx, name, width) {
+  if (ctx.measureText(name).width <= width) return name
+  let prefix = ''
+  for (const letter of name) {
+    if (ctx.measureText(prefix + letter + '…').width > width) break
+    prefix += letter
+  }
+  return prefix + '…'
+}
+
+function fitTopology(e, t, mobile) {
   let { width: n, height: r } = t
   let i = e.nodes.length <= 4
   if (e.nodes.length > 14) return topologyLayout(e, t)
-  let a = n < 720 || r < 335
+  let a = mobile || n < 720 || r < 335
   let o = i ? Math.max(92, Math.min(250, r * 0.45)) : Math.max(34, Math.min(122, (r - (a ? 12 : 32)) / 6.3))
   let s = a
     ? Math.max(66, Math.min(128, (n - 45) / (i ? 2.45 : 3.85)))
     : Math.max(176, Math.min(238, n * 0.217))
   let c = a ? Math.max(27, Math.min(52, o * 0.78)) : Math.min(68, Math.max(41, o * 0.78))
-  let l = Math.max(s + 29, (n - s - (a ? 22 : 78)) * 0.5)
+  if (mobile) {
+    s = Math.max(s, i ? 122 : 106)
+    c = Math.max(c, 42)
+  }
+  let l = Math.max(s + (mobile && i ? 16 : 29), (n - s - (a ? 22 : 78)) * 0.5)
   let u = {}
   let d = (t) => e.edges.filter((e) => e.to === t && e.online).map((e) => e.from)
   ;[`255`, cellularRoute].forEach((e, t) => {
@@ -353,10 +375,10 @@ function NetworkTopology({ nodes: units, graph, gateway, dark: t }) {
     height: 0,
   })
   let [m, h] = React.useState(false)
-  let g = useSmallViewport()
+  const mobile = useSmallViewport()
   let _ = JSON.stringify(topology)
   let v = React.useMemo(() => JSON.parse(_), [_])
-  let y = React.useMemo(() => fitTopology(v, f), [v, f])
+  let y = React.useMemo(() => fitTopology(v, f, mobile), [v, f, mobile])
   let b = React.useMemo(
     () =>
       v.nodes.map((e) => ({
@@ -369,7 +391,7 @@ function NetworkTopology({ nodes: units, graph, gateway, dark: t }) {
   let C = c && S.paths.get(c)
   let w = React.useRef(() => {})
   let T = !!e.length && !m
-  let E = g || f.width < 560
+  let E = mobile || f.width < 560
   let D = React.useCallback(() => {
     let e = r.current
     if (!e || !n.current) return
@@ -532,6 +554,7 @@ function NetworkTopology({ nodes: units, graph, gateway, dark: t }) {
           let a = s.current.key === u ? s.current.pos[n] : void 0
           let c = n === `255` || n === cellularRoute
           let l = p.get(t.image)
+          const card = mobile && !c && !d ? compactNodeText(t) : null
           let f = y.compact
           let h = d ? (c ? 105 : v.edges.some((e) => e.to === n) ? 59 : 41) : 0
           let _ = d
@@ -600,30 +623,28 @@ function NetworkTopology({ nodes: units, graph, gateway, dark: t }) {
                 i.strokeStyle = h ? e.active : c ? v : p && m ? e.lora : e.border
                 i.lineWidth = c || (p && m) ? 1.55 : 1
                 i.stroke()
-                let w = f ? Math.min(27, o - 10) : Math.min(40, o - 18)
-                let T = f ? 7 : 12
-                let E = y + T + w + (f ? 6 : 11)
+                const narrow = card && r < 115
+                let w = narrow ? 21 : f ? Math.min(27, o - 10) : Math.min(40, o - 18)
+                let T = narrow ? 5 : f ? 7 : 12
+                let E = y + T + w + (narrow ? 4 : f ? 6 : 11)
                 let D = r - (E - y) - T
-                let O = f ? (c ? (n === cellularRoute ? `NB-IoT` : topologyLabels.gateway) : t.id) : t.label
-                let k = !f || (r >= 115 && c && o > 39)
+                let O = card ? card.title : f ? (c ? (n === cellularRoute ? `NB-IoT` : topologyLabels.gateway) : t.id) : t.label
+                let k = card ? !!card.detail : !f || (r >= 115 && c && o > 39)
                 let A = f && c && r < 115
                 if (!A) {
                   drawEquipment(i, t, l, y + T, s - w / 2, w)
                 }
                 i.textAlign = A ? `center` : `left`
                 i.fillStyle = h ? `#191a1c` : e.ink
-                let j = c ? 765 : 690
-                let M = f ? (c ? 12 : 14) : c ? 16 : o < 46 ? 13 : 14
-                if (
-                  ((i.font = j + ` ` + M + `px "Manrope Variable", sans-serif`),
-                  !f &&
-                    i.measureText(O).width > D * 1.08 &&
-                    (i.font = j + ` 12px "Manrope Variable", sans-serif`),
-                  i.fillText(O, A ? a : E, k ? s - 9 : s, A ? r - 8 : D),
-                  k)
-                ) {
+                let j = c || card ? 765 : 690
+                let M = f ? (c || card ? 12 : 14) : c ? 16 : o < 46 ? 13 : 14
+                i.font = j + ` ` + M + `px "Manrope Variable", sans-serif`
+                if (!f && i.measureText(O).width > D * 1.08) i.font = j + ` 12px "Manrope Variable", sans-serif`
+                if (card?.detail) O = fitName(i, O, D)
+                i.fillText(O, A ? a : E, k ? s - 9 : s, A ? r - 8 : D)
+                if (k) {
                   let r = S.totals[n]
-                  let a = c ? r + ` ` + (r === 1 ? geoLabels.single : geoLabels.many) : t.detail
+                  let a = c ? r + ` ` + (r === 1 ? geoLabels.single : geoLabels.many) : card?.detail ?? t.detail
                   i.fillStyle = h ? `#453810` : e.muted
                   i.font = `540 ` + (f ? 10.5 : 12) + `px "Geist Variable", sans-serif`
                   i.fillText(a, E, s + 10, D)
@@ -837,7 +858,7 @@ function NetworkTopology({ nodes: units, graph, gateway, dark: t }) {
         r.current = null
       }
     }
-  }, [v, t, y, E, D, f, S.paths, S.totals, e.length])
+  }, [v, t, y, E, D, f, S.paths, S.totals, e.length, mobile])
   return (
     <section className="topo31 scene32" aria-label={topologyLabels.connections}>
       <div className="geoBar31 tools32">

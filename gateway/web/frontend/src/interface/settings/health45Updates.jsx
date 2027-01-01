@@ -58,7 +58,7 @@ function UpdateDialog({ catalog, fallback, radioBusy }) {
     {running ? <Progress value={progress} aria-label={label}>
       <div className="flex items-center justify-between w-full gap-2"><ProgressLabel aria-live="polite">{label}</ProgressLabel>
       {progress !== null && <ProgressValue />}</div></Progress> :
-                <>{done && <span className="health45-result" role="status">{label}{row.description && <> {row.description}</>}</span>}
+                <>{done && <span className="health45-result" role="status">{label}{row.description && <span> {row.description}</span>}</span>}
       <Action43 onClick={close} variant={done ? 'default' : 'outline'}>{u.close}</Action43>
       {!done && canBook && <ScheduleAction item={{ component: row.key, version: row.available, sha256: row.sha256 }}
         disabled={!row.runnable} refresh={refresh} onSaved={close}/>}

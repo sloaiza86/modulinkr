@@ -56,6 +56,16 @@
  .updateView .firmware39 .updateUsb .review-facts{grid-template-columns:minmax(0,1fr)}
  .updateView .firmware39 .usbNotice{padding:12px;column-gap:8px}
 }
-@media (max-width:670px){
- .updateHistory,.updateRecord{padding-inline-end:32px}
+@container updates (max-width:290px){
+ .updateGrid:has(.updateLink) [data-slot=badge]{padding-inline:3px}
+}
+@media (max-width:760px){
+ /* Se descuenta el margen de la vista y el relleno de la tarjeta al reservar el lateral de Lirki. */
+ .trial:has(>[data-lirki-toggle]) .updateView:has(.updateHistory){margin-inline-end:max(0px,calc(56px - (100vw - 100cqw) / 2 - var(--pad39)))}
+}
+@media (max-width:767px){
+ .health45-dialog [data-slot=dialog-footer]:has(>.health45-result){flex-flow:column;align-items:stretch;padding-block:14px;gap:14px}
+ .health45-dialog .health45-result{margin:0;text-align:start;white-space:pre-line;overflow-wrap:anywhere}
+ .health45-dialog .health45-result>span{display:block}
+ .health45-dialog .health45-result+button{width:100%}
 }

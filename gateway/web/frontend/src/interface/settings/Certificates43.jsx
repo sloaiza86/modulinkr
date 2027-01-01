@@ -93,8 +93,19 @@ function File43({ id, label, file, change, optional = false }) {
    <Action43 id={id} icon={FolderOpen} variant="outline" aria-label={label} onClick={() => ref.current?.click()}>{file?.name || L.select}</Action43>
  </Field>;
 }
+// Al partir la etiqueta, el ancho de la caja incluye espacio a ambos lados de la línea más larga.
+function alignDownload(label) {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const observer = new ResizeObserver(() => {
+        const space = label.getBoundingClientRect().width - range.getBoundingClientRect().width;
+        label.parentElement.style.setProperty('--download-inset', Math.max(0, space / 4) + 'px');
+    });
+    observer.observe(label);
+    return () => observer.disconnect();
+}
 function material(path, title) {
-    return path && <Action43 icon={Download} variant="outline" nativeButton={false} render={<a download href={path}/>}>{title}</Action43>;
+    return path && <Action43 icon={Download} variant="outline" nativeButton={false} render={<a download href={path}/>}><span ref={alignDownload}>{title}</span></Action43>;
 }
 function chain(items, authority = false) {
     const entries = new Map();
