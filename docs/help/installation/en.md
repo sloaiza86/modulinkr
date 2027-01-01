@@ -116,7 +116,7 @@ The Gateway needs the LoRa radio to reach nodes on the LoRa network. Read the se
 | microSD card and reader | [Raspberry Pi Imager](https://www.raspberrypi.com/software/) |
 | Network | Ethernet / Wi-Fi · IPv4 |
 | LoRa | Heltec WiFi LoRa 32 V3 · SX1262 |
-| Monitor | HDMI. Optional if you can verify the TLS fingerprint independently. The Zero 2 W uses mini HDMI. |
+| Monitor | HDMI. You can set up the Pi without a monitor if you configure the Raspberry Pi OS account in Imager and can verify the TLS fingerprint independently. The Zero 2 W uses mini HDMI. |
 
 The illustrated wiring and power supply use Zero 2 W as an example. For another model, check its ports and power supply before connecting the radio. Do not assume it needs the Zero 2 W OTG adapter or PWR IN port.
 
@@ -180,6 +180,7 @@ rpi-imager --repo "$PWD/imager.json"
 <!-- screen:installation-imager-storage | No storage device detected · Imager in English | The list is empty and the Next button is disabled. -->
 
 3. Before writing, prepare a connection with an available, stable management IPv4 address, for example a DHCP reservation. Choose 2.4 GHz Wi-Fi or Ethernet.
+   - If you’re setting up the Raspberry Pi without a monitor, use Raspberry Pi Imager to set a username and password for Raspberry Pi OS. If you can’t do this, connect a monitor and keyboard to create the account on first boot. You’ll create your ModuLinkr account later in the Gateway setup wizard.
    - If Imager offers Wi-Fi customisation for this image, enter the network name, password and country. If it does not, obtain a catalogue that supports it or prepare Ethernet before first boot.
    - For Ethernet on Zero 2 W, with the Pi powered off, connect the network cable to a compatible adapter and connect the adapter to the USB OTG hub shared with the radio. If you will need a local keyboard, connect it to the same hub before first boot.
 4. Start writing, confirm erasure and wait for verification. If it fails, resolve the error before using the card.
@@ -220,7 +221,11 @@ Find the Raspberry Pi in the router’s DHCP client list. Check the IPv4 address
 
 ### If the wizard won’t open
 
-If the Raspberry Pi does not boot, check power, that the written image is for the Raspberry Pi model, the microSD orientation and Imager verification. If the browser cannot open the page, check the network connection of both computers and use the IPv4 address and port shown by the Gateway. If the browser warns about the certificate, verify its fingerprint. Do not accept a different identity.
+If the Raspberry Pi does not boot, check power, that the written image is for the Raspberry Pi model, the microSD orientation and Imager verification.
+
+If you didn’t set up a Raspberry Pi OS account in Imager, connect a monitor and keyboard to the Pi. If prompted, create the account so the Gateway can start.
+
+If the browser cannot open the page, check the network connection of both computers and use the IPv4 address and port shown by the Gateway. If the browser warns about the certificate, verify its fingerprint. Do not accept a different identity.
 
 [Troubleshoot installation problems](#chapter-8)
 
@@ -500,7 +505,11 @@ The `TLS SHA-256` value may correspond to a certificate authority. In that case,
 
 ### If the wizard won’t open
 
-If the Raspberry Pi does not boot, check power, that the written image is for the Raspberry Pi model, the microSD orientation and Imager verification. If the browser cannot open the page, check the network connection of both computers and use the IPv4 address and port shown by the Gateway. If the browser warns about the certificate, verify its fingerprint. Do not accept a different identity.
+If the Raspberry Pi does not boot, check power, that the written image is for the Raspberry Pi model, the microSD orientation and Imager verification.
+
+If you didn’t set up a Raspberry Pi OS account in Imager, connect a monitor and keyboard to the Pi. If prompted, create the account so the Gateway can start.
+
+If the browser cannot open the page, check the network connection of both computers and use the IPv4 address and port shown by the Gateway. If the browser warns about the certificate, verify its fingerprint. Do not accept a different identity.
 
 [Verify the Gateway certificate](#chapter-7) · [Find the setup code on Raspberry Pi](#chapter-6)
 

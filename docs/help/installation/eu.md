@@ -116,7 +116,7 @@ Gatewayak LoRa irratia behar du sare horretako nodoekin komunikatzeko. Konfigura
 | microSD txartela eta irakurgailua | [Raspberry Pi Imager](https://www.raspberrypi.com/software/) |
 | Sarea | Ethernet / Wi-Fi · IPv4 |
 | LoRa | Heltec WiFi LoRa 32 V3 · SX1262 |
-| Monitorea | HDMI. Aukerakoa da TLS hatz-marka beste bide fidagarri batetik egiazta badezakezu. Zero 2 W modeloak mini HDMI ataka du. |
+| Monitorea | HDMI. Ez duzu monitorerik behar Raspberry Pi OSeko kontua Imager bidez konfiguratzen baduzu eta TLS hatz-marka beste bide fidagarri batetik egiazta badezakezu. Zero 2 W modeloak mini HDMI ataka du. |
 
 Irudietako kableatua eta elikadura Zero 2 W modeloaren adibideak dira. Beste modelo batean, kontsultatu haren atakak eta elikadura irratia konektatu aurretik. Ez hartu Zero 2 Wren OTG egokigailua edo PWR IN ataka behar dituenik.
 
@@ -180,6 +180,7 @@ rpi-imager --repo "$PWD/imager.json"
 <!-- screen:installation-imager-storage | Ez da txartelik hauteman · Imager gaztelaniaz | Zerrenda hutsik dago eta Siguiente botoia desgaituta dago. -->
 
 3. Grabatu aurretik, prestatu administraziorako IPv4 helbide erabilgarri eta egonkorra duen konexioa, adibidez DHCP erreserba batekin. Aukeratu 2,4 GHz-eko Wi-Fi edo Ethernet.
+   - ModuLinkr monitorerik gabe instalatzeko, ezarri Raspberry Pi OSeko erabiltzaile-izena eta pasahitza Raspberry Pi Imager erabiliz. Ezin baduzu, konektatu monitorea eta teklatua, Raspberry Pi lehen aldiz abiaraztean kontua sortzeko. ModuLinkr-eko kontua geroago sortuko duzu, Gatewayaren konfigurazio-laguntzailean.
    - Imagerrek irudi honetarako Wi-Fi pertsonalizazioa eskaintzen badu, sartu sarearen izena, pasahitza eta herrialdea. Bestela, eskuratu hori ahalbidetzen duen katalogoa edo prestatu Ethernet lehen abiaraztea baino lehen.
    - Zero 2 W itzalita dagoela, Ethernet erabiltzeko konektatu sare-kablea egokigailu bateragarri batera eta egokigailua irratiarekin partekatuko duen USB OTG kontzentratzaileari. Tokiko teklatua behar baduzu, konektatu hori ere kontzentratzaile berera lehen abiaraztea baino lehen.
 4. Hasi grabazioa, berretsi ezabaketa eta itxaron egiaztapena amaitu arte. Huts egiten badu, konpondu errorea txartela erabili aurretik.
@@ -220,7 +221,11 @@ Bilatu Raspberry Pia bideratzailearen DHCP bezeroen zerrendan. Egiaztatu IPv4 he
 
 ### Morroia irekitzen ez bada
 
-Raspberry Pia abiarazten ez bada, egiaztatu elikadura, grabatutako irudia Raspberry Pi modeloari dagokiola, microSDaren noranzkoa eta Imagerren egiaztapena. Nabigatzaileak orria irekitzen ez badu, egiaztatu bi ekipoen sarea eta erabili Gatewayak adierazitako IPv4a eta ataka. Nabigatzaileak ziurtagiriari buruz ohartarazten badu, kontrastatu hatz-marka. Ez onartu beste identitate bat.
+Raspberry Pia abiarazten ez bada, egiaztatu elikadura, grabatutako irudia Raspberry Pi modeloari dagokiola, microSDaren noranzkoa eta Imagerren egiaztapena.
+
+Raspberry Pi OSeko kontua Imager bidez konfiguratu ez baduzu, konektatu monitorea eta teklatua Raspberry Piari. Sistemak kontua sortzeko eskatzen badizu, sortu kontua Gatewaya abiarazi ahal izateko.
+
+Nabigatzaileak orria irekitzen ez badu, egiaztatu bi ekipoen sarea eta erabili Gatewayak adierazitako IPv4a eta ataka. Nabigatzaileak ziurtagiriari buruz ohartarazten badu, kontrastatu hatz-marka. Ez onartu beste identitate bat.
 
 [Instalazio-arazoak konpontzea](#chapter-8)
 
@@ -500,7 +505,11 @@ Kodea edo kredentzialak sartu aurretik, alderatu Gatewayaren ziurtagiriaren edo 
 
 ### Morroia irekitzen ez bada
 
-Raspberry Pia abiarazten ez bada, egiaztatu elikadura, grabatutako irudia Raspberry Pi modeloari dagokiola, microSDaren noranzkoa eta Imagerren egiaztapena. Nabigatzaileak orria irekitzen ez badu, egiaztatu bi ekipoen sarea eta erabili Gatewayak adierazitako IPv4a eta ataka. Nabigatzaileak ziurtagiriari buruz ohartarazten badu, kontrastatu hatz-marka. Ez onartu beste identitate bat.
+Raspberry Pia abiarazten ez bada, egiaztatu elikadura, grabatutako irudia Raspberry Pi modeloari dagokiola, microSDaren noranzkoa eta Imagerren egiaztapena.
+
+Raspberry Pi OSeko kontua Imager bidez konfiguratu ez baduzu, konektatu monitorea eta teklatua Raspberry Piari. Sistemak kontua sortzeko eskatzen badizu, sortu kontua Gatewaya abiarazi ahal izateko.
+
+Nabigatzaileak orria irekitzen ez badu, egiaztatu bi ekipoen sarea eta erabili Gatewayak adierazitako IPv4a eta ataka. Nabigatzaileak ziurtagiriari buruz ohartarazten badu, kontrastatu hatz-marka. Ez onartu beste identitate bat.
 
 [Gatewayaren ziurtagiria egiaztatzea](#chapter-7) · [Konfigurazio-kodea Raspberry Pian kontsultatzea](#chapter-6)
 
