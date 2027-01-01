@@ -695,7 +695,7 @@ class ComposeTransactionTests(unittest.TestCase):
         services = ['entry', 'database', 'api', 'consumer']
         operation, tag = self.controller('server', services)
         operation.compose = ('--project-directory', str(self.root), '--file', str(self.root / 'compose.yml'))
-        operation.run.return_value = b'entry\ndatabase\napi\nconsumer\ntls-renewal\nmonitor\nexternal-mqtt\nexternal-mcp\nquery-access\n'
+        operation.run.return_value = b'entry\ndatabase\napi\nconsumer\ntls-renewal\nmonitor\nexternal-mqtt\nexternal-mcp\nmcp-registration\nquery-access\n'
 
         def build(source, package, image, staging):
             layout = staging / 'compose'
@@ -708,7 +708,7 @@ class ComposeTransactionTests(unittest.TestCase):
         with patch.multiple(operation, backup_database=Mock(), migrate=Mock()):
             operation.apply(self.root / 'package', {'version': '1.2.3'}, Mock())
         operation.check_server_runtime.assert_called_once_with()
-        expected = [*services, 'monitor', 'external-mqtt', 'external-mcp', 'query-access', 'tls-renewal']
+        expected = [*services, 'monitor', 'external-mqtt', 'external-mcp', 'mcp-registration', 'query-access', 'tls-renewal']
         operation.up.assert_called_once_with(expected)
         operation.verify.assert_called_once_with(tag, self.next_image, expected)
         self.assertIsNotNone(operation.current_blueprint())

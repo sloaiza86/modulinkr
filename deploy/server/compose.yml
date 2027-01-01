@@ -11,6 +11,7 @@ x-server: &server
     - identity-state:/var/lib/modulinkr-keycloak
     - state:/var/lib/modulinkr
     - database-socket:/var/run/postgresql
+    - registration-socket:/run/modulinkr-mcp-registration
 
 x-internal: &internal
   <<: *server
@@ -76,6 +77,14 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+  mcp-registration:
+    <<: *internal
+    command: [mcp-registration]
+    healthcheck:
+      test: [CMD, test, -S, /run/modulinkr-mcp-registration/register.sock]
+      interval: 5s
+      timeout: 3s
+      retries: 12
   external-mcp:
     <<: *internal
     command: [external-mcp]
@@ -144,3 +153,4 @@ volumes:
   identity-state:
   state:
   database-socket:
+  registration-socket:

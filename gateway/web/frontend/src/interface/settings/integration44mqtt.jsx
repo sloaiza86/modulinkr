@@ -1,30 +1,15 @@
-import { Copy, Download, Hash, LockKeyhole, Server, UserRound, Waypoints, Cable } from 'lucide-react'
+import { Download, Hash, LockKeyhole, Server, UserRound, Waypoints, Cable } from 'lucide-react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { FieldDescription } from '@/components/ui/field'
-import { toast } from '@/interface/context.js'
 import { mqttGroups } from '@/review/integration-model'
 import { Action43 } from './Shared43.jsx'
-import { Facts44, OneTime44 } from './integration44shared.jsx'
+import { Copy44, Facts44, OneTime44 } from './integration44shared.jsx'
 import { PointText } from './integration44points.jsx'
-import { warn } from './integration-task.js'
 import t from '@/locales/integrations.catalog'
 import messages from '@/locales/messages.catalog'
 import './integration44mqtt.css'
 
 const m = t.mqtt
-
-function Copy44({ label, value }) {
-    async function copy() {
-        try {
-            await navigator.clipboard.writeText(String(value))
-            toast.add({ type: 'success', title: messages.common.copied })
-        } catch {
-            warn(m.copyError)
-        }
-    }
-    return <Action43 icon={Copy} variant="outline" aria-label={messages.common.copy + ' · ' + label}
-        className="refresh44" onClick={copy}/>
-}
 
 function Topic44({ label, value, context }) {
     if (!value) return null

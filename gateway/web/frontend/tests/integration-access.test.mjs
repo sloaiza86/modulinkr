@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { accessIntegration, pointGrant, pointGroup, mqttGroups } from '../src/review/integration-model.ts'
-import { mcpApplications, mcpGrant, newMcpDraft } from '../src/review/mcp-model.ts'
+import { mcpApplications, mcpAuthorization, mcpConnection, mcpEndpoint, mcpGrant, newMcpDraft } from '../src/review/mcp-model.ts'
+import { receiveMcpRequest } from '../src/lib/mcp-request.ts'
 
 const points = ['read', 'write'].flatMap(direction => ['Sala', 'Taller', 'Taller'].map((node_name, index) => ({
   key: direction + index, direction, node_name, origin: index + 1, entry_id: 'temp', name: 'Temperatura',
@@ -102,4 +103,66 @@ test('MCP exige una identidad vigente, separa al agente del usuario y no eleva l
   assert.ok(grant({ selection: ['write0'] }))
   assert.ok(grant({ application: 'reader', selection: ['read2'], history: true }))
   assert.deepEqual(newMcpDraft('agent', 'A'), { mode: 'agent', name: 'A', application: '', account: '', history: false, selection: [] })
+})
+
+test('MCP separa la solicitud directa, el alta manual, la delegación y las credenciales de servicio', () => {
+  const identities = { ...directory, current_subject: 'person', accounts: [...directory.accounts, {subject: 'other'}] }
+  const redirect = 'https://assistant.example.test/callback'
+  const request = 'a'.repeat(64)
+  const preview = {name: 'Asistente', redirect_uri: redirect, allow_writes: false}
+  const create = changes => mcpConnection({ ...draft, request, preview, redirect, selection: ['read0'], ...changes }, identities, points)
+  const scope = {read_points: ['read0'], write_points: [], allow_history: false}
+  assert.deepEqual(create({flow: 'direct', name: '', account: 'other'}), {...scope, mode: 'direct', request_id: request})
+  assert.equal(create({flow: 'direct', preview: undefined}), null)
+  assert.equal(create({flow: 'direct', selection: ['write0']}), null)
+  assert.equal(create({flow: 'direct', request: ''}), null)
+  const manual = {...scope, mode: 'manual', name: 'Laboratorio', redirect_uri: redirect}
+  assert.deepEqual(create({flow: 'manual'}), manual)
+  assert.deepEqual(create({flow: 'manual', account: 'other'}), {...manual, subject: 'other'})
+  assert.equal(create({flow: 'manual', account: 'unknown'}), null)
+  assert.equal(create({flow: 'manual', redirect: ' '}), null)
+  assert.deepEqual(create({flow: 'agent', account: 'other'}), {...scope, mode: 'agent', name: 'Laboratorio'})
+  for (const flow of ['direct','manual','agent']) {
+    assert.equal(create({flow, selection: []}), null)
+    assert.equal(create({flow, selection: ['removed']}), null)
+    assert.equal(create({flow, selection: ['write0'], history: true}), null)
+    assert.deepEqual(create({flow, selection: ['read1', 'write0'], history: true, preview: {...preview, allow_writes: true}}).write_points, ['write0'])
+  }
+})
+
+test('MCP vuelve exclusivamente a la autorización HTTPS del emisor configurado', () => {
+  const issuer = 'https://identity.example.test/realms/vega'
+  const path = '/protocol/openid-connect/auth'
+  const target = issuer + path + '?client_id=example&state=state'
+  assert.equal(mcpAuthorization(issuer + '/', target), target)
+  assert.equal(mcpEndpoint(issuer, 'token'), issuer + '/protocol/openid-connect/token')
+  for (const other of [null, undefined, '/login', issuer + '/auth', issuer + path + '/', target + '#', target + '#other',
+    target.replace('https:', 'http:'), target.replace('identity', 'different'), target.replace('identity', 'name@identity'),
+    target.replace('.test/', '.test:444/'), target.replace('vega/', 'other/'), target.replace('vega/', 'vega/extra/../')]) {
+    assert.equal(mcpAuthorization(issuer, other), '')
+  }
+  for (const invalid of ['', null, 'http://example.test', 'https://name@example.test', issuer + '#', issuer + '?a=1']) {
+    assert.equal(mcpEndpoint(invalid, 'auth'), '')
+  }
+})
+
+test('MCP solo recupera una vez la solicitud de la pestaña que inició la identificación', () => {
+  const store = () => {
+    const data = new Map()
+    return {getItem: key => data.get(key), setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key)}
+  }
+  const tab = store()
+  const request = 'ab'.repeat(32)
+  const link = '#mcp-request=' + request
+  assert.equal(receiveMcpRequest('/login', link, tab), '')
+  assert.equal(receiveMcpRequest('/', '', store()), '')
+  assert.equal(receiveMcpRequest('/', '', tab), request)
+  assert.equal(receiveMcpRequest('/', '', tab), '')
+  assert.equal(receiveMcpRequest('/', link, undefined), request)
+  for (const hash of [link + '&x=1', link.slice(0,-1), link + '0', '#other=' + request, '#mcp-request=' + 'x'.repeat(64)]) {
+    assert.equal(receiveMcpRequest('/', hash, tab), '')
+  }
+  receiveMcpRequest('/login', link, tab)
+  receiveMcpRequest('/logout', '', tab)
+  assert.equal(receiveMcpRequest('/', '', tab), '')
 })

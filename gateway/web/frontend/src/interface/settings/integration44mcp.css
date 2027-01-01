@@ -1,0 +1,14 @@
+.mcpActions44 { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 16px }
+.mcpActions44 .action43 { height: auto; min-height: 38px; white-space: normal }
+.service44 .draft44.hasMCP44 .facts44 { grid-column: 1 / -1 }
+.service44 .draft44.hasMCP44 > [data-slot=field-description] { align-self: center }
+.service44 .mcpError44 { margin-block: 12px; color: var(--destructive) }
+.mcpScope44 { margin-top: 16px; overflow-wrap: anywhere }
+@container network39 (max-width: 660px) {
+    .mcpActions44 { display: grid; grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 760px) {
+    .trial:has(>[data-lirki-toggle]) [data-section39="external-mcp"] .service44 {
+        margin-inline-end: max(0px, calc(56px - (100vw - 100cqw) / 2 - var(--pad39)));
+    }
+}

@@ -64,7 +64,7 @@ else
     install -v -o root -g root -m 0644 "$server_api/server_update_worker.py" "$runtime/"
     recovery=modulinkr-server-package-recovery.service
     units=(modulinkr-api.service modulinkr-consumer.service modulinkr-alarms.service modulinkr-update-distribution.service)
-    for unit in modulinkr-server-tls-renewal.service modulinkr-monitor.service modulinkr-external-mqtt.service modulinkr-external-mcp.service modulinkr-query-access.service; do
+    for unit in modulinkr-server-tls-renewal.service modulinkr-monitor.service modulinkr-external-mqtt.service modulinkr-external-mcp.service modulinkr-mcp-registration.service modulinkr-query-access.service; do
         if [ "$(systemctl show -p LoadState --value "$unit")" = loaded ]; then
             units+=("$unit")
         fi

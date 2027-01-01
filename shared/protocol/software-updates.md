@@ -36,6 +36,16 @@ Para una instalación inicial se verifican también la firma de `SHA256SUMS` y l
 
 El paquete de mantenimiento `update-tools.tar.gz` incluye la [herramienta de renovación](../../tools/install_update_runtime.py) y los módulos del actualizador nativo de ambos equipos. Antes de extraerlo se verifica la firma de `SHA256SUMS` con la clave pública de confianza de la instalación y se coteja la huella del archivo. La clave se obtiene por un canal independiente de la descarga.
 
+### Renovar el actualizador del anfitrión
+
+Al pasar de la 1.1.0 a la 1.2.0 se renueva el actualizador antes de aplicar el paquete. El anterior no reconoce el servicio de registro ni sus archivos. La renovación cambia las herramientas locales de instalación. Se conserva la versión del producto hasta que se instale el paquete desde el visor.
+
+Se empieza por el Servidor. En cada equipo se descarga de la misma publicación `update-tools.tar.gz`, `SHA256SUMS`, `SHA256SUMS.sig`, `modulinkr-updates.json` y el paquete del componente. Se comprueba la firma de `SHA256SUMS` con la clave de catálogo de confianza y la suma de cada archivo antes de extraer las herramientas en una carpeta protegida. Se conserva una copia recuperable de la instalación y de sus datos.
+
+Desde la carpeta de las herramientas se utiliza `tools/install_package_updates.sh` con privilegios de administración. La operación es `refresh native server` o `refresh compose server`, según la instalación. Se indican en `--release` la ruta absoluta de la carpeta que contiene el catálogo y `server.tar.gz` y en `--commit` el identificador completo del commit publicado. La herramienta verifica el catálogo, el paquete y la huella de los módulos del actualizador antes de sustituirlos. Si la comprobación falla, se detiene el procedimiento.
+
+Se instala la actualización del Servidor y se comprueba que recibe lecturas. Solo entonces se repite el procedimiento en el Gateway con `gateway.tar.gz` y la operación `refresh native gateway` o `refresh compose gateway`. La imagen de Raspberry Pi utiliza el modo nativo. Al terminar se comprueban la versión y la comunicación entre ambos equipos. Las instalaciones nuevas ya incluyen el actualizador correspondiente.
+
 ### Renovación de una instalación nativa anterior
 
 La versión 1.0.0 del visor no puede aplicar el catálogo de la 1.1.0. La transición de mantenimiento descrita aquí es específica de la revisión nativa 0.65.23. Se rechazan otras versiones de origen. Para una instalación nueva se utiliza directamente el instalador de la edición elegida.

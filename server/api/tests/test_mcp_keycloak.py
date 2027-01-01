@@ -1,5 +1,6 @@
 """Prueba OAuth con el Keycloak nativo, certificados temporales y PostgreSQL local."""
 import base64
+from collections import Counter
 import hashlib
 from html.parser import HTMLParser
 import os
@@ -8,6 +9,7 @@ import secrets
 import ssl
 import time
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urljoin, urlsplit
@@ -142,7 +144,8 @@ class NativeOAuthTests(unittest.TestCase):
         auth = case.admin.post(fixture.BASE + '/clients', json=grant)
         self.assertEqual(auth.status_code, 200, auth.text)
         app = create_app(case.mcp_db, endpoint, transport=httpx.AsyncHTTPTransport(verify=context))
-        with TestClient(app, base_url=endpoint.resource.removesuffix('/mcp')) as client:
+        with TestClient(app, base_url=endpoint.resource.removesuffix('/mcp'), client=('127.0.0.1', 9431),
+                        follow_redirects=False) as client:
             def invoke(token, name=None, **args):
                 headers = {'Authorization': 'Bearer ' + token, 'Accept': 'application/json, text/event-stream'}
                 payload = dict(jsonrpc='2.0', id=3, method='tools/call' if name else 'tools/list',
@@ -162,17 +165,77 @@ class NativeOAuthTests(unittest.TestCase):
             case.admin.delete(fixture.BASE + '/clients/' + auth.json()['client_id'])
             self.assertEqual(invoke(writer).status_code, 401)
             self.assertEqual(invoke(access).status_code, 200)
+            self.direct(case, client, endpoint, identity, owner, callback, user, password, subject, metadata, context, invoke)
+            self.assertEqual(invoke(access).status_code, 200)
 
-    def login(self, http, metadata, callback, username, password, client):
+    def direct(self, case, client, endpoint, identity, owner, callback, user, password, subject, metadata, context, invoke):
+        from api import mcp_connect, mcp_registration
+        from keycloak import mcp_registration as broker
+        from keycloak.installation import STATE_DIR
+        origin = 'https://gateway.example.test'
+        case.management.actor.return_value['user']['id'] = subject
+        case.provider.settings.gateway_clients = {'gateway': dict(origin=origin, deployment_id=endpoint.deployment)}
+        mcp_connect.update_viewer(case.reader, case.provider.settings)
+        sample = dict(origin=7, device_uid=fixture.UID, catalog_tag=fixture.TAG, boot_id=1, seq=1,
+                      ts=case.now - 1, v=[21.5, 60.0], st=[0, 0])
+        fixture.identity_ingest.telemetry(case.writer, 255, dict(deployment_id=endpoint.deployment, samples=[sample]), Counter())
+        identity.installer.directory(STATE_DIR, 0o750)
+        self.enterContext(patch.object(mcp_directory, 'REGISTRATIONS', identity.system.path(mcp_registration.REGISTRATIONS)))
+        self.enterContext(patch.object(broker, 'managed_endpoint', return_value=(owner, endpoint)))
+
+        # Se sustituyen los dos transportes locales. El registro, el código, el token y la consulta son reales.
+        def provision(binding, **options):
+            return broker.provision(dict(options, **vars(binding)), lambda: identity, os.getegid())
+
+        connection = self.enterContext(patch.object(mcp_connect, 'HTTPConnection'))
+        def post(method, path, body, headers):
+            reply = client.request(method, path, content=body, headers=headers)
+            connection.return_value.getresponse.return_value = SimpleNamespace(
+                status=reply.status_code, read=lambda n: reply.content[:n])
+
+        connection.return_value.request.side_effect = post
+        self.enterContext(patch.object(mcp_registration, 'register', side_effect=provision))
+        registered = client.post('/mcp/register', json=dict(client_name='Vega Clara', redirect_uris=[callback]))
+        self.assertEqual(registered.status_code, 201)
+        grant = {}
+
+        def connect(params):
+            redirect = client.get('/mcp/authorize', params=params).headers['location']
+            self.assertTrue(redirect.startswith(origin + '/#mcp-request='))
+            ticket = redirect.split('=')[-1]
+            preview = case.admin.post(fixture.BASE + '/preview', json=dict(request_id=ticket))
+            self.assertEqual(preview.json()['name'], 'Vega Clara')
+            reply = case.admin.post(fixture.BASE + '/connect', json=dict(mode='direct', request_id=ticket,
+                                    read_points=[case.temp], write_points=[], allow_history=False))
+            self.assertEqual(reply.status_code, 200)
+            grant.update(reply.json())
+            return grant['authorization_url']
+
+        with httpx.Client(verify=context, trust_env=False, timeout=10) as http:
+            token = self.login(http, metadata, callback, user, password, registered.json()['client_id'], connect)
+        def last_use():
+            return next(row['last_used_at'] for row in case.admin.get(fixture.BASE + '/status').json()['clients']
+                        if row['client_id'] == grant['client_id'])
+        self.assertIsNone(last_use())
+        reading = invoke(token, 'get_latest_reading', point_key=case.temp).json()['result']['structuredContent']
+        self.assertEqual((reading['unit'], reading['reading']['value']), ('°C', 21.5))
+        self.assertIsNotNone(last_use())
+        self.assertTrue(invoke(token, 'get_latest_reading', point_key=case.humidity).json()['result']['isError'])
+        self.assertEqual(case.admin.delete(fixture.BASE + '/clients/' + grant['client_id']).status_code, 200)
+        self.assertEqual(invoke(token).status_code, 401)
+
+    def login(self, http, metadata, callback, username, password, client, connect=None):
         state = secrets.token_urlsafe(24)
         verifier = secrets.token_urlsafe(48)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
         params = dict(client_id=client, response_type='code', redirect_uri=callback, state=state,
                       scope=SCOPE, resource=fixture.RESOURCE)
         url = metadata['authorization_endpoint']
-        blocked = http.get(url, params=params)
-        self.assertEqual(parse_qs(urlsplit(blocked.headers['location']).query)['error'], ['invalid_request'])
-        form = http.get(url, params=dict(params, code_challenge=challenge, code_challenge_method='S256'))
+        if not connect:
+            blocked = http.get(url, params=params)
+            self.assertEqual(parse_qs(urlsplit(blocked.headers['location']).query)['error'], ['invalid_request'])
+        params.update(code_challenge=challenge, code_challenge_method='S256')
+        form = http.get(connect(params)) if connect else http.get(url, params=params)
         for data in (dict(username=username, password=password), dict(accept='yes')):
             if form.status_code in (302, 303):
                 # El consentimiento es una acción del mismo ámbito de Keycloak.

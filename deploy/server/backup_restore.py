@@ -80,12 +80,13 @@ NATIVE_SERVICES = (
     'modulinkr-mqtt-policy.service', 'modulinkr-mqtt-consumer-identity.service',
     'modulinkr-certificate-inventory.service', 'modulinkr-server-tls-renewal.service',
     'modulinkr-server-operations.service', 'modulinkr-update-distribution.service',
-    'modulinkr-external-mcp.service', 'modulinkr-external-mqtt.service', 'modulinkr-query-access.service',
+    'modulinkr-external-mcp.service', 'modulinkr-mcp-registration.service',
+    'modulinkr-external-mqtt.service', 'modulinkr-query-access.service',
     'modulinkr-monitor.service', 'modulinkr-consumer.service', 'modulinkr-alarms.service',
     'nginx.service', 'modulinkr-api.service', 'modulinkr-keycloak.service',
     'mosquitto.service', 'modulinkr-pki.service',
 )
-COMPOSE_SERVICES = ('external-mcp', 'external-mqtt', 'query-access', 'maintenance', 'tls-renewal', 'consumer', 'monitor', 'alarms',
+COMPOSE_SERVICES = ('external-mcp', 'mcp-registration', 'external-mqtt', 'query-access', 'maintenance', 'tls-renewal', 'consumer', 'monitor', 'alarms',
                     'proxy', 'api', 'identity', 'broker', 'authority')
 COMPOSE_HOST = Path('/opt/modulinkr-container-source/deploy/server')
 COMPOSE_UPDATE_STATE = Path('/var/lib/modulinkr-compose-updates/server')
@@ -305,6 +306,7 @@ def _selection(mode, *, include_recovery_authority=True):
         files.add(app + '/node-replacement.key')
     trees = {PRIV_CONFIG + name for name in ('pki/consumer-issuer', 'mqtt-consumer', 'viewer-certificates')}
     trees.update({IDENTITY_CONFIG + 'gateways', PRIV_CONFIG + 'mcp-applications',
+                  PRIV_CONFIG + 'mcp-registrations',
                   authority + '/certs', authority + '/config', authority + '/db'})
     if mode == 'native':
         required.update({PRIV_CONFIG + 'database.env', PRIV_CONFIG + 'api.env', PRIV_CONFIG + 'consumer.env',
@@ -603,7 +605,8 @@ class Postgres:
             # Las credenciales y permisos de las herramientas no se reactivan al restaurar la instalación.
             exclusions = ('--exclude-schema=query_' + '[0-9a-f]' * 12, '--exclude-table-data=modulinkr_queries.clients',
                           '--exclude-table-data=modulinkr_queries.health', '--exclude-table-data=modulinkr_mcp.clients',
-                          '--exclude-table-data=modulinkr_mcp.commands') if database == DATABASES[0] else ()
+                          '--exclude-table-data=modulinkr_mcp.commands',
+                          '--exclude-table-data=modulinkr_mcp.activity') if database == DATABASES[0] else ()
             self._run('pg_dump', '--format=custom', '--no-password', '-h', SOCKET, '-d', database, *exclusions,
                       output=stream, timeout=3600, failure='server_backup_postgres_dump_failed')
             stream.flush()

@@ -1,0 +1,29 @@
+[Unit]
+Description=ModuLinkr local application registration
+After=modulinkr-keycloak.service
+
+[Service]
+Type=simple
+User=root
+Group=modulinkr-api
+WorkingDirectory=/opt/modulinkr
+ExecStart=/opt/modulinkr/api/.venv/bin/python -EBs -m keycloak.mcp_registration
+RuntimeDirectory=modulinkr-mcp-registration
+RuntimeDirectoryMode=0750
+ConfigurationDirectory=modulinkr/mcp-registrations
+ConfigurationDirectoryMode=0750
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_READ_SEARCH
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/modulinkr-keycloak /etc/modulinkr/mcp-registrations
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

@@ -20,7 +20,7 @@ from api.configuration import Settings
 from api.configure_proxy import proxy_configuration as api_proxy
 from api.identities import IdentityRegistry
 from api.issuer import StepIssuer
-from api.mcp_install import provision_sql
+from api.mcp_install import enable_proxy, provision_sql
 from api.mqtt_certificate_operations import compose_signal, serve_mqtt
 from api.mqtt_config import broker_configuration
 from api.mqtt_consumer_identity import ensure_consumer_identity
@@ -373,6 +373,18 @@ def serve_tls(argv, user=None):
         raise SystemExit(service.returncode)
 
 
+def local_proxy():
+    # La configuración persistente sigue siendo válida si se vuelve a la imagen anterior.
+    prefix, marker, site = REVERSE_PROXY.read_text().partition('# modulinkr-keycloak-https\n')
+    if not marker or not site.endswith('\n}\n'):
+        raise ValueError('mcp_proxy_unmanaged')
+    host = json.loads((KC_STATE / 'install.json').read_text())['hostname']
+    candidate = enable_proxy(marker + site[:-3], host)
+    target = Path('/run/modulinkr-nginx.conf')
+    save(target, prefix + candidate + '\n}\n')
+    return target
+
+
 def main(action):
     os.umask(0o077)
     if action in ('api', 'monitor', 'consumer', 'alarms'):
@@ -397,6 +409,11 @@ def main(action):
         runtime([PYTHON, '-m', 'uvicorn', 'api.app:create_app', '--factory', '--host', '127.0.0.1', '--port', 8081,
                  '--no-access-log', '--no-proxy-headers'], 'modulinkr-api', {**os.environ, 'MODULINKR_SERVER_PLATFORM': 'compose',
                                                        'MODULINKR_MCP_PORT': '8082'})
+    if action == 'mcp-registration':
+        from keycloak.mcp_registration import serve
+        directory(Path('/run/modulinkr-mcp-registration'), 'root', 'modulinkr-api', 0o750)
+        directory(ETC / 'mcp-registrations', 'root', 'modulinkr-api', 0o750)
+        serve(ContainerIdentity)
     if action == 'external-mcp':
         runtime([PYTHON, '-m', 'api.mcp_service'], 'modulinkr-mcp',
                 {**os.environ, 'MODULINKR_MCP_PORT': '8082',
@@ -410,7 +427,7 @@ def main(action):
         runtime([PYTHON, '-m', 'api.alarm_worker'], 'modulinkr-api',
                 {**os.environ, 'MODULINKR_ALARM_HEARTBEAT': str(STATE / 'api/heartbeat')})
     if action == 'proxy':
-        serve_tls(['nginx', '-g', 'daemon off;', '-c', REVERSE_PROXY])
+        serve_tls(['nginx', '-g', 'daemon off;', '-c', local_proxy()])
     if action == 'broker':
         serve_mqtt(['mosquitto', '-c', STATE / 'broker/mosquitto.conf'], 'broker', 'mosquitto',
                    public_generation=TLS / 'generation')

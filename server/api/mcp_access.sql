@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS modulinkr_mcp.service (
     resource text NOT NULL CHECK (resource ~ '^https://[^/]+/mcp$'),
     enabled boolean NOT NULL DEFAULT false
 );
+ALTER TABLE modulinkr_mcp.service ADD COLUMN IF NOT EXISTS viewer_origin text;
 CREATE TABLE IF NOT EXISTS modulinkr_mcp.clients (
     client_id text PRIMARY KEY CHECK (client_id ~ '^mcp_[0-9a-f]{24}$'),
     deployment text NOT NULL REFERENCES modulinkr_mcp.service(deployment),
@@ -21,6 +22,12 @@ CREATE TABLE IF NOT EXISTS modulinkr_mcp.clients (
     CHECK (cardinality(read_points) + cardinality(write_points) > 0),
     CHECK (NOT allow_history OR cardinality(read_points) > 0),
     UNIQUE (deployment, oauth_client_id, subject)
+);
+
+-- La actividad se elimina con la concesión. El servicio MCP no puede modificar sus permisos.
+CREATE TABLE IF NOT EXISTS modulinkr_mcp.activity (
+    client_id text PRIMARY KEY REFERENCES modulinkr_mcp.clients(client_id) ON DELETE CASCADE,
+    last_used_at bigint NOT NULL CHECK (last_used_at > 0)
 );
 
 -- La identidad del cliente es propia de una concesión. Una nueva alta nunca hereda su cola.
@@ -81,8 +88,10 @@ END $$;
 ALTER ROLE "modulinkr-mcp" SET default_transaction_read_only = on;
 GRANT USAGE ON SCHEMA modulinkr_mcp TO "modulinkr-mcp", "modulinkr-api";
 GRANT SELECT ON modulinkr_mcp.service, modulinkr_mcp.clients TO "modulinkr-mcp", "modulinkr-api";
-GRANT UPDATE (enabled) ON modulinkr_mcp.service TO "modulinkr-api";
+GRANT UPDATE (enabled,viewer_origin) ON modulinkr_mcp.service TO "modulinkr-api";
 GRANT INSERT, DELETE ON modulinkr_mcp.clients TO "modulinkr-api";
+GRANT SELECT ON modulinkr_mcp.activity TO "modulinkr-mcp", "modulinkr-api";
+GRANT INSERT (client_id,last_used_at), UPDATE (last_used_at) ON modulinkr_mcp.activity TO "modulinkr-mcp";
 GRANT SELECT ON modulinkr_mcp.commands TO "modulinkr-mcp", "modulinkr-api";
 GRANT INSERT (command_id,client_id,request_id,point_key,origin,value,expires_at)
     ON modulinkr_mcp.commands TO "modulinkr-mcp";

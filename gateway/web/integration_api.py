@@ -56,7 +56,8 @@ def public(value, service, created):
             data['points'] = [select(point, POINT_FIELDS) for point in status['points']
                               if point['direction'] in ('read', 'write')]
             fields = ('client_id', 'name', 'oauth_client_id', 'subject', 'read_points', 'write_points', 'allow_history', 'created_at')
-            data['clients'] = [select(client, fields) for client in status['clients']]
+            data['clients'] = [select(client, fields + (('last_used_at',) if 'last_used_at' in client else ()))
+                               for client in status['clients']]
             return dict(client_id=value['client_id'], status=data) if created else data
         mqtt = service == 'mqtt'
         data = select(status, STATUS + (('installed', 'server_ca', 'connected') if mqtt else DATABASE))
@@ -74,6 +75,43 @@ def public(value, service, created):
         raise CloudError('integration_response_invalid') from None
 
 
+def mcp_connection(body):
+    """Separa las solicitudes del asistente de las altas manuales y automáticas."""
+    mode = body.get('mode')
+    fields = {'mode', 'read_points', 'write_points', 'allow_history'}
+    if mode == 'direct':
+        fields.add('request_id')
+        if not isinstance(body.get('request_id'), str) or not re.fullmatch('[a-f0-9]{64}', body['request_id']):
+            return False
+    elif mode in ('manual', 'agent'):
+        fields.add('name')
+        if not isinstance(body.get('name'), str) or not 1 <= len(body['name'].strip()) <= 64:
+            return False
+        if mode == 'manual':
+            fields.add('redirect_uri')
+            if not isinstance(body.get('redirect_uri'), str) or not 1 <= len(body['redirect_uri']) <= 2048:
+                return False
+            if 'subject' in body:
+                fields.add('subject')
+                if not isinstance(body['subject'], str) or not re.fullmatch('[A-Za-z0-9_-]{1,128}', body['subject']):
+                    return False
+    else:
+        return False
+    body.setdefault('write_points', [])
+    body.setdefault('allow_history', False)
+    return set(body) == fields and mcp_points(body)
+
+
+def mcp_points(body):
+    if (type(body['allow_history']) is not bool or body['allow_history'] and not body['read_points']
+            or not all(isinstance(group, list) and len(group) <= 256
+                       for group in (body['read_points'], body['write_points']))):
+        return False
+    keys = body['read_points'] + body['write_points']
+    return bool(keys and all(isinstance(key, str) and POINT.fullmatch(key) for key in keys)
+                and len(keys) == len(set(keys)))
+
+
 async def payload(request, service, operation):
     if request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json':
         raise HTTPException(415, 'integration_json_required')
@@ -89,6 +127,12 @@ async def payload(request, service, operation):
                 return body
             if operation == 'revoke' and not body:
                 return None
+            if service == 'mcp':
+                if (operation == 'preview' and set(body) == {'request_id'} and
+                        isinstance(body['request_id'], str) and re.fullmatch('[a-f0-9]{64}', body['request_id'])):
+                    return body
+                if operation == 'connect' and mcp_connection(body):
+                    return body
             if (operation == 'preview' and service == 'mqtt' and set(body) == {'name'}
                     and isinstance(body['name'], str) and 1 <= len(body['name'].strip()) <= 64):
                 return body
@@ -99,13 +143,8 @@ async def payload(request, service, operation):
                     if (set(body) == fields and isinstance(body['oauth_client_id'], str)
                             and re.fullmatch(r'[A-Za-z0-9._-]{1,128}', body['oauth_client_id'])
                             and isinstance(body['subject'], str) and re.fullmatch(r'[A-Za-z0-9_-]{1,128}', body['subject'])
-                            and type(body['allow_history']) is bool and (not body['allow_history'] or body['read_points'])
-                            and all(isinstance(group, list) and len(group) <= 256
-                                    for group in (body['read_points'], body['write_points']))):
-                        keys = body['read_points'] + body['write_points']
-                        if (keys and all(isinstance(key, str) and POINT.fullmatch(key) for key in keys)
-                                and len(keys) == len(set(keys))):
-                            return body
+                            and mcp_points(body)):
+                        return body
                 if service == 'database' and set(body) == {'name', 'public_key'}:
                     key = body['public_key']
                     if isinstance(key, str) and key.startswith(('ssh-', 'ecdsa-sha2-')) and len(key.splitlines()) == 1:
@@ -134,7 +173,10 @@ def mcp_directory(value):
     try:
         apps = [select(app, ('oauth_client_id', 'name', 'subject', 'allow_writes')) for app in value['applications']]
         accounts = [select(user, ('subject', 'name', 'username')) for user in value['accounts']]
-        return dict(applications=apps, accounts=accounts)
+        directory = dict(applications=apps, accounts=accounts)
+        if 'current_subject' in value:
+            directory['current_subject'] = value['current_subject']
+        return directory
     except (TypeError, KeyError):
         raise CloudError('integration_response_invalid') from None
 
@@ -161,7 +203,24 @@ def forward(manager, sid, item, service, method, suffix, body, csrf):
             return response({'client_id': client_id})
         if service == 'mcp' and suffix == 'directory':
             return response(mcp_directory(value))
+        if service == 'mcp' and suffix == 'preview':
+            try:
+                return response(select(value, ('name', 'redirect_uri', 'allow_writes')))
+            except (TypeError, KeyError):
+                raise CloudError('integration_response_invalid') from None
         result = public(value, service, method == 'POST')
+        if service == 'mcp' and suffix == 'connect':
+            try:
+                result['oauth_client_id'] = value['oauth_client_id']
+                if body['mode'] == 'agent':
+                    result['client_secret'] = value['client_secret']
+                elif body['mode'] == 'direct':
+                    url = value['authorization_url']
+                    if not url.startswith(result['status']['issuer'] + '/protocol/openid-connect/auth?'):
+                        raise ValueError()
+                    result['authorization_url'] = url
+            except (AttributeError, TypeError, KeyError, ValueError):
+                raise CloudError('integration_response_invalid') from None
         if delegated:
             status = result.get('status', result)
             prefix = f'integrations.{service}.'
@@ -190,7 +249,8 @@ def router_for(get_manager):
         manager = get_manager()
         if manager is None:
             raise HTTPException(503, 'identity_configuration_required')
-        method = {'status': 'GET', 'directory': 'GET', 'clients': 'POST', 'preview': 'POST', 'revoke': 'DELETE', 'settings': 'PUT'}[operation]
+        method = {'status': 'GET', 'directory': 'GET', 'clients': 'POST', 'preview': 'POST',
+                  'connect': 'POST', 'revoke': 'DELETE', 'settings': 'PUT'}[operation]
         if not setup_state.request_origin(request, manager.settings.public_origin):
             raise HTTPException(403, 'identity_origin_invalid')
         if method != 'GET':
@@ -207,7 +267,7 @@ def router_for(get_manager):
             suffix = f'clients/{client_id}' if client_id else operation
             result = await manager.run_identity(forward, manager, sid, item, service, method, suffix, value, csrf)
             wake = getattr(request.app.state, 'integration_wake', None)
-            if wake is not None and service in ('mqtt', 'mcp') and operation in ('settings', 'clients', 'revoke'):
+            if wake is not None and service in ('mqtt', 'mcp') and operation in ('settings', 'clients', 'connect', 'revoke'):
                 wake.set()
             return result
         except AuthenticationError as error:
@@ -226,6 +286,16 @@ def router_for(get_manager):
     @router.post('/mcp/settings')
     async def configure_mcp_integration(request: Request):
         return await proxy(request, 'mcp', 'settings')
+
+    @router.post('/mcp/preview')
+    async def preview_mcp_connection(request: Request):
+        """Identifica quién solicita acceso sin autorizar la conexión."""
+        return await proxy(request, 'mcp', 'preview')
+
+    @router.post('/mcp/connect')
+    async def connect_mcp_application(request: Request):
+        """Autoriza únicamente los puntos elegidos para la aplicación."""
+        return await proxy(request, 'mcp', 'connect')
 
     @router.post('/mqtt/settings')
     async def configure_mqtt_integration(request: Request):

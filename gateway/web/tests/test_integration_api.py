@@ -141,6 +141,49 @@ class AdminTests(unittest.TestCase):
             CloudClient.request(None, 'GET', 'external-mcp/directory')
         self.assertEqual(caught.exception.status, 401)
 
+    def test_mcp_connection_separates_requests_grants_and_single_delivery(self):
+        prefix = '/api/integrations/mcp/'
+        pending = dict(request_id=secrets.token_hex(32))
+        app = dict(name='Sensor', redirect_uri='https://assistant.example.test/callback', allow_writes=False)
+        self.request.return_value = app | dict(client_secret='hidden')
+        self.assertEqual(self.browser.post(prefix + 'preview', json=pending, headers=HEADERS).json(), app)
+        self.assertFalse(self.wake.is_set())
+        self.assertEqual(self.request.call_args.args, ('POST', 'external-mcp/preview'))
+        self.request.reset_mock()
+        grant = dict(mode='direct', read_points=[secrets.token_hex(16)], **pending)
+        for invalid in [dict(subject='other'), dict(name='other'), dict(allow_history='no'),
+                        dict(request_id='invalid'), dict(oauth_client_id='other'), dict(read_points=[])]:
+            self.assertEqual(self.browser.post(prefix + 'connect', json=grant | invalid, headers=HEADERS).status_code, 400)
+        self.assertEqual(self.browser.post(prefix + 'connect', json=grant).status_code, 403)
+        self.manager.item.access = dict(canManage=False, permissions=['integrations.mcp.view'])
+        self.assertEqual(self.browser.post(prefix + 'preview', json=pending, headers=HEADERS).status_code, 403)
+        self.assertEqual(self.browser.post(prefix + 'connect', json=grant, headers=HEADERS).status_code, 403)
+        self.manager.item.access['permissions'].extend(('integrations.mcp.credentials', 'integrations.mcp.configure'))
+        self.assertEqual(self.browser.post(prefix + 'connect', json=grant | dict(write_points=[secrets.token_hex(16)]),
+                                           headers=HEADERS).status_code, 403)
+        self.request.assert_not_called()
+        issuer = 'https://auth.example.test/realms/modulinkr'
+        status = dict(enabled=True, configured=True, installed=True, available=True, issuer=issuer,
+                      resource='https://auth.example.test/mcp', clients=[], points=[])
+        result = dict(status=status, client_id='mcp_' + secrets.token_hex(12), oauth_client_id='assistant')
+        url = issuer + '/protocol/openid-connect/auth?client_id=assistant'
+        self.request.return_value = dict(result, authorization_url=url, client_secret='hidden')
+        self.manager.item.access = dict(canManage=True)
+        self.assertEqual(self.browser.post(prefix + 'connect', json=grant, headers=HEADERS).json(),
+                         result | dict(authorization_url=url))
+        self.assertEqual(self.request.call_args.args, ('POST', 'external-mcp/connect'))
+        self.assertTrue(self.wake.is_set())
+        manual = dict(mode='manual', name=app['name'], redirect_uri=app['redirect_uri'], read_points=grant['read_points'])
+        self.assertEqual(self.browser.post(prefix + 'connect', json=manual, headers=HEADERS).json(), result)
+        agent = dict(mode='agent', name='Turno', read_points=grant['read_points'])
+        reply = self.browser.post(prefix + 'connect', json=agent, headers=HEADERS)
+        self.assertEqual(reply.json(), result | dict(client_secret='hidden'))
+        self.assertEqual(reply.headers['cache-control'], 'no-store')
+        for suffix, body in [('preview', pending), ('connect', agent)]:
+            with self.assertRaises(CloudError) as caught:
+                CloudClient.request(None, 'POST', 'external-mcp/' + suffix, body=body)
+            self.assertEqual(caught.exception.status, 401)
+
     def test_mcp_admin_scopes_granted_points_and_never_issues_passwords(self):
         path = '/api/integrations/mcp'
         key, client = secrets.token_hex(16), 'mcp_' + secrets.token_hex(12)

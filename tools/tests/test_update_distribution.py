@@ -794,6 +794,8 @@ class InstallationTests(unittest.TestCase):
     def systemctl(self, command, *arguments):
         self.commands.append((command, *arguments))
         if command == 'show':
+            if '--property=LoadState' in arguments:
+                return 'not-found'
             if '--property=ActiveState' in arguments:
                 if arguments[0] == 'modulinkr-diagnostics.service':
                     return 'active' if self.diagnostics_active else 'inactive'
@@ -1188,7 +1190,8 @@ class InstallationTests(unittest.TestCase):
                     'systemd/modulinkr-api.service': b'[Service]\nRuntimeDirectory=modulinkr-diagnostics\n',
                     **self.restore_migrations}
         if optional:
-            for name in ('api/native_external.py', 'api/mcp_service.py', 'api/mcp_install.py', 'api/external_mqtt_service.py',
+            for name in (*update_catalog.REGISTRATION_FILES, 'api/mcp_connect.py', 'api/mcp_registration.py',
+                         'api/native_external.py', 'api/mcp_service.py', 'api/mcp_install.py', 'api/external_mqtt_service.py',
                          'api/external_mqtt_worker.py', 'api/query_access.py', 'api/external_database.py',
                          'api/configure_proxy.py', 'api/configuration.py'):
                 expected[name] = (ROOT / 'server' / name).read_bytes()
@@ -1321,7 +1324,6 @@ class InstallationTests(unittest.TestCase):
         self.enterContext(patch.object(update_install, 'database_name', return_value='modulinkr'))
         self.enterContext(patch.object(update_install, 'require_mqtt_disabled'))
         self.enterContext(patch.object(update_install, 'systemctl', side_effect=lambda *cmd:
-            'not-found' if '--property=LoadState' in cmd else
             'active' if cmd[:2] == ('show', 'nginx.service') else self.systemctl(*cmd)))
         self.enterContext(patch.object(update_install, 'migrate'))
         self.enterContext(patch.object(update_install, 'healthy'))
@@ -1392,7 +1394,7 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(current.encode(), self.previous_api)
         self.assertEqual(self.commands.count(('reload', 'nginx.service')), 1)
         self.assertEqual([call.args[1] for call in probe.call_args_list], ['plan', 'plan', 'check', 'check'])
-        for unit in update_install.EXTERNAL_ACCOUNTS:
+        for unit in (*update_install.EXTERNAL_ACCOUNTS, update_install.REGISTRATION_UNIT):
             self.assertTrue((systemd / unit).is_file())
             self.assertIn(b'postgres-review', (systemd / (unit + '.d/package-recovery.conf')).read_bytes())
             for action in ('enable', 'start'):
@@ -1469,7 +1471,8 @@ class InstallationTests(unittest.TestCase):
         key = update_install.QUERY_STATE / 'host-key'
         key.write_bytes(b'preserved')
         key.chmod(0o600)
-        database.side_effect = ['t', 'modulinkr-query', 't']
+        database.side_effect = ['010203040506|https://server.example.test/realms/modulinkr', 't', 'modulinkr-query', 't']
+        probe.side_effect = [b'{"proxy":"managed","sql":"unused"}']
         def active(command, *args):
             if command == 'show' and '--property=ActiveState' in args and (
                     args[0] in update_install.EXTERNAL_ACCOUNTS or args[0] == 'nginx.service'):
@@ -1477,9 +1480,11 @@ class InstallationTests(unittest.TestCase):
             return self.systemctl(command, *args)
         with patch.object(update_install, 'systemctl', side_effect=active):
             update_install.apply('server', *self.server_package(optional=True))
-        self.assertEqual(proxy.read_bytes(), b'previous')
+        self.assertEqual(proxy.read_bytes(), b'managed')
         self.assertEqual(key.read_bytes(), b'preserved')
-        probe.assert_not_called()
+        self.assertEqual(probe.call_count, 1)
+        self.assertEqual(probe.call_args.args[1:], ('plan', update_install.MCP_UNIT, ('010203040506', 'server.example.test')))
+        self.assertIn(update_install.REGISTRATION_UNIT, update_install.healthy.call_args.args[0])
         self.assertFalse(any(cmd[0] == 'enable' and set(cmd[1:]) & set(update_install.EXTERNAL_ACCOUNTS)
                              for cmd in self.commands))
         self.assertIn(update_install.QUERY_UNIT, update_install.healthy.call_args.args[0])
@@ -1515,7 +1520,7 @@ class InstallationTests(unittest.TestCase):
         self.assertFalse((update_install.ETC / update_install.MCP_ENV).exists())
         self.assertEqual(self.private_proxy.read_bytes(), self.previous_api)
         self.assertFalse(update_install.QUERY_STATE.exists())
-        for unit in update_install.EXTERNAL_ACCOUNTS:
+        for unit in (*update_install.EXTERNAL_ACCOUNTS, update_install.REGISTRATION_UNIT):
             self.assertFalse((systemd / unit).exists())
             self.assertFalse((systemd / (unit + '.d/package-recovery.conf')).exists())
             self.assertIn(('disable', unit), self.commands)
@@ -1532,10 +1537,12 @@ class InstallationTests(unittest.TestCase):
         identity.write_bytes(b'unchanged')
         identity.chmod(0o600)
         database = self.enterContext(patch.object(update_install, 'service_database',
-                                                  side_effect=['t', 'modulinkr-query']))
-        active, inactive, absent, mcp = update_install.SERVER_OPTIONAL_UNITS
+            side_effect=['010203040506|https://server.example.test/realms/modulinkr', 't', 'modulinkr-query']))
+        (update_install.ETC / update_install.IDENTITY_PROXY).write_bytes(b'managed')
+        self.enterContext(patch.object(update_install, 'external_command', return_value=b'{"proxy":"managed"}'))
+        active, inactive, absent, mcp, registration = update_install.SERVER_OPTIONAL_UNITS
         self.assertEqual(mcp, 'modulinkr-external-mcp.service')
-        for unit in (active, inactive, mcp):
+        for unit in (active, inactive, mcp, registration):
             (systemd / unit).write_text('previous')
         def control(command, *args):
             if command == 'show' and args[0] in (active, mcp):
@@ -1544,15 +1551,15 @@ class InstallationTests(unittest.TestCase):
         with (patch.object(update_install, 'SYSTEMD_DIRECTORY', systemd), patch.object(update_install, 'migrate'),
               patch.object(update_install, 'systemctl', side_effect=control), patch.object(update_install, 'healthy') as health):
             update_install.apply('server', catalog, source, digest)
-        for unit in (active, inactive, mcp):
+        for unit in (active, inactive, mcp, registration):
             self.assertIn('NewUnit=yes', (systemd / unit).read_text())
         self.assertFalse((systemd / absent).exists())
         self.assertNotIn(('reload', 'nginx.service'), self.commands)
         self.assertEqual(self.private_proxy.read_bytes(), self.previous_api)
         self.assertEqual(identity.read_bytes(), b'unchanged')
         self.assertIn(b'postgres-review', (systemd / update_install.QUERY_RECOVERY).read_bytes())
-        self.assertEqual(database.call_count, 2)
-        self.assertFalse(any(inactive in cmd for cmd in self.commands if cmd[0] in ('enable', 'start', 'stop')))
+        self.assertEqual(database.call_count, 3)
+        self.assertFalse(any(inactive in cmd or registration in cmd for cmd in self.commands if cmd[0] in ('enable', 'start', 'stop')))
         self.assertEqual(health.call_args.args[0], (*update_install.SERVER_UNITS, active, mcp, update_install.SERVER_TLS_UNIT))
         self.assertEqual((self.runtime / 'api/query_access.sql').read_bytes(),
                          (ROOT / 'server/api/query_access.sql').read_bytes())

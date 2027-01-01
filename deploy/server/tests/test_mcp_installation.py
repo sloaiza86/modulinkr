@@ -27,6 +27,7 @@ class InstallationTests(unittest.TestCase):
             backup_restore.Postgres().dump('modulinkr', Path(runtime) / 'snapshot')
             self.assertIn('--exclude-table-data=modulinkr_mcp.clients', run.call_args.args)
             self.assertIn('--exclude-table-data=modulinkr_mcp.commands', run.call_args.args)
+            self.assertIn('--exclude-table-data=modulinkr_mcp.activity', run.call_args.args)
             self.assertNotIn('--exclude-table-data=modulinkr_mcp.service', run.call_args.args)
 
     def test_installed_renderer_runs_without_the_source_tree(self):
@@ -58,20 +59,42 @@ class InstallationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'proxy_unmanaged'):
             enable_proxy(previous, 'other.example.test')
 
-    def test_public_proxy_exposes_only_the_two_mcp_endpoints(self):
+    def test_public_proxy_separates_mcp_connection_from_administration(self):
         conf = proxy_configuration(HOST, 9080, '/etc/test/cert', '/etc/test/key', mcp=True)
         self.assertIn('location = /mcp {', conf)
         self.assertIn('location = /.well-known/oauth-protected-resource/mcp {', conf)
-        self.assertEqual(conf.count('proxy_pass http://127.0.0.1:8082;'), 2)
+        for path in ('/.well-known/oauth-authorization-server/realms/modulinkr', '/mcp/register', '/mcp/authorize'):
+            self.assertIn('location = ' + path + ' {', conf)
+        self.assertEqual(conf.count('proxy_pass http://127.0.0.1:8082;'), 5)
+        self.assertNotIn('/internal/', conf)
         self.assertNotIn('/api/v1/', conf)
         self.assertNotIn('/admin/', conf)
         self.assertNotIn('/mcp', proxy_configuration(HOST, 9080, '/etc/test/cert', '/etc/test/key'))
+
+    def test_container_expands_the_previous_site_without_overwriting_it(self):
+        from api.mcp_install import identity_site
+        with patch.object(sys, 'path', [str(ROOT / 'gateway/service'), *sys.path]):
+            from deploy.server import container_runtime as runtime
+        args = (HOST, 9080, '/etc/test/cert', '/etc/test/key', 'modulinkr')
+        prefix = 'events {}\nhttp {\n# modulinkr-keycloak-https\n'
+        earlier = prefix + identity_site(*args, mcp=True, discovery=False) + '\n}\n'
+        with TemporaryDirectory() as name:
+            state = Path(name)
+            (state / 'install.json').write_text('{"hostname":"' + HOST + '"}')
+            stored = state / 'nginx.conf'
+            stored.write_text(earlier)
+            with patch.multiple(runtime, KC_STATE=state, REVERSE_PROXY=stored), patch.object(runtime, 'save') as save:
+                target = runtime.local_proxy()
+            self.assertNotEqual(target, stored)
+            save.assert_called_once_with(target, prefix + identity_site(*args, mcp=True) + '\n}\n')
+            self.assertEqual(stored.read_text(), earlier)
 
     def test_native_and_container_share_the_same_runtime_and_restore_boundaries(self):
         for mode, name in (('native', 'external-mcp.env'), ('compose', 'mcp-deployment')):
             selection = backup_restore._selection(mode)
             self.assertTrue(selection.contains('etc/modulinkr/' + name))
             self.assertTrue(selection.contains('etc/modulinkr/mcp-applications/test.json'))
+            self.assertTrue(selection.contains('etc/modulinkr/mcp-registrations/test.json'))
         unit = (ROOT / 'server/api/systemd/modulinkr-external-mcp.service').read_text()
         self.assertIn('User=modulinkr-mcp', unit)
         self.assertIn('-m api.mcp_service', unit)
@@ -79,6 +102,9 @@ class InstallationTests(unittest.TestCase):
         self.assertIn('external-mcp', backup_restore.COMPOSE_SERVICES)
         compose = (ROOT / 'deploy/server/compose.yml').read_text()
         self.assertIn('command: [external-mcp]', compose)
+        self.assertIn('command: [mcp-registration]', compose)
+        self.assertIn('modulinkr-mcp-registration.service', backup_restore.NATIVE_SERVICES)
+        self.assertIn('mcp-registration', backup_restore.COMPOSE_SERVICES)
         self.assertNotIn(':8082:8082', compose)
         self.assertIn('external-mcp', (ROOT / 'deploy/server/compose_bootstrap.py').read_text())
         self.assertIn("action == 'external-mcp'", (ROOT / 'deploy/server/container_runtime.py').read_text())

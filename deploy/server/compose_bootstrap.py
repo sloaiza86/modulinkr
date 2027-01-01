@@ -98,7 +98,7 @@ def install_container(data):
     with install_step('container_services'):
         result = json.loads(run([*job, 'complete'], cwd=SOURCE, data=payload, timeout=600))
         run([*compose, 'up', '--wait', '--wait-timeout', '120', 'proxy', 'broker', 'api', 'alarms', 'external-mcp',
-             'external-mqtt', 'query-access', 'monitor', 'consumer', 'maintenance', 'tls-renewal'], cwd=SOURCE)
+             'mcp-registration', 'external-mqtt', 'query-access', 'monitor', 'consumer', 'maintenance', 'tls-renewal'], cwd=SOURCE)
     with install_step('container_services'):
         run(['apt-get', 'install', '-y', 'python3-venv'], cwd=SOURCE, timeout=600)
         updates = ['python3', '-I', SOURCE / 'deploy/install_compose_updates.py', 'server']
