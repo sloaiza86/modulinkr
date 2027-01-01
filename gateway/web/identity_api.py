@@ -81,7 +81,13 @@ def router_for(get_manager, *, on_signed_in=None):
         csrf = request.headers.get('x-modulinkr-csrf')
         try:
             if action in ('start', 'step'):
-                new_sid, state = await current.run_preauth(current.submit, sid, csrf, body.get('fields'), action == 'start')
+                change = getattr(request.app.state, 'viewer_address', None)
+                pending = change.pending if change else None
+                submit = current.submit
+                if pending and pending['candidate'] == request.headers['origin']:
+                    from functools import partial
+                    submit = partial(submit, callback_origin=pending['candidate'])
+                new_sid, state = await current.run_preauth(submit, sid, csrf, body.get('fields'), action == 'start')
                 background = (BackgroundTask(on_signed_in, get_manager, current, new_sid)
                               if new_sid != sid and on_signed_in is not None else None)
                 return response(state, new_sid, background=background)

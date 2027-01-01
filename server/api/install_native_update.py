@@ -46,7 +46,7 @@ TARGETS = frozenset({
     'api/external_mqtt_service.py', 'api/external_mqtt_store.py', 'api/external_mqtt_worker.py',
     'api/external_mcp.py', 'api/reading_queries.py', 'api/mcp_identity.py', 'api/mcp_service.py',
     'api/mcp_commands.py', 'api/mcp_directory.py', 'api/mcp_install.py', 'api/mcp_access.sql',
-    'api/mcp_connect.py', 'api/mcp_registration.py',
+    'api/mcp_connect.py', 'api/mcp_registration.py', 'api/viewer_address.py',
     'api/query_access.py', 'api/query_access.sql', 'api/operation_routes.py', 'api/mqtt_installation.py',
     'api/initial_admin.py', 'api/user_history.py', 'api/user_management.py', 'api/user_provider.py',
     'api/user_routes.py', 'api/user_store.py', 'api/update_routes.py', 'api/update_schedules.py',

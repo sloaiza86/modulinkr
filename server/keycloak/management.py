@@ -30,7 +30,11 @@ def read_configuration(identity, api_uid=None):
         info = os.fstat(handle.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077 or info.st_uid not in (identity.system.owner,api_uid):
             raise ValueError('identity_management_configuration_permissions_invalid')
-        return json.load(handle)
+        value = json.load(handle)
+    if identity.system.path(Path('/etc/modulinkr/viewer-address')).exists():
+        from api.viewer_address import restore
+        restore(value['issuer'], value['gateway_clients'])
+    return value
 
 
 def write_configuration(identity, value, account):
@@ -137,6 +141,9 @@ def prepare():
         clients[value['client_id']] = {'deployment_id':deployments[0][0], 'origin':value['public_origin']}
     if not clients:
         raise ValueError('identity_gateway_client_required')
+    if identity.system.path(Path('/etc/modulinkr/viewer-address')).exists():
+        from api.viewer_address import restore
+        restore('https://' + identity.metadata['hostname'] + '/realms/modulinkr', clients)
     secret = configure(identity,state,clients)
     value = dict(issuer='https://'+identity.metadata['hostname']+'/realms/modulinkr', local_url=identity.base,
                  client_id=CLIENT,client_secret=secret,gateway_clients=clients)

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { readAddress } from '@/lib/viewer-address';
+import { ViewerAddress } from './ViewerAddress.jsx';
+import { useEffect, useState } from 'react';
 import { Tabs, TabsContent, TabsTrigger } from "@/interface/controls/components/ui/tabs.jsx";
 import { SettingsCategoryList } from "@/interface/controls/review/settings-category-list.jsx";
 import { Status1 } from "@/interface/controls/components/dashboardblocks/status/status-01.jsx";
@@ -22,12 +24,29 @@ function Facts({ title, metrics, help = null }) {
    <MetricList>{metrics.map(metric => <MetricRow key={metric.key} metric={metric}/>)}</MetricList>
  </section>;
 }
+function useViewerAddress(local) {
+  const [address, setAddress] = useState(null)
+  useEffect(() => {
+    if (!local) return
+    const controller = new AbortController()
+    readAddress(controller.signal).then(result => {
+      if (!controller.signal.aborted) setAddress(result)
+    }).catch(() => {
+      // Los Gateway anteriores solo muestran la dirección desde la que se abrió el visor.
+      if (!controller.signal.aborted) setAddress(null)
+    })
+    return () => controller.abort()
+  }, [local])
+  return [address, setAddress]
+}
+
 function Details({ host }) {
     const network = useCurrentNetwork();
     const { access } = useSession();
     const local = host === 'gateway', source = network.status[host];
     const { gateway, observation } = network;
     const identity = gateway.gatewayIdentity;
+    const [address, setAddress] = useViewerAddress(local);
     const now = observation?.time;
     const at = magnitude((local ? observation?.local : observation?.cloud)?.measured_at);
     const age = now && at !== null && now >= at ? elapsedAgo(now - at, now * 1000) : null;
@@ -58,7 +77,11 @@ function Details({ host }) {
     <Facts title={a.label} help={local ? t.nodePeriod : t.serverPeriod} metrics={period}/>
     {local ? <Facts title={identityCopy.fields.identity} metrics={[
        { key: 'name', label: n.gatewayDisplayName, value: <span className="gateway-name-editor flex flex-wrap items-center justify-end gap-2"><GatewayName name={gateway.name} configure={network.known && access.allowed('gateway.configure')} refresh={network.refresh}/></span> },
-       { key: 'address', label: n.gatewayAccessAddress, value: identity?.address ?? noData },
+       { key: 'address', label: n.gatewayAccessAddress, value: address?.current_origin ?? identity?.address ?? location.origin },
+       ...(address?.configured_origin ? [{ key: 'configured', label: n.viewerAddress.configured, value:
+         <span className="flex min-w-0 flex-col items-end gap-1 wrap-anywhere">{address.configured_origin}
+           {access.admin && address.can_change && <ViewerAddress address={address} onChange={setAddress}/>}
+         </span> }] : []),
        { key: 'id', label: n.gatewayPhysicalId, value: identity?.physicalId ?? noData },
     ]}/> :
             <Facts title={c.databaseMetrics} metrics={databaseFacts(source)}/>}

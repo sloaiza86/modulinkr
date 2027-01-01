@@ -307,6 +307,7 @@ def _selection(mode, *, include_recovery_authority=True):
     trees = {PRIV_CONFIG + name for name in ('pki/consumer-issuer', 'mqtt-consumer', 'viewer-certificates')}
     trees.update({IDENTITY_CONFIG + 'gateways', PRIV_CONFIG + 'mcp-applications',
                   PRIV_CONFIG + 'mcp-registrations',
+                  PRIV_CONFIG + 'viewer-address',
                   authority + '/certs', authority + '/config', authority + '/db'})
     if mode == 'native':
         required.update({PRIV_CONFIG + 'database.env', PRIV_CONFIG + 'api.env', PRIV_CONFIG + 'consumer.env',

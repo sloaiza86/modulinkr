@@ -33,7 +33,60 @@ def registration_lock(identity):
         os.close(descriptor)
 
 
+def change_origin(identity, message, api_gid):
+    from api import viewer_address
+    from .management import read_configuration
+    from .realm import OWNER_ATTRIBUTE, identifier
+    if set(message) != {'mode', 'action', 'deployment', 'issuer', 'client', 'previous', 'candidate'}:
+        raise ValueError('viewer_address_invalid')
+    action, client = message['action'], message['client']
+    previous, candidate = map(viewer_address.validate, (message['previous'], message['candidate']))
+    if action not in ('verify', 'cancel', 'confirm') or candidate == previous:
+        raise ValueError('viewer_address_invalid')
+    owner, endpoint = managed_endpoint(identity)
+    binding = read_configuration(identity)['gateway_clients'][client]
+    if ((message['deployment'], message['issuer']) != (endpoint.deployment, endpoint.issuer)
+            or binding['deployment_id'] != endpoint.deployment
+            or binding['origin'] not in ((previous, candidate) if action == 'confirm' else (previous,))):
+        raise ValueError('viewer_address_mismatch')
+
+    path = '/clients/' + identifier(identity.client(client)['id'])
+    record = identity.call(path)
+    attributes = record['attributes']
+    if (attributes.get(OWNER_ATTRIBUTE) != owner or attributes.get('modulinkr.embedded_login') != 'true'
+            or record['clientId'] != client or record.get('serviceAccountsEnabled') or record.get('publicClient')):
+        raise ValueError('viewer_address_mismatch')
+
+    def redirects(origins):
+        return sorted(origin + suffix for origin in origins for suffix in ('/auth/callback', '/auth/recovery/complete'))
+
+    def logout(origins):
+        return '##'.join(origin + '/auth/logout/callback' for origin in origins)
+
+    both = (previous, candidate)
+    target = {'verify': both, 'confirm': (candidate,), 'cancel': (previous,)}[action]
+    # Se admite repetir la última operación si se perdió la respuesta del Servidor.
+    current = (sorted(record['redirectUris']), attributes.get('post.logout.redirect.uris'))
+    allowed = (both, target) if action == 'confirm' else ((previous,), both)
+    if current not in [(redirects(origins), logout(origins)) for origins in allowed]:
+        raise ValueError('viewer_address_mismatch')
+    if current != (redirects(target), logout(target)):
+        updated = dict(attributes, **{'post.logout.redirect.uris': logout(target)})
+        identity.call(path, 'PUT', dict(redirectUris=redirects(target), attributes=updated), (204,))
+        checked = identity.call(path)
+        if (sorted(checked['redirectUris']) != redirects(target)
+                or checked['attributes']['post.logout.redirect.uris'] != logout(target)):
+            raise ValueError('viewer_address_mismatch')
+    if action == 'confirm':
+        viewer_address.save(endpoint.issuer, client, endpoint.deployment, candidate, api_gid)
+    return dict(origin=target[0])
+
+
 def provision(message, identity_factory, api_gid):
+    if message.get('mode') == 'viewer_address':
+        identity = identity_factory()
+        with registration_lock(identity):
+            return change_origin(identity, message, api_gid)
     if set(message) != {'mode', 'name', 'redirect_uri', 'oauth_client_id', 'allow_writes',
                         'deployment', 'issuer', 'resource'}:
         raise ValueError('identity_mcp_message_invalid')
