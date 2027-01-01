@@ -10,7 +10,7 @@ import unittest
 from test_mqtt_status import ARDUINO
 
 ROOT=Path(__file__).resolve().parents[2]
-sys.path.insert(0,str(ROOT/'gateway/pi-service'))
+sys.path.insert(0,str(ROOT/'gateway/service'))
 from mqtt_identity_service import identity_packets
 
 HARNESS=r'''

@@ -10,13 +10,13 @@ ROOT=Path(__file__).resolve().parents[2]
 
 def files(component):
     if component in ('gateway','gateway-runtime'):
-        script=ROOT/'gateway/pi-service/install_identity.sh'
+        script=ROOT/'gateway/service/install_identity.sh'
         match=re.search(r'ml_files=\((.*?)\)',script.read_text(),re.S)
-        shared = {'pi-service/durable_queue.py': 'server/consumer/durable_queue.py'}
+        shared = {'service/durable_queue.py': 'server/consumer/durable_queue.py'}
         names=[shared.get(name, 'gateway/'+name) for name in match[1].split()]
         if component=='gateway-runtime':
             names=[name for name in names if not Path(name).name.startswith(('nodo.bin','nodo-app.bin'))]
-        names+=['gateway/pi-service/install_identity.sh']
+        names+=['gateway/service/install_identity.sh']
     elif component=='server':
         names=['server/install_identity.sh','server/consumer/consumer_service.py',
                'server/consumer/identity_ingest.py','server/consumer/health.py','server/db/apply_migrations.sh',
@@ -24,7 +24,7 @@ def files(component):
                'server/db/migrations/006_physical_identity.sql','server/db/migrations/010_node_locations.sql',
                'server/db/migrations/011_sample_read_statuses.sql','server/db/migrations/012_catalog_assembly.sql',
                'server/db/migrations/013_identity_assignments.sql',
-               'gateway/pi-service/node_locations.py','gateway/pi-service/modbus_command.py']
+               'gateway/service/node_locations.py','gateway/service/modbus_command.py']
     else:
         raise ValueError('El componente debe ser gateway, gateway-runtime o server.')
     for name in names:

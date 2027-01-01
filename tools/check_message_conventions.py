@@ -26,12 +26,12 @@ def check_contracts(failures: list[str]) -> None:
             "[rx] #%lu len=%u rssi=%.1f snr=%.1f hex=", failures)
     require("gateway/lora-radio/src/main.cpp",
             "[tx] id=%s len=%u tx=%d rx=%d total=%lu", failures)
-    require("gateway/pi-service/gateway_service.py",
+    require("gateway/service/gateway_service.py",
             "modbus-debug origin=%s mode=%s", failures)
     require("nodo/src/commission.cpp", 'respond("CFG:READY")', failures)
     require("nodo/src/commission.cpp", '"CFG:HELLO %s"', failures)
     require("nodo/src/commission.cpp", '"CFG:DATA "', failures)
-    require("gateway/pi-service/get_net.sh", "printf '%s=%s\\n'", failures)
+    require("gateway/service/get_net.sh", "printf '%s=%s\\n'", failures)
 
 
 def check_secret_redaction(failures: list[str]) -> None:

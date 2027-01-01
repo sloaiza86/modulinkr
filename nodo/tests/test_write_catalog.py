@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 from test_write_commands import SRC,ARDUINO
-sys.path.insert(0,str(SRC.parents[1]/'gateway/pi-service'))
+sys.path.insert(0,str(SRC.parents[1]/'gateway/service'))
 import protocol
 
 class CatalogTests(unittest.TestCase):

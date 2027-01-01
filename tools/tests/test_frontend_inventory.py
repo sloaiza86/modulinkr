@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class FrontendInventoryTests(unittest.TestCase):
     def test_images_audio_and_video_match_the_media_inventory(self):
-        frontend = ROOT / 'gateway/pi-web/frontend'
+        frontend = ROOT / 'gateway/web/frontend'
         assets = frontend / 'src/assets'
         media = {p.relative_to(assets).as_posix() for p in assets.rglob('*')
                  if p.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp', '.wav', '.mp4'}}
@@ -29,14 +29,14 @@ class FrontendInventoryTests(unittest.TestCase):
 
     def test_container_build_includes_the_public_notices(self):
         rules = (ROOT / '.dockerignore').read_text().splitlines()
-        public = ROOT / 'gateway/pi-web/frontend/public'
+        public = ROOT / 'gateway/web/frontend/public'
         for path in public.rglob('*.txt'):
             name = path.relative_to(ROOT).as_posix()
             rule = next(p for p in reversed(rules) if fnmatchcase(name, p.removeprefix('!')))
             self.assertTrue(rule.startswith('!'), name)
 
     def test_web_download_contains_the_adapted_component_and_media_notices(self):
-        frontend = ROOT / 'gateway/pi-web/frontend'
+        frontend = ROOT / 'gateway/web/frontend'
         public = frontend / 'public'
         sources = [public / 'assets/notification-notices.txt', public / 'assets/welcome-notices.txt',
                    public / 'easyui-LICENSE.txt', public / 'mapcn-LICENSE.txt',
@@ -55,7 +55,7 @@ class FrontendInventoryTests(unittest.TestCase):
                 self.assertEqual(notices.count(text), 1)
 
     def test_locked_packages_have_an_attribution_and_the_corresponding_integrity(self):
-        lock = ROOT / 'gateway/pi-web/frontend/package-lock.json'
+        lock = ROOT / 'gateway/web/frontend/package-lock.json'
         packages = json.loads(lock.read_text(encoding='utf-8'))['packages']
         with (ROOT / 'licensing/npm.tsv').open(encoding='utf-8') as stream:
             rows = list(csv.DictReader(stream, delimiter='\t'))

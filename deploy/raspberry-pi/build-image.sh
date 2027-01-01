@@ -24,23 +24,23 @@ python3 -IB - "$source" "$radio" <<'FIRMWARE'
 from pathlib import Path
 import sys
 source = Path(sys.argv[1])
-sys.path.insert(0, str(source / "gateway/pi-web"))
+sys.path.insert(0, str(source / "gateway/web"))
 sys.path.insert(0, str(source / "tools"))
 from node_package import verify_distribution
 from radio_package import verify_distribution as verify_radio
 from release_packages import viewer_assets
-sys.path.insert(0, str(source / "gateway/pi-service"))
+sys.path.insert(0, str(source / "gateway/service"))
 from update_catalog import version_number
 if not version_number((source / "VERSION").read_text().strip()):
     raise SystemExit("update_invalid_gateway_version")
 verify_distribution(source)
-viewer_assets(source / "gateway/pi-web/frontend/dist")
+viewer_assets(source / "gateway/web/frontend/dist")
 image = Path(sys.argv[2])
 verify_radio(source, image)
 FIRMWARE
 [[ "$sha" =~ ^[0-9a-fA-F]{64}$ && "$output" = *.img ]] &&
     [ -f "$base" ] && [ ! -e "$output" ] && [ ! -L "$output" ] &&
-    [ -f "$source/gateway/pi-web/frontend/dist/index.html" ] ||
+    [ -f "$source/gateway/web/frontend/dist/index.html" ] ||
     { printf '%s\n' 'image_build_inputs_invalid' >&2; exit 2; }
 base_hash="$(sha256sum -- "$base" | cut -d' ' -f1)"
 [ "$base_hash" = "${sha,,}" ] || { printf '%s\n' 'base_image_hash_mismatch' >&2; exit 1; }
@@ -64,7 +64,7 @@ mkdir "$work/root"
 if [ -n "$materials" ]; then
     mkdir "$work/install-material"
     install -m 0644 "$materials/server-install.tar.gz" "$materials/server-install.sig" \
-        "$source/gateway/pi-service/update-catalog.pub" "$work/install-material/"
+        "$source/gateway/service/update-catalog.pub" "$work/install-material/"
     python3 -IB "$source/tools/build_install_bundle.py" verify "$work/install-material" \
         "$work/install-material/update-catalog.pub"
 fi
@@ -104,12 +104,12 @@ fi
         exclusions+=("--exclude=*.$suffix" "--exclude=*.$suffix.*")
     done
     tar "${exclusions[@]}" \
-        -cf - pi-service/*.py pi-service/*.sh pi-service/*.version pi-service/*.bin pi-service/*.sha256 \
-        pi-service/*.json pi-service/*.pub pi-service/*requirements.txt pi-service/installer/install.sh \
-        pi-service/installer/lib/*.py pi-service/installer/lib/*.sh pi-service/systemd/*.service pi-web/*.py pi-web/*.sh \
-        pi-web/firmware-attempts.es.json pi-web/frontend/dist pi-web/static/rak-onboarding.js pi-web/static/locales/*.json
+        -cf - service/*.py service/*.sh service/*.version service/*.bin service/*.sha256 \
+        service/*.json service/*.pub service/*requirements.txt service/installer/install.sh \
+        service/installer/lib/*.py service/installer/lib/*.sh service/systemd/*.service web/*.py web/*.sh \
+        web/firmware-attempts.es.json web/frontend/dist web/static/rak-onboarding.js web/static/locales/*.json
 ) | tar --directory "$destination/gateway" --no-same-owner --no-same-permissions --extract --file=-
-install -m 0644 "$radio" "$destination/gateway/pi-service/lora-radio.bin"
+install -m 0644 "$radio" "$destination/gateway/service/lora-radio.bin"
 # Se contrasta lo copiado antes de incorporar la raíz pública al sistema de destino.
 python3 -IB - "$source" "$destination" "$rootfs" "$radio" <<'NODE'
 from pathlib import Path
@@ -120,15 +120,15 @@ sys.path.insert(0, str(source / "tools"))
 from node_package import public_key_bytes, verify_distribution
 from radio_package import distribution_record, verify_distribution as verify_radio
 
-verify_distribution(source, destination / 'gateway/pi-service')
-verify_radio(source, destination / 'gateway/pi-service/lora-radio.bin', distribution_record(source, image))
+verify_distribution(source, destination / 'gateway/service')
+verify_radio(source, destination / 'gateway/service/lora-radio.bin', distribution_record(source, image))
 key = public_key_bytes()
 with (rootfs / 'etc/modulinkr-firmware-release.pem').open('xb') as output:
     output.write(key)
 NODE
-install -m 0644 "$source/shared/backup/archive.py" "$destination/gateway/pi-service/backup_archive.py"
-install -m 0644 "$source/server/consumer/durable_queue.py" "$destination/gateway/pi-service/durable_queue.py"
-install -m 0644 "$source/server/api/node_replacement_ticket.py" "$destination/gateway/pi-service/node_replacement_ticket.py"
+install -m 0644 "$source/shared/backup/archive.py" "$destination/gateway/service/backup_archive.py"
+install -m 0644 "$source/server/consumer/durable_queue.py" "$destination/gateway/service/durable_queue.py"
+install -m 0644 "$source/server/api/node_replacement_ticket.py" "$destination/gateway/service/node_replacement_ticket.py"
 [ ! -e "$rootfs/usr/sbin/policy-rc.d" ] && [ ! -L "$rootfs/usr/sbin/policy-rc.d" ]
 cat > "$rootfs/usr/sbin/policy-rc.d" <<'POLICY'
 #!/bin/sh
@@ -151,9 +151,9 @@ venv=/tmp/modulinkr-image-build/bin
 "$venv/python" -m pip install --no-index --find-links "$image/wheels" 'esptool==5.6.0'
 "$venv/python" -m esptool version
 "$venv/python" -m pip download --no-deps --only-binary=:all: --require-hashes --dest "$image/wheels" \
-    -r "$image/gateway/pi-service/bacnet-requirements.txt"
+    -r "$image/gateway/service/bacnet-requirements.txt"
 (
-    cd "$image/gateway/pi-web"
+    cd "$image/gateway/web"
     /bin/bash get_vendor.sh --runtime-only
 )
 rm -rf /tmp/modulinkr-image-build

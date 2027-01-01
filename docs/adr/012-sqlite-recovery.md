@@ -20,4 +20,4 @@ Se necesitan pruebas de fallo y de la operación siguiente. La recuperación de 
 
 La recuperación también cubre los fallos de la propia reversión.
 
-[Referencia técnica](../../gateway/pi-service/tests/test_storage_recovery.py) · [Índice de decisiones](README.md)
+[Referencia técnica](../../gateway/service/tests/test_storage_recovery.py) · [Índice de decisiones](README.md)

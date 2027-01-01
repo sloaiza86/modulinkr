@@ -162,7 +162,7 @@ class MigrationChainTests(unittest.TestCase):
         self.assertEqual(self.db.query('SELECT count(*)::int FROM schema_migrations')['rows'], [[1]])
 
     def test_consumers_have_no_write_access_to_migration_tracking_or_reader_enrollment(self):
-        roots = [str(SERVER.parent), str(SERVER), str(SERVER.parent / 'gateway/pi-service')]
+        roots = [str(SERVER.parent), str(SERVER), str(SERVER.parent / 'gateway/service')]
         with patch.object(sys, 'path', roots + sys.path):
             from deploy.server import container_runtime as runtime
         self.db.execute_script('CREATE ROLE modulinkr_consumer LOGIN')

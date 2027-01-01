@@ -50,7 +50,7 @@ setup_code() {
     # systemd lee web.env sin ejecutar su contenido ni publicar el código en el diario.
     systemd-run --quiet --wait --pipe --collect --uid=modulinkr-svc \
         --property=EnvironmentFile=/etc/modulinkr/web.env --property=UMask=0077 \
-        /opt/modulinkr/pi-web/.venv/bin/python -B /opt/modulinkr/pi-service/setup_state.py
+        /opt/modulinkr/web/.venv/bin/python -B /opt/modulinkr/service/setup_state.py
 }
 
 main() {
@@ -103,7 +103,7 @@ main() {
         install -m 0644 install-material/server-install.{tar.gz,sig} /opt/modulinkr/install-material/
     fi
     env -i PATH="$PATH" HOME=/root LANG=C.UTF-8 MODULINKR_PORT="$port" MODULINKR_NATIVE_PC=1 \
-        /bin/bash gateway/pi-service/installer/install.sh --first-boot --yes
+        /bin/bash gateway/service/installer/install.sh --first-boot --yes
     for unit in modulinkr-gateway modulinkr-web modulinkr-bacnet modulinkr-diagnostics modulinkr-package-recovery; do
         systemctl is-enabled --quiet "$unit"
         systemctl is-active --quiet "$unit"

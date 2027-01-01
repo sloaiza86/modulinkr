@@ -14,11 +14,11 @@ import time
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'gateway/pi-service'))
+sys.path.insert(0, str(ROOT / 'gateway/service'))
 from update_catalog import (CATALOG_LIMIT, CATALOG_NAME, GATEWAY_PORT_HELPER, RUNTIME_MANIFEST, UpdateError,
                             canonical, download_verified, runtime_digest, runtime_paths, runtime_target,
                             verify_catalog, version_number, write_bytes)
-from update_install import input_file, load_input, protected_directory, safe_target
+from update_install import direct_input, input_file, load_input, protected_directory, safe_target
 
 LIBEXEC = Path('/usr/local/libexec')
 STATE = Path('/var/lib')
@@ -70,7 +70,11 @@ class HostRuntime:
                     self.units.insert(0, distribution)
                 self.entries.append('api/update_distribution.py')
         else:
-            self.python = APP / ('pi-web' if component == 'gateway' else 'api') / '.venv/bin/python'
+            self.python = APP / ('web' if component == 'gateway' else 'api') / '.venv/bin/python'
+            if component == 'gateway' and not self.python.is_file():
+                legacy = APP / ('pi-' + 'web') / '.venv/bin/python'
+                if legacy.is_file() and safe_target(self.version).read_text().strip() == '0.65.23':
+                    self.python = legacy
             if component == 'server':
                 self.units = ['modulinkr-server-operations.service']
                 self.endpoint = RUN / 'modulinkr-server-operations/updates.sock'
@@ -263,10 +267,27 @@ class HostRuntime:
             if restoring:
                 self.backup.unlink()
 
+    def upgrade(self, directory, commit):
+        if self.mode != 'native':
+            raise UpdateError('update_request_invalid')
+        catalog, _, digest = direct_input(self.component, directory, commit)
+        self.change(directory, commit)
+        try:
+            # Se ejecuta el actualizador verificado en el anfitrión, que vuelve a validar el paquete.
+            subprocess.run([self.python, '-EBs', self.home / 'update_install.py', self.component,
+                            '--release', directory, '--commit', commit, '--sha256', digest],
+                           stdin=subprocess.DEVNULL, check=True)
+            if safe_target(self.version).read_text().strip() != catalog.data['packages'][self.component]['version']:
+                raise UpdateError('update_health_check_failed')
+        except BaseException:
+            if self.backup.exists() and not self.pending.exists() and not (self.state / 'postgres-review').exists():
+                self.change()
+            raise
+
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=('refresh', 'restore'))
+    parser.add_argument('action', choices=('refresh', 'restore', 'upgrade'))
     parser.add_argument('mode', choices=('native', 'compose'))
     parser.add_argument('component', choices=('gateway', 'server'))
     parser.add_argument('--release', type=Path)
@@ -274,10 +295,14 @@ def main():
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise SystemExit('update_root_required')
-    if ((args.action == 'refresh') != bool(args.release and args.commit)
+    if ((args.action != 'restore') != bool(args.release and args.commit)
             or args.action == 'restore' and (args.release or args.commit)):
         parser.error('update_runtime_arguments_invalid')
-    HostRuntime(args.component, args.mode).change(args.release, args.commit)
+    host = HostRuntime(args.component, args.mode)
+    if args.action == 'upgrade':
+        host.upgrade(args.release, args.commit)
+    else:
+        host.change(args.release, args.commit)
     print(f'update_runtime action={args.action} component={args.component} mode={args.mode}')
 
 

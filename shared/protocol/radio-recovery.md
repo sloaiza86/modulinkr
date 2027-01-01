@@ -4,7 +4,7 @@ El Atom controla el RAK3172-E mediante UART. Reiniciar el ESP32 no corta necesar
 
 ## Arranque y sincronización
 
-[`LoraP2P::applyRadioConfig`](../../nodo/src/lora.cpp) prepara un buffer UART de 4096 bytes, sincroniza comandos y consulta la versión RAK. Solo habilita una versión aprobada por la [política compartida](../../gateway/pi-service/rak_policy.json). Consulta el modo antes de cambiarlo a P2P, detiene recepción, desactiva LPM, aplica parámetros y vuelve a recibir.
+[`LoraP2P::applyRadioConfig`](../../nodo/src/lora.cpp) prepara un buffer UART de 4096 bytes, sincroniza comandos y consulta la versión RAK. Solo habilita una versión aprobada por la [política compartida](../../gateway/service/rak_policy.json). Consulta el modo antes de cambiarlo a P2P, detiene recepción, desactiva LPM, aplica parámetros y vuelve a recibir.
 
 Si falla el sondeo se intenta detener RX y se añade una escritura espaciada. `ATZ` se utiliza como recuperación. La espera de 300000 ms empieza cuando se escribe la orden completa en la UART y se conserva aunque falte una respuesta. Si la UART impide escribir la orden, se conserva la posibilidad de enviarla en el siguiente intento. Si la inicialización falla, `main.cpp` mantiene la radio no disponible y vuelve a intentarlo después de 30000 ms.
 

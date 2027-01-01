@@ -12,7 +12,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / name) for name in ('gateway/pi-service', 'deploy', 'tools')]
+sys.path[:0] = [str(ROOT / name) for name in ('gateway/service', 'deploy', 'tools')]
 from compose_update import (BACKUP_CAPTURE, BACKUP_RUNNER, BLUEPRINT_FILES, IMAGE_ID, LOCAL_TAG,
                             SERVICES, ComposeUpdate, runner_record, sync_runner_parent)
 from install_compose_updates import compose_args, installed_worker_layout

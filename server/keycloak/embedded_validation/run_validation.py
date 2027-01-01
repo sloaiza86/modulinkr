@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'gateway/pi-web'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'gateway/web'))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'embedded'))
 from keycloak_auth import GatewayAdapter, AuthenticationError
 from identity_session import IdentitySettings, SessionManager

@@ -16,11 +16,11 @@ La identidad física se aplica en el nodo, el gateway y el consumidor. Este mapa
 
 ## Gateway y visor
 
-[`identity.py`](../../gateway/pi-service/identity.py) mantiene identidad del gateway y sesiones de emisión. [`protocol.py`](../../gateway/pi-service/protocol.py) implementa la radio 4.0. [`buffer.py`](../../gateway/pi-service/buffer.py) conserva muestras, catálogos, asignaciones e incidencias. [`gateway_service.py`](../../gateway/pi-service/gateway_service.py) utiliza esas comprobaciones en recepción y encaminamiento.
+[`identity.py`](../../gateway/service/identity.py) mantiene identidad del gateway y sesiones de emisión. [`protocol.py`](../../gateway/service/protocol.py) implementa la radio 4.0. [`buffer.py`](../../gateway/service/buffer.py) conserva muestras, catálogos, asignaciones e incidencias. [`gateway_service.py`](../../gateway/service/gateway_service.py) utiliza esas comprobaciones en recepción y encaminamiento.
 
-Las operaciones se correlacionan en [`node_commands.py`](../../gateway/pi-service/node_commands.py), [`mesh_config.py`](../../gateway/pi-service/mesh_config.py) y [`node_maintenance.py`](../../gateway/pi-service/node_maintenance.py). Cada canal valida campos diferentes; no se infiere una protección uniforme solo porque exista un UID en el mensaje.
+Las operaciones se correlacionan en [`node_commands.py`](../../gateway/service/node_commands.py), [`mesh_config.py`](../../gateway/service/mesh_config.py) y [`node_maintenance.py`](../../gateway/service/node_maintenance.py). Cada canal valida campos diferentes; no se infiere una protección uniforme solo porque exista un UID en el mensaje.
 
-El visor aplica comprobaciones en [`identityapi.py`](../../gateway/pi-web/identityapi.py), [`commandapi.py`](../../gateway/pi-web/commandapi.py), [`configapi.py`](../../gateway/pi-web/configapi.py) y [`otaapi.py`](../../gateway/pi-web/otaapi.py). El aprovisionamiento Web Serial se implementa en [`usb-config.ts`](../../gateway/pi-web/frontend/src/lib/usb-config.ts). Los nombres y números de nodo no sustituyen la identificación del equipo conectado.
+El visor aplica comprobaciones en [`identityapi.py`](../../gateway/web/identityapi.py), [`commandapi.py`](../../gateway/web/commandapi.py), [`configapi.py`](../../gateway/web/configapi.py) y [`otaapi.py`](../../gateway/web/otaapi.py). El aprovisionamiento Web Serial se implementa en [`usb-config.ts`](../../gateway/web/frontend/src/lib/usb-config.ts). Los nombres y números de nodo no sustituyen la identificación del equipo conectado.
 
 ## Servidor y persistencia
 
@@ -30,8 +30,8 @@ La migración [`006_physical_identity.sql`](../../server/db/migrations/006_physi
 
 ## Comprobación y distribución
 
-Las pruebas de identidad están en [`test_device_identity.py`](../../nodo/tests/test_device_identity.py), [`test_physical_identity.py`](../../gateway/pi-service/tests/test_physical_identity.py), [`test_identity_api.py`](../../gateway/pi-web/tests/test_identity_api.py) y [`test_physical_ingest.py`](../../server/consumer/tests/test_physical_ingest.py). Son evidencia local con el alcance de cada entorno; no certifican una instalación.
+Las pruebas de identidad están en [`test_device_identity.py`](../../nodo/tests/test_device_identity.py), [`test_physical_identity.py`](../../gateway/service/tests/test_physical_identity.py), [`test_identity_api.py`](../../gateway/web/tests/test_identity_api.py) y [`test_physical_ingest.py`](../../server/consumer/tests/test_physical_ingest.py). Son evidencia local con el alcance de cada entorno; no certifican una instalación.
 
-[`package_identity.py`](package_identity.py) y los instaladores de [`gateway`](../../gateway/pi-service/install_identity.sh) y [`servidor`](../../server/install_identity.sh) preparan actualizaciones de componentes existentes. El inventario de un paquete concreto se obtiene al generarlo; este mapa no declara imágenes compiladas o instaladas.
+[`package_identity.py`](package_identity.py) y los instaladores de [`gateway`](../../gateway/service/install_identity.sh) y [`servidor`](../../server/install_identity.sh) preparan actualizaciones de componentes existentes. El inventario de un paquete concreto se obtiene al generarlo; este mapa no declara imágenes compiladas o instaladas.
 
 La decisión de separar la dirección de red de la identidad física para distinguir una colisión de una sustitución autorizada se explica en [`006-equipment-identity.md`](../../docs/adr/006-equipment-identity.md).

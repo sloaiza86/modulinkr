@@ -62,7 +62,7 @@ El visor prepara una revisión con alcance, recuento e identificadores exactos. 
 
 ## 5. Consultas
 
-El [Gateway](../../gateway/pi-web/dataapi.py) consulta la [API HTTPS del Servidor](../../server/api/data_routes.py) con autenticación mutua. El Servidor autoriza la operación y consulta PostgreSQL localmente. El Gateway solicita los canales y el intervalo de tiempo. El Servidor calcula los agregados para las series y entrega el CSV de forma progresiva.
+El [Gateway](../../gateway/web/dataapi.py) consulta la [API HTTPS del Servidor](../../server/api/data_routes.py) con autenticación mutua. El Servidor autoriza la operación y consulta PostgreSQL localmente. El Gateway solicita los canales y el intervalo de tiempo. El Servidor calcula los agregados para las series y entrega el CSV de forma progresiva.
 
 En el Gateway, `unificar=true` reúne canales compatibles y `via` admite `all`, `lora` y `nbiot`. El Gateway transmite estos parámetros como `unify` y `source` en las solicitudes de series y de exportación. Si se omite la unificación, se consulta cada canal por separado.
 

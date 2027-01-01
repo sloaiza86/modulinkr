@@ -57,7 +57,7 @@ for ml_file in consumer_service.py consumer_status.py monitor_service.py server_
     install -v -m 0644 -o root -g root "$ml_source/consumer/$ml_file" "$ml_target/$ml_file"
 done
 ml_host_resources="$ml_source/host_resources.py"
-if [ ! -f "$ml_host_resources" ]; then ml_host_resources="$ml_source/../gateway/pi-web/host_resources.py"; fi
+if [ ! -f "$ml_host_resources" ]; then ml_host_resources="$ml_source/../gateway/web/host_resources.py"; fi
 install -v -m 0644 -o root -g root "$ml_host_resources" "$ml_target/host_resources.py"
 for ml_unit in modulinkr-consumer modulinkr-monitor; do
     python3 - "$ml_source/consumer/systemd/$ml_unit.service" "/etc/systemd/system/$ml_unit.service" "$ml_target" "$ml_user" "$ml_python" <<'PY'

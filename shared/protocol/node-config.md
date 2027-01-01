@@ -379,7 +379,7 @@ Estas limitaciones se documentan como estado actual. Resolverlas requiere una mo
 
 El formulario expone identidad, radio y encaminamiento de la Red LoRa, perfil celular, MQTT, bus, lecturas, escrituras y `ui`. Cada dispositivo tiene una dirección `slave_id`. `schema_version` se genera automáticamente y `deployment_id` se gestiona al asignar o transferir.
 
-La importación conserva el orden de lecturas y escrituras aunque se agrupen visualmente por función, limpia los opcionales ausentes y compara los parámetros compartidos con la red antes de sustituirlos. Un archivo normalizado se valida y se reconstruye con el formato vigente. El alta utiliza USB y la edición admite «Por USB» y «Por red (LoRa o NB-IoT)». La vía de red utiliza LoRa o NB-IoT según la ruta. El módulo de V2 [`node-configuration.ts`](../../gateway/pi-web/frontend/src/lib/node-configuration.ts) declara 3.8 y normaliza los archivos internos anteriores.
+La importación conserva el orden de lecturas y escrituras aunque se agrupen visualmente por función, limpia los opcionales ausentes y compara los parámetros compartidos con la red antes de sustituirlos. Un archivo normalizado se valida y se reconstruye con el formato vigente. El alta utiliza USB y la edición admite «Por USB» y «Por red (LoRa o NB-IoT)». La vía de red utiliza LoRa o NB-IoT según la ruta. El módulo de V2 [`node-configuration.ts`](../../gateway/web/frontend/src/lib/node-configuration.ts) declara 3.8 y normaliza los archivos internos anteriores.
 
 La configuración de Modbus incluye la ubicación y la asociación GPS. La importación conserva las asociaciones y la validación bloquea coordenadas y referencias inválidas antes de guardar.
 

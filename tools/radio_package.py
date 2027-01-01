@@ -10,11 +10,11 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 RADIO = Path('gateway/lora-radio')
-IMAGE = Path('gateway/pi-service/lora-radio.bin')
+IMAGE = Path('gateway/service/lora-radio.bin')
 RECORD = RADIO / 'distribution.json'
 PACKAGE_RECORD = 'radio-distribution.json'
 MIN_PROFILE_VERSION = (0, 5, 12)
-sys.path.insert(0, str(ROOT / 'gateway/pi-web'))
+sys.path.insert(0, str(ROOT / 'gateway/web'))
 from firmwaremeta import comparison, distribution_version, image_version, release_number
 
 

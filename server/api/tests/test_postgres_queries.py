@@ -24,7 +24,7 @@ from test_security import CertificateFactory
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / 'server/consumer/tests'), str(ROOT / 'server/consumer'),
-                str(ROOT / 'gateway/pi-web'), str(ROOT / 'gateway/pi-service')]
+                str(ROOT / 'gateway/web'), str(ROOT / 'gateway/service')]
 from test_physical_ingest import Database as PostgresProcess
 import identity_ingest
 

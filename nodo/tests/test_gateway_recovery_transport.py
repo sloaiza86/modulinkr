@@ -230,7 +230,7 @@ class GatewayRecoveryTransportTests(unittest.TestCase):
         from cryptography.hazmat.primitives import serialization
         from cryptography.hazmat.primitives.asymmetric import ec
 
-        sys.path.insert(0, str(ROOT / 'gateway/pi-service'))
+        sys.path.insert(0, str(ROOT / 'gateway/service'))
         import identity
         from node_remote_backup import (
             RECOVERY_IDENTITY, RECOVERY_TABLE, USB_ACK, WORK_TABLE, RemoteBackupError, RemoteNodeBackups, Target,

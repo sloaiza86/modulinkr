@@ -8,9 +8,13 @@
 
 En el [esquema 2](shared/protocol/software-updates.md#publicación), la firma cubre también el tamaño del contenido extraído del paquete del Gateway y el número de archivos. Antes de descargar y antes de detener los servicios se comprueba que haya espacio para instalar, recuperar la versión anterior y conservar las lecturas pendientes. Si falta espacio, se indica cuánto liberar y en qué volumen.
 
-Para la [instalación inicial en Debian y Ubuntu](gateway/pi-service/installer/README.md#instalación-nativa-en-pc) se prepara un paquete `.deb` para amd64 y otro para arm64. El bloque de instalación detecta el sistema y la arquitectura y comprueba la firma y la suma SHA-256 antes de solicitar permisos de administración. APT instala el paquete local y sus dependencias. Si se interrumpe el alta, se puede reanudar con el mismo paquete verificado. Este procedimiento no sirve para actualizar una instalación existente.
+Para la [instalación inicial en Debian y Ubuntu](gateway/service/installer/README.md#instalación-nativa-en-pc) se prepara un paquete `.deb` para amd64 y otro para arm64. El bloque de instalación detecta el sistema y la arquitectura y comprueba la firma y la suma SHA-256 antes de solicitar permisos de administración. APT instala el paquete local y sus dependencias. Si se interrumpe el alta, se puede reanudar con el mismo paquete verificado. Este procedimiento no sirve para actualizar una instalación existente.
 
 En la primera configuración de Raspberry Pi se puede preparar la radio LoRa antes de introducir el código de configuración. Si la pantalla de la radio ya muestra el código, se conserva su firmware. Cuando hace falta programarla, se exige confirmar el modelo y volver a conectar físicamente la misma placa al mismo puerto USB.
+
+Las instalaciones nuevas incluyen el actualizador de la 1.1.0. El paquete de mantenimiento del actualizador nativo no proporciona una vía de migración desde la 1.0.0.
+
+Las instalaciones del Gateway en Raspberry Pi, Linux nativo y Docker Compose utilizan `/opt/modulinkr/service/` para el servicio y `/opt/modulinkr/web/` para el visor. Los procedimientos de mantenimiento que hagan referencia a las rutas anteriores deben ajustarse a las nuevas.
 
 ### Actualizaciones
 

@@ -24,4 +24,4 @@ El código se consulta en la pantalla de la radio o en la consola local. Se mant
 
 Si la versión instalada coincide con la incluida en el Gateway o es posterior, se conserva. Si se programa la placa, se comprueba la versión tras el reinicio antes de configurar la red o restaurar una copia. Tras una interrupción se vuelve a comprobar la placa sin repetir la escritura automáticamente. Las actualizaciones de mantenimiento siguen un procedimiento independiente.
 
-[Diseño funcional](../functional-design/README.md#df-01-activar-el-sistema) · [Puesta en marcha](../../gateway/pi-web/README.md#alta-de-la-radio-lora) · [Índice de decisiones](README.md)
+[Diseño funcional](../functional-design/README.md#df-01-activar-el-sistema) · [Puesta en marcha](../../gateway/web/README.md#alta-de-la-radio-lora) · [Índice de decisiones](README.md)

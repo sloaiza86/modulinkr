@@ -974,7 +974,7 @@ El Pi comunica el número de nodos en línea y el total de identificadores disti
 
 La orden `OLED_INSTALLING` muestra «Continúa en el navegador» mientras la sesión del asistente está activa tras usar el código. La orden `OLED_SETUP` incluye el código de ocho dígitos ASCII y su vigencia restante, entre 1 y 900 segundos. La vista muestra la IP y el código en letra grande junto al símbolo compacto. El código se borra al cambiar de vista, al vencer o al perder el enlace serie.
 
-Durante el hotspot se utiliza `WIFI_AP` con SSID, dirección HTTPS y contraseña temporal, separados por tabuladores. Se muestran el SSID, la contraseña completa, la IP y la indicación de PRG. La contraseña no se retransmite por LoRa ni se devuelve en el log serie. El botón PRG, mientras se muestra el hotspot, produce `[wifi] retry`. El procedimiento y la gestión de credenciales se describen en [`wifi-recovery.md`](../../gateway/pi-service/wifi-recovery.md).
+Durante el hotspot se utiliza `WIFI_AP` con SSID, dirección HTTPS y contraseña temporal, separados por tabuladores. Se muestran el SSID, la contraseña completa, la IP y la indicación de PRG. La contraseña no se retransmite por LoRa ni se devuelve en el log serie. El botón PRG, mientras se muestra el hotspot, produce `[wifi] retry`. El procedimiento y la gestión de credenciales se describen en [`wifi-recovery.md`](../../gateway/service/wifi-recovery.md).
 
 Cuando el recuperador confirma la fase `reconnecting`, el Pi envía `OLED_WIFI_CONNECTING`. En español, la radio LoRa muestra «Conectando a la red Wi-Fi» y limpia la contraseña del hotspot anterior. El estado de IP, hotspot o reinicio posterior sustituye este aviso. El límite sin actualización es de 20 s.
 
@@ -1078,10 +1078,10 @@ Las funciones de construcción, recepción y aplicación son la referencia para 
 | Catálogo mediante supernodo | [`catalog_relay.h`](../../nodo/src/catalog_relay.h) y [`catalog_transport.h`](../../nodo/src/catalog_transport.h). |
 | Órdenes Modbus | [`command_wire.h`](../../nodo/src/command_wire.h) y [`write_commands.cpp`](../../nodo/src/write_commands.cpp). |
 | Configuración y actualización | [`cfgota.h`](../../nodo/src/cfgota.h), [`fwbcast.cpp`](../../nodo/src/fwbcast.cpp) y [`fwota.cpp`](../../nodo/src/fwota.cpp). |
-| Parser y serialización del Pi | [`protocol.py`](../../gateway/pi-service/protocol.py), `parse_frame()`, `identity_frame()` y `parse_catalog()`. |
-| Procesamiento y confirmaciones del Pi | [`gateway_service.py`](../../gateway/pi-service/gateway_service.py), [`buffer.py`](../../gateway/pi-service/buffer.py) y [`identity.py`](../../gateway/pi-service/identity.py). |
-| Extensiones de catálogo en Python | [`modbus_command.py`](../../gateway/pi-service/modbus_command.py), `catalog_tail()`. |
+| Parser y serialización del Pi | [`protocol.py`](../../gateway/service/protocol.py), `parse_frame()`, `identity_frame()` y `parse_catalog()`. |
+| Procesamiento y confirmaciones del Pi | [`gateway_service.py`](../../gateway/service/gateway_service.py), [`buffer.py`](../../gateway/service/buffer.py) y [`identity.py`](../../gateway/service/identity.py). |
+| Extensiones de catálogo en Python | [`modbus_command.py`](../../gateway/service/modbus_command.py), `catalog_tail()`. |
 | Transporte local y radio del gateway | [`main.cpp` del módulo de radio LoRa](../../gateway/lora-radio/src/main.cpp). |
-| Restricciones de la actualización desde el visor | [`otaapi.py`](../../gateway/pi-web/otaapi.py). |
+| Restricciones de la actualización desde el visor | [`otaapi.py`](../../gateway/web/otaapi.py). |
 
 [`node-config.md`](node-config.md) define el JSON de configuración; [`batch-format.md`](batch-format.md) describe el transporte MQTT de medidas y catálogos; [`commands-format.md`](commands-format.md) y [`mesh-configuration.md`](mesh-configuration.md) desarrollan las operaciones remotas. [`identity-safety.md`](identity-safety.md) y [`identity-files.md`](identity-files.md) recogen las condiciones de identidad y conservación de datos. [`mac.md`](mac.md) y [`radio-recovery.md`](radio-recovery.md) describen acceso al canal y recuperación de radio.

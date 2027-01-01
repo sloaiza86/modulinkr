@@ -24,7 +24,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 import httpx
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / path) for path in ('gateway/pi-web', 'gateway/pi-service', 'server')]
+sys.path[:0] = [str(ROOT / path) for path in ('gateway/web', 'gateway/service', 'server')]
 from api import configure_proxy, update_distribution, update_routes
 import update_catalog
 import update_gateway
@@ -150,7 +150,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert profile.httpx_proxy('https://vm.local') is None
     assert profile.httpx_proxy('https://93.184.216.34') is not None
 """
-        result = subprocess.run([sys.executable, '-I', '-B', '-c', program, str(ROOT / 'gateway/pi-service')],
+        result = subprocess.run([sys.executable, '-I', '-B', '-c', program, str(ROOT / 'gateway/service')],
                                 capture_output=True, text=True, check=False, timeout=15)
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -248,7 +248,7 @@ class CatalogTests(unittest.TestCase):
             'gateway': asset('gateway', b'old', version='0.65.14'),
             'radio': asset('radio', b'radio', version='0.5.13')})
         with tarfile.open(self.directory / 'gateway.tar.gz', 'w:gz') as archive:
-            for name, body in (('update-runtime.json', b'{}'), ('pi-web/web_service.py', b'new')):
+            for name, body in (('update-runtime.json', b'{}'), ('web/web_service.py', b'new')):
                 info = tarfile.TarInfo(name)
                 info.size = len(body)
                 archive.addfile(info, io.BytesIO(body))
@@ -454,8 +454,8 @@ class CatalogTests(unittest.TestCase):
 
     def test_archive_rejects_paths_symlinks_and_duplicate_files(self):
         for name, symlink, duplicate in (
-            ('../unexpected.py', False, False), ('pi-service/file.py', True, False),
-            ('pi-service/file.py', False, True), ('pi-service/.venv/bin/python', False, False),
+            ('../unexpected.py', False, False), ('service/file.py', True, False),
+            ('service/file.py', False, True), ('service/.venv/bin/python', False, False),
         ):
             with self.subTest(name=name, symlink=symlink, duplicate=duplicate):
                 package = self.directory / 'package.tgz'
@@ -545,11 +545,11 @@ class CatalogTests(unittest.TestCase):
             client.get.assert_called_once()
 
     def test_gateway_archive_only_accepts_current_viewer_files(self):
-        for name in ('pi-web/frontend/dist/index.html', 'pi-web/frontend/dist/assets/app-hash.js',
-                     'pi-web/static/rak-onboarding.js', 'pi-web/static/locales/firmware-incidents.es.json'):
+        for name in ('web/frontend/dist/index.html', 'web/frontend/dist/assets/app-hash.js',
+                     'web/static/rak-onboarding.js', 'web/static/locales/firmware-incidents.es.json'):
             self.assertTrue(update_install.permitted_file('gateway', name), name)
-        for name in ('pi-web/frontend/dist/bench-bar.js', 'pi-web/static/index.html',
-                     'pi-web/static/mdi/manifest.json', 'pi-web/static/vendor/echarts.min.js'):
+        for name in ('web/frontend/dist/bench-bar.js', 'web/static/index.html',
+                     'web/static/mdi/manifest.json', 'web/static/vendor/echarts.min.js'):
             self.assertFalse(update_install.permitted_file('gateway', name), name)
 
     def test_only_a_verified_automatic_check_emits_available_versions(self):
@@ -745,7 +745,7 @@ class InstallationTests(unittest.TestCase):
         self.state.mkdir()
         self.unrelated = self.runtime / 'modulinkr_buffer.db'
         self.unrelated.write_bytes(b'measurements')
-        self.app = self.runtime / 'pi-web' / 'web_service.py'
+        self.app = self.runtime / 'web' / 'web_service.py'
         self.app.parent.mkdir()
         self.app.write_text('version = 1\n')
         self.served_build = {('/logout' if name == 'index.html' else '/' + name): body
@@ -757,16 +757,16 @@ class InstallationTests(unittest.TestCase):
         self.enterContext(patch.object(update_catalog, 'RUNTIME_DIRECTORY', helpers))
         self.port_helper = directory / 'modulinkr-web/set_lora_port.sh'
         self.port_helper.parent.mkdir()
-        self.port_helper.write_bytes((ROOT / 'gateway/pi-service/set_lora_port.sh').read_bytes())
+        self.port_helper.write_bytes((ROOT / 'gateway/service/set_lora_port.sh').read_bytes())
         self.port_helper.chmod(0o755)
-        build_files = {'pi-web/frontend/dist/index.html': self.served_build['/logout'],
+        build_files = {'web/frontend/dist/index.html': self.served_build['/logout'],
                        update_catalog.RUNTIME_MANIFEST: update_catalog.runtime_manifest('gateway', ROOT)}
-        build_files.update({f'pi-web/frontend/dist{url}': body for url, body in self.served_build.items()
+        build_files.update({f'web/frontend/dist{url}': body for url, body in self.served_build.items()
                             if url.startswith('/assets/')})
         self.published = directory / 'gateway.tar.gz'
         with tarfile.open(self.published, 'w:gz') as output:
-            for name, content in (('pi-service/gateway_service.py', b'version = 2\n'),
-                                  ('pi-web/web_service.py', b'version = 2\n'),
+            for name, content in (('service/gateway_service.py', b'version = 2\n'),
+                                  ('web/web_service.py', b'version = 2\n'),
                                   *build_files.items()):
                 entry = tarfile.TarInfo(name)
                 entry.size = len(content)
@@ -798,7 +798,7 @@ class InstallationTests(unittest.TestCase):
                 if arguments[0] == 'modulinkr-diagnostics.service':
                     return 'active' if self.diagnostics_active else 'inactive'
                 return 'active' if self.bacnet_active else 'inactive'
-            directory = 'pi-web' if arguments[0] == update_install.GATEWAY_UNITS[1] else 'pi-service'
+            directory = 'web' if arguments[0] == update_install.GATEWAY_UNITS[1] else 'service'
             return str(self.runtime / directory)
         if command == 'is-active':
             return 'active'
@@ -870,15 +870,122 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(update_install.version('gateway'), '1.2.3')
         self.assertEqual(self.unrelated.read_bytes(), b'measurements')
         previous = self.state / 'previous-gateway'
-        self.assertEqual((previous / 'backup' / 'pi-web/web_service.py').read_text(), 'version = 1\n')
+        self.assertEqual((previous / 'backup' / 'web/web_service.py').read_text(), 'version = 1\n')
         self.assertEqual(json.loads((self.state / 'status.json').read_bytes())['phase'], 'completed')
+
+    def test_server_transition_undoes_only_the_permission_migration(self):
+        tx = update_install.Transaction('server')
+        tx.directory.mkdir()
+        db = sqlite3.connect(':memory:', isolation_level=None)
+        self.addCleanup(db.close)
+        db.executescript("""
+            CREATE TABLE management_state(id INTEGER PRIMARY KEY, revision INTEGER, profiles TEXT);
+            INSERT INTO management_state VALUES(1,8,'old');
+            CREATE TABLE user_metadata(subject TEXT PRIMARY KEY, overrides TEXT);
+            INSERT INTO user_metadata VALUES('original','deny');
+        """)
+        with patch.object(update_install, 'permission_store', side_effect=lambda: nullcontext(db)):
+            update_install.save_permissions(tx)
+            db.executescript("""
+                CREATE TABLE permission_catalog(id INTEGER PRIMARY KEY);
+                CREATE TABLE gateway_install_grants(subject TEXT PRIMARY KEY);
+                INSERT INTO permission_catalog VALUES(1);
+                UPDATE management_state SET revision=9, profiles='new';
+                UPDATE user_metadata SET overrides='changed';
+                INSERT INTO user_metadata VALUES('additional','keep');
+            """)
+            with self.assertRaisesRegex(update_catalog.UpdateError, 'database_review_required'):
+                update_install.restore_permissions(tx)
+            self.assertEqual(db.execute('SELECT count(*) FROM user_metadata').fetchone()[0], 2)
+            db.execute("DELETE FROM user_metadata WHERE subject='additional'")
+            update_install.restore_permissions(tx)
+            self.assertEqual(db.execute('SELECT * FROM management_state').fetchone(), (1, 8, 'old'))
+            self.assertEqual(db.execute('SELECT * FROM user_metadata').fetchone(), ('original', 'deny'))
+            update_install.save_permissions(tx)
+
+    def test_gateway_transition_restores_paths_and_interpreters_if_start_fails(self):
+        units = self.runtime / 'units'
+        units.mkdir()
+        (self.runtime / 'update-versions').mkdir()
+        (self.runtime / 'update-versions/gateway').write_text('0.65.23')
+        self.catalog.data['packages']['gateway']['version'] = '1.1.0'
+        names = update_install.GATEWAY_FOLDERS
+        old = [self.runtime / update_install.legacy_folder(name) for name in names]
+        self.app.parent.rename(old[1])
+        for source in old:
+            binary = source / '.venv/bin/python'
+            binary.parent.mkdir(parents=True)
+            binary.touch()
+            (source / '.venv/bin/tool').write_text(f'#!{binary}\n')
+        for name, folder in zip(update_install.GATEWAY_UNITS, old):
+            (units / name).write_text(f'[Service]\nWorkingDirectory={folder}\n')
+        for unit in ('modulinkr-package-update.service', update_install.RECOVERY_UNIT):
+            suffix = ' --recover' if unit == update_install.RECOVERY_UNIT else ''
+            (units / unit).write_text(f'[Service]\nExecStart={old[1]}/.venv/bin/python -B '
+                                      f'/usr/local/libexec/modulinkr-updates/update_install.py gateway{suffix}\n')
+        before = {path: path.read_bytes() for path in units.iterdir()}
+        env = self.runtime / 'modulinkr/web.env'
+        env.parent.mkdir()
+        initial = f'MODULINKR_GUI_V2_DIST={old[1]}/frontend/dist\n'
+        env.write_text(initial)
+        env.chmod(0o600)
+        observations = []
+
+        def health(*_):
+            observations.append(self.app.parent.exists())
+            if len(observations) == 1:
+                self.assertEqual(self.app.read_text(), 'version = 2\n')
+                self.assertTrue(all(not path.exists() for path in old))
+                self.assertNotIn(str(old[1]), env.read_text())
+                self.assertIn(str(self.app.parent), (self.app.parent / '.venv/bin/tool').read_text())
+                raise update_catalog.UpdateError('update_health_check_failed')
+
+        def control(command, *args):
+            if command == 'show' and '--property=WorkingDirectory' in args and old[1].exists():
+                return str(old[update_install.GATEWAY_UNITS.index(args[0])])
+            return self.systemctl(command, *args)
+
+        with (patch.multiple(update_install, SYSTEMD_DIRECTORY=units, ETC=self.runtime, protected_directory=lambda p: None,
+                             systemctl=control, healthy=health),
+              patch.object(update_install.os, 'fchown'),
+              patch.object(update_install, 'host_target', side_effect=lambda component, path: self.runtime / path),
+              self.assertRaisesRegex(update_catalog.UpdateError, 'health_check_failed')):
+            update_install.apply('gateway', self.catalog, self.published, self.digest)
+        self.assertEqual(observations, [True, False])
+        self.assertEqual({path: path.read_bytes() for path in units.iterdir()}, before)
+        self.assertEqual(env.read_text(), initial)
+        self.assertEqual((old[1] / 'web_service.py').read_text(), 'version = 1\n')
+        self.assertEqual(update_install.version('gateway'), '0.65.23')
+        self.assertEqual(self.unrelated.read_bytes(), b'measurements')
+        for name, source in zip(names, old):
+            self.assertFalse((self.runtime / name).exists())
+            self.assertEqual((source / '.venv/bin/tool').read_text(), f'#!{source}/.venv/bin/python\n')
+
+    def test_transition_requires_recent_confirmation_from_the_upgraded_server(self):
+        candidate = dict(self.catalog.data['packages']['gateway'], version='1.1.0', requires={'server': '1.1.0'},
+                         tag='v1.1.0', commit='a' * 40)
+        self.catalog.data.update(tag='v1.1.0', schema=2, sequence=2, packages={'gateway': candidate})
+        (self.runtime / 'update-versions').mkdir()
+        (self.runtime / 'update-versions/gateway').write_text('0.65.23')
+        (self.runtime / update_catalog.CATALOG_NAME).write_bytes(b'{}')
+        for version, age, accepted in (('0.65.23', 1, False), ('1.1.0', 310, False), ('1.1.0', 1, True)):
+            info = dict(checked_at=int(time.time()) - 3600, attempted_at=int(time.time()) - age, server_version=version)
+            (self.runtime / 'observation.json').write_text(json.dumps(info))
+            with (self.subTest(version=version, age=age), patch.object(update_install, 'INBOX', self.runtime),
+                  patch.object(update_install, 'verify_catalog', return_value=self.catalog)):
+                if accepted:
+                    result = update_install.direct_input('gateway', self.runtime, 'a' * 40)
+                    self.assertEqual(result[2], self.digest)
+                else:
+                    with self.assertRaisesRegex(update_catalog.UpdateError, 'dependency_required'):
+                        update_install.direct_input('gateway', self.runtime, 'a' * 40)
 
     def test_gateway_update_corrects_boot_order_and_restores_original_units(self):
         directory = self.runtime / 'systemd'
         directory.mkdir()
         original = {}
         for name, script in zip(update_install.GATEWAY_UNITS, ('gateway.sh', 'web.sh')):
-            source = (ROOT / 'gateway/pi-service/installer/lib' / script).read_bytes()
+            source = (ROOT / 'gateway/service/installer/lib' / script).read_bytes()
             unit = b'[Unit]\n' + source.split(b'[Unit]\n', 1)[1].split(b'\nEOF', 1)[0] + b'\n'
             path = directory / name
             original[path] = unit.replace(b'After=network-online.target\n', b'After=multi-user.target\n')
@@ -916,7 +1023,7 @@ class InstallationTests(unittest.TestCase):
         unit_directory = self.runtime / 'systemd'
         override = unit_directory / update_install.GATEWAY_VIEWER_DROP_IN
         extraction = update_install.extract
-        viewer = self.runtime / 'pi-web/.venv/bin'
+        viewer = self.runtime / 'web/.venv/bin'
         legacy_override = override.with_name('zz-signed-update-runtime.conf')
         legacy_contents = (f'[Service]\nExecStart=\n'
                            f'ExecStart={viewer}/uvicorn web_service:app --host 0.0.0.0 --port 8443\n')
@@ -925,8 +1032,8 @@ class InstallationTests(unittest.TestCase):
 
         def archive_with_runner(component, artifact, staging, **sizes):
             files = extraction(component, artifact, staging, **sizes)
-            (staging / 'pi-web/container_viewer.py').write_text('version = 2\n')
-            return files | {'pi-web/container_viewer.py'}
+            (staging / 'web/container_viewer.py').write_text('version = 2\n')
+            return files | {'web/container_viewer.py'}
 
         def systemctl(command, *arguments):
             if '--property=ExecStart' in arguments:
@@ -946,7 +1053,7 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(self.commands.count(('daemon-reload',)), 2)
         self.assertFalse(override.exists())
         self.assertEqual(legacy_override.read_text(), legacy_contents)
-        self.assertFalse((self.runtime / 'pi-web/container_viewer.py').exists())
+        self.assertFalse((self.runtime / 'web/container_viewer.py').exists())
         self.assertEqual(self.app.read_text(), 'version = 1\n')
 
     def test_failed_health_restores_files_and_preserves_buffer(self):
@@ -956,7 +1063,7 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(self.app.read_text(), 'version = 1\n')
         self.assertIsNone(update_install.version('gateway'))
         self.assertEqual(self.unrelated.read_bytes(), b'measurements')
-        self.assertFalse((self.runtime / 'pi-web/frontend/dist/index.html').exists())
+        self.assertFalse((self.runtime / 'web/frontend/dist/index.html').exists())
         self.assertEqual(json.loads((self.state / 'status.json').read_bytes())['phase'], 'rolled_back')
 
     def test_running_diagnostics_are_restored_with_the_gateway(self):
@@ -1002,7 +1109,7 @@ class InstallationTests(unittest.TestCase):
     def test_boot_recovery_restores_prepared_journal_without_starting_units(self):
         transaction = update_install.Transaction('gateway', digest=self.digest)
         transaction.directory.mkdir()
-        transaction.backup({'pi-web/web_service.py'}, update_install.GATEWAY_UNITS, '2.0.0')
+        transaction.backup({'web/web_service.py'}, update_install.GATEWAY_UNITS, '2.0.0')
         self.app.write_text('version = 2\n')
         update_install.Transaction('gateway').restore(boot=True)
         self.assertEqual(self.app.read_text(), 'version = 1\n')
@@ -1035,7 +1142,7 @@ class InstallationTests(unittest.TestCase):
     def test_pending_database_review_stops_a_second_server_install_after_interruption(self):
         transaction = update_install.Transaction('server', digest='f' * 64)
         transaction.directory.mkdir()
-        transaction.backup({'pi-web/web_service.py'}, update_install.SERVER_UNITS, '1.2.2')
+        transaction.backup({'web/web_service.py'}, update_install.SERVER_UNITS, '1.2.2')
         (transaction.directory / 'database-backup').write_text('database-to-review')
         self.app.write_text('version = 2\n')
         catalog, source, digest = self.server_package()
@@ -1051,7 +1158,7 @@ class InstallationTests(unittest.TestCase):
     def test_server_recovery_preserves_backup_and_keeps_services_stopped(self):
         transaction = update_install.Transaction('server')
         transaction.directory.mkdir()
-        transaction.backup({'pi-web/web_service.py'}, update_install.SERVER_UNITS, '2.0.0')
+        transaction.backup({'web/web_service.py'}, update_install.SERVER_UNITS, '2.0.0')
         dump = self.state / 'postgres.dump'
         dump.write_bytes(b'dump fixture')
         (transaction.directory / 'database-backup').write_text(str(dump))
@@ -1085,7 +1192,7 @@ class InstallationTests(unittest.TestCase):
                          'api/external_mqtt_worker.py', 'api/query_access.py', 'api/external_database.py',
                          'api/configure_proxy.py', 'api/configuration.py'):
                 expected[name] = (ROOT / 'server' / name).read_bytes()
-            expected['consumer/modbus_command.py'] = (ROOT / 'gateway/pi-service/modbus_command.py').read_bytes()
+            expected['consumer/modbus_command.py'] = (ROOT / 'gateway/service/modbus_command.py').read_bytes()
             expected['api/query_access.sql'] = (ROOT / 'server/api/query_access.sql').read_bytes()
             expected['api/mcp_access.sql'] = b'BEGIN; COMMIT;'
             expected.update(dict.fromkeys(update_install.SERVER_OPTIONAL_PACKAGES, b'[Service]\nNewUnit=yes\n'))
@@ -1113,7 +1220,7 @@ class InstallationTests(unittest.TestCase):
         original = policy('/usr/local/lib/modulinkr', actions[:6])
         rule.write_bytes(original)
         rule.chmod(0o440)
-        expected = policy(self.runtime / 'pi-service', actions)
+        expected = policy(self.runtime / 'service', actions)
         self.enterContext(patch.object(update_install, 'ETC', etc))
         self.enterContext(patch.object(update_install.os, 'fchown'))
         self.enterContext(patch.object(update_install, 'host_target', side_effect=lambda component, name: etc / name))
@@ -1163,7 +1270,7 @@ class InstallationTests(unittest.TestCase):
     def test_gateway_fails_closed_for_root_and_partial_network_module_sets(self):
         _, _, _, run = self.network_fixture()
         with self.assertRaisesRegex(update_install.UpdateError, 'archive_incomplete'):
-            update_install.gateway_network_policy({'pi-service/network_config.py'}, self.state)
+            update_install.gateway_network_policy({'service/network_config.py'}, self.state)
         with patch.object(update_install.pwd, 'getpwnam', return_value=Mock(pw_uid=0)):
             with self.assertRaisesRegex(update_install.UpdateError, 'layout_unsupported'):
                 update_install.gateway_network_policy(update_install.NETWORK_MODULES, self.state)

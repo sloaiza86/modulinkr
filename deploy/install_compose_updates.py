@@ -134,7 +134,7 @@ def prepare_runtime(component):
     runtime = RUNTIME / component
     code_directory(runtime)
     for name in WORKER_FILES:
-        source = checked_path(ROOT / 'gateway/pi-service' / name)
+        source = checked_path(ROOT / 'gateway/service' / name)
         write(runtime / name, source.read_bytes())
     if component == 'server':
         api = runtime / 'api'
@@ -271,7 +271,7 @@ def main():
     parser.add_argument('component', choices=('gateway', 'server'))
     parser.add_argument('--compose-file', type=Path, action='append', required=True)
     parser.add_argument('--env-file', type=Path)
-    parser.add_argument('--public-key', type=Path, default=ROOT / 'gateway/pi-service/update-catalog.pub')
+    parser.add_argument('--public-key', type=Path, default=ROOT / 'gateway/service/update-catalog.pub')
     parser.add_argument('--preserve-layout', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if os.geteuid() or sys.platform != 'linux':

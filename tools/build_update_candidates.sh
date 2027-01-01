@@ -8,10 +8,10 @@ shift 2
 mkdir -p "$destination"
 components=" $* "
 if [[ "$components" == *' gateway '* ]]; then
-    bash "$root/gateway/pi-web/get_vendor.sh"
-    npm --prefix "$root/gateway/pi-web/frontend" ci
-    npm --prefix "$root/gateway/pi-web/frontend" test
-    npm --prefix "$root/gateway/pi-web/frontend" run build
+    bash "$root/gateway/web/get_vendor.sh"
+    npm --prefix "$root/gateway/web/frontend" ci
+    npm --prefix "$root/gateway/web/frontend" test
+    npm --prefix "$root/gateway/web/frontend" run build
 fi
 if [[ "$components" == *' nodes '* || "$components" == *' radio '* ]]; then
     pio="$HOME/.platformio/penv/bin"

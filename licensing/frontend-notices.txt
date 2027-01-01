@@ -1624,7 +1624,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ============================================================================
 [WEB-851f7d948bdf]
 @mdi/svg@7.4.47 | https://registry.npmjs.org/@mdi/svg/-/svg-7.4.47.tgz | package/LICENSE
-gateway/pi-web/frontend/src/assets/network/MDI-LICENSE.txt
+gateway/web/frontend/src/assets/network/MDI-LICENSE.txt
 ----------------------------------------------------------------------------
 
 Pictogrammers Free License
@@ -2778,7 +2778,7 @@ SOFTWARE.
 [WEB-d99bf3271ffd]
 braces@3.0.3 | LICENSE
 fill-range@7.1.1 | LICENSE
-gateway/pi-web/frontend/scripts/security/braces-LICENSE.txt
+gateway/web/frontend/scripts/security/braces-LICENSE.txt
 is-number@7.0.0 | LICENSE
 micromatch@4.0.8 | LICENSE
 ----------------------------------------------------------------------------
@@ -5540,8 +5540,8 @@ SOFTWARE.
 
 ============================================================================
 [WEB-5e50d7b77ea9]
-gateway/pi-web/frontend/public/easyui-LICENSE.txt
-gateway/pi-web/frontend/src/components/easyui/LICENSE.txt
+gateway/web/frontend/public/easyui-LICENSE.txt
+gateway/web/frontend/src/components/easyui/LICENSE.txt
 ----------------------------------------------------------------------------
 
 MIT License
@@ -5568,7 +5568,7 @@ SOFTWARE.
 
 ============================================================================
 [WEB-83d98b823e88]
-gateway/pi-web/frontend/public/mapcn-LICENSE.txt
+gateway/web/frontend/public/mapcn-LICENSE.txt
 ----------------------------------------------------------------------------
 
 MIT License
@@ -5595,7 +5595,7 @@ SOFTWARE.
 
 ============================================================================
 [WEB-07f369c3539f]
-gateway/pi-web/frontend/src/components/dashboardblocks/LICENSE.txt
+gateway/web/frontend/src/components/dashboardblocks/LICENSE.txt
 ----------------------------------------------------------------------------
 
 MIT License
@@ -5622,7 +5622,7 @@ THE SOFTWARE.
 
 ============================================================================
 [WEB-d7197693e678]
-gateway/pi-web/frontend/src/components/easyui/NOTICE.txt
+gateway/web/frontend/src/components/easyui/NOTICE.txt
 ----------------------------------------------------------------------------
 
 Velocity Toast, EasyUI. https://easyui.site/components/velocity-toast
@@ -5638,7 +5638,7 @@ Los avisos utilizan el Toast existente de ModuLinkr.
 
 ============================================================================
 [WEB-a7c44b6c26e9]
-gateway/pi-web/frontend/src/components/identity/cnippet-LICENSE.txt
+gateway/web/frontend/src/components/identity/cnippet-LICENSE.txt
 ----------------------------------------------------------------------------
 
 MIT License
@@ -5665,7 +5665,7 @@ SOFTWARE.
 
 ============================================================================
 [WEB-fada7a55130c]
-gateway/pi-web/frontend/src/components/identity/NOTICE.txt
+gateway/web/frontend/src/components/identity/NOTICE.txt
 ----------------------------------------------------------------------------
 
 Componentes de identidad de ModuLinkr
@@ -5736,7 +5736,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================================
 [WEB-a02eb4735120]
-gateway/pi-web/frontend/src/components/reui/LICENSE.txt
+gateway/web/frontend/src/components/reui/LICENSE.txt
 ----------------------------------------------------------------------------
 
 MIT License
@@ -5751,7 +5751,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ============================================================================
 [WEB-9f52f4f415a1]
-gateway/pi-web/frontend/src/components/vibra/NOTICE.txt
+gateway/web/frontend/src/components/vibra/NOTICE.txt
 ----------------------------------------------------------------------------
 
 Number Input adapted from Vibra UI by @ekibuilds.
@@ -12723,7 +12723,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================================
 [WEB-d51cd807b483]
-gateway/pi-web/frontend/public/assets/notification-notices.txt
+gateway/web/frontend/public/assets/notification-notices.txt
 ----------------------------------------------------------------------------
 
 beUI Sounds, Notify. https://github.com/starc007/ui-components/blob/e26cb598d1f75738c0a61775cd06255b7d3310ba/lib/sounds/notify.ts
@@ -12753,7 +12753,7 @@ SOFTWARE.
 
 ============================================================================
 [WEB-0655b0b6784e]
-gateway/pi-web/frontend/public/assets/welcome-notices.txt
+gateway/web/frontend/public/assets/welcome-notices.txt
 ----------------------------------------------------------------------------
 
 ModuLinkr. Sevilla V4. La Fama

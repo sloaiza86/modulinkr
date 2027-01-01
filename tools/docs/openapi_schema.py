@@ -21,7 +21,7 @@ def offline(event, args):
 
 def application(surface):
     if surface == 'gateway':
-        sys.path.insert(0, str(ROOT / 'gateway/pi-web'))
+        sys.path.insert(0, str(ROOT / 'gateway/web'))
         from web_service import app
         return app
 

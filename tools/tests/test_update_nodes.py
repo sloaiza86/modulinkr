@@ -18,7 +18,7 @@ from unittest.mock import patch
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / path) for path in ('tools', 'gateway/pi-service', 'gateway/pi-web', 'gateway/pi-web/tests', 'server')]
+sys.path[:0] = [str(ROOT / path) for path in ('tools', 'gateway/service', 'gateway/web', 'gateway/web/tests', 'server')]
 from firmware_release_fixture import PUBLIC_KEY, RELEASE_KEY, sign_image
 from check_sqlite_recovery import ARDUINOJSON_VERSION, prepare_arduinojson, verify_bench_record, verify_record
 
@@ -33,7 +33,7 @@ class SQLiteSigningTests(unittest.TestCase):
               f'evidence {digest} for {base}')
     reuse = (f'Bench; SQLite load unchanged from {tag} at {base}, '
              f'evidence {digest} for {COMMIT}')
-    viewer = 'gateway/pi-web/frontend/src/'
+    viewer = 'gateway/web/frontend/src/'
 
     def verify(self, path, *, metadata=None, note=None, ancestor=True, mode='100644'):
 
@@ -65,11 +65,11 @@ class SQLiteSigningTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.verify(self.viewer + path), self.digest)
         for path in ('docs/help/manual/es.md', 'docs/help/screens/es/manual-lirki.png',
-                     'gateway/pi-web/smtp_api.py', 'server/api/smtp_settings.py',
-                     'gateway/pi-web/assistant_api.py', 'gateway/pi-web/lirki_api.py',
+                     'gateway/web/smtp_api.py', 'server/api/smtp_settings.py',
+                     'gateway/web/assistant_api.py', 'gateway/web/lirki_api.py',
                      'server/api/tests/test_user_history.py', 'tools/tests/test_update_distribution.py',
                      'tools/tests/test_update_workers.py', 'server/consumer/tests/test_durable_queue.py',
-                     'gateway/pi-service/tests/test_config.py'):
+                     'gateway/service/tests/test_config.py'):
             with self.subTest(path=path):
                 self.assertEqual(self.verify(path), self.digest)
         with self.assertRaises(SystemExit):
@@ -78,34 +78,34 @@ class SQLiteSigningTests(unittest.TestCase):
 
     def test_shared_inputs_require_an_explicit_review(self):
         reviewed = self.reuse.replace('unchanged from', 'unchanged after shared code review from')
-        for path in ('gateway/pi-web/web_service.py', 'gateway/pi-web/supervision.py',
-                     'gateway/pi-web/assistant_identity.py', 'gateway/pi-web/lirki_data.py',
-                     'gateway/pi-service/update_catalog.py', 'gateway/pi-service/update_install.py',
-                     'gateway/pi-web/cloud_client.py', 'gateway/pi-web/lirki_reports.py',
-                     'gateway/pi-web/update_gateway.py', 'server/api/user_management.py',
+        for path in ('gateway/web/web_service.py', 'gateway/web/supervision.py',
+                     'gateway/web/assistant_identity.py', 'gateway/web/lirki_data.py',
+                     'gateway/service/update_catalog.py', 'gateway/service/update_install.py',
+                     'gateway/web/cloud_client.py', 'gateway/web/lirki_reports.py',
+                     'gateway/web/update_gateway.py', 'server/api/user_management.py',
                      'server/api/user_routes.py', 'tools/check_sqlite_recovery.py',
                      '.github/workflows/bench-artifacts.yml'):
             with self.subTest(path=path):
                 with self.assertRaises(SystemExit):
                     self.verify(path)
                 self.assertEqual(self.verify(path, note=reviewed), self.digest)
-        self.assertEqual(self.verify('gateway/pi-web/install_gui_v2_bench.sh', mode='100755',
+        self.assertEqual(self.verify('gateway/web/install_gui_v2_bench.sh', mode='100755',
                                      note=reviewed), self.digest)
         with self.assertRaises(SystemExit):
-            self.verify('gateway/pi-service/buffer.py', note=reviewed)
+            self.verify('gateway/service/buffer.py', note=reviewed)
 
     def test_reception_persistence_recovery_and_unknown_changes_require_a_new_run(self):
         reviewed = self.reuse.replace('unchanged from', 'unchanged after shared code review from')
-        for path in ('gateway/pi-service/gateway_service.py', 'gateway/pi-service/radio_rx_parser.py',
-                     'gateway/pi-service/buffer.py', 'gateway/pi-service/mqtt_publisher.py',
-                     'gateway/pi-service/sqlite_contention.py', 'gateway/pi-service/backup_snapshot.py',
-                     'gateway/pi-service/gateway_diagnostics.py', 'gateway/pi-service/operational_events.py',
-                     'gateway/pi-service/tests/test_return_route.py', 'server/api/alarm_store.py',
-                     'gateway/pi-web/event_observer.py', 'gateway/pi-web/maintenanceapi.py',
-                     'gateway/pi-service/requirements.txt', 'gateway/pi-web/backup_snapshot.py',
-                     'server/consumer/durable_queue.py', 'gateway/pi-web/diagnosticsapi.py',
-                     'gateway/pi-web/netstatus.py', 'gateway/pi-web/backup_store.py',
-                     'gateway/pi-web/frontend/package-lock.json', self.viewer + 'locales/es.json.py',
+        for path in ('gateway/service/gateway_service.py', 'gateway/service/radio_rx_parser.py',
+                     'gateway/service/buffer.py', 'gateway/service/mqtt_publisher.py',
+                     'gateway/service/sqlite_contention.py', 'gateway/service/backup_snapshot.py',
+                     'gateway/service/gateway_diagnostics.py', 'gateway/service/operational_events.py',
+                     'gateway/service/tests/test_return_route.py', 'server/api/alarm_store.py',
+                     'gateway/web/event_observer.py', 'gateway/web/maintenanceapi.py',
+                     'gateway/service/requirements.txt', 'gateway/web/backup_snapshot.py',
+                     'server/consumer/durable_queue.py', 'gateway/web/diagnosticsapi.py',
+                     'gateway/web/netstatus.py', 'gateway/web/backup_store.py',
+                     'gateway/web/frontend/package-lock.json', self.viewer + 'locales/es.json.py',
                      'other/logo.png', self.viewer + 'assets/a.png\nx.js'):
             for note in (self.reuse, reviewed):
                 with self.subTest(path=path, note=note), self.assertRaises(SystemExit):
@@ -319,17 +319,17 @@ class NodeDistributionTests(unittest.TestCase):
         self.assertIn('--mount=type=bind,target=/source', docker)
         self.assertIn('--mount=type=secret,id=node_release_public_key,required=true', docker)
         self.assertIn('MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY=/run/secrets/node_release_public_key', docker)
-        self.assertIn('/source /opt/modulinkr/pi-service /etc/modulinkr-firmware-release.pem', docker)
-        self.assertLess(docker.index('COPY gateway/pi-service/'), docker.index("<<'VERIFY_NODE'"))
+        self.assertIn('/source /opt/modulinkr/service /etc/modulinkr-firmware-release.pem', docker)
+        self.assertLess(docker.index('COPY gateway/service/'), docker.index("<<'VERIFY_NODE'"))
         self.assertLess(docker.index("<<'VERIFY_NODE'"), docker.index('USER 10001:10001'))
         script = docker.split("<<'VERIFY_NODE'\n", 1)[1].split('\nVERIFY_NODE', 1)[0]
         public = Path(os.environ['MODULINKR_FIRMWARE_RELEASE_PUBLIC_KEY'])
         public.write_bytes(PUBLIC_KEY + b'not part of public key\n')
         target = self.directory / 'installed.pem'
         source = self.directory / 'context'
-        for name in self.module.inputs(ROOT) + [Path('gateway/pi-service/firmware_images.py'),
-                                               Path('gateway/pi-service/firmware_release.py'),
-                                               Path('gateway/pi-web/firmwaremeta.py')]:
+        for name in self.module.inputs(ROOT) + [Path('gateway/service/firmware_images.py'),
+                                               Path('gateway/service/firmware_release.py'),
+                                               Path('gateway/web/firmwaremeta.py')]:
             (source / name).parent.mkdir(exist_ok=True, parents=True)
             (source / name).write_bytes((ROOT / name).read_bytes())
 
@@ -394,17 +394,17 @@ class NodeDistributionTests(unittest.TestCase):
 
     def test_direct_install_checks_staged_pair_before_replacing_the_previous_files(self):
         import firmware_release
-        installer = ROOT / 'gateway/pi-service/installer/lib/install_runtime.py'
+        installer = ROOT / 'gateway/service/installer/lib/install_runtime.py'
         spec = importlib.util.spec_from_file_location('install_runtime', installer)
         runtime = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(runtime)
-        service = self.directory / 'gateway/pi-service'
+        service = self.directory / 'gateway/service'
         service.mkdir(parents=True)
-        web = service.parent / 'pi-web'
+        web = service.parent / 'web'
         web.mkdir()
-        (web / 'firmwaremeta.py').write_bytes((ROOT / 'gateway/pi-web/firmwaremeta.py').read_bytes())
+        (web / 'firmwaremeta.py').write_bytes((ROOT / 'gateway/web/firmwaremeta.py').read_bytes())
         (service / 'gateway_service.py').write_text('revision = 1')
-        target = self.directory / 'live/pi-service'
+        target = self.directory / 'live/service'
         target.parent.mkdir()
         def copy_pair():
             for name in self.directory.glob('nodo*.bin*'):
@@ -476,7 +476,7 @@ class NodeDistributionTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes((ROOT / name).read_bytes())
         self.assertEqual(self.module.source_digest(root), self.sources)
-        for name in ('nodo/src/main.cpp', 'shared/firmware_network_wire.h', 'gateway/pi-service/rak_policy.json',
+        for name in ('nodo/src/main.cpp', 'shared/firmware_network_wire.h', 'gateway/service/rak_policy.json',
                      'nodo/tools/firmware_release.py', 'nodo/platformio.ini'):
             with self.subTest(name=name):
                 path = root / name
@@ -559,19 +559,19 @@ class NodeInstallerTests(unittest.TestCase):
         self.assertLess(workflow.index('verify_distribution('), workflow.index('docker compose'))
 
     def test_service_log_installer_leaves_node_images_untouched(self):
-        script = (ROOT / 'gateway/pi-service/install_event_log.sh').read_text()
+        script = (ROOT / 'gateway/service/install_event_log.sh').read_text()
         self.assertNotRegex(script, r'nodo(-app)?\.bin')
 
     def test_identity_installer_validates_pair_before_stopping_services(self):
-        script = (ROOT / 'gateway/pi-service/install_identity.sh').read_text()
-        self.assertIn('pi-service/nodo-app.bin.version', script)
-        for module in ('pi-web/event_observer.py', 'pi-web/gateway_observations.py',
-                       'pi-service/sqlite_contention.py', 'pi-service/durable_queue.py'):
+        script = (ROOT / 'gateway/service/install_identity.sh').read_text()
+        self.assertIn('service/nodo-app.bin.version', script)
+        for module in ('web/event_observer.py', 'web/gateway_observations.py',
+                       'service/sqlite_contention.py', 'service/durable_queue.py'):
             self.assertIn(module, script)
         self.assertLess(script.index('verify_node_pair('), script.index('systemctl stop'))
 
     def test_direct_installer_prepares_verification_dependencies_first(self):
-        script = (ROOT / 'gateway/pi-service/installer/install.sh').read_text()
+        script = (ROOT / 'gateway/service/installer/install.sh').read_text()
         self.assertLess(script.index('gw_install_packages'), script.index('runtime_prepare'))
 
     def test_release_build_and_catalog_use_the_same_public_key_and_revision(self):

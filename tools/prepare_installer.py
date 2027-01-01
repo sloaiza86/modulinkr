@@ -27,7 +27,7 @@ def stage(material, revision):
             raise ValueError('install_clean_tree_required')
 
     # Se extraen solo los archivos normales de la interfaz, sin seguir enlaces del paquete.
-    prefix = PurePosixPath('pi-web/frontend/dist')
+    prefix = PurePosixPath('web/frontend/dist')
     with tarfile.open(material / 'gateway.tar.gz', 'r:gz') as package:
         for item in package:
             name = PurePosixPath(item.name)

@@ -14,7 +14,7 @@ Los requisitos y criterios de aceptación corresponden a la revisión consultada
 | Aplicación externa | Se limita al servicio, la identidad y los puntos que se hayan autorizado. |
 | Equipo | Se identifica como nodo, Gateway o Servidor. Su identidad no permite iniciar una sesión humana. |
 
-Solo el administrador gestiona las cuentas. Puede ajustar los permisos de una cuenta sin modificar el perfil que comparte con otras. La política global, la cuenta o el perfil pueden exigir el segundo factor. La [política del Servidor](../../server/api/user_policy.py) define las operaciones disponibles y el [control del Gateway](../../gateway/pi-web/user_permissions.py) las relaciona con cada solicitud.
+Solo el administrador gestiona las cuentas. Puede ajustar los permisos de una cuenta sin modificar el perfil que comparte con otras. La política global, la cuenta o el perfil pueden exigir el segundo factor. La [política del Servidor](../../server/api/user_policy.py) define las operaciones disponibles y el [control del Gateway](../../gateway/web/user_permissions.py) las relaciona con cada solicitud.
 
 ## Recorridos principales
 
@@ -38,7 +38,7 @@ El funcionamiento degradado se hace visible. Cuando falta un servicio se identif
 
 Se parte de un Gateway nuevo o de una copia. Se acredita la posesión del código de configuración, se comprueba la conexión y se instala el Servidor o se vincula uno ya existente. Al vincular un Servidor existente se utiliza el perfil preparado para ese Gateway y esa dirección. Se conserva la identidad del Servidor. [Cada despliegue admite un solo Gateway](../adr/014-single-gateway.md). Se comprueban las huellas antes de entregar credenciales. La activación requiere la cuenta inicial y su segundo factor.
 
-En la [instalación inicial en Debian o Ubuntu](../../gateway/pi-service/installer/README.md#instalación-nativa-en-pc) se selecciona el paquete `.deb` para la arquitectura detectada, amd64 o arm64. Se verifica la firma de la lista de sumas con una clave pública obtenida por un canal independiente y se compara la suma SHA-256 del paquete antes de solicitar permisos de administración. APT instala el paquete y sus dependencias. Si se detectan varios puertos USB, se pide identificar el de la radio LoRa. Tras el arranque de los servicios se muestran en la terminal privada la dirección de acceso, la huella TLS y el código de configuración.
+En la [instalación inicial en Debian o Ubuntu](../../gateway/service/installer/README.md#instalación-nativa-en-pc) se selecciona el paquete `.deb` para la arquitectura detectada, amd64 o arm64. Se verifica la firma de la lista de sumas con una clave pública obtenida por un canal independiente y se compara la suma SHA-256 del paquete antes de solicitar permisos de administración. APT instala el paquete y sus dependencias. Si se detectan varios puertos USB, se pide identificar el de la radio LoRa. Tras el arranque de los servicios se muestran en la terminal privada la dirección de acceso, la huella TLS y el código de configuración.
 
 Antes de desbloquear una Raspberry Pi nueva, la opción **Preparar la radio LoRa** permite utilizar la imagen incluida en la instalación. Se comprueba el modelo y se pide confirmar que se puede sustituir el contenido de la placa. Una vez comprobado el arranque, el código se puede consultar en la pantalla de la radio LoRa o por HDMI. La huella TLS se comprueba en la consola o por un canal de confianza independiente. El código y las credenciales se mantienen fuera de las respuestas de red.
 
@@ -56,7 +56,7 @@ Interrumpir la puesta en marcha antes de la activación. Al volver, el equipo si
 
 **Pruebas relacionadas**
 
-[test_native_pc.py](../../gateway/pi-service/installer/tests/test_native_pc.py), [test_setup_api.py](../../gateway/pi-web/tests/test_setup_api.py), [test_setup_first_radio.py](../../gateway/pi-web/tests/test_setup_first_radio.py), [test_radio_gateway_update.py](../../gateway/pi-web/tests/test_radio_gateway_update.py), [test_setup_installation.py](../../gateway/pi-web/tests/test_setup_installation.py), [test_initial_admin.py](../../server/api/tests/test_initial_admin.py).
+[test_native_pc.py](../../gateway/service/installer/tests/test_native_pc.py), [test_setup_api.py](../../gateway/web/tests/test_setup_api.py), [test_setup_first_radio.py](../../gateway/web/tests/test_setup_first_radio.py), [test_radio_gateway_update.py](../../gateway/web/tests/test_radio_gateway_update.py), [test_setup_installation.py](../../gateway/web/tests/test_setup_installation.py), [test_initial_admin.py](../../server/api/tests/test_initial_admin.py).
 
 **Pendiente de validación integral**
 
@@ -76,7 +76,7 @@ Comparar los permisos efectivos de una cuenta existente antes y después de la a
 
 **Pruebas relacionadas**
 
-[test_identity_session.py](../../gateway/pi-web/tests/test_identity_session.py), [test_user_permissions.py](../../gateway/pi-web/tests/test_user_permissions.py), [test_user_management.py](../../server/api/tests/test_user_management.py).
+[test_identity_session.py](../../gateway/web/tests/test_identity_session.py), [test_user_permissions.py](../../gateway/web/tests/test_user_permissions.py), [test_user_management.py](../../server/api/tests/test_user_management.py).
 
 **Pendiente de validación integral**
 
@@ -94,7 +94,7 @@ Comprobar el alta con contraseña temporal, el envío del enlace, el fallo del c
 
 **Pruebas relacionadas**
 
-[test_identity_mail.py](../../server/api/tests/test_identity_mail.py), [test_user_management_api.py](../../gateway/pi-web/tests/test_user_management_api.py), [test_lirki_cleanup.py](../../gateway/pi-web/tests/test_lirki_cleanup.py).
+[test_identity_mail.py](../../server/api/tests/test_identity_mail.py), [test_user_management_api.py](../../gateway/web/tests/test_user_management_api.py), [test_lirki_cleanup.py](../../gateway/web/tests/test_lirki_cleanup.py).
 
 **Pendiente de validación integral**
 
@@ -110,7 +110,7 @@ Presentar dos identidades con el mismo número. La segunda no debe reescribir el
 
 **Pruebas relacionadas**
 
-[test_physical_identity.py](../../gateway/pi-service/tests/test_physical_identity.py), [test_identity_quarantine.py](../../gateway/pi-web/tests/test_identity_quarantine.py), [test_physical_ingest.py](../../server/consumer/tests/test_physical_ingest.py).
+[test_physical_identity.py](../../gateway/service/tests/test_physical_identity.py), [test_identity_quarantine.py](../../gateway/web/tests/test_identity_quarantine.py), [test_physical_ingest.py](../../server/consumer/tests/test_physical_ingest.py).
 
 **Pendiente de validación integral**
 
@@ -132,7 +132,7 @@ Cerrar el editor durante una lectura y recuperar el resultado sin perder las mod
 
 **Pruebas relacionadas**
 
-[test_config_validation.py](../../nodo/tests/test_config_validation.py), [test_node_config_outbox.py](../../gateway/pi-service/tests/test_node_config_outbox.py), [test_config_responses.py](../../gateway/pi-service/tests/test_config_responses.py), [node-operations.test.mjs](../../gateway/pi-web/frontend/tests/node-operations.test.mjs), [test_mesh_config_api.py](../../gateway/pi-web/tests/test_mesh_config_api.py), [test_usb_config_receipt.py](../../nodo/tests/test_usb_config_receipt.py).
+[test_config_validation.py](../../nodo/tests/test_config_validation.py), [test_node_config_outbox.py](../../gateway/service/tests/test_node_config_outbox.py), [test_config_responses.py](../../gateway/service/tests/test_config_responses.py), [node-operations.test.mjs](../../gateway/web/frontend/tests/node-operations.test.mjs), [test_mesh_config_api.py](../../gateway/web/tests/test_mesh_config_api.py), [test_usb_config_receipt.py](../../nodo/tests/test_usb_config_receipt.py).
 
 **Pendiente de validación integral**
 
@@ -148,7 +148,7 @@ Recibir de nuevo una muestra por otra ruta. No se debe contar dos veces. Una tra
 
 **Pruebas relacionadas**
 
-[test_mesh_beacon.py](../../nodo/tests/test_mesh_beacon.py), [test_mqtt_storage_receipt.py](../../nodo/tests/test_mqtt_storage_receipt.py), [test_register_reassembly.py](../../gateway/pi-service/tests/test_register_reassembly.py), [test_physical_ingest.py](../../server/consumer/tests/test_physical_ingest.py).
+[test_mesh_beacon.py](../../nodo/tests/test_mesh_beacon.py), [test_mqtt_storage_receipt.py](../../nodo/tests/test_mqtt_storage_receipt.py), [test_register_reassembly.py](../../gateway/service/tests/test_register_reassembly.py), [test_physical_ingest.py](../../server/consumer/tests/test_physical_ingest.py).
 
 **Pendiente de validación integral**
 
@@ -164,7 +164,7 @@ Si una consulta falla tras un valor válido, la interfaz permite reconocer el fa
 
 **Pruebas relacionadas**
 
-[reading-availability.test.mjs](../../gateway/pi-web/frontend/tests/reading-availability.test.mjs), [topology-layout.test.mjs](../../gateway/pi-web/frontend/tests/topology-layout.test.mjs), [test_locations.py](../../server/api/tests/test_locations.py).
+[reading-availability.test.mjs](../../gateway/web/frontend/tests/reading-availability.test.mjs), [topology-layout.test.mjs](../../gateway/web/frontend/tests/topology-layout.test.mjs), [test_locations.py](../../server/api/tests/test_locations.py).
 
 **Pendiente de validación integral**
 
@@ -180,7 +180,7 @@ Rechazar un valor fuera de rango y una cuenta sin permiso. Si la respuesta se pi
 
 **Pruebas relacionadas**
 
-[test_command_api.py](../../gateway/pi-web/tests/test_command_api.py), [test_modbus_commands.py](../../gateway/pi-service/tests/test_modbus_commands.py), [write-history.test.mjs](../../gateway/pi-web/frontend/tests/write-history.test.mjs).
+[test_command_api.py](../../gateway/web/tests/test_command_api.py), [test_modbus_commands.py](../../gateway/service/tests/test_modbus_commands.py), [write-history.test.mjs](../../gateway/web/frontend/tests/write-history.test.mjs).
 
 **Pendiente de validación integral**
 
@@ -196,7 +196,7 @@ Consultar un periodo con un cero, un hueco y una muestra retrasada. El hueco per
 
 **Pruebas relacionadas**
 
-[test_history_gaps.py](../../gateway/pi-web/tests/test_history_gaps.py), [history-source-segments.test.mjs](../../gateway/pi-web/frontend/tests/history-source-segments.test.mjs), [history-rendering.test.mjs](../../gateway/pi-web/frontend/tests/history-rendering.test.mjs).
+[test_history_gaps.py](../../gateway/web/tests/test_history_gaps.py), [history-source-segments.test.mjs](../../gateway/web/frontend/tests/history-source-segments.test.mjs), [history-rendering.test.mjs](../../gateway/web/frontend/tests/history-rendering.test.mjs).
 
 **Pendiente de validación integral**
 
@@ -212,7 +212,7 @@ Comparar los registros de cada descarga con su selección. Sin escrituras en la 
 
 **Pruebas relacionadas**
 
-[test_csv_export.py](../../server/api/tests/test_csv_export.py), [history-csv.test.mjs](../../gateway/pi-web/frontend/tests/history-csv.test.mjs).
+[test_csv_export.py](../../server/api/tests/test_csv_export.py), [history-csv.test.mjs](../../gateway/web/frontend/tests/history-csv.test.mjs).
 
 **Pendiente de validación integral**
 
@@ -228,7 +228,7 @@ Atravesar el umbral y recuperar la condición normal. Comprobar el mismo episodi
 
 **Pruebas relacionadas**
 
-[test_alarm_sources.py](../../server/api/tests/test_alarm_sources.py), [test_alarm_store.py](../../server/api/tests/test_alarm_store.py), [test_alarm_mail.py](../../server/api/tests/test_alarm_mail.py), [test_alarm_api.py](../../gateway/pi-web/tests/test_alarm_api.py).
+[test_alarm_sources.py](../../server/api/tests/test_alarm_sources.py), [test_alarm_store.py](../../server/api/tests/test_alarm_store.py), [test_alarm_mail.py](../../server/api/tests/test_alarm_mail.py), [test_alarm_api.py](../../gateway/web/tests/test_alarm_api.py).
 
 **Pendiente de validación integral**
 
@@ -244,7 +244,7 @@ En la interfaz seleccionada se descubre el objeto publicado y se excluye el desh
 
 **Pruebas relacionadas**
 
-[test_bacnet_points.py](../../gateway/pi-service/tests/test_bacnet_points.py), [test_bacnet_service.py](../../gateway/pi-service/tests/test_bacnet_service.py), [test_bacnet_api.py](../../gateway/pi-web/tests/test_bacnet_api.py).
+[test_bacnet_points.py](../../gateway/service/tests/test_bacnet_points.py), [test_bacnet_service.py](../../gateway/service/tests/test_bacnet_service.py), [test_bacnet_api.py](../../gateway/web/tests/test_bacnet_api.py).
 
 **Pendiente de validación integral**
 
@@ -280,7 +280,7 @@ Abrir **Ayuda** desde dos pantallas distintas y comprobar que se muestra el inic
 
 **Pruebas relacionadas**
 
-[help.test.mjs](../../gateway/pi-web/frontend/tests/help.test.mjs), [test_ai_settings.py](../../gateway/pi-web/tests/test_ai_settings.py), [test_lirki_workflow.py](../../gateway/pi-web/tests/test_lirki_workflow.py), [test_lirki.py](../../gateway/pi-web/tests/test_lirki.py).
+[help.test.mjs](../../gateway/web/frontend/tests/help.test.mjs), [test_ai_settings.py](../../gateway/web/tests/test_ai_settings.py), [test_lirki_workflow.py](../../gateway/web/tests/test_lirki_workflow.py), [test_lirki.py](../../gateway/web/tests/test_lirki.py).
 
 **Pendiente de validación integral**
 
@@ -296,9 +296,13 @@ En **Nodos** se puede elegir **Por red** o **Por USB**. Por red se seleccionan l
 
 Por USB se comprueban la identidad y las versiones del nodo conectado. Antes de conectar el cable se indica que se desconecte la fuente externa de la base si la tiene. Durante la actualización se pide mantener el cable conectado y la pestaña abierta. Si el navegador no admite USB, se muestra la alternativa por red cuando los permisos lo permiten.
 
+Antes de renovar el actualizador nativo se comprueban la versión instalada, la procedencia del paquete de mantenimiento, la firma de la lista de sumas y la huella del archivo. Se utiliza una clave pública obtenida por un canal independiente. Si falla alguna comprobación, se conserva la instalación. Se comprueba la compatibilidad de los datos antes de restaurar una versión anterior.
+
 El [catálogo de actualizaciones](../../shared/protocol/software-updates.md#publicación) con esquema 2 incluye en la firma el tamaño de la descarga del Gateway, el tamaño del contenido extraído y el número de archivos. Si los valores reales no coinciden con los firmados, se descarta el paquete. El visor de la 1.0.0 solo admite el esquema 1 y no puede aplicar directamente la 1.1.0.
 
 **Criterio de aceptación**
+
+Después de la activación se comprueba que el servicio y el visor arrancan desde las rutas nuevas y que ninguna unidad activa depende de los directorios anteriores. Si se requiere un retorno compatible, se verifica que las unidades vuelven a utilizar las rutas de la versión recuperada y que se conservan la identidad, los ajustes y las lecturas pendientes.
 
 Volver a una campaña desde el historial y contrastar el resultado individual de cada nodo. Rechazar paquetes con destino equivocado, firma incorrecta o contenido alterado. Una descarga completa no acredita que el firmware esté en ejecución. Comprobar la versión después del arranque.
 
@@ -306,7 +310,7 @@ Antes de descargar la actualización del Gateway y antes de detener los servicio
 
 **Pruebas relacionadas**
 
-[test_update_nodes.py](../../tools/tests/test_update_nodes.py), [test_update_radio.py](../../tools/tests/test_update_radio.py), [test_update_distribution.py](../../tools/tests/test_update_distribution.py), [test_firmware_flash_guards.py](../../gateway/pi-web/tests/test_firmware_flash_guards.py), [test_rollback_recovery.py](../../gateway/pi-service/tests/test_rollback_recovery.py).
+[test_update_nodes.py](../../tools/tests/test_update_nodes.py), [test_update_radio.py](../../tools/tests/test_update_radio.py), [test_update_distribution.py](../../tools/tests/test_update_distribution.py), [test_firmware_flash_guards.py](../../gateway/web/tests/test_firmware_flash_guards.py), [test_rollback_recovery.py](../../gateway/service/tests/test_rollback_recovery.py).
 
 **Pendiente de validación integral**
 
@@ -322,7 +326,7 @@ Rechazar una copia alterada o destinada a otro equipo. Tras una restauración au
 
 **Pruebas relacionadas**
 
-[test_backup_store.py](../../gateway/pi-web/tests/test_backup_store.py), [test_setup_backup_restore.py](../../gateway/pi-web/tests/test_setup_backup_restore.py), [test_backup_snapshot.py](../../gateway/pi-service/tests/test_backup_snapshot.py), [test_equipment_recovery_checkpoint.py](../../server/api/tests/test_equipment_recovery_checkpoint.py).
+[test_backup_store.py](../../gateway/web/tests/test_backup_store.py), [test_setup_backup_restore.py](../../gateway/web/tests/test_setup_backup_restore.py), [test_backup_snapshot.py](../../gateway/service/tests/test_backup_snapshot.py), [test_equipment_recovery_checkpoint.py](../../server/api/tests/test_equipment_recovery_checkpoint.py).
 
 **Pendiente de validación integral**
 
@@ -342,7 +346,7 @@ Comparar una gráfica y su vista ampliada con una serie que contenga un pico, un
 
 **Pruebas relacionadas**
 
-[test_storage_recovery.py](../../gateway/pi-service/tests/test_storage_recovery.py), [test_sqlite_contention.py](../../gateway/pi-service/tests/test_sqlite_contention.py), [test_sqlite_recovery.py](../../server/consumer/tests/test_sqlite_recovery.py), [test_operational_events.py](../../gateway/pi-web/tests/test_operational_events.py).
+[test_storage_recovery.py](../../gateway/service/tests/test_storage_recovery.py), [test_sqlite_contention.py](../../gateway/service/tests/test_sqlite_contention.py), [test_sqlite_recovery.py](../../server/consumer/tests/test_sqlite_recovery.py), [test_operational_events.py](../../gateway/web/tests/test_operational_events.py).
 
 **Pendiente de validación integral**
 
@@ -358,7 +362,7 @@ Repetir una consulta, una exportación y la vuelta desde ayuda con teclado y en 
 
 **Pruebas relacionadas**
 
-[workspace-navigation.test.mjs](../../gateway/pi-web/frontend/tests/workspace-navigation.test.mjs), [interface-preferences.test.mjs](../../gateway/pi-web/frontend/tests/interface-preferences.test.mjs), [help.test.mjs](../../gateway/pi-web/frontend/tests/help.test.mjs).
+[workspace-navigation.test.mjs](../../gateway/web/frontend/tests/workspace-navigation.test.mjs), [interface-preferences.test.mjs](../../gateway/web/frontend/tests/interface-preferences.test.mjs), [help.test.mjs](../../gateway/web/frontend/tests/help.test.mjs).
 
 **Pendiente de validación integral**
 

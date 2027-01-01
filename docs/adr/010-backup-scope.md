@@ -18,4 +18,4 @@ Se preparan copias independientes con manifiesto y comprobación de integridad. 
 
 Se debe conservar la huella de recuperación del Servidor por separado y comprobar la identidad de cada extremo al volver a vincularlos. El tipo de copia determina qué material queda disponible.
 
-[Referencia técnica](../../gateway/pi-web/tests/test_setup_backup_restore.py) · [Índice de decisiones](README.md)
+[Referencia técnica](../../gateway/web/tests/test_setup_backup_restore.py) · [Índice de decisiones](README.md)

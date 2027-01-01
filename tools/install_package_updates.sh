@@ -8,11 +8,11 @@ if [[ "${1:-}" == recover ]]; then
 fi
 if [[ "${1:-}" == refresh || "${1:-}" == restore ]]; then
     case "${2:-}/${3:-}" in
-        native/gateway) python=/opt/modulinkr/pi-web/.venv/bin/python ;;
+        native/gateway) python=/opt/modulinkr/web/.venv/bin/python ;;
         native/server) python=/opt/modulinkr/api/.venv/bin/python ;;
         compose/gateway|compose/server) python="/usr/local/libexec/modulinkr-compose-updates/$3/venv/bin/python" ;;
         *) exit 2 ;;
     esac
     exec "$python" -IB "$root/tools/install_update_runtime.py" "$@"
 fi
-exec bash "$root/gateway/pi-service/install_package_updates.sh" "$@"
+exec bash "$root/gateway/service/install_package_updates.sh" "$@"

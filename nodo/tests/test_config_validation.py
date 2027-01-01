@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from test_serial_startup_delay import ARDUINO, SRC
 
-spec = importlib.util.spec_from_file_location('node_contract', SRC.parents[1] / 'gateway/pi-web/node_contract.py')
+spec = importlib.util.spec_from_file_location('node_contract', SRC.parents[1] / 'gateway/web/node_contract.py')
 contract = importlib.util.module_from_spec(spec)
 with patch.object(sys, 'path', sys.path.copy()):
     spec.loader.exec_module(contract)

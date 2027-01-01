@@ -143,4 +143,4 @@ No existe un selector de histórico sin identidad ni una vía de ingesta MQTT an
 
 ## 14. Fuentes de implementación
 
-Los constructores residen en [`main.cpp`](../../nodo/src/main.cpp), función `batchTick()`, y [`mqtt_publisher.py`](../../gateway/pi-service/mqtt_publisher.py). El almacenamiento y la confirmación del consumidor se implementan en [`identity_ingest.py`](../../server/consumer/identity_ingest.py) y [`consumer_service.py`](../../server/consumer/consumer_service.py). Las pruebas locales comprueban serialización, capacidad, PUBACK y deduplicación; no acreditan entrega por un módem o broker desplegado.
+Los constructores residen en [`main.cpp`](../../nodo/src/main.cpp), función `batchTick()`, y [`mqtt_publisher.py`](../../gateway/service/mqtt_publisher.py). El almacenamiento y la confirmación del consumidor se implementan en [`identity_ingest.py`](../../server/consumer/identity_ingest.py) y [`consumer_service.py`](../../server/consumer/consumer_service.py). Las pruebas locales comprueban serialización, capacidad, PUBACK y deduplicación; no acreditan entrega por un módem o broker desplegado.

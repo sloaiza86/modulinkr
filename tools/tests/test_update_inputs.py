@@ -34,25 +34,25 @@ class UpdateInputsTest(unittest.TestCase):
         (destination / 'gateway').mkdir(parents=True)
         expected = {'rak-onboarding.js', 'locales/supervision.es.json'}
         for name in expected | {'index.html', 'vendor/echarts.min.js', 'vendor/esptool-bundle.js'}:
-            asset = source / 'gateway/pi-web/static' / name
+            asset = source / 'gateway/web/static' / name
             asset.parent.mkdir(parents=True, exist_ok=True)
             asset.write_text('fixture')
-        (source / 'gateway/pi-web/frontend/dist').mkdir(parents=True)
-        (source / 'gateway/pi-web/firmware-attempts.es.json').write_text('{}')
-        (source / 'gateway/pi-service/installer').mkdir(parents=True)
-        (source / 'gateway/pi-service/installer/install.sh').touch()
+        (source / 'gateway/web/frontend/dist').mkdir(parents=True)
+        (source / 'gateway/web/firmware-attempts.es.json').write_text('{}')
+        (source / 'gateway/service/installer').mkdir(parents=True)
+        (source / 'gateway/service/installer/install.sh').touch()
         script = (release.ROOT / 'deploy/raspberry-pi/build-image.sh').read_text()
         start = script.index('(\n    cd "$source/gateway"')
         end = script.index('\ninstall -m 0644 "$radio"', start)
         subprocess.run(['bash', '-euo', 'pipefail', '-c', script[start:end]],
                        env={'source': str(source), 'destination': str(destination)}, check=True)
-        static = destination / 'gateway/pi-web/static'
+        static = destination / 'gateway/web/static'
         self.assertEqual({p.relative_to(static).as_posix() for p in static.rglob('*') if p.is_file()}, expected)
         self.assertIn('/bin/bash get_vendor.sh --runtime-only', script)
         dockerfile = (release.ROOT / 'deploy/gateway/Dockerfile').read_text()
-        self.assertNotIn('COPY --from=interface /build/gateway/pi-web/static/ ', dockerfile)
+        self.assertNotIn('COPY --from=interface /build/gateway/web/static/ ', dockerfile)
         for name in ('rak-onboarding.js', 'locales/*.json', 'vendor/esptool-bundle.js'):
-            self.assertIn(f'COPY --from=interface /build/gateway/pi-web/static/{name} ', dockerfile)
+            self.assertIn(f'COPY --from=interface /build/gateway/web/static/{name} ', dockerfile)
 
     def test_candidate_workflow_covers_package_sources(self):
         flow = (release.ROOT / '.github/workflows/ci.yml').read_text()
@@ -75,7 +75,7 @@ class UpdateInputsTest(unittest.TestCase):
                         'docs/help/setup/*.md', 'docs/help/manual/*.md', 'docs/help/figures/setup/*.svg',
                         'docs/help/figures/manual/*.svg', 'docs/help/screens/*/*.png', 'LICENSE', 'LICENSING.md',
                         'THIRD_PARTY_NOTICES.md', 'licensing/*-notices.txt', 'licensing/translations/*/*.md',
-                        'gateway/pi-web/get_vendor.sh', 'gateway/pi-service/rak_policy.json'):
+                        'gateway/web/get_vendor.sh', 'gateway/service/rak_policy.json'):
             sources = list(release.ROOT.glob(pattern))
             self.assertTrue(sources, pattern)
             for source in sources:
@@ -99,7 +99,7 @@ class UpdateInputsTest(unittest.TestCase):
             with self.subTest(module=name):
                 self.assertIn('api/' + name, server)
                 self.assertIn('api/' + name, targets)
-                self.assertNotIn('pi-web/' + name, gateway)
+                self.assertNotIn('web/' + name, gateway)
 
     def test_gateway_package_loads_its_own_rak_policy(self):
         write_viewer(self.dist)
@@ -111,8 +111,8 @@ class UpdateInputsTest(unittest.TestCase):
             release.package(web, 'gateway')
         target = web / 'extracted'
         files = update_install.extract('gateway', web / 'gateway.tar.gz', target)
-        self.assertIn('pi-service/rak_policy.json', files)
-        module = runpy.run_path(str(target / 'pi-service/rak_firmware.py'))
+        self.assertIn('service/rak_policy.json', files)
+        module = runpy.run_path(str(target / 'service/rak_firmware.py'))
         self.assertEqual(module['load_policy'](), json.loads((release.SERVICE / 'rak_policy.json').read_bytes()))
 
     def test_viewer_rejects_numbered_copies_before_packaging(self):
@@ -132,7 +132,7 @@ class UpdateInputsTest(unittest.TestCase):
         web = self.dist.parents[1]
         source = self.dist / 'Room 2.svg'
         source.write_text('<svg/>')
-        paths = [(source, 'pi-web/frontend/dist/Room 2.svg')]
+        paths = [(source, 'web/frontend/dist/Room 2.svg')]
         with patch.object(release, 'release_paths', return_value=paths), self.assertRaisesRegex(
                 ValueError, 'update_path_invalid .*Room 2.svg'):
             release.package(web, 'gateway')
@@ -152,7 +152,7 @@ class UpdateInputsTest(unittest.TestCase):
         root = release.ROOT
         version = (root / 'VERSION').read_text().strip()
         self.assertRegex(version, r'^\d+\.\d+\.\d+$')
-        viewer = root / 'gateway/pi-web/frontend'
+        viewer = root / 'gateway/web/frontend'
         self.assertEqual(json.loads((viewer / 'package.json').read_text())['version'], version)
         lock = json.loads((viewer / 'package-lock.json').read_text())
         self.assertEqual({lock['version'], lock['packages']['']['version']}, {version})
@@ -190,8 +190,8 @@ class UpdateInputsTest(unittest.TestCase):
         self.assertLess(script.index('verify_radio(source, image)'), script.index('losetup --find'))
         self.assertLess(script.index('install -m 0644 "$radio"'), script.index('verify_radio(source, destination'))
         docker = (release.ROOT / 'deploy/gateway/Dockerfile').read_text()
-        check = '/source/tools/radio_package.py verify /opt/modulinkr/pi-service/lora-radio.bin'
-        self.assertLess(docker.index('COPY gateway/pi-service/'), docker.index(check))
+        check = '/source/tools/radio_package.py verify /opt/modulinkr/service/lora-radio.bin'
+        self.assertLess(docker.index('COPY gateway/service/'), docker.index(check))
         self.assertLess(docker.index(check), docker.index('USER 10001:10001'))
         rules = (release.ROOT / '.dockerignore').read_text().splitlines()
         for path in ('gateway/lora-radio/src/**', 'gateway/lora-radio/distribution.json',

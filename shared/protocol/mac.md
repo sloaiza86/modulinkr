@@ -110,4 +110,4 @@ El servicio informa `rx`, `ack`, `acksup`, `dup`, `beacon`, `overheard`, `notcon
 
 ## 8. Fuentes relacionadas
 
-La cola, CAD y contabilidad del nodo están en [`lora.cpp`](../../nodo/src/lora.cpp) y [`lora.h`](../../nodo/src/lora.h); los reintentos en [`main.cpp`](../../nodo/src/main.cpp) y la elección de padre en [`mesh.cpp`](../../nodo/src/mesh.cpp). El gateway utiliza [`gateway_service.py`](../../gateway/pi-service/gateway_service.py) y [`main.cpp` del módulo de radio LoRa](../../gateway/lora-radio/src/main.cpp). [`node-config.md`](node-config.md) documenta los campos que gobiernan estos mecanismos.
+La cola, CAD y contabilidad del nodo están en [`lora.cpp`](../../nodo/src/lora.cpp) y [`lora.h`](../../nodo/src/lora.h); los reintentos en [`main.cpp`](../../nodo/src/main.cpp) y la elección de padre en [`mesh.cpp`](../../nodo/src/mesh.cpp). El gateway utiliza [`gateway_service.py`](../../gateway/service/gateway_service.py) y [`main.cpp` del módulo de radio LoRa](../../gateway/lora-radio/src/main.cpp). [`node-config.md`](node-config.md) documenta los campos que gobiernan estos mecanismos.
