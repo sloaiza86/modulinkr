@@ -91,7 +91,7 @@ class Wiki(unittest.TestCase):
                     self.assertFalse(release_asset(invalid))
 
     def test_linux_quick_install_and_manual_alternative(self):
-        command = "curl -fsSLO https://modulinkr.com/install.sh &&\nbash install.sh\n"
+        command = "curl -fsSLO https://github.com/sloaiza86/modulinkr/releases/latest/download/install.sh &&\nbash install.sh\n"
         for lang, labels in LABELS.items():
             article = self.articles[lang, "installation.platform"]
             page = self.pages[chapter_link(self.articles, lang, "installation.platform")]
@@ -107,7 +107,8 @@ class Wiki(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Protected disclosure"):
                     import_article(self.articles, lang, article, page, incoming, lines, "procedure")
                 body = article["body"]
-                for old, new in (("https://modulinkr.com/", "https://example.org/"),
+                for old, new in (("https://github.com/", "https://example.org/"),
+                                 ("/latest/download/", "/download/v1.1.0/"),
                                  ("&&", ""), ("bash install.sh", "sudo bash install.sh")):
                     bad = body.replace(command, command.replace(old, new))
                     with self.subTest(change=old), self.assertRaisesRegex(ValueError, "Linux quick command"):

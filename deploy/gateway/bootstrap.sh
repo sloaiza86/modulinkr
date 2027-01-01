@@ -1,5 +1,5 @@
 #!/bin/bash
-# Instalación nueva desde el dominio oficial. APT se ejecuta tras verificar el paquete.
+# GitHub Actions fija la versión de Linux al publicar install.sh.
 set -euo pipefail
 
 fail() { printf '%s\n' "$1" >&2; exit 1; }
@@ -23,10 +23,9 @@ for tool in curl openssl sha256sum sudo apt-get; do
 done
 
 releases=https://github.com/sloaiza86/modulinkr/releases
-tag=$(curl -q -fsSIL --proto '=https' --proto-redir '=https' -o /dev/null -w '%{url_effective}' "$releases/latest")
-version=${tag#"$releases/tag/v"}
-[[ "$tag" == "$releases/tag/v$version" && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
-    fail "No se pudo identificar la última versión estable."
+version=@VERSION@
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+    fail "Descarga install.sh desde la publicación de ModuLinkr en GitHub."
 file="modulinkr-gateway_${version}_$arch.deb"
 dir=$(mktemp -d)
 trap 'rm -rf -- "$dir"' EXIT

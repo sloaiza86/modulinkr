@@ -28,7 +28,7 @@ La confirmació només indica que la ràdio ha acceptat els paràmetres: no iden
 
 ## 2. Instal·lar ModuLinkr al Linux
 
-Per instal·lar un Gateway nou al Debian o a l’Ubuntu, fes servir l’instal·lador de la darrera versió estable. Si el Gateway ja està en servei, consulta les notes de la versió i actualitza’l des del visor.
+Per instal·lar un Gateway nou al Debian o a l’Ubuntu, fes servir l’instal·lador de la darrera versió disponible per a Linux. Si el Gateway ja està en servei, consulta les notes de la versió i actualitza’l des del visor.
 
 ### Abans de començar
 
@@ -50,12 +50,12 @@ Amb l’equip apagat, connecta primer l’antena i després la ràdio LoRa a un 
 
 ### Baixar, verificar i instal·lar el Gateway
 
-> Baixa l’instal·lador únicament de `modulinkr.com` per HTTPS. Conté la clau pública per verificar la signatura del fitxer de sumes de verificació.
+> Baixa `install.sh` només per HTTPS des del repositori oficial de ModuLinkr a GitHub. Conté la clau pública per verificar la signatura del fitxer de sumes de verificació.
 
 Cal tenir connexió a Internet. Al terminal, situa’t en un directori buit i enganxa les dues línies alhora. La segona ordre només s’executa si la baixada acaba bé.
 
 ```bash
-curl -fsSLO https://modulinkr.com/install.sh &&
+curl -fsSLO https://github.com/sloaiza86/modulinkr/releases/latest/download/install.sh &&
 bash install.sh
 ```
 

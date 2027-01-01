@@ -28,7 +28,7 @@ Berrespenak irratiak parametroak onartu dituela soilik adierazten du: ez du ante
 
 ## 2. ModuLinkr Linuxen instalatzea
 
-Debianen edo Ubuntun Gateway berria instalatzeko, erabili azken bertsio egonkorraren instalatzailea. Gatewaya martxan badago, irakurri bertsioaren oharrak eta eguneratu bisoretik.
+Debianen edo Ubuntun Gateway berria instalatzeko, erabili Linuxerako dagoen azken instalatzailea. Gatewaya martxan badago, irakurri bertsioaren oharrak eta eguneratu bisoretik.
 
 ### Hasi aurretik
 
@@ -50,12 +50,12 @@ Ekipoa itzalita dagoela, konektatu lehenik antena eta gero LoRa irratia USB datu
 
 ### Gatewaya deskargatu, egiaztatu eta instalatu
 
-> Deskargatu instalatzailea `modulinkr.com` gunetik soilik, HTTPS bidez. Kontrol-baturen fitxategiaren sinadura egiaztatzeko gako publikoa dakar.
+> Deskargatu `install.sh` GitHubeko ModuLinkren biltegi ofizialetik soilik, HTTPS bidez. Kontrol-baturen fitxategiaren sinadura egiaztatzeko gako publikoa dakar.
 
 Interneteko konexioa behar duzu. Terminalean, joan direktorio huts batera eta itsatsi bi lerroak batera. Deskargak huts egiten badu, bigarren komandoa ez da exekutatuko.
 
 ```bash
-curl -fsSLO https://modulinkr.com/install.sh &&
+curl -fsSLO https://github.com/sloaiza86/modulinkr/releases/latest/download/install.sh &&
 bash install.sh
 ```
 

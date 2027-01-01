@@ -28,7 +28,7 @@ La confirmación solo indica que la radio aceptó los parámetros: no identifica
 
 ## 2. Instalar ModuLinkr en Linux
 
-Para instalar un Gateway nuevo en Debian o Ubuntu, usa el instalador de la última versión estable. Si ya tienes un Gateway en uso, consulta las notas de tu versión y actualízalo desde el visor.
+Para instalar un Gateway nuevo en Debian o Ubuntu, usa el instalador de la última versión disponible para Linux. Si ya tienes un Gateway en uso, consulta las notas de tu versión y actualízalo desde el visor.
 
 ### Antes de comenzar
 
@@ -50,12 +50,12 @@ Con el equipo apagado, conecta primero la antena y después la radio LoRa a un p
 
 ### Descargar, verificar e instalar el Gateway
 
-> Descarga el instalador solo por HTTPS desde `modulinkr.com`. Contiene la clave pública con la que se verifica la firma de la lista de sumas.
+> Descarga `install.sh` solo por HTTPS desde la página oficial de ModuLinkr en GitHub. Contiene la clave pública con la que se verifica la firma de la lista de sumas.
 
 Necesitas conexión a Internet. En el terminal, sitúate en una carpeta vacía. Copia las dos líneas juntas. Si falla la descarga, la segunda orden no se ejecutará.
 
 ```bash
-curl -fsSLO https://modulinkr.com/install.sh &&
+curl -fsSLO https://github.com/sloaiza86/modulinkr/releases/latest/download/install.sh &&
 bash install.sh
 ```
 
