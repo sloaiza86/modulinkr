@@ -113,8 +113,8 @@ class NativePcTests(unittest.TestCase):
         block = guide.split('### Instalación inicial', 1)[1].split('```bash\n')[1].split('```')[0]
         self.assertEqual(block, 'curl -fsSLO https://modulinkr.com/install.sh &&\nbash install.sh\n')
         installer = (ROOT / 'deploy/gateway/bootstrap.sh').read_text()
-        public = (ROOT / 'gateway/service/update-catalog.pub').read_text().strip()
-        self.assertIn(public, installer)
+        # Al preparar paquetes de prueba, el Gateway ya lleva una clave efímera.
+        public = installer.split("<<'KEY'\n", 1)[1].split('\nKEY\n', 1)[0]
         subprocess.run(['openssl', 'genpkey', '-algorithm', 'ED25519', '-out', 'test.pem'],
                        cwd=self.root, check=True)
         subprocess.run(['openssl', 'pkey', '-in', 'test.pem', '-pubout', '-out', 'update-catalog.pub'],

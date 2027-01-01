@@ -28,6 +28,11 @@ class UpdateInputsTest(unittest.TestCase):
         self.dist.mkdir(parents=True)
         (self.dist / 'index.html').write_text('<html></html>')
 
+    def test_linux_bootstrap_uses_the_catalog_public_key(self):
+        installer = (release.ROOT / 'deploy/gateway/bootstrap.sh').read_text()
+        public = (release.ROOT / 'gateway/service/update-catalog.pub').read_text().strip()
+        self.assertIn("<<'KEY'\n" + public + "\nKEY\n", installer)
+
     def test_gateway_images_exclude_leftovers_from_the_classic_viewer(self):
         source = self.dist.parent.parent
         destination = source / 'payload'
