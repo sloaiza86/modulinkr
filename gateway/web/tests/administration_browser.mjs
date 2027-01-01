@@ -139,6 +139,29 @@ async function run(width,lang) {
   await button(admin.stopTrace).click()
   await button(admin.enableTrace).waitFor()
 
+  let logBatch = 0
+  await page.route('**/api/logs/diagnostico?*',route=>{
+    const batch = ++logBatch
+    const lines = Array.from({length:32},(_,i)=>({
+      occurred:1700000000-i,source:'gateway',boot:'test',priority:6,message:'MQTT '+batch+' · '+i,
+    }))
+    return route.fulfill({json:{lines}})
+  })
+  await settings('logs&tab=diagnostic')
+  const follow = page.getByRole('checkbox',{name:admin.diagnostic.autoScroll})
+  const log = page.getByLabel(admin.logsViews.console,{exact:true})
+  await log.getByText('MQTT 1 · 0',{exact:true}).waitFor()
+  assert.equal(await follow.isChecked(),false)
+  await follow.check()
+  await log.getByText('MQTT 2 · 0',{exact:true}).waitFor()
+  await log.evaluate(el=>{el.scrollTop=84})
+  await follow.uncheck()
+  await check('diagnostic-log')
+  assert.equal(logBatch,2)
+  assert.equal(await log.evaluate(el=>el.scrollTop),84)
+  await page.getByRole('tab',{name:admin.logsViews.network}).click()
+  await follow.waitFor({state:'hidden'})
+
   await settings('updates')
   const target = width === 390 || width === 1280 ? 'server' : 'gateway'
   await button(updates.install+' · '+updates.targets[target]).click()
