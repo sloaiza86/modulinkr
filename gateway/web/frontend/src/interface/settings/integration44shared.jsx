@@ -41,8 +41,8 @@ export function Facts44({ rows }) {
 export function Refresh44({ busy, refresh }) {
     return <Action43 icon={RefreshCw} variant="outline" aria-label={t.refresh} className="refresh44" disabled={!!busy} busy={busy === 'refresh'} onClick={refresh}/>;
 }
-export function AccessList44({ clients, directory, service, open, create, busy, blocked, children }) {
-    const limit = clients.length >= 64;
+export function AccessList44({ clients, directory, service, open, create, busy, blocked, children, maxClients = 64 }) {
+    const limit = clients.length >= maxClients;
     return <section className="grants44">
    <div className="heading44"><h3>{t.registered}</h3>
    {!children && <Action43 id="integration-create" icon={Plus} disabled={!!busy || limit || !!blocked} onClick={create}>{t.newAccess}</Action43>}</div>

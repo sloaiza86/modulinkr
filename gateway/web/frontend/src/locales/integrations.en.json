@@ -13,7 +13,7 @@
   "reader": "PostgreSQL · Read-only",
   "registered": "Authorized connections",
   "purposeMQTT": "Share readings and authorize writes per client and point on a separate broker.",
-  "keyHelp": "Use an Ed25519 public key or an RSA public key of at least 3072 bits.",
+  "keyHelp": "Paste an OpenSSH public key in Ed25519 format or a 3072 to 8192-bit RSA public key.",
   "keyDuplicate": "This key already has access.",
   "enable": "Enable external MQTT",
   "disable": "Disable external MQTT",
@@ -142,5 +142,25 @@
     "registrationError": "Couldn’t register the application. Refresh the status and check the connection to the Server.",
     "callbackError": "The redirect URL is invalid. Check the address in the application.",
     "authorizationError": "Couldn’t open the authorization page. Check the access permissions and Server settings."
+  },
+  "database": {
+    "tool": "Tool name",
+    "saveKey": "Save key",
+    "saveAgain": "Save key again",
+    "savedKey": "I’ve saved the private key",
+    "existing": "Use an existing key",
+    "file": "Private key file",
+    "saveHelp": "Save the private key on the computer where you’ll use DBeaver. The file has no passphrase. Keep it private. Only the public key will be sent.",
+    "saveFailed": "Couldn’t save the key. Check that you’re using HTTPS and your browser allows downloads, or use an existing key.",
+    "onlyPublic": "Paste only the public SSH key. Keep the private key on your computer.",
+    "database": "Database",
+    "connection": "In DBeaver, create a PostgreSQL connection by host. Enter these details on the Main tab.",
+    "recover": "Use the password you saved when you created this access. If you lose the password or private key, revoke this access and create a new one.",
+    "tunnel": "Use the + button to add SSH. Choose Public Key and select the private key file on your computer.",
+    "fingerprint": "Client key fingerprint",
+    "verify": "Before accepting the connection, compare the SSH fingerprint in DBeaver with the server fingerprint. Cancel if they don’t match.",
+    "latest": "Latest measurements",
+    "run": "In DBeaver, select Test Connection. If it succeeds, open an SQL editor for this connection and run this query.",
+    "ssh": "SSH"
   }
 }

@@ -13,7 +13,7 @@
   "reader": "PostgreSQL · Només lectura",
   "registered": "Accessos autoritzats",
   "purposeMQTT": "Comparteix lectures i autoritza escriptures per client i punt amb un intermediari independent.",
-  "keyHelp": "Fes servir una clau pública Ed25519 o RSA de 3072 bits com a mínim.",
+  "keyHelp": "Enganxa una clau pública OpenSSH Ed25519 o RSA de 3072 a 8192 bits.",
   "keyDuplicate": "Aquesta clau ja té accés.",
   "enable": "Activa l’MQTT extern",
   "disable": "Desactiva l’MQTT extern",
@@ -142,5 +142,25 @@
     "registrationError": "No s’ha pogut registrar l’aplicació. Actualitza l’estat i comprova la connexió amb el Servidor.",
     "callbackError": "L’URL de retorn no és vàlid. Comprova l’adreça a l’aplicació.",
     "authorizationError": "No s’ha pogut obrir la pàgina d’autorització. Revisa l’accés i la configuració del Servidor."
+  },
+  "database": {
+    "tool": "Nom de l’eina",
+    "saveKey": "Desa la clau",
+    "saveAgain": "Torna a desar la clau",
+    "savedKey": "He desat la clau privada",
+    "existing": "Utilitza una clau existent",
+    "file": "Fitxer de la clau privada",
+    "saveHelp": "Desa la clau privada a l’ordinador on faràs servir el DBeaver. El fitxer no té contrasenya. No el comparteixis. Només s’enviarà la clau pública.",
+    "saveFailed": "No s’ha pogut desar la clau. Comprova que fas servir HTTPS i que el navegador permet les baixades, o utilitza una clau existent.",
+    "onlyPublic": "Enganxa només la clau pública SSH. La clau privada ha de quedar-se al teu equip.",
+    "database": "Base de dades",
+    "connection": "Al DBeaver, crea una connexió PostgreSQL per servidor. Introdueix aquestes dades a la pestanya Principal.",
+    "recover": "Fes servir la contrasenya que vas desar en crear l’accés. Si perds la contrasenya o la clau privada, revoca aquest accés i crea’n un altre.",
+    "tunnel": "Afegeix SSH amb el botó +. Tria Clau pública i selecciona el fitxer de la clau privada a l’ordinador.",
+    "fingerprint": "Empremta de la clau del client",
+    "verify": "Abans d’acceptar la connexió, compara l’empremta SSH que mostra el DBeaver amb la del servidor. Si no coincideixen, cancel·la la connexió.",
+    "latest": "Últims mesuraments",
+    "run": "Al DBeaver, prem Prova la connexió. Si funciona, obre un editor SQL en aquesta connexió i executa aquesta consulta.",
+    "ssh": "SSH"
   }
 }

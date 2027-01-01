@@ -13,7 +13,7 @@
   "reader": "PostgreSQL · Só lectura",
   "registered": "Accesos autorizados",
   "purposeMQTT": "Comparte lecturas e autoriza escrituras por cliente e punto cun intermediario independente.",
-  "keyHelp": "Usa unha chave pública Ed25519 ou RSA de polo menos 3072 bits.",
+  "keyHelp": "Pega unha chave pública OpenSSH Ed25519 ou RSA de 3072 a 8192 bits.",
   "keyDuplicate": "Esta chave xa ten acceso.",
   "enable": "Activar MQTT externo",
   "disable": "Desactivar MQTT externo",
@@ -142,5 +142,25 @@
     "registrationError": "Non se puido rexistrar a aplicación. Actualiza o estado e comproba a conexión co Servidor.",
     "callbackError": "O URL de retorno non é válido. Comproba o enderezo na aplicación.",
     "authorizationError": "Non se puido abrir a páxina de autorización. Revisa o acceso e a configuración do Servidor."
+  },
+  "database": {
+    "tool": "Nome da ferramenta",
+    "saveKey": "Gardar a chave",
+    "saveAgain": "Volver gardar a chave",
+    "savedKey": "Gardei a chave privada",
+    "existing": "Usar unha chave existente",
+    "file": "Ficheiro da chave privada",
+    "saveHelp": "Garda a chave privada no ordenador onde usarás DBeaver. O ficheiro non ten contrasinal. Non o compartas. Só se enviará a chave pública.",
+    "saveFailed": "Non se puido gardar a chave. Comproba que usas HTTPS e que o navegador permite as descargas ou usa unha chave existente.",
+    "onlyPublic": "Pega só a chave pública SSH. A chave privada debe quedar no teu equipo.",
+    "database": "Base de datos",
+    "connection": "En DBeaver, crea unha conexión PostgreSQL por servidor. Introduce estes datos na lapela Principal.",
+    "recover": "Usa o contrasinal que gardaches ao crear o acceso. Se perdes o contrasinal ou a chave privada, revoga este acceso e crea outro.",
+    "tunnel": "Engade SSH co botón +. Escolle Chave pública e selecciona o ficheiro da chave privada no teu equipo.",
+    "fingerprint": "Pegada da chave do cliente",
+    "verify": "Antes de aceptar a conexión, compara a pegada SSH que amosa DBeaver coa do servidor. Se non coinciden, cancela a conexión.",
+    "latest": "Últimas medicións",
+    "run": "En DBeaver, preme Probar conexión. Se funciona, abre un editor SQL nesta conexión e executa esta consulta.",
+    "ssh": "SSH"
   }
 }
