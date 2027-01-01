@@ -66,6 +66,8 @@ def prepare(client_id, public_origin, identity=None):
         actual = identity.call('/clients/' + registered['id'] + '/client-secret')['value']
         if not secrets.compare_digest(saved['client_secret'], actual):
             raise ValueError('identity_gateway_client_secret_changed')
+        if binding and saved['public_origin'] != public_origin:
+            identity.write(destination, dict(saved, public_origin=public_origin))
         expected['secret'] = actual
         identity.call('/clients/' + registered['id'], 'PUT', expected, (204,))
     else:

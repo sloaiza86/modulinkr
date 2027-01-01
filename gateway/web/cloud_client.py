@@ -199,7 +199,7 @@ class CloudClient:
         return CloudError(code, response.status_code)
 
     def request(self, method, path, params=None, body=None, actor=None, timeout=None, bearer=None, *, observe_peer=False):
-        identity_path = bool((method == 'GET' and re.fullmatch(r'identity/(access|history|me|security|users(?:/[A-Za-z0-9_-]{1,128}/(?:photo|login-lock))?)',path)) or (method == 'POST' and re.fullmatch(r'identity/operations/[a-z_]{1,32}',path)))
+        identity_path = bool((method == 'GET' and re.fullmatch(r'identity/(access|history|me|security|users(?:/[A-Za-z0-9_-]{1,128}/(?:photo|login-lock))?)',path)) or (method == 'POST' and re.fullmatch(r'identity/(?:viewer-address|operations/[a-z_]{1,32})',path)))
         recovery_path = bool((method == 'GET' and re.fullmatch(r'identity/recovery-policy/[a-z][a-z0-9_-]{0,63}',path)) or (method == 'POST' and path == 'identity/recovery'))
         gateway_recovery_enrollment = method == 'POST' and path == GATEWAY_RECOVERY_ENROLLMENT_PATH
         gateway_recovery_invitation = method == 'POST' and path == GATEWAY_RECOVERY_ENROLLMENT_PATH + '/invitation'

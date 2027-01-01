@@ -69,17 +69,21 @@ def receive(channel, timeout):
     raise ValueError('identity_mcp_message_invalid')
 
 
-def register(endpoint, *, mode, name, redirect_uri, allow_writes, oauth_client_id):
+def exchange(message):
     check_socket(os.getegid(), directory=True)
     check_socket(os.getegid())
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
         channel.settimeout(3)
         channel.connect(str(SOCKET))
         check_peer(channel, 0)
-        send(channel, dict(mode=mode, name=name, redirect_uri=redirect_uri, allow_writes=allow_writes,
+        send(channel, message)
+        return receive(channel, 15)
+
+
+def register(endpoint, *, mode, name, redirect_uri, allow_writes, oauth_client_id):
+    result = exchange(dict(mode=mode, name=name, redirect_uri=redirect_uri, allow_writes=allow_writes,
                            oauth_client_id=oauth_client_id, deployment=endpoint.deployment, issuer=endpoint.issuer,
                            resource=endpoint.resource))
-        result = receive(channel, 15)
     fields = {'oauth_client_id'}
     if mode == 'agent':
         fields.update(('subject', 'client_secret'))

@@ -2,7 +2,7 @@
 import re
 from fastapi import HTTPException
 
-READ_PREFIXES = ('/api/red','/api/topologia','/api/catalogos','/api/datos','/api/locations',
+READ_PREFIXES = ('/api/red','/api/topologia','/api/catalogos','/api/datos','/api/locations','/api/viewer-address',
                  '/api/debug','/api/logs','/api/sistema','/api/comandos','/api/mantenimiento',
                  '/api/identidad','/api/firmware/campaigns','/api/firmware/attempts','/api/modbus/raw','/api/updates')
 CONFIG_PREFIXES = ('/api/cloud','/api/mqtt','/api/conexiones/red','/api/conexiones/proxy','/api/wifi','/api/radio','/api/ajustes')

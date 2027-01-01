@@ -1,3 +1,4 @@
+import { addressFragment, addressPath } from '@/lib/viewer-address'
 import { forgetExchanges } from '../exchange-session'
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { AccessError, accessRestart, accessSession, accessSubmit, recoveryRequest, recoverySession, signOut } from '@/lib/login-api'
@@ -21,7 +22,7 @@ export function useAccess() {
     setProviderUnavailable(false)
     if (next.step === 'authenticated') {
       setState('loading')
-      location.replace('/')
+      location.replace(location.hash === addressFragment ? addressPath : '/')
     } else { setAccess(next); setState('idle') }
   }, [])
   const failure = useCallback((value: unknown) => {

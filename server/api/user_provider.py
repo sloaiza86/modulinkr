@@ -53,7 +53,10 @@ class ManagementSettings:
         info = path.lstat()
         if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077 or info.st_uid not in (0,os.getuid()):
             raise ValueError('user_management_configuration_permissions_invalid')
-        return cls(**json.loads(path.read_text()))
+        from .viewer_address import restore
+        settings = cls(**json.loads(path.read_text()))
+        restore(settings.issuer, settings.gateway_clients)
+        return settings
 
 
 class KeycloakManagement:

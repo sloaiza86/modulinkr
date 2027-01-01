@@ -413,6 +413,7 @@ def main(action):
         from keycloak.mcp_registration import serve
         directory(Path('/run/modulinkr-mcp-registration'), 'root', 'modulinkr-api', 0o750)
         directory(ETC / 'mcp-registrations', 'root', 'modulinkr-api', 0o750)
+        directory(ETC / 'viewer-address', 'root', 'modulinkr-api', 0o750)
         serve(ContainerIdentity)
     if action == 'external-mcp':
         runtime([PYTHON, '-m', 'api.mcp_service'], 'modulinkr-mcp',

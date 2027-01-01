@@ -78,6 +78,7 @@ if SERVICE_DIR not in sys.path:
 
 import netstatus
 import viewer_identity
+import viewer_address
 from identity_session import IdentitySettings, SessionManager
 from identity_api import COOKIE, ensure_origin, router_for
 from keycloak_auth import AuthenticationError
@@ -171,6 +172,14 @@ async def require_auth(request: Request):
         request.state.identity_subject = item.adapter.claims['sub']
         request.state.identity_issuer = getattr(manager.settings, 'issuer', None)
         request.state.identity_can_manage = access.get('canManage') is True
+        if path.startswith('/api/viewer-address'):
+            request.state.viewer_callback = getattr(item.adapter, 'callback', None)
+            if method == 'POST':
+                try:
+                    manager.verify_csrf(item, request.headers.get('x-modulinkr-csrf'))
+                except AuthenticationError:
+                    raise HTTPException(403, 'viewer_address_forbidden') from None
+                request.state.viewer_bearer = item.adapter.tokens['access_token']
         request.state.diagnostics_advanced = user_permissions.permits(access, 'diagnostics.run')
         request.state.node_permissions = frozenset(access.get('permissions', ()))
         if path.startswith('/api/modbus/raw/'):
@@ -380,6 +389,13 @@ def _deliver_node_recovery():
 
 app = FastAPI(title="ModuLinkr", lifespan=lifespan, docs_url=None, redoc_url=None,
               openapi_url=None)
+app.state.viewer_address = viewer_address.AddressChange(configuration)
+if IDENTITY:
+    try:
+        app.state.viewer_address.load(IDENTITY.settings)
+    except (OSError, ValueError, TypeError, KeyError):
+        LOG.warning('event=viewer.pending_address_invalid')
+app.include_router(viewer_address.router_for(lambda: IDENTITY, require_auth, app.state.viewer_address))
 
 
 @app.exception_handler(sqlite3.Error)
@@ -399,6 +415,7 @@ def activate_setup_identity(settings):
     global IDENTITY
     previous = IDENTITY
     IDENTITY = SessionManager(settings, authorization_loader=user_management_api.current_access)
+    app.state.viewer_address.load(settings)
     if previous is not None:
         previous.close()
 

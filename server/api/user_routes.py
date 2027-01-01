@@ -46,6 +46,39 @@ def identity_access(request: Request):
     return service(request).access(bearer(request),principal())
 
 
+@router.post('/viewer-address')
+def viewer_address(request: Request, body: dict):
+    from . import mcp_connect, mcp_registration, viewer_address as addresses
+    gateway = current_gateway()
+    management = service(request)
+    with management.store.connection() as conn:
+        actor = management.actor(bearer(request), gateway, conn, admin=True)
+    client = actor['claims']['azp']
+    settings = management.provider.settings
+    binding = settings.gateway_clients[client]
+    if set(body) != {'action', 'previous', 'candidate'} or body['action'] not in ('verify', 'cancel', 'confirm'):
+        raise ApiError(400, 'viewer_address_invalid')
+    try:
+        previous = addresses.validate(body['previous'])
+        candidate = addresses.validate(body['candidate'])
+    except ValueError:
+        raise ApiError(400, 'viewer_address_invalid') from None
+    target = candidate if body['action'] == 'confirm' else previous
+    if binding['origin'] not in (previous, target) or previous == candidate:
+        raise ApiError(409, 'viewer_address_mismatch')
+    try:
+        result = mcp_registration.exchange(dict(mode='viewer_address', issuer=settings.issuer, client=client,
+                                                deployment=gateway.deployment_id, **body))
+    except (OSError, ValueError):
+        raise ApiError(503, 'viewer_address_unavailable') from None
+    if result != {'origin': target}:
+        raise ApiError(503, 'viewer_address_unavailable')
+    if body['action'] == 'confirm':
+        binding['origin'] = target
+        mcp_connect.update_viewer(request.app.state.database, settings)
+    return result
+
+
 @router.get('/me')
 def identity_me(request: Request):
     return service(request).read(bearer(request),principal())

@@ -702,7 +702,7 @@ def registration_plan(staging, files, installed, host_files):
     if 'systemd/' + REGISTRATION_UNIT not in files:
         return ()
     if not REGISTRATION_FILES | {'api/mcp_connect.py', 'api/mcp_registration.py', 'api/mcp_install.py',
-                                 'api/native_external.py', 'systemd/' + MCP_UNIT} <= files:
+                                 'api/viewer_address.py', 'api/native_external.py', 'systemd/' + MCP_UNIT} <= files:
         raise UpdateError('update_archive_incomplete')
     if MCP_UNIT in installed:
         # Solo se amplía el sitio gestionado. Se conserva el emisor del servicio ya instalado.

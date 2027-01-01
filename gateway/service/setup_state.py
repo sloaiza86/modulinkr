@@ -181,7 +181,10 @@ def request_origin(request, primary):
     if request.url.scheme != 'https':
         return None
     hosts = request.headers.getlist('host')
-    for origin in management_origins(primary):
+    state = getattr(getattr(request, 'scope', {}).get('app'), 'state', None)
+    change = getattr(state, 'viewer_address', None)
+    origins = change.origins(primary) if change else management_origins(primary)
+    for origin in origins:
         authority = urlsplit(origin).netloc
         if hosts == [authority] or (':' not in authority and hosts == [authority + ':443']):
             return origin

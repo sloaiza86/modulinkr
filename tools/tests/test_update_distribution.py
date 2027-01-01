@@ -1191,6 +1191,7 @@ class InstallationTests(unittest.TestCase):
                     **self.restore_migrations}
         if optional:
             for name in (*update_catalog.REGISTRATION_FILES, 'api/mcp_connect.py', 'api/mcp_registration.py',
+                         'api/viewer_address.py',
                          'api/native_external.py', 'api/mcp_service.py', 'api/mcp_install.py', 'api/external_mqtt_service.py',
                          'api/external_mqtt_worker.py', 'api/query_access.py', 'api/external_database.py',
                          'api/configure_proxy.py', 'api/configuration.py'):

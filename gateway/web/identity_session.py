@@ -361,7 +361,7 @@ class SessionManager:
         if not isinstance(roles, list) or not {'modulinkr-admin','modulinkr-user'}.intersection(roles):
             raise AuthenticationError('identity_access_denied')
 
-    def submit(self, sid, csrf, fields, restart=False):
+    def submit(self, sid, csrf, fields, restart=False, *, callback_origin=None):
         item = self.find(sid)
         with item.lock:
             self.verify_csrf(item, csrf)
@@ -377,7 +377,8 @@ class SessionManager:
                         item.adapter = None
                     item.adapter = self.adapter_factory(
                         self.settings.issuer, self.settings.client_id, self.settings.client_secret,
-                        self.settings.public_origin + '/auth/callback', **self.settings.transport_options())
+                        (callback_origin or self.settings.public_origin) + '/auth/callback',
+                        **self.settings.transport_options())
                     item.adapter.start()
                 item.attempts += 1
                 if item.attempts > 30:

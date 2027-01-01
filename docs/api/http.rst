@@ -82,6 +82,33 @@ La validación de parámetros puede devolver 422 con ``request_invalid``.
 Un error interno sin tratamiento específico se comunica como 503 con
 ``service_unavailable``.
 
+Dirección de acceso al visor
+----------------------------
+
+En el Gateway, ``GET /api/viewer-address`` devuelve la dirección de la
+sesión (``current_origin``), la configurada (``configured_origin``) y las
+acciones permitidas (``can_change`` y ``can_confirm``). Solo un administrador
+puede consultar la dirección pendiente (``pending_origin``) o modificarla.
+Las peticiones POST se envían desde el mismo origen, con sesión y token CSRF.
+
+* ``POST /api/viewer-address/prepare`` recibe ``origin``, una dirección HTTPS
+  sin ruta, credenciales, consulta ni fragmento. Devuelve el origen normalizado.
+* El navegador consulta ``GET /api/viewer-address/check`` en esa dirección
+  sin enviar credenciales ni seguir redirecciones. La prueba caduca a los
+  cinco minutos. Se entrega como ``proof`` a ``POST /api/viewer-address/verify``
+  en la dirección inicial. Las dos direcciones admiten el inicio de sesión.
+* Tras iniciar sesión en la nueva dirección, el mismo administrador envía
+  ``POST /api/viewer-address/confirm`` con un objeto vacío. El cambio incluye
+  el inicio y cierre de sesión y el regreso tras recuperar la contraseña.
+  ``POST /api/viewer-address/cancel`` conserva la dirección anterior.
+
+El Gateway llama a ``POST /api/v1/identity/viewer-address`` con ``action``
+(``verify``, ``confirm`` o ``cancel``), ``previous`` y ``candidate``.
+El Servidor comprueba el despliegue y la cuenta administradora. Devuelve
+el origen configurado en ``origin``. Se rechaza una dirección no válida
+con 400 y un cambio incompatible con la configuración vigente con 409.
+La operación no modifica el DNS, los certificados ni el túnel de acceso.
+
 Accesos de MQTT externo
 -----------------------
 
