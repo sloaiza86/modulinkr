@@ -111,16 +111,31 @@ class NativePcTests(unittest.TestCase):
     def test_guide_rejects_bad_downloads_before_sudo(self):
         guide = (ROOT / 'gateway/service/installer/README.md').read_text()
         block = guide.split('### Instalación inicial', 1)[1].split('```bash\n')[1].split('```')[0]
-        block = block.replace('. /etc/os-release', 'ID=debian')
+        self.assertEqual(block, 'curl -fsSLO https://modulinkr.com/install.sh &&\nbash install.sh\n')
+        installer = (ROOT / 'deploy/gateway/bootstrap.sh').read_text()
+        # Al preparar paquetes de prueba, el Gateway ya lleva una clave efímera.
+        public = installer.split("<<'KEY'\n", 1)[1].split('\nKEY\n', 1)[0]
         subprocess.run(['openssl', 'genpkey', '-algorithm', 'ED25519', '-out', 'test.pem'],
                        cwd=self.root, check=True)
         subprocess.run(['openssl', 'pkey', '-in', 'test.pem', '-pubout', '-out', 'update-catalog.pub'],
                        cwd=self.root, check=True)
         stub = """base="$PWD"
 dpkg() { echo amd64; }
-curl() { local url="${!#}"; cp "$base/${url##*/}" .; }
+uname() { echo x86_64; }
+apt-get() { return 1; }
+curl() {
+    local url="${!#}"
+    if [[ "$url" == "$releases/latest" ]]; then echo "$releases/tag/v1.1.0"; return; fi
+    [[ "$url" == "$releases/download/v1.1.0/"* ]] && cp "$base/${url##*/}" .
+}
 sudo() { echo "$*" >>"$base/calls"; }
 """
+        installer = installer.replace(public, (self.root / 'update-catalog.pub').read_text().strip())
+        installer = installer.replace('/etc/os-release', 'os-release').replace('/run/systemd/system', '.')
+        installer = installer.replace('/proc/device-tree/model', 'model').replace('for path in /opt/', 'for path in ./opt/')
+        (self.root / 'os-release').write_text('ID=debian\n')
+        (self.root / 'bootstrap.sh').write_text(stub + installer)
+        download = 'curl() { cp bootstrap.sh install.sh; }\n'
         payload = self.root / 'modulinkr-gateway_1.1.0_amd64.deb'
         sums = self.root / 'SHA256SUMS'
         signature = self.root / 'SHA256SUMS.sig'
@@ -129,11 +144,15 @@ sudo() { echo "$*" >>"$base/calls"; }
         sums.write_text(f'{sha256(payload.read_bytes()).hexdigest()}  {payload.name}\n')
         subprocess.run(['openssl', 'pkeyutl', '-sign', '-rawin', '-inkey', 'test.pem',
                         '-in', sums, '-out', signature], cwd=self.root, check=True)
+        (self.root / 'install.sh').write_text('touch calls')
+        result = subprocess.run(['/bin/bash', '-c', 'curl() { return 22; }\n' + block], cwd=self.root)
+        self.assertEqual(result.returncode, 22)
+        self.assertFalse(calls.exists())
         for target in (signature, sums, payload, None):
             if target:
                 original = target.read_bytes()
                 target.write_bytes(original + b'!')
-            result = subprocess.run(['/bin/bash', '-c', stub + block], cwd=self.root, capture_output=True)
+            result = subprocess.run(['/bin/bash', '-c', download + block], cwd=self.root, capture_output=True)
             if target:
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(calls.exists())
@@ -142,7 +161,7 @@ sudo() { echo "$*" >>"$base/calls"; }
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(calls.read_text().splitlines(), [
                     'apt-get update',
-                    f'apt-get install --no-install-recommends --no-remove --reinstall ./{payload.name}',
+                    f'apt-get install --no-install-recommends --no-remove ./{payload.name}',
                     '/usr/lib/modulinkr-gateway/install.sh',
                 ])
 
