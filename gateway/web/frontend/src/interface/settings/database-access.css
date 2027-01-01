@@ -1,0 +1,22 @@
+.database45 :is(.head44 h3,.dbSaved45,.dbQuery45 code) { overflow-wrap: anywhere }
+.database45 .dbFields45 > button { justify-self: start }
+.database45 .dbSaved45 { display: grid; gap: 8px; font-size: 14px }
+.database45 .dbFields45 .dbConfirm45 { display: flex; align-items: center; gap: 12px }
+.database45 .dbConfirm45 label { min-height: 36px; cursor: pointer }
+.database45 .dbClient45 { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.database45 .dbClient45 .assigned44 { display: grid; align-content: start; gap: 20px; min-width: 0 }
+.dbClient45 .facts44 .resource44 .refresh44 { top: 50%; bottom: auto; transform: translateY(-50%) }
+.dbClient45 .key44 .refresh44,.dbQuery45 .refresh44 { position: static; flex: none }
+.dbClient45 .key44 .resource44 input { min-width: 0 }
+.database45 .dbQuery45 { display: grid; gap: 12px; margin-top: var(--sp44); padding-top: 18px; border-top: 1px solid var(--grid) }
+.dbQuery45 .resource44 { justify-content: space-between; align-items: start }
+.dbQuery45 code { font-size: 13px; white-space: pre-wrap; user-select: all; min-width: 0 }
+@container network39 (max-width: 795px) {
+    .database45 .dbClient45 { grid-template-columns: minmax(0, 1fr) }
+    .database45 .dbClient45 .assigned44 { gap: 16px }
+    .database45 .refresh44 { height: 44px; width: 44px }
+}
+@media (max-width: 760px) {
+    .database45 > [data-slot=card-content] { margin-inline-end: 32px }
+    .database45 .dbFields45 > button { justify-self: stretch }
+}

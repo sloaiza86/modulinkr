@@ -1,20 +1,26 @@
 import { useSession } from '@/interface/session';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, Plus, Ban, Server, UserRound, Network, Database, Fingerprint, TableProperties, KeyRound } from 'lucide-react';
+import { Check, ChevronLeft, Plus, Ban, Server, UserRound, Network, Database, Fingerprint, TableProperties, KeyRound, Download } from 'lucide-react';
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { AdminConfirmation } from "@/interface/controls/review/admin-primitives.jsx";
+import { Checkbox } from "@/components/ui/checkbox.tsx";
+import { generateDatabaseKey, publicKeyLine, saveDatabaseKey } from "@/lib/database-access";
+import { DatabaseConnection } from "./DatabaseConnection.jsx";
+import "./database-access.css";
 import { Button } from "@/components/ui/button.tsx";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Action43 } from "@/interface/settings/Shared43.jsx";
-import { IntegrationView, Facts44, Refresh44, Name44, OneTime44, AccessList44 } from "@/interface/settings/integration44shared.jsx";
+import { IntegrationView, Facts44, Refresh44, Name44, AccessList44 } from "@/interface/settings/integration44shared.jsx";
 import { useWork } from "@/interface/settings/integration-task.js";
 import { endpointLabel, integrationStatus, useIntegrationActions, integrationError } from '@/interface/integrations';
 import t from "@/locales/integrations.catalog.ts";
 import messages from "@/locales/messages.catalog";
 import services from "@/locales/server-status.catalog.ts";
 const c = messages.common;
+const d = t.database;
+const maxClients = 32;
 export function Database45(props) {
     return <IntegrationView {...props} service="database" render={DatabaseForm}/>;
 }
@@ -31,27 +37,63 @@ function DatabaseForm({ initial, refresh, refreshing, onDirty }) {
     ];
     const [page, show] = useState('main'), [client, select] = useState(null);
     const [name, rename] = useState(''), [key, enter] = useState(''), [error, invalid] = useState('');
+    const generated = useRef(null);
+    const [existing, setExisting] = useState(false);
+    const [filename, setFilename] = useState('');
+    const [saved, confirmSaved] = useState(false);
     const { busy: action, run } = useWork();
     const busy = refreshing ? 'refresh' : action;
     const main = page === 'main', creating = page === 'create', issued = page === 'credentials', summary = page === 'details';
     const locked = !!busy || issued;
     const heading = useRef(null), prior = useRef(null), origin = useRef(null), scroll = useRef(0), input = useRef(null);
     const title = main ? services.external_database : creating ? t.newAccess : page === 'revoke' ? t.revoke : client?.name;
-    function reset() { setPassword(''); show('main'); select(null); rename(''); enter(''); invalid(''); }
+    function clearKey(keepFilename = false) {
+        generated.current = null;
+        if (!keepFilename) setFilename('');
+        confirmSaved(false);
+        setExisting(false);
+        enter('');
+        invalid('');
+    }
+    function reset() { setPassword(''); show('main'); select(null); rename(''); clearKey(); }
+    function save() {
+        run('key', async signal => {
+            invalid('');
+            confirmSaved(false);
+            setFilename('');
+            try {
+                const pair = generated.current ?? await generateDatabaseKey();
+                if (signal.aborted) return;
+                generated.current = pair;
+                await saveDatabaseKey(pair);
+                if (!signal.aborted) setFilename(pair.filename);
+            } catch {
+                if (!signal.aborted) invalid(d.saveFailed);
+            }
+        });
+    }
+    function switchKey() {
+        setExisting(!existing);
+        invalid('');
+        confirmSaved(false);
+    }
+    const ready = db.available && name.trim() && db.clients.length < maxClients
+        && (existing ? key.trim() : filename && saved);
     function add() {
-        if (!db.available || !name.trim() || !key.trim() || busy || db.clients.length >= 64) return;
-        if (!/^ssh-(ed25519|rsa)\s+[A-Za-z0-9+/=]{32,}(\s+.*)?$/.test(key.trim())) {
+        if (!ready || busy) return;
+        const publicKey = existing ? publicKeyLine(key) : generated.current?.publicKey;
+        if (!publicKey) {
             invalid(t.keyHelp);
             input.current?.focus();
             return;
         }
         run('create', async signal => {
             try {
-                const result = await create({name: name.trim(), public_key: key.trim()}, signal);
+                const result = await create({name: name.trim(), public_key: publicKey}, signal);
                 if (!result) return;
                 select(result.client);
                 setPassword(result.password);
-                enter('');
+                clearKey(!existing);
                 show('credentials');
             } catch (reason) {
                 if (signal.aborted) return;
@@ -63,7 +105,7 @@ function DatabaseForm({ initial, refresh, refreshing, onDirty }) {
         });
     }
     const [confirm, ask] = useState(null);
-    const dirty = creating && !!(name || key);
+    const dirty = creating && !!(name || key || filename);
     useLayoutEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
     useLayoutEffect(() => {
         if (page !== 'main') {
@@ -109,23 +151,43 @@ function DatabaseForm({ initial, refresh, refreshing, onDirty }) {
        <FieldDescription>{t.purposeDB}</FieldDescription>
        <Facts44 rows={details}/><FieldDescription>{t.scope}</FieldDescription>
      </section>
-     {credentials && <AccessList44 clients={db.clients} blocked={!db.available} service="database" busy={busy} create={() => open()} open={open}/>}
+     {credentials && <AccessList44 maxClients={maxClients} clients={db.clients} blocked={!db.available} service="database" busy={busy} create={() => open()} open={open}/>}
     </div> : <>
      <div className="heading44 head44"><h3 ref={heading} tabIndex={-1}>{title}</h3>{badge}</div>
-     <div className="dbEdit45"><div className="dbFields45">
-     {creating ? <><Name44 name={name} busy={busy} setName={rename}/>
-     <Field><FieldLabel htmlFor="access-key">{t.publicKey}</FieldLabel>
-       <Textarea ref={input} rows={3} id="access-key" autoComplete="off" spellCheck={false} aria-describedby="db-help" aria-invalid={!!error} maxLength={8192} value={key} disabled={!!busy} onChange={e => { enter(e.target.value); invalid(''); }}/>
-       <FieldDescription id="db-help">{t.keyHelp}</FieldDescription>
-       {error && <p role="alert">{error}</p>}
-     </Field></> : <>
-     <Facts44 rows={[[t.username, client.client_id, UserRound], [t.publicKey, client.fingerprint, KeyRound]]}/>
-     {issued && <OneTime44 password={password} db/>}</>}
-     </div>{scope}</div>
+     {creating ? <div className="dbEdit45"><div className="dbFields45">
+       <Name44 label={d.tool} name={name} busy={busy} setName={rename}/>
+       {existing ? <Field>
+         <FieldLabel htmlFor="access-key">{t.publicKey}</FieldLabel>
+         <Textarea ref={input} rows={3} id="access-key" autoFocus autoComplete="off" spellCheck={false}
+           aria-describedby="db-help" aria-invalid={!!error} maxLength={8192} value={key} disabled={!!busy}
+           onChange={e => {
+               const value = e.target.value;
+               const secret = value.includes('PRIVATE KEY');
+               enter(secret ? '' : value);
+               invalid(secret ? d.onlyPublic : '');
+           }}/>
+         {!error && <FieldDescription id="db-help">{t.keyHelp}</FieldDescription>}
+       </Field> : <>
+         <FieldDescription id="db-save-help">{d.saveHelp}</FieldDescription>
+         <Action43 icon={Download} busy={action === 'key'} disabled={!!busy} variant="outline"
+           aria-describedby="db-save-help" onClick={save}>{filename ? d.saveAgain : d.saveKey}</Action43>
+         {filename && <div className="dbSaved45">
+           <strong role="status" id="db-file">{filename}</strong>
+           <Field orientation="horizontal" className="dbConfirm45">
+             <Checkbox id="db-saved" checked={saved} onCheckedChange={confirmSaved} disabled={!!busy} aria-describedby="db-file"/>
+             <FieldLabel htmlFor="db-saved">{d.savedKey}</FieldLabel>
+           </Field>
+         </div>}
+       </>}
+       {error && <p id="db-help" role="alert">{error}</p>}
+       <Action43 variant="ghost" icon={existing ? ChevronLeft : KeyRound} disabled={!!busy}
+         onClick={switchKey}>{existing ? t.back : d.existing}</Action43>
+     </div>{scope}</div> :
+       <DatabaseConnection db={db} client={client} filename={filename} password={issued ? password : ''}/>}
      <div className="actions43 foot44">
       {issued ? <Action43 icon={Check} onClick={reset}>{t.saved}</Action43> : <>
        {summary ? <Action43 icon={ChevronLeft} variant="outline" disabled={!!busy} onClick={reset}>{t.back}</Action43> : <Button disabled={!!busy} variant="outline" onClick={reset}>{c.cancel}</Button>}
-       {creating ? <Action43 icon={Plus} busy={!!busy} disabled={!name.trim() || !key.trim()} onClick={add}>{t.newAccess}</Action43>
+       {creating ? <Action43 icon={Plus} busy={action === 'create'} disabled={!!busy || !ready} onClick={add}>{t.newAccess}</Action43>
                     : <Action43 icon={Ban} variant="destructive" busy={!!busy} onClick={revoke}>{t.revoke}</Action43>}
       </>}
      </div>

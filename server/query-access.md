@@ -4,11 +4,52 @@ Se ofrece acceso de lectura para herramientas de análisis mediante un túnel SS
 
 ## Alta y conexión
 
-Se inicia sesión en el Gateway del despliegue con permisos de consulta y gestión de accesos y credenciales de PostgreSQL externo. El primer cliente activa el servicio. En la configuración de integraciones se registra el nombre de la herramienta y su clave pública de OpenSSH, Ed25519 o RSA de 3072 a 8192 bits. La clave privada permanece en el cliente. El registro genera un rol SQL exclusivo y una contraseña aleatoria. Se muestra la contraseña una sola vez. Si se pierde, se revoca el acceso y se crea otro.
+Se necesita una cuenta del Gateway con permisos para consultar la integración y gestionar sus accesos y credenciales. Cada herramienta utiliza una clave SSH y un usuario de PostgreSQL propios. El alta se puede completar desde el navegador y DBeaver sin abrir una terminal.
 
-En el cliente se indica el host del Servidor, el puerto SSH 2222 y el usuario `modulinkr-query`. Se compara la huella SHA256 de la clave de host con la indicada en la configuración antes de aceptar la conexión. El destino remoto del túnel es `127.0.0.1` en el puerto 5432. Para la conexión SQL se utilizan la base, el nombre de rol y la contraseña de la herramienta. El tramo entre el cliente y el Servidor utiliza el cifrado de SSH. Se requiere la autenticación SCRAM de PostgreSQL dentro del túnel. No se admite exigir una segunda negociación TLS en el enlace local.
+### Guardar la clave y crear el acceso
 
-El servicio rechaza las sesiones interactivas, la ejecución de comandos, los reenvíos inversos y cualquier destino distinto del autorizado. Se comprueba que la apertura de sesión SQL corresponde al rol de la clave SSH y a la base del despliegue. Cada rol permite cuatro conexiones simultáneas. Se admiten hasta 32 herramientas por despliegue. Al revocar el acceso se retiran los permisos, se finalizan las sesiones SQL activas y se descarta la clave del túnel en la siguiente actualización del servicio.
+1. En el ordenador donde se va a utilizar DBeaver, se abre el visor por HTTPS. En **Configuración** se elige **Acceso externo a la base de datos** y se pulsa **Crear acceso**.
+2. En **Nombre de la herramienta** se escribe un nombre que permita distinguir este acceso, por ejemplo, `DBeaver de operaciones`.
+3. Se pulsa **Guardar clave**. El navegador genera una clave RSA de 3072 bits con Web Crypto y descarga la parte privada en un archivo `.pem` de formato PKCS#8. El archivo no tiene contraseña. Se guarda en una carpeta privada del usuario y se comprueba que la descarga se ha completado antes de marcar **He guardado la clave privada**.
+4. Se pulsa **Crear acceso**. Solo se envían el nombre y la clave pública en formato OpenSSH. Se guarda la contraseña de PostgreSQL antes de cerrar la pantalla. Se muestra una sola vez.
+
+Si no aparece el archivo, **Volver a guardar la clave** permite repetir la descarga de la misma clave mientras se prepara el alta. Si el navegador no permite generarla o descargarla, se comprueban la conexión HTTPS y los permisos de descarga. También se puede elegir **Usar una clave existente** y pegar únicamente la **Clave pública SSH** en formato OpenSSH. Se admiten Ed25519 y RSA de 3072 a 8192 bits. La clave privada correspondiente se selecciona después en DBeaver.
+
+### Configurar DBeaver
+
+Se crea una conexión de PostgreSQL por host. Con el botón de copia de cada campo del visor se trasladan los datos a la pestaña correspondiente de DBeaver.
+
+| Pestaña | Campo | Valor |
+| --- | --- | --- |
+| Principal | Servidor y puerto | `127.0.0.1` y `5432` |
+| Principal | Base de datos | El nombre que aparece en **PostgreSQL** |
+| Principal | Usuario y contraseña | El usuario de PostgreSQL y la contraseña que se mostró al crear el acceso |
+| SSH | Servidor y puerto | La dirección del Servidor y el puerto `2222` |
+| SSH | Usuario | `modulinkr-query` |
+| SSH | Autenticación | **Clave pública**. En el campo de la clave privada se selecciona el archivo guardado en el ordenador. |
+
+La pestaña **SSH** se añade con el botón **+**. Se mantiene la verificación de la identidad del Servidor. Al probar el túnel se compara la huella SHA256 que indica DBeaver con la **Huella del Servidor SSH** del visor. La huella de la clave del cliente identifica la herramienta. Si la huella del Servidor no coincide o no se puede comprobar, se cancela la conexión.
+
+El destino que admite ModuLinkr es exactamente `127.0.0.1` en el puerto `5432`. Se escribe esa dirección numérica incluso si la [guía general de SSH de DBeaver](https://dbeaver.com/docs/dbeaver/SSH-Configuration/) muestra `localhost`. Con una [conexión por host](https://dbeaver.com/docs/dbeaver/Database-driver-PostgreSQL/) DBeaver selecciona el puerto local del túnel. SSH cifra el tráfico hasta el Servidor. PostgreSQL exige autenticación SCRAM dentro del túnel y no admite que se exija una segunda negociación TLS en el enlace local.
+
+### Consultar las últimas mediciones
+
+Se pulsa **Probar conexión** en DBeaver. Si la prueba es satisfactoria, se completa la conexión y se abre un editor SQL asociado a ella. En el visor se copia la consulta de **Últimas mediciones** y se ejecuta en el editor.
+
+```sql
+SELECT measured_at, node_id, channel_id, value, quality
+FROM measurements
+ORDER BY measured_at DESC, sample_id DESC, channel_id
+LIMIT 20;
+```
+
+La consulta devuelve hasta 20 mediciones del despliegue, empezando por las más recientes. Si todavía no hay mediciones, el resultado queda vacío. Se pulsa **He guardado la contraseña** para volver a la lista de accesos.
+
+### Revisar o revocar un acceso
+
+Al seleccionar una herramienta en **Accesos autorizados** se recuperan los datos de conexión y la consulta. Si se ha perdido la clave privada o la contraseña, se elige **Revocar acceso**, se confirma y se crea un acceso nuevo. La revocación retira los permisos de esa herramienta, finaliza sus sesiones SQL activas y descarta su clave del túnel en la siguiente actualización del servicio. Los demás accesos se conservan.
+
+El servicio rechaza las sesiones interactivas, la ejecución de comandos, los reenvíos inversos y cualquier destino distinto del autorizado. Se comprueba que la sesión SQL corresponda al rol de la clave SSH y a la base del despliegue. Cada rol permite cuatro conexiones simultáneas. Se admiten hasta 32 herramientas por despliegue.
 
 ## Datos disponibles
 

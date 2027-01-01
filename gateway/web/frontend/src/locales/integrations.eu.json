@@ -13,7 +13,7 @@
   "reader": "PostgreSQL · Irakurtzeko soilik",
   "registered": "Baimendutako sarbideak",
   "purposeMQTT": "Partekatu irakurketak eta baimendu idazketak bezero eta puntu bakoitzeko bitartekari independente batean.",
-  "keyHelp": "Erabili Ed25519 gako publikoa edo gutxienez 3072 biteko RSA gako publikoa.",
+  "keyHelp": "Itsatsi OpenSSH gako publiko bat, Ed25519 motakoa edo 3072 eta 8192 bit arteko RSA motakoa.",
   "keyDuplicate": "Gako honek sarbidea du dagoeneko.",
   "enable": "Gaitu kanpoko MQTTa",
   "disable": "Desgaitu kanpoko MQTTa",
@@ -142,5 +142,25 @@
     "registrationError": "Ezin izan da aplikazioa erregistratu. Eguneratu egoera eta egiaztatu Zerbitzariarekiko konexioa.",
     "callbackError": "Birbideratze-URLa ez da baliozkoa. Egiaztatu helbidea aplikazioan.",
     "authorizationError": "Ezin izan da baimen-orria ireki. Berrikusi sarbidea eta Zerbitzariaren konfigurazioa."
+  },
+  "database": {
+    "tool": "Tresnaren izena",
+    "saveKey": "Gorde gakoa",
+    "saveAgain": "Gorde berriro gakoa",
+    "savedKey": "Gako pribatua gorde dut",
+    "existing": "Erabili lehendik dagoen gako bat",
+    "file": "Gako pribatuaren fitxategia",
+    "saveHelp": "Gorde gako pribatua DBeaver erabiliko duzun ordenagailuan. Fitxategiak ez du pasahitzik. Ez partekatu. Gako publikoa bakarrik bidaliko da.",
+    "saveFailed": "Ezin izan da gakoa gorde. Egiaztatu HTTPS erabiltzen ari zarela eta nabigatzaileak deskargak onartzen dituela, edo erabili lehendik dagoen gako bat.",
+    "onlyPublic": "Itsatsi SSH gako publikoa soilik. Gorde gako pribatua zure ordenagailuan.",
+    "database": "Datu-basea",
+    "connection": "DBeaver-en, sortu PostgreSQL konexio bat ostalariaren bidez. Sartu datu hauek fitxa nagusian.",
+    "recover": "Erabili sarbidea sortzean gordetako pasahitza. Pasahitza edo gako pribatua galtzen baduzu, kendu sarbide hau eta sortu beste bat.",
+    "tunnel": "Gehitu SSH + botoiarekin. Aukeratu Gako publikoa eta hautatu gako pribatuaren fitxategia zure ordenagailuan.",
+    "fingerprint": "Bezeroaren gakoaren hatz-marka",
+    "verify": "Konexioa onartu aurretik, alderatu DBeaver-ek erakusten duen SSH hatz-marka zerbitzariarenarekin. Bat ez badatoz, utzi bertan behera.",
+    "latest": "Azken neurketak",
+    "run": "Sakatu Probatu konexioa DBeaver-en. Ondo badabil, ireki SQL editore bat konexio horretan eta exekutatu kontsulta hau.",
+    "ssh": "SSH"
   }
 }

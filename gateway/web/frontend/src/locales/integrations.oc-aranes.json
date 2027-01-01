@@ -13,7 +13,7 @@
   "reader": "PostgreSQL · Sonque de lectura",
   "registered": "Accèssi autorizadi",
   "purposeMQTT": "Compartís lectures e autoriza escritures per client e punt damb un intermediari independent.",
-  "keyHelp": "Utiliza ua clau publica Ed25519 o RSA d’aumens 3072 bits.",
+  "keyHelp": "Engancha ua clau publica OpenSSH Ed25519 o RSA de 3072 a 8192 bits.",
   "keyDuplicate": "Aguesta clau ja a accès.",
   "enable": "Activar er MQTT extèrn",
   "disable": "Desactivar er MQTT extèrn",
@@ -142,5 +142,25 @@
     "registrationError": "Non s’a pogut registrar era aplicacion. Actualiza er estat e verifica era connexion damb eth Servidor.",
     "callbackError": "Era URL de retorn non ei valida. Verifica era adreça ena aplicacion.",
     "authorizationError": "Non s’a pogut daurir era pagina d’autorizacion. Revisa er accès e era configuracion deth Servidor."
+  },
+  "database": {
+    "tool": "Nòm der estrument",
+    "saveKey": "Guardar era clau",
+    "saveAgain": "Tornar a guardar era clau",
+    "savedKey": "È guardat era clau privada",
+    "existing": "Utilizar ua clau existenta",
+    "file": "Fichèr dera clau privada",
+    "saveHelp": "Guarda era clau privada en ordenador a on utilizaràs DBeaver. Eth fichèr non a contrasenha. Non lo compartisques. Sonque se manarà era clau publica.",
+    "saveFailed": "Non s’a pogut guardar era clau. Verifica qu’utilizes HTTPS e qu’eth navegador permet es descargues, o utiliza ua clau existenta.",
+    "onlyPublic": "Engancha sonque era clau publica SSH. Era clau privada a de demorar en tòn equip.",
+    "database": "Basa de donades",
+    "connection": "En DBeaver, crea ua connexion PostgreSQL per servidor. Introdusís aguestes donades ena pestanha Principau.",
+    "recover": "Utiliza era contrasenha que guardères en crear er accès. Se perdes era contrasenha o era clau privada, revòca aguest accès e crea-ne un aute.",
+    "tunnel": "Hig SSH damb eth boton +. Triga Clau publica e selecciona eth fichèr dera clau privada en tòn equip.",
+    "fingerprint": "Empremta dera clau deth client",
+    "verify": "Abans d’acceptar era connexion, compara era empremta SSH que mòstre DBeaver damb era deth servidor. Se non coïncidissen, anulla era connexion.",
+    "latest": "Darrères mesures",
+    "run": "En DBeaver, prem Provar era connexion. Se foncione, daurís un editor SQL en aguesta connexion e executa aguesta consulta.",
+    "ssh": "SSH"
   }
 }
