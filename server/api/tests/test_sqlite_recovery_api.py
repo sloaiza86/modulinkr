@@ -192,7 +192,16 @@ class SQLiteApiRecoveryTests(unittest.TestCase):
         self.assertEqual(fixture.post(request, uuid4().hex).status_code, 200)
 
     def test_mqtt_reconnect_does_not_repeat_rejection_after_failed_local_ack(self):
-        fixture = self.fixture(external.ExternalTests)
+        with self.subTest(topics='short'):
+            fixture = self.fixture(external.ExternalTests)
+            self._check_mqtt_rejection(fixture, 'test/set/entrada/setpt', 'test/result/entrada/setpt')
+        with self.subTest(topics='legacy'):
+            fixture = self.fixture(external.ExternalTests)
+            fixture.client, _ = fixture.store.add(external.DEPLOYMENT, 'Anterior', [], [fixture.write], fixture.points)
+            base = f'{worker.PREFIX}/{fixture.client}'
+            self._check_mqtt_rejection(fixture, f'{base}/commands/{fixture.write}', f'{base}/results/{fixture.write}')
+
+    def _check_mqtt_rejection(self, fixture, topic, result_topic):
         self.assertEqual(fixture.accept(), 'pending')
         fixture.now += 1
         fixture.request['value'] = 1.2
@@ -200,7 +209,6 @@ class SQLiteApiRecoveryTests(unittest.TestCase):
         client.loop_start.side_effect = lambda: client.on_subscribe(client, None, 1, [Mock(is_failure=False)], None)
         with closing(worker.Inbox(fixture.store.path)) as inbox:
             queue = inbox.queue('external_commands', 64)
-            topic = f'{worker.PREFIX}/{fixture.client}/commands/{fixture.write}'
             queue.append(('previous', 7, fixture.now, topic, fixture.request))
             inbox.db.execute("""CREATE TRIGGER reject_delete BEFORE DELETE ON pending
                                 BEGIN SELECT RAISE(ABORT,'storage_failed'); END""")
@@ -214,18 +222,23 @@ class SQLiteApiRecoveryTests(unittest.TestCase):
                 else:
                     raise KeyboardInterrupt
 
-        self.enterContext(patch.object(worker.mqtt, 'Client', return_value=client))
-        self.enterContext(patch.object(worker, 'ExternalStore', return_value=fixture.store))
-        self.enterContext(patch.object(worker, 'Database'))
-        self.enterContext(patch.object(worker, 'POLICY', self.root))
-        self.enterContext(patch.object(worker, 'policy_files'))
-        self.enterContext(patch.object(worker, 'SOCKET', Mock(is_socket=lambda: True)))
-        self.enterContext(patch.object(worker, 'catalog', return_value=fixture.points))
-        self.enterContext(patch.object(worker, 'samples', return_value=[]))
-        self.enterContext(patch.object(worker, 'time', SimpleNamespace(time=lambda: fixture.now, sleep=advance)))
-        with self.assertRaises(KeyboardInterrupt):
+        with (
+            patch.object(worker.mqtt, 'Client', return_value=client),
+            patch.object(worker, 'ExternalStore', return_value=fixture.store),
+            patch.object(worker, 'Database'),
+            patch.object(worker, 'POLICY', self.root),
+            patch.object(worker, 'policy_files'),
+            patch.object(worker, 'SOCKET', Mock(is_socket=lambda: True)),
+            patch.object(worker, 'catalog', return_value=fixture.points),
+            patch.object(worker, 'samples', return_value=[]),
+            patch.object(worker, 'time', SimpleNamespace(time=lambda: fixture.now, sleep=advance)),
+            self.assertRaises(KeyboardInterrupt),
+        ):
             worker.run(Mock(registry_path=self.path), self.root / 'status')
         self.assertEqual(steps, [1, 0])
         client.publish.assert_called_once()
-        self.assertEqual(json.loads(client.publish.call_args.args[1])['reason'], 'conflict')
+        self.assertEqual(client.publish.call_args.args[0], result_topic)
+        result = json.loads(client.publish.call_args.args[1])
+        self.assertEqual((result['state'], result['reason'], result['request_id']),
+                         ('rejected', 'conflict', fixture.request['request_id']))
         client.ack.assert_not_called()
