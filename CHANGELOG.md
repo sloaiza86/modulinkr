@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## 1.1.0 en preparación
+## 1.1.0 publicada el 2027-01-01
 
 ### Instalación y compatibilidad
 
