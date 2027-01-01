@@ -1,0 +1,23 @@
+.service44 .draft44.mqttDraft44:not(.hasMCP44) { margin-bottom: 16px }
+.service44 .draft44.mqttDraft44:not(.hasMCP44) + .picker44 .search44 { width: auto; margin: 0 }
+.mqttPreview44 { align-self: center; display: grid; gap: 6px }
+.mqttPreview44 strong { user-select: all }
+.mqttClient44 .facts44 .resource44 .refresh44 { top: 50%; bottom: auto; transform: translateY(-50%) }
+.mqttClient44 .key44 .refresh44 { position: static; flex: none }
+.mqttClient44 .key44 .resource44 input { min-width: 0 }
+.mqttClient44 .assigned44 section + section { padding-top: 18px; border-top: 1px solid var(--grid) }
+.mqttClient44 [data-slot=accordion-trigger] { min-width: 0; align-items: center; min-height: 44px; font-size: 15px; font-weight: 650; gap: 10px }
+.mqttClient44 [data-slot=accordion-item] { border-color: var(--grid) }
+.mqttTopic44 { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-block: 10px }
+.mqttTopic44 span { display: block; color: var(--mut); font-size: 13px }
+.mqttClient44 .mqttTopic44 code { display: block; font-size: 13px; margin-top: 3px; white-space: pre-wrap }
+.mqttClient44 .assignedRow44 > strong { font-size: 14px }
+.mqttTopic44 + .assignedRow44 { border-top: 1px solid var(--grid) }
+@container network39 (max-width: 795px) {
+    .service44 .mqttClient44 .refresh44 { height: 44px; width: 44px }
+}
+@media (max-width: 760px) {
+    .mqttClient44 :is(.mqttTopic44, .facts44, .key44 .resource44, [data-slot=accordion-trigger]) {
+        padding-inline-end: 32px;
+    }
+}

@@ -1,5 +1,5 @@
 import { useSession } from '@/interface/session'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useGatewayResource } from '@/hooks/use-gateway-resource'
 import { accessSession, identityCsrf } from '@/lib/login-api'
 import { gatewayRequest, gatewayPost, GatewayRequestError } from '@/lib/workspace-api'
@@ -19,6 +19,7 @@ type Created = {client_id: string; password?: string; status: Status}
 type Service = 'mqtt' | 'mcp' | 'database'
 const copy = t.mcp
 const errors = {
+  external_mqtt_client_id_changed: t.mqtt.changed,
   external_mqtt_client_limit: t.limit,
   external_mqtt_permissions_invalid: copy.pointError,
   external_mcp_unconfigured: copy.setup,
@@ -79,6 +80,29 @@ export function useIntegration(service: Service) {
 async function headers() {
   await accessSession()
   return {'X-Modulinkr-CSRF': identityCsrf()}
+}
+
+export function useMqttPreview(name: string) {
+  const [attempt, retry] = useState(0)
+  const [response, setResponse] = useState<{name: string; id: string; attempt: number}>()
+  useEffect(() => {
+    if (!name) return
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      let id = ''
+      try {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(25000)])
+        const result = await gatewayPost<{client_id: string}>('/api/integrations/mqtt/preview', {name}, await headers(), signal)
+        id = result.client_id
+      } catch {
+        // El alta queda pendiente hasta que el Servidor confirme el identificador.
+      }
+      if (!controller.signal.aborted) setResponse({name, id, attempt})
+    }, 250)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [name, attempt])
+  const latest = response?.name === name && response.attempt === attempt
+  return {id: latest ? response.id : '', failed: latest && !response.id, refresh: () => retry(n => n + 1)}
 }
 
 export function useIntegrationActions(service: Service, initial: Status) {

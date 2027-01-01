@@ -10,7 +10,8 @@ import secrets
 import sqlite3
 import time
 
-from .external_mqtt import check_command, compact, gateway_command, password_hash, result_state
+from .external_mqtt import (assign_paths, available_id, check_command, client_routes, compact, gateway_command,
+                            password_hash, result_state)
 from .errors import ApiError
 
 SCHEMA = """
@@ -24,6 +25,8 @@ CREATE TABLE IF NOT EXISTS deployments (
 CREATE TABLE IF NOT EXISTS clients (
     client_id TEXT PRIMARY KEY, deployment TEXT NOT NULL, name TEXT NOT NULL, digest TEXT NOT NULL,
     read_points TEXT NOT NULL, write_points TEXT NOT NULL, created_at REAL NOT NULL, revoked_at INTEGER);
+CREATE TABLE IF NOT EXISTS client_topics (
+    client_id TEXT PRIMARY KEY, reference TEXT NOT NULL UNIQUE, paths TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS commands (
     command_id TEXT PRIMARY KEY, deployment TEXT NOT NULL, client_id TEXT NOT NULL, request_id TEXT NOT NULL,
     digest TEXT NOT NULL, point_key TEXT NOT NULL, origin INTEGER, value TEXT NOT NULL,
@@ -42,9 +45,20 @@ CREATE TABLE IF NOT EXISTS latest (
 """
 
 
-def client_json(row):
-    return dict(client_id=row['client_id'], name=row['name'], read_points=json.loads(row['read_points']),
-                write_points=json.loads(row['write_points']), created_at=int(row['created_at']))
+CLIENTS = 'SELECT c.*,t.paths FROM clients c LEFT JOIN client_topics t USING(client_id)'
+
+
+def client_json(row, *, internal=False):
+    reads, writes = json.loads(row['read_points']), json.loads(row['write_points'])
+    paths = json.loads(row['paths']) if row['paths'] is not None else None
+    extra = dict(paths=paths) if internal else client_routes(row['client_id'], reads, writes, paths)
+    return dict(client_id=row['client_id'], name=row['name'], read_points=reads,
+                write_points=writes, created_at=int(row['created_at']), **extra)
+
+
+def next_client_id(conn, name):
+    return available_id(name, lambda candidate: conn.execute(
+        'SELECT 1 FROM clients WHERE client_id=?', (candidate,)).fetchone())
 
 
 def transition(conn, command, state, now):
@@ -92,7 +106,7 @@ class ExternalStore:
             return dict(enabled=enabled, available=available, connected=bool(
                 enabled and available and service['applied'] == service['revision'] and service['connected']),
                 clients=[client_json(row) for row in conn.execute(
-                    'SELECT * FROM clients WHERE deployment=? AND revoked_at IS NULL ORDER BY created_at', (deployment,))])
+                    CLIENTS + ' WHERE deployment=? AND revoked_at IS NULL ORDER BY created_at', (deployment,))])
 
     def configure(self, deployment, enabled, *, allow_writes=True):
         with self.connection(True) as conn:
@@ -112,21 +126,38 @@ class ExternalStore:
                 conn.execute('DELETE FROM results WHERE command_id IN (SELECT command_id FROM commands WHERE deployment=?)',
                              (deployment,))
 
-    def add(self, deployment, name, reads, writes, points):
+    def preview(self, name):
+        if not name.strip() or not name.isprintable():
+            raise ApiError(422, 'external_mqtt_permissions_invalid')
+        with self.connection() as conn:
+            return next_client_id(conn, name)
+
+    def add(self, deployment, name, reads, writes, points, *, expected_client_id=None):
         if (not name.strip() or not name.isprintable() or not reads and not writes
                 or len(set(reads + writes)) != len(reads + writes)
                 or any(points.get(key, {}).get('direction') != direction
                        for direction, keys in (('read', reads), ('write', writes)) for key in keys)):
             raise ApiError(422, 'external_mqtt_permissions_invalid')
-        client_id = 'ext_' + secrets.token_hex(12)
+        # El Gateway conserva la referencia opaca que identifica el origen de la orden.
+        reference = 'ext_' + secrets.token_hex(12)
+        try:
+            # El visor anterior omite el ID previsto y construye los temas a partir de la referencia.
+            paths = assign_paths(points, reads, writes) if expected_client_id is not None else None
+        except ValueError:
+            raise ApiError(422, 'external_mqtt_permissions_invalid') from None
         password = secrets.token_urlsafe(32)
         digest = password_hash(password)
         with self.connection(True) as conn:
             if conn.execute('SELECT count(*) FROM clients WHERE deployment=? AND revoked_at IS NULL',
                             (deployment,)).fetchone()[0] >= 64:
                 raise ApiError(409, 'external_mqtt_client_limit')
+            client_id = reference if paths is None else next_client_id(conn, name)
+            if expected_client_id is not None and client_id != expected_client_id:
+                raise ApiError(409, 'external_mqtt_client_id_changed')
             conn.execute('INSERT INTO clients VALUES(?,?,?,?,?,?,?,NULL)',
                          (client_id, deployment, name.strip(), digest, compact(reads), compact(writes), time.time()))
+            if paths is not None:
+                conn.execute('INSERT INTO client_topics VALUES(?,?,?)', (client_id, reference, compact(paths)))
             conn.execute('UPDATE service SET revision=revision+1')
         return client_id, password
 
@@ -147,9 +178,9 @@ class ExternalStore:
         with self.connection() as conn:
             revision = conn.execute('SELECT revision FROM service').fetchone()[0]
             enabled = {d['deployment']: d for d in conn.execute('SELECT * FROM deployments WHERE enabled')}
-            clients = {c['client_id']: dict(client_json(c), deployment=c['deployment'], digest=c['digest'],
+            clients = {c['client_id']: dict(client_json(c, internal=True), deployment=c['deployment'], digest=c['digest'],
                                             start=max(c['created_at'], enabled[c['deployment']]['enabled_at']))
-                       for c in conn.execute('SELECT * FROM clients WHERE revoked_at IS NULL') if c['deployment'] in enabled}
+                       for c in conn.execute(CLIENTS + ' WHERE revoked_at IS NULL') if c['deployment'] in enabled}
             return revision, enabled, clients
 
     def heartbeat(self, revision, connected):
@@ -216,7 +247,8 @@ class ExternalStore:
     def claim(self, deployment, points, now):
         with self.connection(True) as conn:
             expire(conn, now)
-            pending = conn.execute("""SELECT c.*,u.write_points FROM commands c JOIN clients u USING(client_id)
+            pending = conn.execute("""SELECT c.*,u.write_points,t.reference FROM commands c JOIN clients u USING(client_id)
+                LEFT JOIN client_topics t ON t.client_id=c.client_id
                 JOIN deployments d ON d.deployment=c.deployment WHERE d.enabled AND c.deployment=?
                 AND u.deployment=c.deployment AND u.revoked_at IS NULL AND c.state='pending'
                 ORDER BY c.created_at,c.rowid""", (deployment,)).fetchall()
@@ -229,7 +261,8 @@ class ExternalStore:
                     continue
                 # Si se pierde la respuesta HTTP, se informa incertidumbre y nunca se repite el envío físico.
                 conn.execute("UPDATE commands SET state='claimed',updated_at=? WHERE command_id=?", (now, row['command_id']))
-                return gateway_command(row['command_id'], row['client_id'], point, value, row['expires_at'])
+                return gateway_command(row['command_id'], row['reference'] or row['client_id'],
+                                       point, value, row['expires_at'])
         return None
 
     def result(self, deployment, command, state, now, *, verification_conflict=False):

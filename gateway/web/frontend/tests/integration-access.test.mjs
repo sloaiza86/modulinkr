@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { accessIntegration, pointGrant, pointGroup } from '../src/review/integration-model.ts'
+import { accessIntegration, pointGrant, pointGroup, mqttGroups } from '../src/review/integration-model.ts'
 import { mcpApplications, mcpGrant, newMcpDraft } from '../src/review/mcp-model.ts'
 
 const points = ['read', 'write'].flatMap(direction => ['Sala', 'Taller', 'Taller'].map((node_name, index) => ({
@@ -70,6 +70,23 @@ test('el alta solo incluye claves únicas del catálogo, asignadas al sentido re
   assert.equal(pointGrant('a'.repeat(65), ['read0'], points), null)
   assert.deepEqual(pointGrant(' Solo escritura ', ['write1'], points), { name: 'Solo escritura', read_points: [], write_points: ['write1'] })
   assert.deepEqual(pointGrant(' Ambos ', ['write1', 'read0'], points), { name: 'Ambos', read_points: ['read0'], write_points: ['write1'] })
+})
+
+test('MQTT agrupa por nodo, conserva las rutas del Servidor y omite los puntos retirados', () => {
+  const grant = { read_points: ['read0', 'read1', 'read2'], write_points: ['write0'],
+    topics: {read0: {data: 'scada/data/sala/temp'}, read1: {data: 'scada/data/taller/temp'},
+      read2: {data: 'scada/data/taller-3/temp'}, write0: {set: 'scada/set/sala/temp', result: 'scada/result/sala/temp'}} }
+  const visible = mqttGroups(points, grant)
+  assert.deepEqual(visible.nodes.map(group => group[0].origin), [1, 2, 3])
+  assert.deepEqual(visible.writes, [points[3]])
+  assert.equal(visible.missing, false)
+  const removed = mqttGroups(points.slice(0, 3), grant)
+  assert.deepEqual(removed.writes, [])
+  assert.equal(removed.missing, true)
+  const legacy = mqttGroups(points, { read_points: ['read0'], write_points: [],
+    topics: {read0: {data: 'modulinkr/v1/ext_123/measurements/a'}} })
+  assert.deepEqual(legacy.nodes, [[points[0]]])
+  assert.equal(legacy.missing, false)
 })
 
 test('MCP exige una identidad vigente, separa al agente del usuario y no eleva los permisos de la aplicación', () => {

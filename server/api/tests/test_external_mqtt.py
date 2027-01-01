@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from api.app import create_app
 from api.configuration import Settings
 from api.errors import ApiError
-from api.external_mqtt import catalog_points, check_command, decode_command, measurement
+from api.external_mqtt import catalog_points, check_command, decode_command, measurement, public_point
 from api.external_mqtt_service import access_files, health_ok
 from api.external_mqtt_store import ExternalStore
 from api import external_mqtt_worker as worker
@@ -44,13 +44,75 @@ class ExternalTests(unittest.TestCase):
         self.points = points()
         self.read, self.write = self.points
         self.store.configure(DEPLOYMENT, True)
-        self.client, password = self.store.add(DEPLOYMENT, 'Test', [self.read], [self.write], self.points)
+        self.client, password = self.store.add(DEPLOYMENT, 'Test', [self.read], [self.write], self.points,
+                                               expected_client_id='test')
         self.assertNotIn(password.encode(), self.store.path.read_bytes())
         self.now = int(time.time())
         self.request = dict(request_id='heat_1', expires_at=self.now + 25, value=-1.2)
 
     def accept(self, **changes):
         return self.store.accept(self.client, self.write, self.request | changes, self.points[self.write], self.now)
+
+    def test_names_are_reserved_across_deployments_and_after_revocation(self):
+        for name in ('modulinkr', 'modulinkr_local_worker', 'mosquitto', 'ext_' + '1' * 24):
+            self.assertNotEqual(self.store.preview(name), name)
+        self.assertEqual(self.store.preview('SCADA'), 'scada')
+        for deployment, expected in ((DEPLOYMENT, 'scada'), (OTHER, 'scada_2')):
+            client, _ = self.store.add(deployment, 'Scadá', [self.read], [], self.points, expected_client_id=expected)
+            self.assertEqual(client, expected)
+            self.store.revoke(deployment, client)
+        self.assertEqual(self.store.preview('SCADA'), 'scada_3')
+        self.assertEqual(self.store.preview('   Sala # 1 / 2 '), 'sala_1_2')
+        self.assertEqual(self.store.preview('123'), 'cliente_123')
+
+    def test_stable_paths_for_duplicate_names_devices_and_reserved_characters(self):
+        names = ['Invernadero', 'Depósito Norte', 'Sala de Máquinas', '', 'Invernádero', 'Invernadero 5']
+        reads = [dict(id=entry, device=0, name='Temperatura') for entry in ('temp1', 'temp2', 'a +/#')]
+        writes = [dict(self.points[self.write]['definition'], device=n, id='bomba') for n in (0, 1)]
+        rows = [(i, f'{i:012x}', name, TAG, [1, 2, 3], dict(reads=reads, writes=writes))
+                for i, name in enumerate(names, 1)]
+        catalog = catalog_points(rows)
+        r = [key for key, point in catalog.items() if point['direction'] == 'read']
+        w = [key for key, point in catalog.items() if point['direction'] == 'write']
+        self.store.add(DEPLOYMENT, 'SCADA', r, w[:2], catalog, expected_client_id='scada')
+        client = self.store.status(DEPLOYMENT)['clients'][-1]
+        routes = client['topics']
+        self.assertEqual(client['filters'], dict(data='scada/data/#', result='scada/result/#'))
+        self.assertEqual(routes[r[0]], dict(data='scada/data/invernadero/temp1',
+                                           node_filter='scada/data/invernadero/#', variable_filter='scada/data/+/temp1'))
+        self.assertEqual(routes[r[1]]['data'], 'scada/data/invernadero/temp2')
+        self.assertEqual(routes[r[2]]['data'], 'scada/data/invernadero/a%20%2B%2F%23')
+        self.assertEqual([routes[k]['data'].split('/')[2] for k in r[::3]],
+                         ['invernadero', 'deposito-norte', 'sala-de-maquinas', 'nodo4', 'invernadero-5', 'invernadero-5-6'])
+        for i in (0, 1):
+            self.assertEqual(routes[w[i]], dict(set=f'scada/set/invernadero/bomba-d{i+1}',
+                                                result=f'scada/result/invernadero/bomba-d{i+1}'))
+        self.assertNotIn(w[2], routes)
+        rows[0] = (1, rows[0][1], 'Nuevo nombre', *rows[0][3:])
+        self.assertEqual(catalog_points(rows).keys(), catalog.keys())
+        self.assertEqual(ExternalStore(self.store.path).status(DEPLOYMENT)['clients'][-1], client)
+
+    def test_catalog_examples_are_valid_and_match_the_operation(self):
+        for overrides, value in (({}, 0), (dict(scale=2, ui=dict(min=1, max=5)), 2),
+                                 (dict(ui=dict(kind='action', value=7)), 7),
+                                 (dict(ui=dict(kind='select', options=[dict(label='Uno', value=1)])), 1),
+                                 (dict(function='write_single_coil', ui={}), True),
+                                 (dict(function='write_multiple_coils', count=2, ui={}), [False, False])):
+            point = list(points(**overrides).values())[-1]
+            example = public_point(point)['example_value']
+            self.assertEqual(example, value)
+            self.assertIsNone(check_command(point, dict(self.request, value=example), self.now))
+
+    def test_replacement_does_not_inherit_grants(self):
+        replacement = catalog_points([(7, 'ffffffffffff', 'Entrada', TAG, [91],
+                                       dict(reads=[self.points[self.read]['definition']],
+                                            writes=[self.points[self.write]['definition']]))])
+        self.assertFalse(set(self.points) & set(replacement))
+        self.assertEqual(self.accept(), 'pending')
+        self.assertIsNone(self.store.claim(DEPLOYMENT, replacement, self.now))
+        self.assertEqual(self.store.results()[0]['state'], 'rejected')
+        self.assertIsNone(measurement(self.points[self.read], (1, 'ffffffffffff', 7, TAG, 1, 1, self.now,
+                                                             self.now, [0], [91], [1]), self.now))
 
     def hold_writer(self):
         connect = sqlite3.connect
@@ -90,7 +152,7 @@ class ExternalTests(unittest.TestCase):
         return bridge
 
     def send_request(self, bridge):
-        message = Mock(topic=f'{worker.PREFIX}/{self.client}/commands/{self.write}',
+        message = Mock(topic=f'{self.client}/set/entrada/setpt',
                        payload=json.dumps(self.request).encode(), qos=1, mid=7, retain=False)
         bridge.on_message(bridge.client, None, message)
 
@@ -282,6 +344,12 @@ class ExternalTests(unittest.TestCase):
             self.assertEqual(health_ok(path, self.now), ok)
             self.assertFalse(health_ok(path, self.now + 15))
         client = self.store.policy()[2]
+        saved = client[self.client]['paths'][self.read]
+        for invalid in ('entrada/#', 'entrada/+', 'otra/nivel/id', 'entrada/temp\ntopic read #'):
+            client[self.client]['paths'][self.read] = invalid
+            with self.assertRaises(ValueError):
+                access_files(client, 'synthetic')
+        client[self.client]['paths'][self.read] = saved
         client[self.client]['read_points'] = ['#']
         with self.assertRaises(ValueError):
             access_files(client, 'synthetic')
@@ -323,7 +391,7 @@ class ExternalRoutesTests(unittest.TestCase):
     def test_direct_delegated_toggle_hides_clients_and_rechecks_writes(self):
         read, write = self.points
         self.store.heartbeat(0,False)
-        self.store.add(DEPLOYMENT,'Vega',[read],[write],self.points)
+        self.store.add(DEPLOYMENT, 'Vega', [read], [write], self.points, expected_client_id='vega')
         grants = {'integrations.mqtt.view','integrations.mqtt.toggle'}
         def actor(*args,permissions):
             if not set(permissions) <= grants:
@@ -336,7 +404,16 @@ class ExternalRoutesTests(unittest.TestCase):
         self.assertEqual(status['points'], [])
         enable = self.client.put(BASE+'/settings',headers=self.admin,json=dict(enabled=True))
         self.assertEqual(enable.status_code,403)
-        grants.update({'integrations.mqtt.configure','integrations.mqtt.credentials'})
+        self.assertEqual(self.client.post(BASE + '/preview', headers=self.admin, json=dict(name='x')).status_code, 403)
+        grants.add('integrations.mqtt.credentials')
+        client = self.client.get(BASE + '/status', headers=self.admin).json()['clients'][0]
+        self.assertEqual(client['topics'], {})
+        self.assertEqual(client['filters'], {})
+        grants.add('integrations.mqtt.configure')
+        client = self.client.get(BASE + '/status', headers=self.admin).json()['clients'][0]
+        self.assertEqual(set(client['topics']), {read})
+        self.assertEqual(client['filters'], {'data': 'vega/data/#'})
+        self.assertEqual(client['write_points'], [])
         grant = dict(name='Reader',read_points=[read],write_points=[write])
         self.assertEqual(self.client.post(BASE+'/clients',headers=self.admin,json=grant).status_code,403)
         reply = self.client.post(BASE+'/clients',headers=self.admin,json=grant | dict(write_points=[]))
@@ -378,6 +455,55 @@ class ExternalRoutesTests(unittest.TestCase):
         status = self.client.get(BASE + '/status', headers=self.admin).json()
         self.assertTrue(status['installed'] and status['available'])
         self.assertFalse(status['enabled'] or status['connected'])
+
+    def test_server_first_upgrade_assigns_one_topic_format_per_api_client(self):
+        read, write = self.points
+        self.store.configure(DEPLOYMENT, True)
+        grant = dict(name='SCADA', read_points=[read], write_points=[write])
+        old = self.client.post(BASE + '/clients', headers=self.admin, json=grant).json()
+        previous = old['client_id']
+        self.assertRegex(previous, r'^ext_[0-9a-f]{24}$')
+        prefix = f'modulinkr/v1/{previous}'
+        original = {read: dict(data=f'{prefix}/measurements/{read}'),
+                    write: dict(set=f'{prefix}/commands/{write}', result=f'{prefix}/results/{write}')}
+        self.assertEqual(old['status']['clients'][0]['topics'], original)
+        preview = self.client.post(BASE + '/preview', headers=self.admin, json={'name': 'SCADA'}).json()
+        new = self.client.post(BASE + '/clients', headers=self.admin,
+                               json=dict(grant, expected_client_id=preview['client_id'])).json()
+        self.assertEqual(new['client_id'], 'scada')
+        self.assertNotEqual(old['password'], new['password'])
+        reopened = self.client.get(BASE + '/status', headers=self.admin).json()
+        clients = {row['client_id']: row for row in reopened['clients']}
+        self.assertEqual(clients[previous]['topics'], original)
+        self.assertEqual(clients['scada']['topics'][read]['data'], 'scada/data/entrada/temp')
+        self.assertEqual(clients['scada']['topics'][write],
+                         dict(set='scada/set/entrada/setpt', result='scada/result/entrada/setpt'))
+        _, acl = access_files(self.store.policy()[2], 'synthetic')
+        for client, topics in ((previous, original), ('scada', clients['scada']['topics'])):
+            rules = acl.split(f'user {client}\n')[1].split('user ')[0].splitlines()
+            self.assertEqual(rules, ['topic read ' + topics[read]['data'], 'topic write ' + topics[write]['set'],
+                                     'topic read ' + topics[write]['result']])
+
+    def test_preview_conflict_and_reopening_after_rename(self):
+        read, write = self.points
+        name = dict(name='SCADA')
+        result = self.client.post(BASE + '/preview', headers=self.admin, json=name)
+        self.assertEqual(result.json(), {'client_id': 'scada'})
+        self.assertEqual(result.headers['cache-control'], 'no-store')
+        self.assertEqual(self.store.status(DEPLOYMENT)['clients'], [])
+        body = dict(name, read_points=[read], write_points=[write], expected_client_id='scada')
+        created = self.client.post(BASE + '/clients', headers=self.admin, json=body).json()
+        routes = created['status']['clients'][0]['topics']
+        self.assertEqual(routes[write]['set'], 'scada/set/entrada/setpt')
+        self.assertEqual(self.client.post(BASE + '/clients', headers=self.admin, json=body).status_code, 409)
+        self.assertEqual(self.client.post(BASE + '/preview', headers=self.admin, json=name).json(), {'client_id': 'scada_2'})
+        for point in self.points.values():
+            point['node_name'] = 'Invernadero'
+        reopened = self.client.get(BASE + '/status', headers=self.admin)
+        self.assertNotIn(created['password'], reopened.text)
+        self.assertNotIn('reference', reopened.text)
+        self.assertEqual(reopened.json()['points'][0]['node_name'], 'Invernadero')
+        self.assertEqual(reopened.json()['clients'][0]['topics'], routes)
 
     def test_full_lifecycle(self):
         read, write = self.points

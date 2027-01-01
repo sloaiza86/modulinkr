@@ -6,7 +6,7 @@ import { mcpApplications, mcpAccountLabel, newMcpDraft } from "@/review/mcp-mode
 import { ReviewSearch } from "@/review/review-search.tsx";
 import { DirectoryField } from "@/interface/controls/review/mcp-settings.jsx";
 import { ValueSelector44 } from "@/interface/settings/access44Value.jsx";
-import { Name44 } from "@/interface/settings/integration44shared.jsx";
+import { Name44, Refresh44 } from "@/interface/settings/integration44shared.jsx";
 import t from "@/locales/integrations.catalog.ts";
 import messages from "@/locales/messages.catalog";
 const m = t.mcp;
@@ -57,14 +57,19 @@ function PointSelect({ points, draft, change, disabled, mcp, readOnly }) {
    <div className="permissions44">{group('read')}{group('write')}</div>
  </div>;
 }
-export function Create44({ points, directory, draft, change, busy, mcp }) {
+export function Create44({ points, directory, draft, change, busy, mcp, preview }) {
     const apps = mcp ? mcpApplications(directory, draft.mode) : [];
     const app = apps.find(a => a.oauth_client_id === draft.application);
     const user = draft.mode === 'user';
     const locked = !!busy || (mcp && (!app || (user && !draft.account)));
     return <>
-  <div className={'draft44' + (mcp ? ' hasMCP44' : '')}>
+  <div className={'draft44' + (mcp ? ' hasMCP44' : ' mqttDraft44')}>
     <Name44 name={draft.name} busy={busy} setName={name => change({ ...draft, name })}/>
+    {!mcp && draft.name.trim() && <div className="mqttPreview44" role="status">
+      <FieldDescription>{t.client}</FieldDescription>
+      {preview.failed ? <div className="heading44"><span>{t.mqtt.previewError}</span><Refresh44 busy={busy} refresh={preview.refresh}/></div>
+        : <strong>{preview.id || messages.common.loading}</strong>}
+    </div>}
     {mcp && <>
       <Field><FieldLabel id="mode-label44">{m.mode}</FieldLabel>
        <ValueSelector44 id="mcp-mode" label={m.mode} value={draft.mode} disabled={!!busy} options={[{ value: 'user', label: m.user }, { value: 'agent', label: m.agent }]} onChange={mode => change(newMcpDraft(mode, draft.name))}/>

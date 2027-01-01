@@ -55,7 +55,7 @@ def integration_permissions(service, operation):
     actions = ['view']
     if operation == 'settings':
         actions.append('toggle')
-    if operation in ('directory', 'clients', 'revoke'):
+    if operation in ('directory', 'clients', 'preview', 'revoke'):
         actions.append('credentials')
         if operation != 'revoke' and service != 'database':
             actions.append('configure')
@@ -63,13 +63,14 @@ def integration_permissions(service, operation):
 
 
 def required_permissions(method, path):
-    route = re.fullmatch(r'/api/integrations/(mqtt|mcp|database)(?:/(directory|settings|clients|clients/[a-z0-9_]+/revoke))?', path)
+    route = re.fullmatch(r'/api/integrations/(mqtt|mcp|database)(?:/(directory|settings|preview|clients|clients/[a-z0-9_]+/revoke))?', path)
     if route:
         service, operation = route.groups()
         if operation and operation.endswith('/revoke'):
             operation = 'revoke'
         if ((method == 'GET' and (not operation or operation == 'directory' and service == 'mcp')) or
                 (method == 'POST' and (operation in ('clients', 'revoke') or
+                                       operation == 'preview' and service == 'mqtt' or
                                        operation == 'settings' and service != 'database'))):
             return integration_permissions(service, operation)
         return None

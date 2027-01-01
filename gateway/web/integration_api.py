@@ -25,6 +25,27 @@ def select(value, keys):
     return {key: value[key] for key in keys}
 
 
+def mqtt_status(data, status):
+    for point, source in zip(data['points'], status['points']):
+        value = source.get('example_value')
+        if point['direction'] == 'write' and (type(value) in (bool, float, int) or
+                isinstance(value, list) and 1 <= len(value) <= 125 and all(type(bit) is bool for bit in value)):
+            point['example_value'] = value
+    for client, source in zip(data['clients'], status['clients']):
+        if 'topics' not in source:
+            continue
+        client['topics'] = {}
+        client['filters'] = {}
+        for direction, fields, stream in (('read', ('data', 'node_filter', 'variable_filter'), 'data'),
+                                          ('write', ('set', 'result'), 'result')):
+            keys = client[direction + '_points']
+            if keys:
+                client['filters'][stream] = source['filters'][stream]
+            for key in keys:
+                routes = source['topics'][key]
+                client['topics'][key] = {field: routes[field] for field in fields if field in routes}
+
+
 def public(value, service, created):
     try:
         status = value['status'] if created else value
@@ -44,6 +65,8 @@ def public(value, service, created):
             data['points'] = [select(point, POINT_FIELDS) for point in status['points']]
         keys = ('client_id', 'name', 'created_at') + (('read_points', 'write_points') if mqtt else ('fingerprint',))
         data['clients'] = [select(client, keys) for client in status['clients']]
+        if mqtt:
+            mqtt_status(data, status)
         if created:
             return dict(select(value, ('client_id', 'password')), status=data)
         return data
@@ -66,6 +89,9 @@ async def payload(request, service, operation):
                 return body
             if operation == 'revoke' and not body:
                 return None
+            if (operation == 'preview' and service == 'mqtt' and set(body) == {'name'}
+                    and isinstance(body['name'], str) and 1 <= len(body['name'].strip()) <= 64):
+                return body
             if operation == 'clients' and isinstance(body.get('name'), str) and 1 <= len(body['name'].strip()) <= 64:
                 if service == 'mcp':
                     body.setdefault('write_points', [])
@@ -84,7 +110,10 @@ async def payload(request, service, operation):
                     key = body['public_key']
                     if isinstance(key, str) and key.startswith(('ssh-', 'ecdsa-sha2-')) and len(key.splitlines()) == 1:
                         return body
-                if service == 'mqtt' and set(body) == {'name', 'read_points', 'write_points'}:
+                if service == 'mqtt' and set(body) - {'expected_client_id'} == {'name', 'read_points', 'write_points'}:
+                    if 'expected_client_id' in body and not (isinstance(body['expected_client_id'], str)
+                                                            and CLIENT.fullmatch(body['expected_client_id'])):
+                        raise HTTPException(400, 'integration_request_invalid')
                     if all(isinstance(group, list) and len(group) <= 256
                            and all(type(key) is str and POINT.fullmatch(key) for key in group)
                            for group in (body['read_points'], body['write_points'])):
@@ -125,6 +154,11 @@ def forward(manager, sid, item, service, method, suffix, body, csrf):
                 raise HTTPException(403, 'user_operation_forbidden')
         value = cloud_runtime.request(method, f'external-{service}/{suffix}', body=body,
                                       bearer=item.adapter.tokens['access_token'], timeout=25)
+        if service == 'mqtt' and suffix == 'preview':
+            client_id = value.get('client_id') if isinstance(value, dict) else None
+            if not isinstance(client_id, str) or not CLIENT.fullmatch(client_id):
+                raise CloudError('integration_response_invalid')
+            return response({'client_id': client_id})
         if service == 'mcp' and suffix == 'directory':
             return response(mcp_directory(value))
         result = public(value, service, method == 'POST')
@@ -138,6 +172,14 @@ def forward(manager, sid, item, service, method, suffix, body, csrf):
                                     and permits(item.access, prefix + 'configure')]
             if not permits(item.access, prefix + 'credentials'):
                 status['clients'] = []
+            elif service == 'mqtt':
+                visible = {point['key'] for point in status['points']}
+                for client in status['clients']:
+                    client['read_points'] = [k for k in client['read_points'] if k in visible]
+                    client['write_points'] = []
+                    if 'topics' in client:
+                        client['topics'] = {k: client['topics'][k] for k in client['read_points']}
+                        client['filters'] = {'data': client['filters']['data']} if client['read_points'] else {}
         return response(result)
 
 
@@ -148,7 +190,7 @@ def router_for(get_manager):
         manager = get_manager()
         if manager is None:
             raise HTTPException(503, 'identity_configuration_required')
-        method = {'status': 'GET', 'directory': 'GET', 'clients': 'POST', 'revoke': 'DELETE', 'settings': 'PUT'}[operation]
+        method = {'status': 'GET', 'directory': 'GET', 'clients': 'POST', 'preview': 'POST', 'revoke': 'DELETE', 'settings': 'PUT'}[operation]
         if not setup_state.request_origin(request, manager.settings.public_origin):
             raise HTTPException(403, 'identity_origin_invalid')
         if method != 'GET':
@@ -165,7 +207,7 @@ def router_for(get_manager):
             suffix = f'clients/{client_id}' if client_id else operation
             result = await manager.run_identity(forward, manager, sid, item, service, method, suffix, value, csrf)
             wake = getattr(request.app.state, 'integration_wake', None)
-            if wake is not None and service in ('mqtt', 'mcp') and method != 'GET':
+            if wake is not None and service in ('mqtt', 'mcp') and operation in ('settings', 'clients', 'revoke'):
                 wake.set()
             return result
         except AuthenticationError as error:
@@ -188,6 +230,11 @@ def router_for(get_manager):
     @router.post('/mqtt/settings')
     async def configure_mqtt_integration(request: Request):
         return await proxy(request, 'mqtt', 'settings')
+
+    @router.post('/mqtt/preview')
+    async def preview_mqtt_client(request: Request):
+        """Consulta el usuario y el ID de cliente de MQTT externo antes de crear el acceso."""
+        return await proxy(request, 'mqtt', 'preview')
 
     @router.post('/{service}/clients')
     async def create_integration_client(service: Service, request: Request):

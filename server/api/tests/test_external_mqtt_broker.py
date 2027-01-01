@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-from queue import Queue
+from queue import Empty, Queue
 import secrets
 import shutil
 import socket
@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 import paho.mqtt.client as mqtt
 
@@ -65,7 +66,7 @@ class ExternalBrokerTests(unittest.TestCase):
         self.bridge = Bridge(path, secret, self.directory / 'external.sqlite')
         self.addCleanup(self.bridge.close)
 
-    def external(self, password, success=True):
+    def external(self, password, success=True, filters=None):
         messages = Queue()
         client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=secrets.token_hex(8),
                              protocol=mqtt.MQTTv5, reconnect_on_failure=False)
@@ -83,7 +84,8 @@ class ExternalBrokerTests(unittest.TestCase):
         self.addCleanup(client.disconnect)
         self.assertEqual(connack.get(timeout=3).is_failure, not success)
         if success:
-            client.subscribe(f'{PREFIX}/#', 1)
+            base = PREFIX if self.id.startswith('ext_') else self.id
+            client.subscribe([(name, 1) for name in filters or [f'{base}/#']])
             self.assertTrue(subscribed.wait(2))
         return client, messages
 
@@ -92,13 +94,14 @@ class ExternalBrokerTests(unittest.TestCase):
         catalog = points()
         read, write = catalog
         store.configure(DEPLOYMENT, True)
-        self.id, self.password = store.add(DEPLOYMENT, 'Client', [read], [write], catalog)
+        self.id, self.password = store.add(DEPLOYMENT, 'Client', [read], [write], catalog,
+                                           expected_client_id='client')
         self.clients = store.policy()[2]
         self.start()
         client, messages = self.external(self.password)
         now = int(time.time())
         payload = compact(dict(request_id='test', expires_at=now + 45, value=-1.2))
-        topic = f'{PREFIX}/{self.id}/commands/{write}'
+        topic = f'{self.id}/set/entrada/setpt'
         for _ in range(2):
             client.publish(topic, payload, qos=1).wait_for_publish(2)
         for _ in range(60):
@@ -116,7 +119,7 @@ class ExternalBrokerTests(unittest.TestCase):
         for state in ('queued', 'confirmed', 'verified'):
             message = messages.get(timeout=2)
             result = json.loads(message.payload)
-            self.assertEqual(message.topic, f'{PREFIX}/{self.id}/results/{write}')
+            self.assertEqual(message.topic, f'{self.id}/result/entrada/setpt')
             self.assertEqual(result['request_id'], 'test')
             self.assertEqual(result['state'], state)
         self.assertFalse(store.results())
@@ -133,6 +136,105 @@ class ExternalBrokerTests(unittest.TestCase):
         self.assertIn(packet[1], (1, 2))
         self.assertEqual(packet[2], 0x9a)
         self.assertFalse(self.bridge.pending)
+
+    def test_measurement_tracks_identity_after_node_rename_and_restart(self):
+        store = ExternalStore(self.directory / 'external.sqlite')
+        catalog = points()
+        read, _ = catalog
+        store.configure(DEPLOYMENT, True)
+        self.id, self.password = store.add(DEPLOYMENT, 'SCADA', [read], [], catalog, expected_client_id='scada')
+        store = ExternalStore(store.path)
+        revision, enabled, self.clients = store.policy()
+        self.start()
+        client, messages = self.external(self.password, filters=['scada/data/+/temp'])
+        point = catalog[read]
+        point['node_name'] = 'Otro nombre'
+        now = int(time.time())
+        sample = (1, point['device_uid'], point['origin'], point['catalog_tag'], 1, 1, now, time.time(), [0], [91], [21.5])
+        with patch('api.external_mqtt_worker.samples', return_value=[sample]):
+            self.bridge.measurements(store, None, revision, enabled, self.clients, {DEPLOYMENT: catalog})
+            self.bridge.measurements(store, None, revision, enabled, self.clients, {DEPLOYMENT: catalog})
+        message = messages.get(timeout=2)
+        self.assertEqual(message.topic, 'scada/data/entrada/temp')
+        data = json.loads(message.payload)
+        self.assertEqual((data['point_key'], data['value'], data['quality']), (read, 21.5, 'good'))
+        with patch('api.external_mqtt_worker.samples', return_value=[(2, *sample[1:])]):
+            self.bridge.measurements(store, None, revision, enabled, self.clients, {DEPLOYMENT: points(tag='c' * 16)})
+        with self.assertRaises(Empty):
+            messages.get(timeout=0.15)
+        client.disconnect()
+
+    def test_wildcards_only_receive_authorized_points_and_revoke_individually(self):
+        store = ExternalStore(self.directory / 'external.sqlite')
+        catalog = points()
+        read, write = catalog
+        store.configure(DEPLOYMENT, True)
+        self.id, self.password = store.add(DEPLOYMENT, 'SCADA', [read], [], catalog, expected_client_id='scada')
+        other, password = store.add(DEPLOYMENT, 'SCADA', [read], [write], catalog, expected_client_id='scada_2')
+        self.clients = store.policy()[2]
+        self.start()
+        self.assertEqual(other, 'scada_2')
+        payload = compact(dict(request_id='test', expires_at=int(time.time()) + 45, value=1))
+        for pattern in ('scada/data/#', 'scada/data/entrada/#', 'scada/data/+/temp', '#'):
+            client, messages = self.external(self.password, filters=[pattern])
+            for topic in ('scada/data/entrada/hum', 'scada/data/sala/temp', 'scada_2/data/entrada/temp',
+                          'scada/result/entrada/setpt', 'scada/data/entrada/temp'):
+                self.bridge.client.publish(topic, '{}', qos=1).wait_for_publish(2)
+            self.assertEqual(messages.get(timeout=2).topic, 'scada/data/entrada/temp')
+            with self.assertRaises(Empty):
+                messages.get(timeout=0.1)
+            for topic in ('scada/set/entrada/setpt', 'scada_2/set/entrada/setpt', 'scada/data/entrada/temp'):
+                client.publish(topic, payload, qos=1).wait_for_publish(2)
+            client.disconnect()
+            client.loop_stop()
+        self.assertFalse(self.bridge.pending)
+        store.revoke(DEPLOYMENT, self.id)
+        self.bridge.close()
+        stop(self.instance)
+        self.clients = store.policy()[2]
+        self.start()
+        self.external(self.password, False)
+        self.id = other
+        self.external(password)
+
+    def test_previous_credentials_topics_and_results_coexist_with_new_clients(self):
+        store = ExternalStore(self.directory / 'external.sqlite')
+        catalog = points()
+        read, write = catalog
+        store.configure(DEPLOYMENT, True)
+        with store.connection(True) as conn:
+            conn.execute('INSERT INTO clients VALUES(?,?,?,?,?,?,?,NULL)',
+                         (self.id, DEPLOYMENT, 'Anterior', self.clients[self.id]['digest'],
+                          compact([read]), compact([write]), time.time()))
+        store = ExternalStore(store.path)
+        new, _ = store.add(DEPLOYMENT, 'SCADA', [read], [write], catalog, expected_client_id='scada')
+        self.clients = store.policy()[2]
+        self.start()
+        previous = store.status(DEPLOYMENT)['clients'][0]['topics']
+        base = f'{PREFIX}/{self.id}'
+        self.assertEqual(previous[read], dict(data=f'{base}/measurements/{read}'))
+        self.assertEqual(previous[write], dict(set=f'{base}/commands/{write}', result=f'{base}/results/{write}'))
+        client, messages = self.external(self.password, filters=['#'])
+        self.bridge.publish(new, 'measurements', read, {'value': 2}, 30, paths=self.clients[new]['paths'])
+        self.bridge.publish(self.id, 'measurements', read, {'value': 3}, 30)
+        self.assertEqual(messages.get(timeout=2).topic, previous[read]['data'])
+        now = int(time.time())
+        payload = compact(dict(request_id='original', expires_at=now + 45, value=1))
+        for target in (f'{self.id}/set/entrada/setpt', f'{PREFIX}/{new}/commands/{write}', previous[write]['set']):
+            client.publish(target, payload, qos=1).wait_for_publish(2)
+        for _ in range(60):
+            if self.bridge.pending:
+                break
+            time.sleep(0.02)
+        self.assertEqual(len(self.bridge.pending), 1)
+        self.bridge.requests(store, self.clients, {DEPLOYMENT: catalog})
+        command = store.claim(DEPLOYMENT, catalog, now)
+        self.assertEqual(command['client_id'], self.id)
+        store.result(DEPLOYMENT, command['command_id'], 'confirmed', now)
+        self.bridge.results(store, self.clients)
+        result = messages.get(timeout=2)
+        self.assertEqual(result.topic, previous[write]['result'])
+        self.assertEqual(json.loads(result.payload)['request_id'], 'original')
 
     def test_isolation_tls_and_revocation(self):
         self.start()

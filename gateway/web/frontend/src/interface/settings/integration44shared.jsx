@@ -36,7 +36,8 @@ export function AccessList44({ clients, directory, service, open, create, busy, 
                 const account = directory?.accounts.find(a => a.subject === c.subject);
                 const Icon = service === 'database' ? Database : service === 'mqtt' ? RadioTower : account ? UserRound : Blocks;
                 const subtitle = service === 'mcp' ? (directory?.applications.find(a => a.oauth_client_id === c.oauth_client_id)?.name ?? c.oauth_client_id) : c.client_id;
-                const kind = c.write_points?.length ? c.read_points.length ? t.mcp.both : t.mcp.writer : t.reader;
+                const kind = c.write_points?.length ? c.read_points.length ? t.mcp.both : t.mcp.writer
+                    : service === 'mqtt' ? c.read_points.length ? t.mqtt.reader : 'MQTT' : t.reader;
                 return <li key={c.client_id}>
      <Button type="button" className="grant44" variant="ghost" id={'integration-access-' + c.client_id} disabled={!!busy} onClick={() => open(c)}>
        <span className="glyph44"><Icon aria-hidden="true"/></span>
@@ -56,11 +57,13 @@ export function Name44({ name, setName, busy }) {
   <Input id="access-name" value={name} ref={field} disabled={!!busy} autoComplete="off" maxLength={64} onChange={e => setName(e.target.value)}/>
  </Field>;
 }
-export function OneTime44({ password, db = false }) {
+export function OneTime44({ password, db = false, copy }) {
     const field = useRef(null);
     useLayoutEffect(() => { field.current?.focus({ preventScroll: true }); }, []);
+    const input = <Input id="issued-secret" ref={field} readOnly autoComplete="off" value={password}
+        onFocus={e => e.currentTarget.select()} aria-describedby="secret-warning"/>;
     return <Field className="key44"><FieldLabel htmlFor="issued-secret">{t.secret}</FieldLabel>
-  <Input id="issued-secret" ref={field} readOnly autoComplete="off" value={password} onFocus={e => e.currentTarget.select()} aria-describedby="secret-warning"/>
+  {copy ? <div className="resource44">{input}{copy}</div> : input}
   <FieldDescription id="secret-warning">{db ? t.once : t.mqttOnce}</FieldDescription>
  </Field>;
 }

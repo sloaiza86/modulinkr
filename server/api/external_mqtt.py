@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+from collections import Counter
 import hashlib
 from functools import cache
 import json
@@ -10,6 +11,8 @@ from pathlib import Path
 import re
 import secrets
 import sys
+import unicodedata
+from urllib.parse import quote
 
 from .history_labels import device_label
 
@@ -19,9 +22,93 @@ MAX_AGE = 120
 MAX_COMMAND_TTL = 300
 CLIENT = re.compile(r'ext_[0-9a-f]{24}')
 KEY = re.compile(r'[0-9a-f]{32}')
-TOPIC = re.compile(rf'{PREFIX}/({CLIENT.pattern})/commands/({KEY.pattern})')
 REQUEST = re.compile(r'[A-Za-z0-9_-]{1,64}')
 PUBLIC = ('key', 'direction', 'origin', 'device_uid', 'node_name', 'device', 'device_name', 'entry_id', 'name', 'unit')
+BRIDGE = 'modulinkr_local_worker'
+RESERVED = {BRIDGE, 'modulinkr', 'mosquitto'}
+SHORT = re.compile(r'[a-z][a-z0-9_]{0,62}')
+PATH = re.compile(r'[a-z0-9-]+/[A-Za-z0-9._~%-]+')
+STREAMS = {'measurements': 'data', 'commands': 'set', 'results': 'result'}
+
+
+def mqtt_slug(name, separator):
+    plain = ''.join(c for c in unicodedata.normalize('NFKD', name or '') if not unicodedata.combining(c))
+    return re.sub('[^a-z0-9]+', separator, plain.lower()).strip(separator)
+
+
+def short_id(value):
+    return (SHORT.fullmatch(value) is not None and value not in RESERVED and not CLIENT.fullmatch(value)
+            and not value.startswith('mcp_'))
+
+
+def available_id(name, occupied):
+    base = mqtt_slug(name, '_') or 'cliente'
+    if base[0].isdigit() or base == 'mcp' or base.startswith('mcp_'):
+        base = 'cliente_' + base
+    base = base[:48].rstrip('_')
+    candidate = base
+    suffix = 1
+    # El intermediario comparte los usuarios entre despliegues. Se conservan las bajas.
+    while not short_id(candidate) or occupied(candidate):
+        suffix += 1
+        candidate = f'{base}_{suffix}'
+    return candidate
+
+
+def assign_paths(points, reads, writes):
+    names = {points[k]['origin']: points[k]['node_name'] for k in reads + writes}
+    nodes = {}
+    for origin, name in sorted(names.items()):
+        node = mqtt_slug(name, '-')
+        if not node or node == f'nodo-{origin}':
+            node = f'nodo{origin}'
+        if node in nodes.values():
+            node = f'{node}-{origin}'
+            while node in nodes.values():
+                node += f'-{origin}'
+        nodes[origin] = node
+    counts = Counter((p['origin'], p['entry_id']) for p in points.values() if p['direction'] == 'write')
+    paths = {}
+    for key in reads + writes:
+        point = points[key]
+        origin, entry = point['origin'], point['entry_id']
+        # La lectura puede contener caracteres reservados. Se escapan los bytes sin perder el ID.
+        leaf = quote(entry, safe='')
+        if point['direction'] == 'write' and counts[origin, entry] > 1:
+            leaf += f"-d{point['device'] + 1}"
+        paths[key] = f'{nodes[origin]}/{leaf}'
+    for keys in (reads, writes):
+        if len({paths[key] for key in keys}) != len(keys) or any(not PATH.fullmatch(paths[key]) for key in keys):
+            raise ValueError('external_mqtt_path_invalid')
+    return paths
+
+
+def mqtt_topic(client_id, stream, key, paths):
+    if KEY.fullmatch(key):
+        if paths is None and CLIENT.fullmatch(client_id):
+            return f'{PREFIX}/{client_id}/{stream}/{key}'
+        if short_id(client_id) and isinstance(paths, dict) and PATH.fullmatch(paths.get(key, '')):
+            return f'{client_id}/{STREAMS[stream]}/{paths[key]}'
+    raise ValueError('external_mqtt_policy_invalid')
+
+
+def client_routes(client_id, reads, writes, paths):
+    topics, filters = {}, {}
+    if reads:
+        filters['data'] = f'{client_id}/data/#' if paths is not None else f'{PREFIX}/{client_id}/measurements/#'
+    if writes:
+        filters['result'] = f'{client_id}/result/#' if paths is not None else f'{PREFIX}/{client_id}/results/#'
+
+    for key in reads:
+        data = mqtt_topic(client_id, 'measurements', key, paths)
+        topics[key] = {'data': data}
+        if paths is not None:
+            node, leaf = paths[key].split('/')
+            topics[key].update(node_filter=f'{client_id}/data/{node}/#', variable_filter=f'{client_id}/data/+/{leaf}')
+    for key in writes:
+        topics[key] = {'set': mqtt_topic(client_id, 'commands', key, paths),
+                       'result': mqtt_topic(client_id, 'results', key, paths)}
+    return dict(topics=topics, filters=filters)
 
 
 def compact(document):
@@ -97,6 +184,32 @@ def catalog_points(rows, *, readings_only=False, resolve_devices=False):
                                    catalog_tag=tag, definition=entry, position=index,
                                    channel_id=channels[index] if direction == 'read' else None)
     return points
+
+
+def public_point(point):
+    result = {key: point[key] for key in PUBLIC}
+    if point['direction'] == 'write':
+        action = point['definition']
+        ui = action.get('ui', {})
+        if action['function'] in ('write_single_coil', 'write_multiple_coils'):
+            candidates = [True if action['count'] == 1 else [False] * action['count']]
+        elif ui.get('kind') == 'select':
+            candidates = [ui['options'][0]['value']]
+        else:
+            candidates = [ui.get('value'), 0, ui.get('min'), ui.get('max'), action.get('offset')]
+            # Puede haber límites de la interfaz entre dos valores representables del registro.
+            scale, offset = action.get('scale', 1), action.get('offset', 0)
+            if type(scale) in (float, int) and scale and type(offset) in (float, int):
+                for bound in ('min', 'max'):
+                    if bound in ui:
+                        raw = (ui[bound] - offset) / scale
+                        if math.isfinite(raw):
+                            candidates.extend(offset + scale * f(raw) for f in (math.ceil, math.floor))
+        for value in candidates:
+            if value is not None and check_command(point, dict(value=value, expires_at=1), 0) is None:
+                result['example_value'] = value
+                break
+    return result
 
 
 def catalog_rows(cur):

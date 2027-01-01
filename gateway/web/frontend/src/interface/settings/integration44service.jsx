@@ -11,9 +11,10 @@ import { pointGrant } from "@/review/integration-model";
 import { mcpAccountLabel, newMcpDraft, mcpGrant } from "@/review/mcp-model";
 import { Action43 } from "@/interface/settings/Shared43.jsx";
 import { Create44, PointText } from "@/interface/settings/integration44points.jsx";
-import { IntegrationView, Facts44, OneTime44, AccessList44, Refresh44 } from "@/interface/settings/integration44shared.jsx";
+import { IntegrationView, Facts44, AccessList44, Refresh44 } from "@/interface/settings/integration44shared.jsx";
 import { useWork, warn } from "@/interface/settings/integration-task.js";
-import { endpointLabel, integrationStatus, useIntegrationActions } from '@/interface/integrations';
+import { MqttClient44 } from './integration44mqtt.jsx';
+import { endpointLabel, integrationStatus, useIntegrationActions, useMqttPreview } from '@/interface/integrations';
 import t from "@/locales/integrations.catalog.ts";
 import messages from "@/locales/messages.catalog";
 import { Switch } from '@/components/ui/switch';
@@ -35,31 +36,26 @@ function Server44({ resource }) {
             [m.authentication, m.oauth, LockKeyhole]
         ]}/>;
 }
-function Client44({ client, mcp, points, directory, resource, issued }) {
+function McpClient44({ client, points, directory, resource }) {
     const app = directory?.applications.find(a => a.oauth_client_id === client.oauth_client_id);
     const user = directory?.accounts.find(a => a.subject === client.subject);
     const indexed = useMemo(() => new Map(points.map(p => [p.key, p])), [points]);
     return <div className="client44">
    <div className="grantFacts44">
-    {mcp ? <><Facts44 rows={[
+    <Facts44 rows={[
                 [m.application, app?.name || client.oauth_client_id, Blocks],
                 [app?.subject ? m.agent : m.user, user ? mcpAccountLabel(user) : app?.subject ? m.serviceAccount : client.subject, UserRound],
                 [m.historyLabel, client.allow_history ? m.allowed : m.denied, History]
-            ]}/><Server44 resource={resource}/></> : <>
-     <Facts44 rows={[[t.client, client.client_id, UserRound]]}/>
-     {issued && <OneTime44 password={issued}/>}
-    </>}
+            ]}/><Server44 resource={resource}/>
    </div>
    <div className="assigned44">
-   {!mcp && <h3>{t.topic}</h3>}
    {[client.read_points, client.write_points].map((keys, i) => keys.length > 0 && <section key={i}>
-    {mcp && <h3>{i ? t.commands : t.measurements}</h3>}
-    {mcp && !i && <p>{m.networkHelp}</p>}
+    <h3>{i ? t.commands : t.measurements}</h3>
+    {!i && <p>{m.networkHelp}</p>}
     {keys.map(key => {
                 const p = indexed.get(key);
                 return <div className="assignedRow44" key={key}>
         {p ? <PointText p={p}/> : <strong>{t.missing}</strong>}
-        {!mcp && (p ? (i ? ['commands', 'results'] : ['measurements']).map(n => <div key={n} className="topic44"><span>{t[n]}</span><code>{['modulinkr/v1', client.client_id, n, key].join('/')}</code></div>) : <code>{key}</code>)}
       </div>;
             })}
    </section>)}
@@ -89,7 +85,8 @@ function ServiceForm({ service, initial, refresh, refreshing, onDirty }) {
     const busy = refreshing ? 'refresh' : action;
     const [draft, change] = useState(null), [client, pick] = useState(null);
     const [confirm, ask] = useState(null), [issued, issue] = useState('');
-    const grant = draft && (mcp ? mcpGrant(draft, directory, points) : pointGrant(draft.name, draft.selection, points));
+    const preview = useMqttPreview(!mcp && draft && !blocked ? draft.name.trim() : '');
+    const grant = draft && (mcp || preview.id) && (mcp ? mcpGrant(draft, directory, points) : pointGrant(draft.name, draft.selection, points));
     const dirty = !!draft && !!(draft.name || draft.selection.length || draft.application || draft.mode === 'agent');
     const screen = draft ? 'create' : client ? 'client' : 'main';
     const prior = useRef(''), origin = useRef(null), title = useRef(null), scroll = useRef(0);
@@ -121,7 +118,7 @@ function ServiceForm({ service, initial, refresh, refreshing, onDirty }) {
             prior.current = '';
         }
     }, [screen, issued]);
-    function back() { issue(''); pick(null); change(null); }
+    function back() { issue(''); pick(null); change(null); if (!mcp) preview.refresh(); }
     function open(c = null) {
         prior.current = c ? 'integration-access-' + c.client_id : 'integration-create';
         scroll.current = window.scrollY;
@@ -135,7 +132,13 @@ function ServiceForm({ service, initial, refresh, refreshing, onDirty }) {
         if (mcp && state.clients.some(item => item.subject === grant.subject && item.oauth_client_id === grant.oauth_client_id))
             return warn(m.duplicate);
         run('create', async signal => {
-            const result = await actions.create(grant, signal);
+            let result;
+            try {
+                result = await actions.create(mcp ? grant : { ...grant, expected_client_id: preview.id }, signal);
+            } catch (reason) {
+                if (!mcp && !signal.aborted) preview.refresh();
+                throw reason;
+            }
             if (!result) return;
             pick(result.client);
             change(null);
@@ -172,14 +175,16 @@ function ServiceForm({ service, initial, refresh, refreshing, onDirty }) {
      </Field>
      {(!state.installed || !available && (!mcp || state.configured)) &&
        <FieldDescription role="status">{state.installed ? t.unavailableHelp : t.installHelp}</FieldDescription>}
-     {mcp ? state.installed && <Server44 resource={resource}/> : <Facts44 rows={[[t.tls, endpointLabel(state.host, state.port), Server], [t.topic, 'modulinkr/v1', Waypoints]]}/>}
+     {mcp ? state.installed && <Server44 resource={resource}/> : <Facts44 rows={[[t.tls, endpointLabel(state.host, state.port), Server], [t.mqtt.protocol, 'MQTT 5', Waypoints]]}/>}
      {mcp && canGrant && state.configured && !directory && <FieldDescription role="alert">{m.directoryError}</FieldDescription>}
      {!mcp && state.server_ca && <Action43 icon={Download} className="download44" nativeButton={false} variant="outline" render={<a href={'data:application/x-pem-file;charset=utf-8,' + encodeURIComponent(state.server_ca)} download="modulinkr-mqtt-ca.pem"/>}>{t.download}</Action43>}
     </section>
     {credentials && <AccessList44 clients={state.clients} directory={directory} blocked={blocked} service={service} busy={busy} create={() => open()} open={open}/>}
    </div> : <>
     <div className="heading44 head44"><h3 ref={title} tabIndex={-1}>{draft ? t.newAccess : client.name}</h3>{badge}</div>
-    {draft ? <Create44 directory={directory} draft={draft} change={change} points={points} busy={busy} mcp={mcp}/> : <Client44 directory={directory} resource={resource} client={client} points={points} mcp={mcp} issued={issued}/>}
+    {draft ? <Create44 directory={directory} draft={draft} change={change} points={points} busy={busy} mcp={mcp} preview={preview}/>
+      : mcp ? <McpClient44 directory={directory} resource={resource} client={client} points={points}/>
+      : <MqttClient44 state={state} client={client} points={points} issued={issued}/>}
     <div className="actions43 foot44">
      {issued ? <Action43 icon={Check} onClick={back}>{t.saved}</Action43> : <>
        {draft ? <Button variant="outline" disabled={!!busy} onClick={back}>{c.cancel}</Button> : <Action43 variant="outline" icon={ChevronLeft} disabled={!!busy} onClick={back}>{t.back}</Action43>}
