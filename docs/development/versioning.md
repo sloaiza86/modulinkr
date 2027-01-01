@@ -26,6 +26,8 @@ Cada trama, esquema, API, formato persistente y dependencia mantiene su numeraci
 
 ## Preparar una entrega
 
+Si cambia el proceso de actualización, se sigue el [criterio de aprobación previa](../../CONTRIBUTING.md#preparar-el-cambio). Antes de integrar se comprueba que la instalación anterior admite la candidata desde el visor, conserva los datos y permite recuperar el servicio. Si aparece un paso manual que no se había aprobado, se detiene la publicación y se corrige el recorrido.
+
 1. Determinar los componentes afectados y revisar cambios, contratos y dependencias frente a la edición anterior.
 2. Actualizar las versiones que correspondan, el [historial](../../CHANGELOG.md), los requisitos de instalación y la ayuda. Verificar que la identificación del material compilado coincide con sus fuentes.
 3. [Compilar desde una revisión identificada](build.md) y preparar los paquetes por plataforma. Comprobar licencias, privacidad, firmas de prueba, integridad, compatibilidad y recuperación. Los candidatos y las claves de prueba se mantienen separados del material que se publicará.

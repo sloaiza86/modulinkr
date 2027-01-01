@@ -24,7 +24,8 @@ SERVICE = ROOT / 'gateway/service'
 WEB = ROOT / 'gateway/web'
 sys.path[:0] = [str(SERVICE), str(WEB)]
 from verify_viewer_build import ViewerBuildError, validate_viewer_dist
-from update_catalog import (CATALOG_NAME, COMPONENTS, MAX_AGE, REGISTRATION_FILES, REPOSITORY, TAG, canonical,
+from installer_server import REGISTRATION_FILES
+from update_catalog import (CATALOG_NAME, COMPONENTS, MAX_AGE, REPOSITORY, TAG, canonical, engine_names,
                             RUNTIME_MANIFEST, package_matches, runtime_manifest, validate_catalog, verify_catalog, version_number)
 
 
@@ -62,7 +63,9 @@ def viewer_assets(directory):
 
 def release_paths(component):
     if component == 'gateway':
-        paths = {path: 'service/' + path.name for path in SERVICE.glob('*.py')}
+        paths = {path: 'service/' + path.name for path in SERVICE.glob('*.py')
+                 if path.name not in {'installer_gateway.py', 'installer_server.py', 'update_handoff.py',
+                                      'compose_update.py', 'compose_update_worker.py', 'update_install.py'}}
         paths[SERVICE / 'rak_policy.json'] = 'service/rak_policy.json'
         paths[ROOT / 'shared/backup/archive.py'] = 'service/backup_archive.py'
         paths[ROOT / 'server/consumer/durable_queue.py'] = 'service/durable_queue.py'
@@ -127,13 +130,15 @@ def package(directory, component):
     else:
         from update_install import permitted_file
         paths = sorted(release_paths(component), key=lambda item: item[1])
+        # Los dos modos comparten el mismo paquete y los módulos comunes se incluyen una sola vez.
+        paths[:0] = [(SERVICE / name, 'installer/' + name) for name in engine_names(component, 'compose')]
         for _, name in paths:
             if (not permitted_file(component, name)
                     or re.search(r'\.(?:orig|bak|backup|old|rej|save|sw[op]|tmp)(?:\.|$)', name, re.I)):
                 raise ValueError(f'update_path_invalid {name}')
     with tarfile.open(destination, 'w:gz', format=tarfile.USTAR_FORMAT) as archive:
         if component in ('gateway', 'server'):
-            # La versión anterior desconoce esta entrada y rechaza el paquete antes de detener servicios.
+            # El trabajador puede comprobar el instalador antes de abrir el contenido del producto.
             content = runtime_manifest(component, ROOT)
             marker = tarfile.TarInfo(RUNTIME_MANIFEST)
             marker.size = len(content)

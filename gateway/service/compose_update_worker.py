@@ -15,6 +15,7 @@ import time
 
 import httpx
 
+import update_handoff
 from compose_update import ComposeUpdate
 from update_catalog import (CATALOG_LIMIT, CATALOG_NAME, DIGEST, UpdateError, canonical, download_verified,
                             check_install_minute, matched, package_stamp, valid_worker_request, verify_catalog, write_bytes)
@@ -238,7 +239,8 @@ class Operations:
             phase = 'failed'
             if self.controller.journal.exists():
                 try:
-                    phase = self.controller.recover()
+                    phase = update_handoff.recover(self.packages.component, 'compose', self.state,
+                                                   controller=self.controller)
                 except (OSError, ValueError, UpdateError, subprocess.SubprocessError, KeyError):
                     phase = 'recovery_required'
             if phase == 'completed':
@@ -333,7 +335,7 @@ def main():
     current = read_json(operations.progress_file) or {}
     if controller.journal.exists():
         try:
-            recovered = controller.recover()
+            recovered = update_handoff.recover(args.component, 'compose', state, controller=controller)
         except (OSError, ValueError, UpdateError, subprocess.SubprocessError, KeyError):
             recovered = 'recovery_required'
         version = controller.stored_version() if recovered == 'completed' else current.get('version')

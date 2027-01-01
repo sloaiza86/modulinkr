@@ -22,11 +22,13 @@ import time
 
 import httpx
 
+import update_handoff
+
 from update_catalog import (CATALOG_LIMIT, CATALOG_NAME, COMPONENTS, DIGEST, UpdateError, atomic_output, canonical,
                             check_install_minute, download_verified, matched, package_matches, package_stamp,
-                            MAX_ARCHIVE_FILES, REGISTRATION_FILES, RUNTIME_MANIFEST, require_newer_catalog, require_runtime,
+                            MAX_ARCHIVE_FILES, RUNTIME_MANIFEST, engine_names, installer_policy, require_newer_catalog,
+                            require_engine,
                             unsatisfied, verify_catalog, version_number, write_bytes)
-from verify_viewer_build import ViewerBuildError, validate_viewer_dist, verify_viewer_build
 from update_space import SpaceRequired, check_activation, check_native, require_space
 
 ROOT = Path('/opt/modulinkr')
@@ -52,13 +54,11 @@ NETWORK_RULE = 'sudoers.d/modulinkr-network'
 NETWORK_MODULES = {'service/network_config.py', 'service/network_profile.py', 'service/network_time.py'}
 MQTT_UNIT = 'modulinkr-external-mqtt.service'
 MCP_UNIT = 'modulinkr-external-mcp.service'
-REGISTRATION_UNIT = 'modulinkr-mcp-registration.service'
 QUERY_UNIT = 'modulinkr-query-access.service'
 QUERY_STATE = Path('/var/lib/modulinkr-query')
 QUERY_RECOVERY = QUERY_UNIT + '.d/package-recovery.conf'
 API_PROXY = 'nginx/conf.d/modulinkr-api.conf'
 EXTERNAL_ACCOUNTS = {MQTT_UNIT: 'modulinkr-external', MCP_UNIT: 'modulinkr-mcp', QUERY_UNIT: 'modulinkr-query'}
-EXTERNAL_DROP_INS = {unit + '.d/package-recovery.conf' for unit in (*EXTERNAL_ACCOUNTS, REGISTRATION_UNIT)}
 BOOTSTRAP_OWNER = Path('/var/lib/modulinkr-bootstrap/installation.json')
 MQTT_STORE = Path('/var/lib/modulinkr-api/external-mqtt.sqlite')
 USER_STORE = Path('/var/lib/modulinkr-api/users.sqlite')
@@ -72,8 +72,6 @@ GATEWAY_PATH_UNITS = (BACNET_UNIT, DIAGNOSTICS_UNIT, 'modulinkr-setup-console.se
 GATEWAY_FOLDERS = ('service', 'web')
 GATEWAY_ENV = ('modulinkr/web.env', 'modulinkr/gateway.env')
 RECOVERY_UNIT = 'modulinkr-package-recovery.service'
-SERVER_OPTIONAL_UNITS = (MQTT_UNIT, QUERY_UNIT, 'modulinkr-monitor.service', MCP_UNIT, REGISTRATION_UNIT)
-SERVER_OPTIONAL_PACKAGES = {'systemd/' + unit for unit in SERVER_OPTIONAL_UNITS}
 SERVER_ALARM_UNIT = 'modulinkr-alarms.service'
 SERVER_ALARM_PACKAGE = 'systemd/' + SERVER_ALARM_UNIT
 SERVER_CORE_UNITS = ('modulinkr-api.service', SERVER_ALARM_UNIT)
@@ -146,9 +144,11 @@ def safe_target(path, *, create_parent=False):
 
 
 def systemd_target(relative, *, create_parent=False):
-    if relative not in (*GATEWAY_UNITS, *GATEWAY_PATH_UNITS, GATEWAY_VIEWER_DROP_IN, SERVER_TLS_UNIT, SERVER_TLS_DROP_IN,
-                        *SERVER_CORE_UNITS, *SERVER_OPTIONAL_UNITS, *EXTERNAL_DROP_INS):
-        raise UpdateError('update_systemd_file_invalid')
+    if relative not in (*GATEWAY_UNITS, *GATEWAY_PATH_UNITS, GATEWAY_VIEWER_DROP_IN):
+        from installer_server import SERVER_OPTIONAL_UNITS
+        if (relative not in (SERVER_TLS_UNIT, SERVER_TLS_DROP_IN, *SERVER_CORE_UNITS, *SERVER_OPTIONAL_UNITS)
+                and relative not in {unit + '.d/package-recovery.conf' for unit in SERVER_OPTIONAL_UNITS}):
+            raise UpdateError('update_systemd_file_invalid')
     return safe_target(SYSTEMD_DIRECTORY / relative, create_parent=create_parent)
 
 
@@ -178,22 +178,9 @@ def permitted_file(component, name):
         return False
     if name in {RUNTIME_MANIFEST, 'compose/compose.yml', 'compose/compose.updates.yml'}:
         return True
-    if component == 'gateway':
-        return bool(re.fullmatch(r'(?:service|web)/[A-Za-z0-9_]+\.py', name)
-                    or name == 'service/rak_policy.json'
-                    or name == 'compose/compose.ai-origin.yml'
-                    or name == 'compose/container-entrypoint.sh'
-                    or name == 'web/firmware-attempts.es.json'
-                    or name.startswith('web/frontend/dist/') and path.name != 'bench-bar.js'
-                    or name == 'web/static/rak-onboarding.js'
-                    or re.fullmatch(r'web/static/locales/[A-Za-z0-9_.-]+\.json', name))
-    return bool(name == 'container_runtime.py' or re.fullmatch(r'(?:consumer|api)/[A-Za-z0-9_]+\.py', name)
-                or name in {'api/user-profile-labels.es.json', 'update_catalog.py', 'node_locations.py',
-                            'db/apply_migrations.sh', 'server-backup/backup_restore.py', SERVER_BACKUP_CAPTURE}
-                or name in SERVER_TLS_HELPERS or name == SERVER_TLS_PACKAGE
-                or name in SERVER_OPTIONAL_PACKAGES or name in SERVER_CORE_PACKAGES or name in REGISTRATION_FILES
-                or name in {'api/query_access.sql', 'api/mcp_access.sql'}
-                or re.fullmatch(r'db/migrations/[0-9]{3}_[a-z0-9_]+\.sql', name))
+    if name.startswith('installer/'):
+        return name[10:] in engine_names(component, 'compose')
+    return installer_policy(component).permitted(name)
 
 
 def extract(component, artifact, staging, *, unpacked_size=None, file_count=None):
@@ -208,6 +195,11 @@ def extract(component, artifact, staging, *, unpacked_size=None, file_count=None
             if (name in files or len(files) >= (file_count or MAX_ARCHIVE_FILES) or not permitted_file(component, name)
                     or not entry.isfile() or entry.sparse is not None or entry.size < 0 or entry.size > limit - total):
                 raise UpdateError('update_archive_invalid')
+            if name.startswith('installer/'):
+                # La copia privada del instalador ya se ha verificado. Nunca se instala en el producto.
+                files.add(name)
+                total += entry.size
+                continue
             path = staging / name
             path.parent.mkdir(parents=True, exist_ok=True)
             with archive.extractfile(entry) as source, path.open('xb') as destination:
@@ -223,10 +215,11 @@ def extract(component, artifact, staging, *, unpacked_size=None, file_count=None
         raise UpdateError('update_archive_incomplete')
     if component == 'gateway':
         try:
+            from verify_viewer_build import ViewerBuildError, validate_viewer_dist
             validate_viewer_dist(staging / 'web/frontend/dist')
         except ViewerBuildError as error:
             raise UpdateError('update_archive_invalid') from error
-    return files
+    return {name for name in files if not name.startswith('installer/')}
 
 
 def run(*command, timeout=90, **kwargs):
@@ -698,28 +691,6 @@ def require_mqtt_disabled():
             raise UpdateError('update_external_mqtt_already_enabled')
 
 
-def registration_plan(staging, files, installed, host_files):
-    if 'systemd/' + REGISTRATION_UNIT not in files:
-        return ()
-    if not REGISTRATION_FILES | {'api/mcp_connect.py', 'api/mcp_registration.py', 'api/mcp_install.py',
-                                 'api/viewer_address.py', 'api/native_external.py', 'systemd/' + MCP_UNIT} <= files:
-        raise UpdateError('update_archive_incomplete')
-    if MCP_UNIT in installed:
-        # Solo se amplía el sitio gestionado. Se conserva el emisor del servicio ya instalado.
-        binding = service_database('postgres', 'SELECT deployment, issuer FROM modulinkr_mcp.service')
-        match = re.fullmatch(r'([a-z0-9]+)\|https://([a-z0-9.-]+)/realms/modulinkr', binding)
-        if not match:
-            raise UpdateError('update_external_mcp_unprepared')
-        plan = json.loads(external_command(staging, 'plan', MCP_UNIT, match.groups()))
-        if host_target('server', IDENTITY_PROXY).read_text() != plan['proxy']:
-            host_files[IDENTITY_PROXY] = (plan['proxy'].encode(), 0o644)
-    if REGISTRATION_UNIT in installed:
-        return ()
-    if systemctl('show', REGISTRATION_UNIT, '--property=LoadState', '--value') != 'not-found':
-        raise UpdateError('update_external_unit_conflict')
-    return (REGISTRATION_UNIT,)
-
-
 def external_plan(staging, units, files, host_files):
     binding = ('', '')
     sql = None
@@ -1035,12 +1006,11 @@ def _apply(component, catalog, source, digest):
     package = catalog.data['packages'].get(component)
     if not package or package['sha256'] != digest:
         raise UpdateError('update_package_changed')
-    transaction.restore()
+    if transaction.journal.is_file():
+        update_handoff.recover(component, 'native', STATE)
     if component == 'server' and (STATE / DATABASE_REVIEW).is_file():
         raise UpdateError('update_database_review_required')
     previous = version(component)
-    transition = previous == '0.65.23' and package['version'] == '1.1.0'
-    move_gateway = transition and component == 'gateway'
     if previous and (not version_number(previous) or version_number(previous) >= version_number(package['version'])):
         raise UpdateError('update_package_older')
     if transaction.directory.is_dir():
@@ -1052,10 +1022,22 @@ def _apply(component, catalog, source, digest):
     artifact = transaction.directory / package['asset']
     with input_file(source, package['size']) as stream:
         download_verified(iter(lambda: stream.read(128 * 1024), b''), package, artifact)
+    with update_handoff.installer(component, 'native', STATE, artifact, package) as selected:
+        if selected:
+            update_handoff.resume(selected, component, 'native', artifact, package)
+        else:
+            install_verified(component, artifact, package)
+
+
+def install_verified(component, artifact, package):
+    digest = package['sha256']
+    transaction = Transaction(component, digest=digest)
+    transition = version(component) == '0.65.23' and package['version'] == '1.1.0'
+    move_gateway = transition and component == 'gateway'
     staging = transaction.directory / 'new'
     files = extract(component, artifact, staging, unpacked_size=package.get('unpacked_size'),
                     file_count=package.get('file_count'))
-    require_runtime(component, 'native', staging)
+    require_engine(component, 'native', staging)
     files.remove(RUNTIME_MANIFEST)
     if component == 'server' and SERVER_BACKUP_CAPTURE in files and not enrolled_backup_capture(staging / SERVER_BACKUP_CAPTURE):
         files.remove(SERVER_BACKUP_CAPTURE)
@@ -1085,6 +1067,8 @@ def _apply(component, catalog, source, digest):
     query_package = False
     recovery_files = ()
     if component == 'server':
+        from installer_server import SERVER_OPTIONAL_UNITS, registration_plan
+
         installed_optional = tuple(unit for unit in SERVER_OPTIONAL_UNITS
                                    if 'systemd/' + unit in files and systemd_target(unit).is_file())
         missing = tuple(unit for unit in EXTERNAL_ACCOUNTS
@@ -1142,7 +1126,7 @@ def _apply(component, catalog, source, digest):
         name: 'server-tls/' + name if install_tls and name in SERVER_TLS_HELPERS else name
         for name in files
         if (name in SERVER_BACKUP_MIGRATIONS or not name.startswith(('db/', 'compose/')))
-        and name not in {SERVER_TLS_PACKAGE, 'container_runtime.py', *SERVER_CORE_PACKAGES, *SERVER_OPTIONAL_PACKAGES}
+        and not name.startswith('systemd/') and name != 'container_runtime.py'
     }
     backup_files = set(runtime_files.values())
     if move_gateway:
@@ -1240,6 +1224,7 @@ def _apply(component, catalog, source, digest):
                         expected = 'web' if unit == GATEWAY_UNITS[1] else 'service'
                         if systemctl('show', unit, '--property=WorkingDirectory', '--value') != str(ROOT / expected):
                             raise UpdateError('update_gateway_layout_unsupported')
+                from verify_viewer_build import ViewerBuildError, verify_viewer_build
                 verify_viewer_build(staging / 'web/frontend/dist')
             except ViewerBuildError as error:
                 print(f'event=updates.viewer_check_failed code={error}', flush=True)
@@ -1292,7 +1277,7 @@ def main():
         if args.recover:
             guard = locked_server_backup() if args.component == 'server' and transaction.journal.is_file() else nullcontext()
             with guard:
-                transaction.restore(boot=True)
+                update_handoff.recover(args.component, 'native', STATE, boot=True)
             return
         started = time.time()
         try:
@@ -1310,7 +1295,7 @@ def main():
                 if transaction.directory.exists():
                     shutil.rmtree(transaction.directory)
                 previous.rename(transaction.directory)
-                transaction.restore()
+                update_handoff.recover('gateway', 'native', STATE)
                 shutil.rmtree(transaction.directory)
                 return
             if args.download_only:

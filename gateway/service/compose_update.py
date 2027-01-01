@@ -12,7 +12,8 @@ import stat
 import subprocess
 import tempfile
 
-from update_catalog import UpdateError, atomic_output, canonical, require_runtime, version_number, write_bytes
+import update_handoff
+from update_catalog import UpdateError, atomic_output, canonical, installer_policy, require_engine, version_number, write_bytes
 from update_install import SERVER_BACKUP_CAPTURE, enrolled_backup_capture, extract, input_file, locked_server_backup, safe_target
 from update_space import reading_reserve, require_space
 
@@ -20,15 +21,7 @@ from update_space import reading_reserve, require_space
 IMAGE_ID = re.compile(r'sha256:[0-9a-f]{64}\Z')
 LOCAL_TAG = re.compile(r'modulinkr/(?:gateway|server):[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}\Z')
 CONTAINER_ID = re.compile(r'[0-9a-f]{64}\Z')
-SERVICES = {
-    'gateway': ('gateway', 'communications', 'bacnet'),
-    'server': ('entry', 'database', 'authority', 'identity', 'proxy', 'broker', 'api',
-               'alarms', 'consumer', 'monitor', 'external-mqtt', 'external-mcp', 'mcp-registration', 'query-access',
-               'maintenance', 'tls-renewal', 'update-distribution'),
-}
 PRIMARY = {'gateway': 'gateway', 'server': 'api'}
-ADDED_SERVICES = {'gateway': ('bacnet',), 'server': ('tls-renewal', 'monitor', 'external-mqtt', 'external-mcp',
-                                                   'mcp-registration', 'query-access')}
 BLUEPRINT_FILES = ('compose.yml', 'compose.updates.yml')
 BLUEPRINT_ID = re.compile('[0-9a-f]{64}')
 ACTIVE_BLUEPRINT = object()
@@ -149,9 +142,10 @@ def sync_runner_parent(path):
 
 class ComposeUpdate:
     def __init__(self, component, compose, state, *, docker='docker', execute=subprocess.run):
-        if component not in SERVICES:
+        if component not in ('server', 'gateway'):
             raise ValueError('update_component_invalid')
         self.component = component
+        self.policy = installer_policy(component)
         self.compose = tuple(compose)
         self.state = Path(state)
         self.docker = docker
@@ -222,10 +216,10 @@ class ComposeUpdate:
         if identifier is None:
             return current
         configured = self.run_compose('config', '--services', blueprint=identifier).decode().split()
-        required = {*current, *ADDED_SERVICES[self.component]}
+        required = {*current, *self.policy.ADDED_SERVICES}
         if not required.issubset(configured):
             raise UpdateError('update_compose_layout_unsupported')
-        return [service for service in SERVICES[self.component] if service in required]
+        return [service for service in self.policy.COMPOSE_SERVICES if service in required]
 
     def descriptor(self, container):
         output = self.run([self.docker, 'container', 'inspect', '--format',
@@ -238,7 +232,7 @@ class ComposeUpdate:
 
     def live(self):
         services = self.run_compose('ps', '--status', 'running', '--services').decode().split()
-        active = [service for service in SERVICES[self.component] if service in services]
+        active = [service for service in self.policy.COMPOSE_SERVICES if service in services]
         if PRIMARY[self.component] not in active:
             raise UpdateError('update_service_unavailable')
         tags = set()
@@ -336,7 +330,7 @@ class ComposeUpdate:
         runtime = stage / 'runtime'
         extract(self.component, source, runtime, unpacked_size=package.get('unpacked_size'),
                 file_count=package.get('file_count'))
-        require_runtime(self.component, 'compose', runtime)
+        require_engine(self.component, 'compose', runtime)
         capture = runtime / SERVER_BACKUP_CAPTURE
         if self.component == 'server' and capture.is_file():
             capture.rename(stage / capture.name)
@@ -479,11 +473,20 @@ class ComposeUpdate:
     def apply(self, source, package, progress):
         if self.journal.exists():
             raise UpdateError('update_recovery_incomplete')
+        current = self.active_version() or self.stored_version()
+        if version_number(current) and version_number(current) >= version_number(package['version']):
+            raise UpdateError('update_package_older')
+        with update_handoff.installer(self.component, 'compose', self.state, source, package) as selected:
+            if selected:
+                update_handoff.resume(selected, self.component, 'compose', source, package,
+                                      controller=self, progress=progress)
+            else:
+                self.install_verified(source, package, progress)
+
+    def install_verified(self, source, package, progress):
         tag, base, services = self.live()
         version = package['version']
         current = self.active_version() or self.stored_version()
-        if version_number(current) and version_number(current) >= version_number(version):
-            raise UpdateError('update_package_older')
         if self.component == 'server':
             self.check_server_runtime()
         self.state.mkdir(mode=0o700, parents=True, exist_ok=True)

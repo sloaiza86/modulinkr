@@ -82,14 +82,31 @@ def check_install_minute(due):
 
 
 RUNTIME_MANIFEST = 'update-runtime.json'
-REGISTRATION_FILES = frozenset('keycloak/' + name for name in (
-    '__init__.py', 'activate.py', 'artifacts.py', 'installation.py', 'management.py',
-    'mcp_client.py', 'mcp_registration.py', 'realm.py', 'release.json', 'security_events.py',
-))
 RUNTIME_DIRECTORY = Path(__file__).resolve().parent
-COMMON_RUNTIME = ('update_install.py', 'update_catalog.py', 'update_space.py', 'verify_viewer_build.py')
+COMMON_RUNTIME = ('update_handoff.py', 'update_install.py', 'update_catalog.py', 'update_space.py', 'verify_viewer_build.py')
 COMPOSE_RUNTIME = ('compose_update_worker.py', 'compose_update.py', *COMMON_RUNTIME)
 GATEWAY_PORT_HELPER = 'set_lora_port.sh'
+
+
+def installer_policy(component):
+    if component == 'gateway':
+        import installer_gateway
+        return installer_gateway
+    if component == 'server':
+        import installer_server
+        return installer_server
+    raise UpdateError('update_component_invalid')
+
+
+def engine_names(component, mode):
+    if component not in ('server', 'gateway') or mode not in ('native', 'compose'):
+        raise UpdateError('update_component_invalid')
+    names = ['update_handoff.py', 'update_install.py', 'update_catalog.py', 'update_space.py', f'installer_{component}.py']
+    if component == 'gateway':
+        names.append('verify_viewer_build.py')
+    if mode == 'compose':
+        names.append('compose_update.py')
+    return tuple(names)
 
 
 def runtime_target(directory, name):
@@ -102,7 +119,7 @@ def runtime_paths(component, mode, *, source=None):
     """Relaciona los módulos del instalador con las copias que ejecuta el anfitrión."""
     service = source / 'gateway/service' if source else RUNTIME_DIRECTORY
     names = COMPOSE_RUNTIME if mode == 'compose' else COMMON_RUNTIME
-    files = {name: service / name for name in names}
+    files = {name: service / name for name in (*names, f'installer_{component}.py')}
     if component == 'gateway' and mode == 'native':
         files[GATEWAY_PORT_HELPER] = (service / GATEWAY_PORT_HELPER if source else
                                       runtime_target(service, GATEWAY_PORT_HELPER))
@@ -122,26 +139,71 @@ def runtime_digest(files):
 
 
 def runtime_manifest(component, root):
-    return canonical({mode: runtime_digest({name: path.read_bytes() for name, path in
-                                           runtime_paths(component, mode, source=root).items()})
-                      for mode in ('native', 'compose')})
+    # El mantenimiento comprueba el conjunto del anfitrión. La instalación normal solo usa su motor.
+    marker = {'component': component, 'engines': {}}
+    for mode in ('native', 'compose'):
+        paths = runtime_paths(component, mode, source=root)
+        contents = {name: path.read_bytes() for name, path in paths.items()}
+        marker[mode] = runtime_digest(contents)
+        marker['engines'][mode] = runtime_digest({name: contents[name] for name in engine_names(component, mode)})
+    if component == 'gateway':
+        marker['port'] = hashlib.sha256((root / 'gateway/service' / GATEWAY_PORT_HELPER).read_bytes()).hexdigest()
+    return canonical(marker)
+
+
+def runtime_header(component, data):
+    fields = {'native', 'compose', 'component', 'engines'}
+    if component == 'gateway':
+        fields.add('port')
+    try:
+        value = json.loads(data)
+    except ValueError as error:
+        raise UpdateError('update_runtime_invalid') from error
+    if (len(data) > 512 or not layout(value, fields) or value['component'] != component
+            or not layout(value['engines'], {'native', 'compose'})
+            or not all(matched(DIGEST, value[k]) for k in fields - {'component', 'engines'})
+            or not all(matched(DIGEST, digest) for digest in value['engines'].values())):
+        raise UpdateError('update_runtime_invalid')
+    return value
+
+
+def require_port_helper(expected):
+    helper = runtime_target(RUNTIME_DIRECTORY, GATEWAY_PORT_HELPER)
+    info = helper.lstat()
+    if (helper.parent.is_symlink() or not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o755
+            or hashlib.sha256(helper.read_bytes()).hexdigest() != expected):
+        raise UpdateError('update_runtime_mismatch')
 
 
 def require_runtime(component, mode, staging):
+    """Comprueba además los trabajadores y las herramientas después del mantenimiento del anfitrión."""
     manifest = staging / RUNTIME_MANIFEST
     try:
         if manifest.stat().st_size > 512:
             raise UpdateError('update_runtime_invalid')
-        expected = json.loads(manifest.read_bytes())
+        marker = runtime_header(component, manifest.read_bytes())
         paths = runtime_paths(component, mode)
-        helper = paths.get(GATEWAY_PORT_HELPER)
-        if helper:
-            info = helper.lstat()
-            if (helper.parent.is_symlink() or not stat.S_ISREG(info.st_mode)
-                    or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o755):
-                raise UpdateError('update_runtime_mismatch')
-        if (not layout(expected, {'native', 'compose'}) or any(path.is_symlink() for path in paths.values())
-                or expected[mode] != runtime_digest({name: path.read_bytes() for name, path in paths.items()})):
+        if GATEWAY_PORT_HELPER in paths:
+            require_port_helper(marker['port'])
+        if (any(path.is_symlink() for path in paths.values())
+                or marker[mode] != runtime_digest({name: path.read_bytes() for name, path in paths.items()})):
+            raise UpdateError('update_runtime_mismatch')
+    except OSError as error:
+        raise UpdateError('update_runtime_invalid') from error
+    manifest.unlink()
+
+
+def require_engine(component, mode, staging):
+    manifest = staging / RUNTIME_MANIFEST
+    try:
+        if manifest.stat().st_size > 512:
+            raise UpdateError('update_runtime_invalid')
+        expected = runtime_header(component, manifest.read_bytes())
+        names = engine_names(component, mode)
+        paths = {name: RUNTIME_DIRECTORY / name for name in names}
+        if (any(path.is_symlink() for path in paths.values())
+                or expected['engines'][mode] != runtime_digest({name: path.read_bytes() for name, path in paths.items()})):
             raise UpdateError('update_runtime_mismatch')
     except (OSError, ValueError) as error:
         raise UpdateError('update_runtime_invalid') from error

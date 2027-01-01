@@ -190,7 +190,7 @@ class ComposePackageTests(unittest.TestCase):
                   patch.object(controller, 'run_compose', side_effect=failure) as probe,
                   patch.object(controller, 'run') as docker):
                 with self.assertRaisesRegex(UpdateError, 'update_compose_runtime_unavailable'):
-                    controller.apply(self.root / 'package', {'version': '1.2.3'}, Mock())
+                    controller.install_verified(self.root / 'package', {'version': '1.2.3'}, Mock())
                 probe.assert_called_once_with('exec', '-T', 'api', '/opt/modulinkr/.venv/bin/python',
                                               '-I', '-B', '-c', compose_update.CHECK_SERVER_RUNTIME, timeout=15)
                 docker.assert_not_called()
@@ -415,7 +415,7 @@ class ComposeTransactionTests(unittest.TestCase):
 
         operation.verify.side_effect = verify
         with patch.object(operation, 'finish', side_effect=finish):
-            operation.apply(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
+            operation.install_verified(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
         self.assertEqual(operation.version.read_text(), '1.2.3')
         self.assertFalse(operation.journal.exists())
 
@@ -430,7 +430,7 @@ class ComposeTransactionTests(unittest.TestCase):
 
         with patch.object(compose_update, 'write_bytes', side_effect=interrupt):
             with self.assertRaisesRegex(OSError, 'interrupted'):
-                operation.apply(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
+                operation.install_verified(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
         self.assertEqual(runner.read_bytes(), old)
         self.assertTrue(operation.journal.exists())
         self.assertFalse(operation.version.exists())
@@ -449,7 +449,7 @@ class ComposeTransactionTests(unittest.TestCase):
             self.assertNotIn('backup_capture', json.loads(operation.journal.read_bytes()))
 
         operation.verify.side_effect = verify
-        operation.apply(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
+        operation.install_verified(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
         self.assertEqual(runner.read_bytes(), new)
         self.assertFalse(capture.exists())
         update_install.run.assert_not_called()
@@ -466,7 +466,7 @@ class ComposeTransactionTests(unittest.TestCase):
 
         with patch.object(compose_update, 'write_bytes', side_effect=interrupt):
             with self.assertRaisesRegex(OSError, 'interrupted'):
-                operation.apply(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
+                operation.install_verified(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
         self.assertEqual(runner.read_bytes(), new)
         self.assertEqual(capture.read_bytes(), b'print(1)\n')
         journal = json.loads(operation.journal.read_bytes())
@@ -488,7 +488,7 @@ class ComposeTransactionTests(unittest.TestCase):
         capture = compose_update.BACKUP_CAPTURE
         with patch.object(operation, 'finish', side_effect=OSError('interrupted')):
             with self.assertRaisesRegex(OSError, 'interrupted'):
-                operation.apply(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
+                operation.install_verified(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
         self.assertEqual(runner.read_bytes(), new)
         self.assertEqual(capture.read_bytes(), b'print(2)\n')
         operation.verify.side_effect = UpdateError('update_health_check_failed')
@@ -505,7 +505,7 @@ class ComposeTransactionTests(unittest.TestCase):
         operation, _, runner, _, old, _ = self.server_with_backup_runner()
         operation.verify.side_effect = UpdateError('update_health_check_failed')
         with self.assertRaisesRegex(UpdateError, 'update_health_check_failed'):
-            operation.apply(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
+            operation.install_verified(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
         self.assertEqual(operation.recover(), 'recovery_required')
         self.assertEqual(runner.read_bytes(), old)
 
@@ -513,7 +513,7 @@ class ComposeTransactionTests(unittest.TestCase):
         operation, _, runner, _, old, new = self.server_with_backup_runner()
         with patch.object(operation, 'finish', side_effect=OSError('interrupted')):
             with self.assertRaisesRegex(OSError, 'interrupted'):
-                operation.apply(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
+                operation.install_verified(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
         self.assertEqual(runner.read_bytes(), new)
         operation.verify.side_effect = UpdateError('update_health_check_failed')
         self.assertEqual(operation.recover(), 'recovery_required')
@@ -524,7 +524,7 @@ class ComposeTransactionTests(unittest.TestCase):
         operation, _, runner, _, old, new = self.server_with_backup_runner()
         with patch.object(operation, 'finish', side_effect=OSError('interrupted')):
             with self.assertRaisesRegex(OSError, 'interrupted'):
-                operation.apply(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
+                operation.install_verified(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
         self.assertEqual(runner.read_bytes(), new)
         operation.verify.side_effect = UpdateError('update_health_check_failed')
         original_write = compose_update.write_bytes
@@ -548,7 +548,7 @@ class ComposeTransactionTests(unittest.TestCase):
         operation, _, runner, _, _, new = self.server_with_backup_runner(existing=False)
         with patch.object(operation, 'finish', side_effect=OSError('interrupted')):
             with self.assertRaisesRegex(OSError, 'interrupted'):
-                operation.apply(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
+                operation.install_verified(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
         self.assertEqual(runner.read_bytes(), new)
         operation.verify.side_effect = UpdateError('update_health_check_failed')
         self.assertEqual(operation.recover(), 'recovery_required')
@@ -562,10 +562,10 @@ class ComposeTransactionTests(unittest.TestCase):
             (control / 'lock').chmod(0o600)
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             with self.assertRaisesRegex(UpdateError, 'update_operation_busy'):
-                operation.apply(archive, {'version': '1.2.3'}, Mock())
+                operation.install_verified(archive, {'version': '1.2.3'}, Mock())
         (control / 'resume.json').write_bytes(b'{}')
         with self.assertRaisesRegex(UpdateError, 'update_operation_busy'):
-            operation.apply(archive, {'version': '1.2.3'}, Mock())
+            operation.install_verified(archive, {'version': '1.2.3'}, Mock())
         self.assertEqual(runner.read_bytes(), old)
         operation.backup_database.assert_not_called()
         operation.run.assert_not_called()
@@ -578,7 +578,7 @@ class ComposeTransactionTests(unittest.TestCase):
         archive = self.root / 'signed-server-package'
         with patch.object(operation, 'backup_database') as backup_database:
             with self.assertRaisesRegex(UpdateError, 'update_operation_busy'):
-                operation.apply(archive, {'version': '1.2.3'}, Mock())
+                operation.install_verified(archive, {'version': '1.2.3'}, Mock())
         backup_database.assert_not_called()
         operation.run.assert_not_called()
         self.assertFalse(operation.journal.exists())
@@ -589,7 +589,7 @@ class ComposeTransactionTests(unittest.TestCase):
         runner.rename(target)
         runner.symlink_to(target)
         with self.assertRaisesRegex(UpdateError, 'update_runtime_file_untrusted'):
-            operation.apply(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
+            operation.install_verified(self.root / 'signed-server-package', {'version': '1.2.3'}, Mock())
         self.assertTrue(runner.is_symlink())
         self.assertEqual(target.read_bytes(), old)
         operation.run.assert_not_called()
@@ -614,7 +614,7 @@ class ComposeTransactionTests(unittest.TestCase):
         services = ['gateway', 'communications', 'bacnet']
         operation, tag = self.controller('gateway', services)
         progress = Mock()
-        operation.apply(self.root / 'package', {'version': '1.2.3'}, progress)
+        operation.install_verified(self.root / 'package', {'version': '1.2.3'}, progress)
         operation.up.assert_called_once_with(services)
         operation.verify.assert_called_once_with(tag, self.next_image, services)
         self.assertEqual(operation.version.read_text(), '1.2.3')
@@ -626,7 +626,7 @@ class ComposeTransactionTests(unittest.TestCase):
         operation.verify.side_effect = [UpdateError('update_health_check_failed'),
                                         UpdateError('update_health_check_failed'), None]
         with self.assertRaisesRegex(UpdateError, 'update_health_check_failed'):
-            operation.apply(self.root / 'package', {'version': '1.2.3'}, Mock())
+            operation.install_verified(self.root / 'package', {'version': '1.2.3'}, Mock())
         self.assertFalse(operation.version.exists())
         self.assertEqual(operation.recover(), 'rolled_back')
         operation.run.assert_called_with(['docker', 'image', 'tag', self.previous, tag])
@@ -655,7 +655,7 @@ class ComposeTransactionTests(unittest.TestCase):
         operation.run.return_value = b'gateway\ncommunications\nbacnet\n'
         operation.verify.side_effect = [UpdateError('update_health_check_failed'), None]
         with self.assertRaisesRegex(UpdateError, 'update_health_check_failed'):
-            operation.apply(self.root / 'package', {'version': '1.2.3'}, Mock())
+            operation.install_verified(self.root / 'package', {'version': '1.2.3'}, Mock())
         identifier = operation.current_blueprint()
         self.assertIsNotNone(identifier)
         self.assertIn(str(custom), operation.compose_arguments(identifier))
@@ -681,7 +681,7 @@ class ComposeTransactionTests(unittest.TestCase):
         with patch.multiple(operation, backup_database=Mock(), run_compose=Mock(),
                             migrate=Mock(side_effect=subprocess.CalledProcessError(1, 'migrate'))):
             with self.assertRaises(subprocess.CalledProcessError):
-                operation.apply(self.root / 'package', {'version': '1.2.3'}, Mock())
+                operation.install_verified(self.root / 'package', {'version': '1.2.3'}, Mock())
             self.assertEqual(operation.recover(), 'recovery_required')
             operation.backup_database.assert_called_once()
             operation.run.assert_called_with(['docker', 'image', 'tag', self.previous, tag])
@@ -706,7 +706,7 @@ class ComposeTransactionTests(unittest.TestCase):
 
         operation.build.side_effect = build
         with patch.multiple(operation, backup_database=Mock(), migrate=Mock()):
-            operation.apply(self.root / 'package', {'version': '1.2.3'}, Mock())
+            operation.install_verified(self.root / 'package', {'version': '1.2.3'}, Mock())
         operation.check_server_runtime.assert_called_once_with()
         expected = [*services, 'monitor', 'external-mqtt', 'external-mcp', 'mcp-registration', 'query-access', 'tls-renewal']
         operation.up.assert_called_once_with(expected)
@@ -731,7 +731,7 @@ class ComposeTransactionTests(unittest.TestCase):
 
         with patch.object(operation, 'run_compose', side_effect=compose) as commands:
             with self.assertRaises(subprocess.CalledProcessError):
-                operation.apply(self.root / 'package', {'version': '1.2.3'}, Mock())
+                operation.install_verified(self.root / 'package', {'version': '1.2.3'}, Mock())
         self.assertIn('pg_dump', commands.call_args_list[0].args)
         self.assertIn('pg_restore', commands.call_args_list[1].args)
         operation.build.assert_called_once()
@@ -767,7 +767,7 @@ class ComposeTransactionTests(unittest.TestCase):
         operation.up.side_effect = lambda *args: events.append('start')
         operation.verify.side_effect = lambda *args: events.append('health')
         with patch.object(operation, 'run_compose', side_effect=compose):
-            operation.apply(self.root / 'package', {'version': '1.2.3'}, Mock())
+            operation.install_verified(self.root / 'package', {'version': '1.2.3'}, Mock())
         self.assertEqual(events, ['image', 'dump', 'validate', 'tag', 'tag', 'pause', 'migrate', 'start', 'health'])
         self.assertEqual((operation.state / 'postgres-before-update.dump').read_bytes(), b'valid dump')
         self.assertEqual(operation.version.read_text(), '1.2.3')
