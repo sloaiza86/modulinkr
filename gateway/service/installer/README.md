@@ -10,32 +10,16 @@ Con el PC apagado se conecta la antena a la radio LoRa (Heltec WiFi LoRa 32 V3) 
 
 ### Instalación inicial
 
-Se necesita Bash, curl, OpenSSL 3 y la clave pública de confianza de ModuLinkr. Se obtiene la clave por un canal independiente y se guarda como `update-catalog.pub` en el directorio desde el que se va a ejecutar el bloque. Se comprueba que la guía corresponde a la versión publicada.
-
-En una terminal privada del PC se ejecuta el bloque completo. Antes de solicitar permisos de administración se comprueban la firma de la lista de sumas y la suma SHA-256 del paquete elegido para el equipo. Si falla una comprobación, se detiene el proceso.
+Se necesita Bash, curl, OpenSSL 3 o posterior y sudo. Desde una carpeta vacía en una terminal privada se ejecutan juntas las dos líneas. Si falla la descarga del instalador, Bash no lo ejecuta.
 
 ```bash
-(
-  set -eu
-  . /etc/os-release
-  arch=$(dpkg --print-architecture)
-  case "$ID:$arch" in debian:amd64|debian:arm64|ubuntu:amd64|ubuntu:arm64) ;; *) echo "$ID $arch" >&2; exit 1 ;; esac
-  key="$PWD/update-catalog.pub"
-  version=1.1.0
-  file="modulinkr-gateway_${version}_$arch.deb"
-  dir=$(mktemp -d)
-  trap 'rm -rf -- "$dir"' EXIT
-  cd "$dir"
-  for f in SHA256SUMS SHA256SUMS.sig "$file"; do
-    curl -q -fsSLO --proto '=https' "https://github.com/sloaiza86/modulinkr/releases/download/v$version/$f"
-  done
-  openssl pkeyutl -verify -rawin -pubin -inkey "$key" -in SHA256SUMS -sigfile SHA256SUMS.sig
-  awk -v f="$file" '$2 == f {print $1 "  " f}' SHA256SUMS | sha256sum --strict -c -
-  sudo apt-get update
-  sudo apt-get install --no-install-recommends --no-remove --reinstall "./$file"
-  sudo /usr/lib/modulinkr-gateway/install.sh
-)
+curl -fsSLO https://modulinkr.com/install.sh &&
+bash install.sh
 ```
+
+El [instalador inicial](../../../deploy/gateway/bootstrap.sh) se obtiene por HTTPS del dominio oficial. Incluye la [clave pública del catálogo](../update-catalog.pub). Se identifica la última versión estable y se usa esa misma publicación de GitHub para descargar la lista de sumas, su firma y el paquete de la arquitectura detectada. Antes de pedir permisos de administración se comprueban la firma y la suma SHA-256 del paquete. Un fallo detiene la instalación.
+
+Para elegir una versión concreta y utilizar una clave de confianza obtenida de forma independiente, se sigue la [instalación manual avanzada](../../../docs/help/installation/es.md#chapter-2).
 
 APT instala el paquete y sus dependencias. Si hay varios puertos, se elige en la lista la ruta del puerto de la radio LoRa. Se da preferencia al enlace estable de `/dev/serial/by-id/`. Si falta la placa, se conecta y se reanuda con `sudo /usr/lib/modulinkr-gateway/install.sh`.
 
@@ -45,7 +29,7 @@ Tras desbloquear el Gateway se sigue el [mismo procedimiento de alta](../../web/
 
 ### Reanudación
 
-Si se interrumpe el alta, se corrige el fallo y se repite el bloque con la misma versión. La marca en `/var/lib/modulinkr-native.pending` identifica el contenido verificado. Se conserva junto con las claves, los datos y la configuración. El instalador rechaza otra instalación sobre un Gateway ya preparado. La versión instalada queda en `/opt/modulinkr/update-versions/gateway`. Las actualizaciones posteriores se gestionan desde el visor.
+Si APT ya instaló el paquete y se interrumpe la configuración, se corrige el fallo y se ejecuta `sudo /usr/lib/modulinkr-gateway/install.sh` en el mismo equipo. No se vuelve a descargar el paquete. La marca en `/var/lib/modulinkr-native.pending` identifica el contenido verificado. Se conserva junto con las claves, los datos y la configuración. El instalador rechaza otra instalación sobre un Gateway ya preparado. La versión instalada queda en `/opt/modulinkr/update-versions/gateway`. Las actualizaciones posteriores se gestionan desde el visor.
 
 ## Preparación del paquete
 
