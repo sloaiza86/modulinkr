@@ -195,20 +195,23 @@ class NativeOAuthTests(unittest.TestCase):
 
         connection.return_value.request.side_effect = post
         self.enterContext(patch.object(mcp_registration, 'register', side_effect=provision))
-        registered = client.post('/mcp/register', json=dict(client_name='Vega Clara', redirect_uris=[callback]))
+        registered = client.post('/mcp/register', json=dict(client_name='Planta Norte', redirect_uris=[callback]))
         self.assertEqual(registered.status_code, 201)
         grant = {}
 
         def connect(params):
-            redirect = client.get('/mcp/authorize', params=params).headers['location']
+            repeated = params | dict(resource=[endpoint.resource, endpoint.resource])
+            redirect = client.get('/mcp/authorize', params=repeated).headers['location']
             self.assertTrue(redirect.startswith(origin + '/#mcp-request='))
             ticket = redirect.split('=')[-1]
             preview = case.admin.post(fixture.BASE + '/preview', json=dict(request_id=ticket))
-            self.assertEqual(preview.json()['name'], 'Vega Clara')
+            self.assertEqual(preview.json()['name'], 'Planta Norte')
             reply = case.admin.post(fixture.BASE + '/connect', json=dict(mode='direct', request_id=ticket,
                                     read_points=[case.temp], write_points=[], allow_history=False))
             self.assertEqual(reply.status_code, 200)
             grant.update(reply.json())
+            query = parse_qs(urlsplit(grant['authorization_url']).query)
+            self.assertEqual(query['resource'], [endpoint.resource])
             return grant['authorization_url']
 
         with httpx.Client(verify=context, trust_env=False, timeout=10) as http:

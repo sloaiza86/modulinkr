@@ -75,7 +75,7 @@ def viewer_address(request: Request, body: dict):
         raise ApiError(503, 'viewer_address_unavailable')
     if body['action'] == 'confirm':
         binding['origin'] = target
-        mcp_connect.update_viewer(request.app.state.database, settings)
+        mcp_connect.update_viewer(request.app.state.database, settings, confirm=gateway.deployment_id)
     return result
 
 

@@ -56,7 +56,11 @@ Se necesita una sesión con permiso de consulta de MCP. Para activar o desactiva
 | `POST /api/integrations/mcp/connect` | `POST /api/v1/external-mcp/connect` | Registrar una aplicación y autorizar sus puntos |
 | `POST /api/integrations/mcp/clients/{client_id}/revoke` | `DELETE /api/v1/external-mcp/clients/{client_id}` | Revocar la autorización identificada por `client_id` |
 
-El estado contiene `configured`, `enabled`, `resource`, `issuer`, `points` y `clients`. Antes de preparar el servicio, los dos indicadores son falsos, las direcciones son nulas y ambas listas están vacías. El indicador `configured` acredita la preparación en PostgreSQL. La accesibilidad exterior y la conexión efectiva del asistente requieren comprobaciones independientes.
+El estado contiene `configured`, `enabled`, `resource`, `issuer`, `viewer_origin`, `points` y `clients`. Antes de preparar el servicio, los dos indicadores son falsos, las direcciones son nulas y ambas listas están vacías. El indicador `configured` acredita la preparación en PostgreSQL. La accesibilidad exterior y la conexión efectiva del asistente requieren comprobaciones independientes.
+
+La dirección de conexión `resource` pertenece al Servidor. La autorización se abre en el origen `viewer_origin` confirmado para el visor del Gateway. El cliente proporciona su propio destino de retorno. Al recibir varias veces el mismo recurso, el Servidor lo comprueba y lo envía una sola vez al emisor. Se rechazan los destinos distintos y las repeticiones de otros parámetros.
+
+Para cambiar el origen se verifica el acceso al mismo Gateway y se confirma desde una sesión nueva de la cuenta administradora. Si la actualización del registro de MCP falla, se puede repetir la confirmación. Las solicitudes que se abrieron con el origen anterior caducan al cambiarlo. Si el origen solo es accesible por la red local o la VPN, se necesita esa conexión para completar la autorización.
 
 En Configuración, dentro de Integraciones, se abre [MCP para asistentes externos](../docs/help/manual/es.md#mcp-para-asistentes-externos). Se copia la dirección del recurso y se pega en el asistente. Si admite registro dinámico, se revisan en el visor el nombre de la aplicación y la dirección de retorno. Se eligen los puntos para la cuenta que ha iniciado sesión. Si el asistente requiere un registro previo, se introduce su dirección de retorno exacta y se copia el identificador de cliente que se obtiene al autorizarlo. Para un agente autónomo se guarda además el secreto en el momento del alta. No se vuelve a mostrar.
 

@@ -69,7 +69,8 @@ class AdminBoundaryTests(unittest.TestCase):
     def test_status_separates_unit_binding_process_and_user_setting(self):
         from api import external_mcp
         cursor = Mock()
-        cursor.fetchone.return_value = (False, RESOURCE, ISSUER)
+        origin = 'https://viewer.example.test'
+        cursor.fetchone.return_value = (False, RESOURCE, ISSUER, origin)
         cursor.fetchall.return_value = []
         self.enterContext(patch.object(external_mcp.mcp_commands, 'points', return_value={}))
         probe = self.enterContext(patch.object(external_mcp, 'process_health', return_value='down'))
@@ -79,7 +80,8 @@ class AdminBoundaryTests(unittest.TestCase):
             with patch.object(external_mcp, 'session', return_value=nullcontext((cursor, DEPLOYMENT, None, bound))):
                 result = external_mcp.external_mcp_status(Mock(state=Mock(integration_admin=True)))
                 self.assertEqual(set(result), {'configured', 'installed', 'enabled', 'available', 'resource',
-                                                'issuer', 'clients', 'points'})
+                                                'issuer', 'viewer_origin', 'clients', 'points'})
+                self.assertEqual(result['viewer_origin'], origin if bound else None)
                 self.assertEqual(result['clients'], [])
                 return tuple(result[key] for key in ('installed', 'configured', 'available', 'enabled'))
 
@@ -89,7 +91,7 @@ class AdminBoundaryTests(unittest.TestCase):
         self.assertEqual(status(True), (True, True, False, False))
         probe.return_value = 'up'
         self.assertEqual(status(True), (True, True, True, False))
-        cursor.fetchone.return_value = (True, RESOURCE, ISSUER)
+        cursor.fetchone.return_value = (True, RESOURCE, ISSUER, origin)
         self.assertEqual(status(True), (True, True, True, True))
 
     def test_delegated_reactivation_refuses_stored_write_grants_before_update(self):
