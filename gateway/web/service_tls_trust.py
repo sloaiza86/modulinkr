@@ -25,6 +25,7 @@ from cloud_client import CloudClient, CloudError, IDENTITY_DIRECTORY, certificat
 from cloud_identity import private_directory, write_atomic
 from cloud_renewal import read_state, renewal_lock, save_state
 import cloud_runtime
+import server_endpoint
 import netstatus
 from mqtt_identity import MQTT_DIRECTORY, PUBLIC_TRUST_OBSERVATION, PUBLIC_TRUST_STATE, tls_probe
 import proxy_settings
@@ -136,7 +137,7 @@ def _local_paths(configuration, identity, probe_port=None):
     if (Path(configuration.ca_file) != api_root or Path(identity.ca_certificate or '') != api_root
             or parsed.hostname != login.hostname or probe_port in (parsed.port or 443, login.port or 443)):
         raise ValueError('service_tls_scope_unavailable')
-    mqtt = json.loads(_read_public(MQTT_DIRECTORY / 'connection.json'))
+    mqtt = server_endpoint.read(api).get('active') or json.loads(_read_public(MQTT_DIRECTORY / 'connection.json'))
     if not isinstance(mqtt, dict):
         raise ValueError('service_tls_scope_unavailable')
     host, port = mqtt.get('host'), mqtt.get('port')
@@ -310,7 +311,7 @@ def _confirm_final(configuration, identity, uid, peer):
 
 def run_once(identity):
     configuration = cloud_runtime.settings()
-    if not configuration.url or identity is None:
+    if not configuration.url or identity is None or server_endpoint.read(IDENTITY_DIRECTORY).get('operation'):
         return
     configuration.require_trusted_origin()
     uid = cloud_runtime.gateway_uid()

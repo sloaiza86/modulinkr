@@ -21,6 +21,7 @@ from cloud_renewal import read_state, save_state
 from mqtt_identity import MQTT_DIRECTORY, public_identity, tls_probe
 import netstatus
 import settingsapi
+import server_endpoint
 import cloud_runtime
 
 LOG = logging.getLogger('modulinkr.web.mqtt')
@@ -45,12 +46,19 @@ def _metadata():
 
 
 def _shadow_config():
+    active = server_endpoint.read().get('active')
+    if active:
+        return {'host': active['host'], 'port': active['port'], 'authentication': 'client_certificate', 'tls': True}
     saved = None
-    if os.environ.get('MODULINKR_INSTALLATION_PLATFORM') == 'container':
-        try:
+    try:
+        if os.environ.get('MODULINKR_INSTALLATION_PLATFORM') == 'container':
             saved = _parse_body(read_state(MQTT_DIRECTORY / 'connection.json'))
-        except (OSError, ValueError):
-            pass
+        else:
+            # El servicio nativo lee este archivo aunque la copia del visor sea anterior.
+            from service_tls_trust import _read_public
+            saved = _parse_body(json.loads(_read_public(MQTT_DIRECTORY / 'connection.json')))
+    except (OSError, ValueError):
+        pass
     if saved is None:
         saved = settingsapi.get_section(SHADOW, {})
     endpoint = _metadata().get('broker', {})
@@ -91,6 +99,12 @@ def estado():
 
 
 def _probe(configuration):
+    state = server_endpoint.read()
+    active = state.get('active')
+    if state.get('operation'):
+        return _err(409, 'server_address_pending')
+    if active and active['host'] != configuration['host'].lower():
+        return _err(409, 'server_address_mismatch')
     import paho.mqtt.client as mqtt
     if not _probe_lock.acquire(blocking=False):
         return _err(409, 'mqtt_probe_in_progress')
@@ -158,18 +172,31 @@ async def guardar(request: Request):
         configuration = await _request_body(request)
     except (ValueError, UnicodeError):
         return _err(400, 'mqtt_configuration_invalid')
-    if _metadata().get('broker', {}).get('mtls_enabled') is not True:
-        return _err(409, 'mqtt_security_pending')
-    try:
-        if os.environ.get('MODULINKR_INSTALLATION_PLATFORM') == 'container':
-            await run_in_threadpool(_save_container_connection, configuration)
-        else:
-            result = await run_in_threadpool(subprocess.run, ['sudo', '-n', str(SET_MQTT_SH)],
+    return await run_in_threadpool(_save, configuration)
+
+
+def _save(configuration):
+    with server_endpoint.LOCK:
+        try:
+            state = server_endpoint.read()
+            if state.get('operation'):
+                return _err(409, 'server_address_pending')
+            if _metadata().get('broker', {}).get('mtls_enabled') is not True:
+                return _err(409, 'mqtt_security_pending')
+            if state.get('active'):
+                if state['active']['host'] != configuration['host'].lower():
+                    return _err(409, 'server_address_mismatch')
+                state['active']['port'] = configuration['port']
+                server_endpoint.save(state)
+            elif os.environ.get('MODULINKR_INSTALLATION_PLATFORM') == 'container':
+                _save_container_connection(configuration)
+            else:
+                result = subprocess.run(['sudo', '-n', str(SET_MQTT_SH)],
                 input=json.dumps(configuration) + '\n', capture_output=True, text=True, timeout=15, check=False)
-            if result.returncode:
-                return _err(502, 'mqtt_configuration_save_failed')
-            settingsapi.set_section(SHADOW, configuration)
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return _err(502, 'mqtt_configuration_save_failed')
+                if result.returncode:
+                    return _err(502, 'mqtt_configuration_save_failed')
+                settingsapi.set_section(SHADOW, configuration)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return _err(502, 'mqtt_configuration_save_failed')
     _verified.clear()
     return {'ok': True}

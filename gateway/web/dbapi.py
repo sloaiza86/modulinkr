@@ -6,7 +6,7 @@ import json
 import logging
 from pathlib import Path
 import subprocess
-import threading
+import server_endpoint
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -20,11 +20,11 @@ import dataapi
 LOG = logging.getLogger('modulinkr.cloud.configuration')
 SET_DB_SH = Path('/usr/local/libexec/modulinkr-web/set_db.sh')
 router = APIRouter(prefix='/api/cloud')
-_save_lock = threading.Lock()
+_save_lock = server_endpoint.LOCK
 
 
 def _error(error):
-    status = error.status if error.status == 400 else 503
+    status = error.status if error.status in (400, 409) else 503
     return JSONResponse(status_code=status, content={'error': {'code': error.code}})
 
 
@@ -45,6 +45,12 @@ def _persist(url):
         with _save_lock:
             configuration = replace(cloud_runtime.settings(), url=url)
             configuration.require_trusted_origin()
+            selection = server_endpoint.read()
+            if selection.get('operation'):
+                raise CloudError('server_address_pending', 409)
+            if configuration.approved_host:
+                # La URL normalizada ya identifica la misma API. El origen inicial permanece intacto.
+                return {'ok': True}
             if cloud_runtime.container_deployment():
                 directory = private_directory(cloud_runtime.IDENTITY_DIRECTORY)
                 endpoint = {'url': url, 'trusted_origin': configuration.trusted_origin}

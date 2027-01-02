@@ -257,6 +257,10 @@ class MqttPublisher:
 
     def _connection(self):
         from pathlib import Path
+        from mqtt_identity_service import selected_broker
+        active = selected_broker()
+        if active:
+            return active
         path = Path(os.environ.get('MODULINKR_MQTT_CONNECTION_FILE', '/etc/modulinkr/mqtt-client/connection.json'))
         if not path.exists(): return None
         if path.is_symlink() or path.stat().st_size > 1024: raise ValueError('mqtt_configuration_invalid')

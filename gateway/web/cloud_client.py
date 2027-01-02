@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 import httpx
 import proxy_settings
+import server_endpoint
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
@@ -54,6 +55,7 @@ class CloudSettings:
     ca_file: str = ''
     trusted_origin: str = ''
     deployment_id: str = ''
+    approved_host: str = ''
 
     def base_url(self):
         if any(ord(character) < 33 or ord(character) == 127 for character in self.url):
@@ -81,17 +83,18 @@ class CloudSettings:
             trusted = urlsplit(CloudSettings(self.trusted_origin, '', '').base_url())
         except CloudError:
             raise CloudError('api_trusted_origin_invalid') from None
-        if (url.hostname, url.port or 443) != (trusted.hostname, trusted.port or 443):
+        if (url.hostname, url.port or 443) != (self.approved_host or trusted.hostname, trusted.port or 443):
             raise CloudError('api_url_untrusted', 400)
 
     @classmethod
-    def from_environment(cls):
-        return cls(os.environ.get('MODULINKR_API_URL', ''),
+    def from_environment(cls, *, select=True):
+        settings = cls(os.environ.get('MODULINKR_API_URL', ''),
                    os.environ.get('MODULINKR_API_CERT_FILE', str(IDENTITY_DIRECTORY / 'client.pem')),
                    os.environ.get('MODULINKR_API_KEY_FILE', str(IDENTITY_DIRECTORY / 'client.key')),
                    os.environ.get('MODULINKR_API_CA_FILE', ''),
                    os.environ.get('MODULINKR_API_TRUSTED_ORIGIN', ''),
                    os.environ.get('MODULINKR_API_DEPLOYMENT_ID', ''))
+        return server_endpoint.selected(settings) if select else settings
 
 
 def file_signature(settings):
@@ -159,7 +162,7 @@ def tls_peer_fingerprint(response):
 
 
 class CloudClient:
-    def __init__(self, settings, transport=None, *, proxy_configuration=None):
+    def __init__(self, settings, transport=None, *, proxy_configuration=None, pinned_leaf=None):
         self.settings = settings
         base = settings.base_url()
         self.identity = certificate_identity(settings)
@@ -167,7 +170,13 @@ class CloudClient:
         try:
             if not settings.certificate or not settings.key or key.is_symlink() or key.stat().st_mode & 0o077:
                 raise ValueError()
-            context = ssl.create_default_context(cafile=settings.ca_file or None)
+            if pinned_leaf is None:
+                context = ssl.create_default_context(cafile=settings.ca_file or None)
+            else:
+                # El primer contacto autenticado solo admite la hoja acreditada por el Servidor.
+                context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                context.load_verify_locations(cadata=pinned_leaf)
+                context.verify_flags |= ssl.VERIFY_X509_PARTIAL_CHAIN
             context.minimum_version = ssl.TLSVersion.TLSv1_2
             context.load_cert_chain(settings.certificate, settings.key)
         except (OSError, ValueError, ssl.SSLError):
@@ -220,6 +229,20 @@ class CloudClient:
                 or not isinstance(body, dict) or set(body) != {'actor'} or not isinstance(body['actor'], str)
                 or not re.fullmatch('[a-f0-9]{64}:[a-f0-9]{64}', body['actor'])):
             raise CloudError('api_operation_invalid', 400)
+        address_operation = method == 'POST' and path == 'server-address'
+        address_admin = False
+        if address_operation:
+            action = body.get('action') if isinstance(body, dict) else None
+            fields = {'action', 'request_id'}
+            if action == 'prepare':
+                fields.update(('previous', 'host'))
+            address_admin = action in ('prepare', 'apply')
+            if (action not in ('prepare', 'apply', 'status', 'confirm', 'cancel')
+                    or params is not None or actor is not None or set(body) != fields
+                    or not isinstance(body['request_id'], str) or not re.fullmatch('[a-f0-9]{32}', body['request_id'])
+                    or not address_admin and bearer is not None):
+                raise CloudError('api_operation_invalid', 400)
+            self.settings.require_trusted_origin()
         schedules = path == 'updates/schedules'
         schedule_admin = False
         if schedules:
@@ -275,7 +298,7 @@ class CloudClient:
         replacement_runtime = method == 'POST' and re.fullmatch(
             r'node-replacement-tickets/operations/[0-9a-f]{32}/(?:welcome|relay-admission)', path)
         replacement_path = replacement_authority or replacement_admin or replacement_runtime
-        if not (identity_path or account_cleanup or report_access or recovery_path or gateway_recovery_path or gateway_radio_sessions
+        if not (identity_path or address_operation or account_cleanup or report_access or recovery_path or gateway_recovery_path or gateway_radio_sessions
                 or integrations or command or smtp_path or alarm_path or node_config_path or replacement_path or schedules or diagnostics
                 or (method == 'GET' and path in READ_PATHS) or (method == 'POST' and path in WRITE_PATHS)):
             raise CloudError('api_operation_invalid', 400)
@@ -293,11 +316,15 @@ class CloudClient:
             raise CloudError('api_operation_invalid', 400)
         headers = {}
         server_admin_path = method == 'POST' and path == 'updates/server-management'
-        if (identity_path or certificate_admin_path or integrations or smtp_path or alarm_path or server_admin_path
+        if (identity_path or address_admin or certificate_admin_path or integrations or smtp_path or alarm_path or server_admin_path
                 or node_config_admin or replacement_admin or gateway_recovery_invitation or schedule_admin or diagnostics
                 or gateway_recovery_transition and bearer is not None):
             if not isinstance(bearer,str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,16384}',bearer):
                 raise CloudError('user_identity_required',401)
+            if self.settings.approved_host:
+                selection = server_endpoint.read(Path(self.settings.certificate).parent)
+                if selection.get('operation', {}).get('phase') == 'confirming':
+                    raise CloudError('server_address_pending', 503)
             headers['Authorization'] = 'Bearer ' + bearer
         if (bearer is not None or account_cleanup or report_access or command or recovery_path or gateway_recovery_path or gateway_radio_sessions
                 or node_config_path or replacement_path or schedules

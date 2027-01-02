@@ -79,6 +79,8 @@ if SERVICE_DIR not in sys.path:
 import netstatus
 import viewer_identity
 import viewer_address
+import server_address
+import server_endpoint
 from identity_session import IdentitySettings, SessionManager
 from identity_api import COOKIE, ensure_origin, router_for
 from keycloak_auth import AuthenticationError
@@ -172,7 +174,21 @@ async def require_auth(request: Request):
         request.state.identity_subject = item.adapter.claims['sub']
         request.state.identity_issuer = getattr(manager.settings, 'issuer', None)
         request.state.identity_can_manage = access.get('canManage') is True
+        if path.startswith('/api/server-address/') and method == 'POST':
+            def address_bearer():
+                with item.lock:
+                    if not manager.is_current(sid, item) or not item.access.get('canManage'):
+                        raise server_address.AddressError('forbidden', 403)
+                    try:
+                        manager.verify_csrf(item, request.headers.get('x-modulinkr-csrf'))
+                    except AuthenticationError:
+                        raise server_address.AddressError('forbidden', 403) from None
+                    return item.adapter.tokens['access_token']
+
+            request.state.address_bearer = address_bearer
         if path.startswith('/api/viewer-address'):
+            if method == 'POST' and server_endpoint.read().get('operation'):
+                raise HTTPException(409, 'viewer_address_pending')
             request.state.viewer_callback = getattr(item.adapter, 'callback', None)
             if method == 'POST':
                 try:
@@ -258,6 +274,7 @@ async def require_auth(request: Request):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     systemapi.supervisor.start()
+    address_recovery = asyncio.create_task(server_address.watch(lambda: IDENTITY, app.state.viewer_address))
     assistant_cleanup = asyncio.create_task(assistant_api.cleanup_sessions())
     app.state.account_cleanup_wake = asyncio.Event()
     account_cleanup = asyncio.create_task(user_management_api.run_account_cleanup(
@@ -286,6 +303,7 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        address_recovery.cancel()
         assistant_cleanup.cancel()
         account_cleanup.cancel()
         report_scheduler.cancel()
@@ -301,6 +319,8 @@ async def lifespan(app: FastAPI):
         registry_radio.cancel()
         backup_scheduler.cancel()
         try:
+            with suppress(asyncio.CancelledError):
+                await address_recovery
             with suppress(asyncio.CancelledError):
                 await assistant_cleanup
             with suppress(asyncio.CancelledError):
@@ -387,15 +407,30 @@ def _deliver_node_recovery():
             return manager.deliver_recovery(deployment, send)
 
 
+def load_viewer_history(change, settings):
+    change.load(settings)
+    if change.pending or change.retired or not change.path or not change.path.exists():
+        return
+    # El cambio de emisor conserva el origen retirado, sin reabrir solicitudes de otra sesión.
+    if server_endpoint.read().get('active'):
+        original = IdentitySettings.load(change.identity, select=False)
+        if original.issuer != settings.issuer and original.public_origin == settings.public_origin:
+            previous = viewer_address.AddressChange(change.identity)
+            previous.load(original)
+            if not previous.pending and original.client_id == settings.client_id:
+                change.retired = previous.retired
+
+
 app = FastAPI(title="ModuLinkr", lifespan=lifespan, docs_url=None, redoc_url=None,
               openapi_url=None)
 app.state.viewer_address = viewer_address.AddressChange(configuration)
 if IDENTITY:
     try:
-        app.state.viewer_address.load(IDENTITY.settings)
+        load_viewer_history(app.state.viewer_address, IDENTITY.settings)
     except (OSError, ValueError, TypeError, KeyError):
         LOG.warning('event=viewer.pending_address_invalid')
 app.include_router(viewer_address.router_for(lambda: IDENTITY, require_auth, app.state.viewer_address))
+app.include_router(server_address.router_for(lambda: IDENTITY, require_auth, app.state.viewer_address))
 
 
 @app.exception_handler(sqlite3.Error)
@@ -759,7 +794,7 @@ async def maintenance_guard(request: Request, call_next):
     gateway_update = request.url.path == '/api/updates/install/gateway'
     restart = gateway_update or request.url.path.startswith(('/api/mantenimiento/reiniciar/', '/api/mantenimiento/nodos/'))
     restore = request.url.path in RESTORE_PATHS
-    exclusive = restart or restore
+    exclusive = restart or restore or request.url.path.startswith('/api/server-address/')
     if not gateway_update and await run_in_threadpool(update_gateway.installation_pending):
         return JSONResponse(status_code=409, content={'error': 'update_gateway_busy'})
     if _exclusive_write or (exclusive and _active_writes) or BackupJobs.active():
