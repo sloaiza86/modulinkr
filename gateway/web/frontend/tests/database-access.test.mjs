@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createPrivateKey, createPublicKey } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { languages } from '../src/lib/locale.ts'
 import { generateDatabaseKey, latestMeasurements, publicKeyLine, saveDatabaseKey } from '../src/lib/database-access.ts'
 
 test('the browser downloads PKCS#8 matching the OpenSSH public key and can retry before creation', async t => {
@@ -61,4 +62,19 @@ test('only the public key is sent, without comments, a second line or private ke
 test('the query shown and copied in the viewer matches the connection guide', () => {
   const doc = readFileSync(new URL('../../../../server/query-access.md', import.meta.url), 'utf8')
   assert.ok(doc.includes('\n' + latestMeasurements + '\n'))
+})
+
+test('every locale explains PostgreSQL access through SSH independently of the client layout', () => {
+  for (const locale of languages) {
+    const file = new URL(`../src/locales/integrations.${locale}.json`, import.meta.url)
+    const labels = JSON.parse(readFileSync(file, 'utf8'))
+    const { connection, tunnel, verify, saveHelp, run } = labels.database
+    assert.equal(Object.hasOwn(labels, 'scope'), false, locale)
+    assert.match(connection, /PostgreSQL/, locale)
+    assert.match(connection, /SSH/, locale)
+    assert.ok(connection.includes('127.0.0.1:5432'), locale)
+    assert.match(tunnel, /SSH/, locale)
+    assert.match(verify, /SSH/, locale)
+    assert.doesNotMatch([connection, tunnel, verify, saveHelp, run].join(' '), /\+/, locale)
+  }
 })

@@ -142,14 +142,14 @@ function DatabaseForm({ initial, refresh, refreshing, onDirty }) {
             }) });
     }
     const badge = <Badge role="status" variant={!db.available ? 'destructive' : db.enabled ? 'success' : 'secondary'}>{integrationStatus(db)}</Badge>;
-    const scope = <section className="scope45"><h3>{t.reader}</h3><div>{t.reads}</div><div>{t.events}</div><FieldDescription>{t.scope}</FieldDescription></section>;
+    const scope = <section className="scope45"><h3>{t.reader}</h3><div>{t.reads}</div><div>{t.events}</div></section>;
     return <Card className="service44 database45" data-lock44={issued ? 'secret' : busy && busy !== 'refresh' ? 'busy' : undefined}>
   <CardContent>
    {main ? <div className="serviceOverview44">
      <section className="endpoint44">
        <div className="heading44"><h3>{t.reader}</h3><div className="dbState45">{badge}<Refresh44 busy={busy} refresh={refresh}/></div></div>
        <FieldDescription>{t.purposeDB}</FieldDescription>
-       <Facts44 rows={details}/><FieldDescription>{t.scope}</FieldDescription>
+       <Facts44 rows={details}/>
      </section>
      {credentials && <AccessList44 maxClients={maxClients} clients={db.clients} blocked={!db.available} service="database" busy={busy} create={() => open()} open={open}/>}
     </div> : <>

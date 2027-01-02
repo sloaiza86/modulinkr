@@ -282,7 +282,7 @@ Suscribirse a un tema breve y a uno del formato anterior con sus respectivos cli
 
 **Pendiente de validación integral**
 
-Contrastar la conexión y la revocación con los clientes externos utilizados en cada instalación, incluidos el asistente y DBeaver.
+Contrastar la conexión y la revocación con los clientes externos utilizados en cada instalación, incluidos el asistente y un cliente de PostgreSQL con túnel SSH.
 
 ### DF-14. Consultar la ayuda y usar Lirki
 
