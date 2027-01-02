@@ -26,7 +26,7 @@ La edición de la Wiki se limita a colaboradores. En la [configuración de Actio
 
 Si aparece **Approve workflows to run**, una persona con permiso de escritura revisa la diferencia y autoriza las [comprobaciones de la solicitud](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs). Esa autorización permite ejecutar las pruebas. Para integrar el cambio, se comprueba además que el artículo sigue vigente, que los pasos son correctos y que se han revisado las traducciones y las figuras afectadas.
 
-Al integrar la propuesta, el [flujo de documentación](../../.github/workflows/documentation.yml) genera los PDF y el manifiesto de la Wiki. La siguiente distribución incorpora la ayuda revisada. Si se rechaza la propuesta, se corrige también el contenido visible en la Wiki.
+Al integrar la propuesta, el [flujo de documentación](../../.github/workflows/documentation.yml) conserva el manifiesto de la Wiki. Los PDF se [generan a petición](#generar-los-pdf-a-petición). La siguiente distribución incorpora la ayuda revisada. Si se rechaza la propuesta, se corrige también el contenido visible en la Wiki.
 
 ## Preparar el entorno
 
@@ -82,15 +82,19 @@ El modo predeterminado `procedure` señala para cada tarea las otras seis traduc
 
 Tras la integración se contrasta la edición aprobada con la propuesta y se conserva la correspondencia entre la revisión de la Wiki, la del código y el manifiesto. Así se puede detectar una revisión repetida y comprobar las bajas aunque no se haya recibido un aviso de edición.
 
-## Generar los PDF tras la integración
+## Generar los PDF a petición
 
-Se usan los originales ya incorporados al código. La instalación de las dependencias en un entorno temporal necesita conexión. La impresión usa Chromium sin red, sin JavaScript de página y con las imágenes locales. En un ejecutor Linux de Actions se instalan también las dependencias del navegador.
+Para obtener los manuales imprimibles se usan los originales de la revisión elegida. Desde la raíz del repositorio se prepara una carpeta nueva. La instalación de las dependencias en un entorno temporal necesita conexión. La impresión usa Chromium sin red, sin JavaScript de página y con las imágenes locales. En un ejecutor Linux de Actions se instalan también las dependencias del navegador.
 
 ```bash
+set -eu
+VERSION="$(cat VERSION)"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/manuals.XXXXXXXX")"
 python3 -m venv "$WORK/venv"
 "$WORK/venv/bin/python" -m pip install -r tools/wiki/requirements.txt
 "$WORK/venv/bin/python" -m playwright install --with-deps chromium
 "$WORK/venv/bin/python" -B tools/wiki/manuals.py pdf --version "$VERSION" --source docs/help --out "$WORK/pdf"
+printf '%s\n' "$WORK/pdf"
 ```
 
 Con un Chromium de confianza ya instalado se puede indicar la ruta del ejecutable mediante `--chromium`. Se generan 21 PDF, uno por idioma y libro, y un manifiesto con la edición de origen, los tamaños, las huellas, las páginas y los recuentos de ilustraciones. Los PDF incluyen índice, referencias entre capítulos y los pies de las imágenes. Para comparar ediciones se utiliza la huella de los originales. La fecha de impresión, las fuentes y la versión de Chromium pueden variar entre ejecuciones.

@@ -20,6 +20,10 @@ Indica qué documentación, traducciones, licencias y avisos se revisaron. Confi
 Si cambia el uso del producto, sigue la [guía editorial](https://github.com/sloaiza86/modulinkr/blob/main/docs/development/documentation.md) e incluye la evidencia correspondiente. Si no cambia, indica por qué.
 
 - [ ] Se puede completar la tarea con la versión documentada. Los avisos preceden a la acción y el resultado se puede comprobar.
-- [ ] Se han revisado los siete idiomas, las imágenes y los destinos afectados en la web, la Wiki, la ayuda sin conexión, Lirki y los PDF.
+- [ ] Se han revisado los siete idiomas, las imágenes y los destinos afectados en la web, el portal, la ayuda sin conexión y Lirki. Si se ha solicitado un PDF, se ha revisado también la copia impresa.
 
-Señala qué puntos no corresponden y qué comprobaciones siguen pendientes.
+Indica qué apartados no corresponden y qué comprobaciones quedan pendientes.
+
+<!-- revisión editorial temporal -->
+Durante la renovación de la ayuda, si se ha autorizado aplazar la redacción, identifica el recorrido, los controles afectados y el resultado probado. Distingue las comprobaciones realizadas de la revisión editorial pendiente.
+<!-- fin de la revisión editorial temporal -->

@@ -51,6 +51,6 @@ jobs:
         if: hashFiles('gateway/web/frontend/package-lock.json') != ''
         run: |
           set -euo pipefail
-          for directory in gateway/web/frontend docs/api; do
+          for directory in gateway/web/frontend docs/api portal .github/portal; do
             npm --prefix "$directory" audit --ignore-scripts --audit-level=high
           done

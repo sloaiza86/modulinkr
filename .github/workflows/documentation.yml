@@ -1,36 +1,10 @@
 name: Documentation
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'VERSION'
-      - 'docs/**'
-      - 'tools/docs/**'
-      - 'tools/wiki/**'
-      - 'gateway/**'
-      - 'server/**'
-      - 'nodo/**'
-      - 'shared/**'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'VERSION'
-      - 'docs/**'
-      - 'tools/docs/**'
-      - 'tools/wiki/**'
-      - 'gateway/**'
-      - 'server/**'
-      - 'nodo/**'
-      - 'shared/**'
-      - '.github/workflows/documentation.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: docs-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   documentation:
@@ -40,7 +14,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -48,25 +21,16 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Select the affected documentation
-        id: scope
+      - name: Build the portal and verify each language
+        working-directory: portal
         env:
-          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          ASTRO_TELEMETRY_DISABLED: '1'
         run: |
           set -euo pipefail
-          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BEFORE^{commit}"; then
-            git diff --name-only "$BEFORE" HEAD > "$RUNNER_TEMP/paths"
-          else
-            printf 'VERSION\n' > "$RUNNER_TEMP/paths"
-          fi
-          if grep -Eq '^(VERSION$|docs/help/|tools/wiki/|\.github/workflows/)' "$RUNNER_TEMP/paths"; then
-            echo 'manuals=true' >> "$GITHUB_OUTPUT"
-          fi
-          if grep -Eq '^(VERSION$|docs/api/|tools/docs/|gateway/|server/|nodo/|shared/|\.github/workflows/)' "$RUNNER_TEMP/paths"; then
-            echo 'technical=true' >> "$GITHUB_OUTPUT"
-          fi
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          npm test
       - name: Build and verify the code reference
-        if: steps.scope.outputs.technical == 'true'
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/reference"
@@ -77,29 +41,23 @@ jobs:
           export PATH="$(dirname "$(find "$work" -name doxygen -type f -print -quit)"):$PATH"
           doxygen --version
           python -m pip install -r docs/api/requirements.txt
+          python -IB -m unittest discover -s tools/docs
           cp docs/api/package.json docs/api/package-lock.json "$work/node/"
           npm ci --prefix "$work/node" --ignore-scripts --no-audit --no-fund
-          python -IB tools/docs/build.py "$RUNNER_TEMP/public-docs/reference" --node-modules "$work/node/node_modules"
-      - name: Export the review manifest and prepare PDFs after integration
-        if: steps.scope.outputs.manuals == 'true'
+          python -IB tools/docs/build.py "$RUNNER_TEMP/public-docs/reference" --node-modules "$work/node/node_modules" --portal
+      - name: Check the assembled site and the static deployment
         run: |
           set -euo pipefail
-          version="$(cat VERSION)"
-          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
-            python -B -m unittest discover -s tools/wiki
-          fi
-          python -B tools/wiki/manuals.py export --version "$version" --source docs/help --out "$RUNNER_TEMP/export"
-          mkdir -p "$RUNNER_TEMP/public-docs"
-          cp "$RUNNER_TEMP/export/manifest.json" "$RUNNER_TEMP/public-docs/wiki-manifest.json"
-          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
-            python -m pip install -r tools/wiki/requirements.txt
-            python -m playwright install --with-deps chromium
-            python -B tools/wiki/manuals.py pdf --version "$version" --source docs/help --out "$RUNNER_TEMP/public-docs/pdf"
-          fi
+          mv "$RUNNER_TEMP/public-docs/reference" portal/dist/reference
+          npm --prefix portal run check:assembled
+          mkdir -p .github/portal/dist
+          mv portal/dist .github/portal/dist/docs
+          cd .github/portal
+          npm ci --ignore-scripts --no-audit --no-fund
+          node_modules/.bin/cf deploy dist --dry-run --no-provision
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.scope.outputs.technical == 'true' || steps.scope.outputs.manuals == 'true'
         with:
           name: documentation-${{ github.sha }}
-          path: ${{ runner.temp }}/public-docs
+          path: .github/portal/dist/docs/
           if-no-files-found: error
           retention-days: 3
