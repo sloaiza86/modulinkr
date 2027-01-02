@@ -139,7 +139,7 @@ docker compose -f deploy/gateway/compose.yml build gateway
 docker image inspect --format '{{.Os}} {{.Architecture}} {{.Id}}' "$MODULINKR_GATEWAY_IMAGE"
 ```
 
-La opción `up --build` de Compose construye e inicia los servicios. Solo corresponde a las fuentes completas preparadas y a un anfitrión de ensayo configurado para ello. Para instalar las imágenes ya publicadas se utiliza `--no-build --pull never` según el [procedimiento de instalación](../help/installation/es.md). La comprobación de integración del Servidor modifica el anfitrión y se reserva al ejecutor Linux desechable del flujo de instaladores.
+La opción `up --build` de Compose construye e inicia los servicios. Solo corresponde a las fuentes completas preparadas y a un anfitrión de ensayo configurado para ello. El [instalador del Gateway](../../deploy/gateway/bootstrap.sh) arranca las imágenes incluidas en el paquete verificado con `--no-build --pull never`. En **Actions**, al ejecutar **CI**, se puede solicitar la comprobación de las imágenes de ambas arquitecturas. Se ejecuta también al revisar un cambio del instalador de Compose. La prueba usa una firma temporal, una descarga HTTPS local y un dispositivo USB simulado. Se comprueban el asistente, el servicio de actualizaciones y la instalación del Servidor. Estas operaciones modifican el anfitrión y se reservan a los ejecutores Linux desechables.
 
 ### Raspberry Pi
 
