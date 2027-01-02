@@ -73,7 +73,7 @@ La decisión depende de lo que se ve tras consultar el estado. Explicar por qué
 
 Se identifica el detalle que cuesta reconocer y se obtiene una captura nueva de la aplicación aislada en el idioma del artículo. Se comprueban escritorio y móvil cuando cambia la disposición. Las herramientas de escritorio se capturan en su entorno real. Se revisan los nombres, datos y metadatos. Se excluyen capturas de instalaciones reales, incluso retocadas.
 
-La imagen se coloca junto a la acción. El pie dirige la atención al detalle relevante y el texto alternativo comunica la información visual necesaria. La instrucción debe poder seguirse sin imagen, sin distinguir colores y sin ampliar el dibujo. Una ilustración de montaje sin texto puede compartirse si se ha comprobado el modelo, la orientación y la conexión. Para diagramas se siguen los criterios de `docs/development/diagrams.md`.
+La imagen se coloca junto a la acción. El pie dirige la atención al detalle relevante y el texto alternativo comunica la información visual necesaria. La instrucción debe poder seguirse sin imagen, sin distinguir colores y sin ampliar el dibujo. Una ilustración de montaje sin texto puede compartirse si se ha comprobado el modelo, la orientación y la conexión. Para diagramas se siguen los criterios de la [guía de diagramas](diagrams.md).
 
 ## Entregar un original reutilizable
 
