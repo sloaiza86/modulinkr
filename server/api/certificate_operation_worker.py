@@ -22,6 +22,7 @@ from .equipment_issuer_rotation import EquipmentIssuerRotation, TARGET as EQUIPM
 from .errors import ApiError
 from .mqtt_certificate_operations import MqttCertificateOperations
 from .public_trust_transition import PublicTrustTransition
+from .server_address_worker import AddressChanges
 
 
 FINGERPRINT = re.compile('[0-9a-f]{64}')
@@ -73,6 +74,7 @@ class CertificateOperations:
             provider.recover()
         self.public.resume_probe()
         self._resume()
+        self.address = AddressChanges(self.public, protected_directory(directory / 'address'), self.executor, self.lock)
 
     def _provider(self, target):
         if target in PUBLIC_TARGETS:
@@ -187,6 +189,13 @@ class CertificateOperations:
         return view
 
     def call(self, message):
+        if isinstance(message, dict) and message.get('action') == 'server_address':
+            with self.lock:
+                self._expire()
+                if message.get('operation') == 'prepare' and (
+                        self.active or any(job['state'] in UNFINISHED for job in self._existing())):
+                    raise ValueError('server_address_pending')
+                return self.address.call(message)
         if isinstance(message, dict) and message.get('action') in ('public_trust_plan', 'ack_public_trust'):
             if not valid(DEVICE_UID, message.get('deployment_id')):
                 raise ValueError('certificate_service_request_invalid')
@@ -252,6 +261,8 @@ class CertificateOperations:
                             'install': ('validated',)}[action]
                 if job['state'] not in required or action == 'upload' and job.get('mode') != 'organization_manual':
                     raise ValueError('certificate_candidate_state_invalid')
+            if self.address.busy():
+                raise ValueError('certificate_operation_busy')
             if self.capabilities().get(target) != fingerprint:
                 raise ValueError('certificate_fingerprint_changed')
             if job is None:
@@ -314,7 +325,7 @@ class CertificateOperations:
     def automatic(self):
         with self.lock:
             self._expire()
-            if self.active:
+            if self.active or self.address.busy():
                 return
             pending = [job for job in self._existing() if job['state'] in UNFINISHED]
             if not any(job['target'] in PUBLIC_TARGETS for job in pending):
@@ -367,6 +378,7 @@ def serve(platform, *, directory, socket_path):
         next_check = 0
         while True:
             server.handle_request()
+            operations.address.tick()
             if time.monotonic() >= next_check:
                 operations.automatic()
                 next_check = time.monotonic() + 12 * 3600

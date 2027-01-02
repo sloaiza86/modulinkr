@@ -239,6 +239,44 @@ class NativeWebrootRenewalTests(SharedCertificateSetup, unittest.TestCase):
 
         self.enterContext(patch('renew_certificate.subprocess.run', side_effect=issue))
 
+    def test_address_uses_an_independent_series_and_keeps_both_dns_names(self):
+        candidate = 'new.example.net'
+        names = x509.SubjectAlternativeName([x509.DNSName(candidate), x509.DNSName(self.host)])
+        csr = (x509.CertificateSigningRequestBuilder().subject_name(self.csr().subject)
+               .add_extension(names, False).sign(self.key, hashes.SHA256()))
+        leaf = self.sign(csr, self.ca_key, self.authority)
+        lineage = 'modulinkr-' + REQUEST
+        previous = self.renewal.read_bytes()
+        run = subprocess.run
+
+        def issue(command, *args, **kwargs):
+            if command[0] != '/usr/bin/certbot':
+                return run(command, *args, **kwargs)
+            self.assertEqual(command[command.index('--cert-name') + 1], lineage)
+            self.assertEqual(json.loads(command[command.index('--webroot-map') + 1]),
+                             {candidate: str(self.webroot), self.host: str(self.webroot)})
+            live = self.certbot_state / 'live' / lineage
+            live.mkdir()
+            (live / 'fullchain.pem').write_bytes(leaf)
+            (live / 'privkey.pem').write_bytes(self.key_bytes(self.key))
+            (live / 'privkey.pem').chmod(0o600)
+            (self.renewal.parent / (lineage + '.conf')).write_bytes(previous.replace(self.host.encode(), lineage.encode()))
+            return subprocess.CompletedProcess(command, 0)
+
+        with patch('renew_certificate.subprocess.run', side_effect=issue):
+            values, updates = self.provider.address_material(candidate, REQUEST)
+        self.assertEqual(values[0], leaf)
+        self.assertEqual(self.renewal.read_bytes(), previous)
+        self.assertEqual(self.provider._host(), self.host)
+        self.assertEqual(self.provider.leaf.read_bytes(), self.leaf)
+        self.provider.hostname.write_text(candidate + '\n')
+        self.provider.hostname.with_name('service-aliases.json').write_text(json.dumps([self.host]))
+        self.provider.leaf.write_bytes(leaf)
+        self.profile.write_bytes(updates[self.profile])
+        self.assertEqual(self.provider.capabilities()['api_server'], fingerprint(leaf))
+        with self.assertRaises(ValueError):
+            self.provider._trusted_material(self.issued.decode(), self.provider.key.read_text())
+
     def test_manual_renewal_uses_webroot_and_stages_before_install(self):
         self.assertEqual(self.provider.current_mode('api_server'), 'public_acme')
         self.assertIn('public_acme', self.provider.modes()['api_server'])

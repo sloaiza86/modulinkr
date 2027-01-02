@@ -294,6 +294,12 @@ class HTTPSInstaller(Installer):
             before_proxy = self.read_file(NGINX_FILE) if self.path(NGINX_FILE).exists() else None
             managed = (configuration, challenge_configuration(host),
                        proxy_configuration(host, metadata['http_port'], certificate, key))
+            aliases = Path('/etc/modulinkr-bootstrap/service-aliases.json')
+            if self.path(aliases).exists():
+                names = [host, *(hostname(name) for name in json.loads(self.read_file(aliases, private=True)))]
+                selector = 'server_name ' + ' '.join(names) + ';'
+                managed = tuple(text.replace('server_name ' + host + ';', selector) for text in managed)
+                configuration = managed[0]
             if before_proxy is not None and (not existing or before_proxy not in managed):
                 raise ValueError('identity_unmanaged_nginx_configuration')
             before_runtime = self.read_file(CONFIG_DIR / 'keycloak.conf')

@@ -150,7 +150,7 @@ def native_webroot_lineage(profile, host, authority):
     return name, live, archive
 
 
-def native_webroot_material(host, live, archive):
+def native_webroot_material(host, live, archive, aliases=()):
     chain = protected_acme_file(live / 'fullchain.pem', NATIVE_ACME_STATE, archive=archive)
     key = protected_acme_file(live / 'privkey.pem', NATIVE_ACME_STATE, archive=archive, private=True)
     leaf = x509.load_pem_x509_certificate(chain.encode())
@@ -158,7 +158,7 @@ def native_webroot_material(host, live, archive):
         names = leaf.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
     except x509.ExtensionNotFound as error:
         raise ValueError(ACME_UNAVAILABLE) from error
-    if list(names) != [x509.DNSName(host)]:
+    if set(names) != {x509.DNSName(name) for name in (host, *aliases)}:
         raise ValueError(ACME_UNAVAILABLE)
     return chain, key
 
@@ -243,7 +243,7 @@ class PublicCertificateOperations:
                     setup_tls.viewer_policy(self._host(), '000000000000')
                 else:
                     host, _, live, archive = self._webroot_lineage(profile)
-                    native_webroot_material(host, live, archive)
+                    native_webroot_material(host, live, archive, self._aliases())
                 if not shutil.which('certbot'):
                     return {}
         except FILE_ERRORS:
@@ -406,6 +406,8 @@ class PublicCertificateOperations:
                 root = authority.public_bytes(serialization.Encoding.PEM)
         host = self._host()
         values = setup_tls.check_material(host, certificate, key, root.decode())
+        for alias in self._aliases():
+            setup_tls.check_material(alias, certificate, key, root.decode())
         blocks = setup_tls.pem_blocks(values[0].decode())
         with TemporaryDirectory(prefix='modulinkr-cert-verify-') as directory:
             leaf, chain, trusted = (Path(directory) / name for name in ('leaf.pem', 'chain.pem', 'root.pem'))
@@ -441,6 +443,59 @@ class PublicCertificateOperations:
         name, live, archive = native_webroot_lineage(profile, host, self.root.read_bytes())
         return host, name, live, archive
 
+    def _aliases(self):
+        path = self.hostname.with_name('service-aliases.json')
+        return tuple(setup_tls.normalize_host(item) for item in json.loads(path.read_text())) if path.exists() else ()
+
+    def address_material(self, host, request_id):
+        """Conserva la autoridad de confianza y la serie ACME anterior."""
+        current = self._trusted_material(self.leaf.read_text(), self.key.read_text())
+        try:
+            setup_tls.check_material(host, *(v.decode() for v in current))
+            return current, {}
+        except ValueError:
+            mode = self.current_mode('api_server')
+            if mode == 'local':
+                return self._issue_local(host), {}
+            if mode != 'public_acme' or not setup_tls.public_name(host):
+                raise ValueError('server_address_certificate_invalid') from None
+        names = list(dict.fromkeys((host, self._host(), *self._aliases())))
+        binary = shutil.which('certbot')
+        if (not binary or not re.fullmatch('[a-f0-9]{32}', request_id)
+                or not all(setup_tls.public_name(name) for name in names)):
+            raise ValueError(ACME_UNAVAILABLE)
+        profile = self._webroot_profile()
+        args = [binary, 'certonly', '--non-interactive', '--no-directory-hooks', '--agree-tos']
+        if profile:
+            self._webroot_lineage(profile)
+            lineage = 'modulinkr-' + request_id
+            if any((NATIVE_ACME_STATE / directory / (lineage + suffix)).exists()
+                   for directory, suffix in (('live', ''), ('archive', ''), ('renewal', '.conf'))):
+                raise ValueError(ACME_UNAVAILABLE)
+            args += ['--server', LETS_ENCRYPT, '--config-dir', str(NATIVE_ACME_STATE),
+                     '--cert-name', lineage, '--webroot', '--webroot-map',
+                     json.dumps(dict.fromkeys(names, str(NATIVE_ACME_WEBROOT)))]
+            updates = {profile: json.dumps(dict(lineage=lineage, root_sha256=fingerprint(self.root.read_bytes()))).encode()}
+        else:
+            setup_tls.viewer_policy(host, '000000000000')
+            workspace = self.acme / request_id
+            workspace.mkdir(mode=0o700)
+            args += ['--config', str(setup_tls.ACME_CONFIG), '--cert-name', 'modulinkr-server',
+                     '--config-dir', str(workspace / 'accounts'), '--work-dir', str(workspace / 'work'),
+                     '--logs-dir', str(workspace / 'logs'), '--preferred-challenges', 'dns']
+            for name in names:
+                args.extend(('-d', name))
+            updates = {self.hostname.with_name('service-acme-id'): request_id.encode()}
+        subprocess.run(args, capture_output=True, check=True, timeout=230,
+                       env={**os.environ, 'HOME': '/root', 'XDG_CONFIG_HOME': '/root/.config'})
+        if profile:
+            chain, key = native_webroot_material(host, NATIVE_ACME_STATE / 'live' / lineage,
+                                                 NATIVE_ACME_STATE / 'archive' / lineage, names[1:])
+        else:
+            live = workspace / 'accounts/live/modulinkr-server'
+            chain, key = (live / 'fullchain.pem').read_text(), (live / 'privkey.pem').read_text()
+        return self._trusted_material(chain, key), updates
+
     def _issue_webroot(self, profile, expected, manual):
         protected_directory(NATIVE_ACME_LOCK.parent)
         with os.fdopen(os.open(NATIVE_ACME_LOCK, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as lock:
@@ -455,21 +510,22 @@ class PublicCertificateOperations:
             current = self.leaf.read_bytes()
             if fingerprint(current) != expected:
                 raise ValueError('certificate_fingerprint_changed')
-            chain, key = native_webroot_material(host, live, archive)
+            chain, key = native_webroot_material(host, live, archive, self._aliases())
             if fingerprint(chain.encode()) == expected:
                 binary = shutil.which('certbot')
                 if not binary:
                     raise ValueError(ACME_UNAVAILABLE)
                 command = [binary, 'certonly', '--non-interactive', '--server', LETS_ENCRYPT,
                            '--config-dir', str(NATIVE_ACME_STATE), '--cert-name', name, '--webroot',
-                           '--webroot-map', json.dumps({host: str(NATIVE_ACME_WEBROOT)}), '--no-directory-hooks',
+                           '--webroot-map', json.dumps(dict.fromkeys((host, *self._aliases()), str(NATIVE_ACME_WEBROOT))),
+                           '--no-directory-hooks',
                            '--force-renewal' if manual else '--keep-until-expiring']
                 try:
                     subprocess.run(command, capture_output=True, check=True, timeout=230,
                                    env={**os.environ, 'HOME': '/root', 'XDG_CONFIG_HOME': '/root/.config'})
                 except (OSError, subprocess.SubprocessError):
                     raise ValueError('setup_acme_issuance_failed') from None
-                chain, key = native_webroot_material(host, live, archive)
+                chain, key = native_webroot_material(host, live, archive, self._aliases())
             candidate = chain.encode()
             if fingerprint(candidate) == expected:
                 return None
@@ -481,9 +537,16 @@ class PublicCertificateOperations:
         profile = self._webroot_profile()
         if profile is not None:
             return self._issue_webroot(profile, expected, manual)
-        values = setup_tls.server_material({'host': self._host()}, self.acme, renew=True)
+        workspace = self.acme
+        marker = self.hostname.with_name('service-acme-id')
+        if marker.exists():
+            identifier = marker.read_text()
+            if not re.fullmatch('[0-9a-f]{32}', identifier):
+                raise ValueError(ACME_UNAVAILABLE)
+            workspace = workspace / identifier
+        values = setup_tls.server_material({'host': self._host()}, workspace, renew=True)
         if manual and fingerprint(values[0]) == expected:
-            values = setup_tls.server_material({'host': self._host()}, self.acme, renew=True, force=True)
+            values = setup_tls.server_material({'host': self._host()}, workspace, renew=True, force=True)
         if fingerprint(values[0]) != expected:
             return self._trusted_material(values[0].decode(), values[1].decode())
         return None
@@ -494,11 +557,17 @@ class PublicCertificateOperations:
         names = leaf.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
         return leaf.subject, names, key
 
-    def _issue_local(self):
+    def _issue_local(self, additional_host=None):
         issuer, ca_key = self._local_issuer() or (None, None)
         if not issuer or not ca_key:
             raise ValueError('certificate_service_issuer_unavailable')
         subject, names, key = self._subject()
+        if additional_host:
+            try:
+                name = x509.IPAddress(ipaddress.ip_address(additional_host))
+            except ValueError:
+                name = x509.DNSName(additional_host)
+            names = x509.SubjectAlternativeName([*names, name])
         now = datetime.now(timezone.utc)
         prior = x509.load_pem_x509_certificate(self.leaf.read_bytes())
         duration = max(prior.not_valid_after_utc - prior.not_valid_before_utc, timedelta(days=397))

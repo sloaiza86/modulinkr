@@ -354,6 +354,8 @@ def maintenance():
 
 def serve_tls(argv, user=None):
     marker = TLS / 'generation'
+    address = ETC / 'server-address-generation'
+    previous = address.read_bytes() if address.is_file() else None
     options = {}
     if user:
         account = pwd.getpwnam(user)
@@ -367,9 +369,13 @@ def serve_tls(argv, user=None):
                 service.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 current = marker.read_text() if marker.is_file() else ''
-                if generation != current:
+                active = address.read_bytes() if address.is_file() else None
+                if previous != active:
+                    local_proxy()
+                if generation != current or previous != active:
                     service.send_signal(signal.SIGHUP)
                     generation = current
+                    previous = active
         raise SystemExit(service.returncode)
 
 
@@ -383,6 +389,37 @@ def local_proxy():
     target = Path('/run/modulinkr-nginx.conf')
     save(target, prefix + candidate + '\n}\n')
     return target
+
+
+def address_service(action):
+    # Cada contenedor relee su configuración local cuando el gestor confirma una generación.
+    # El volumen solo contiene una marca de cambio. El proceso que se inicia es fijo.
+    marker = ETC / 'server-address-generation'
+    stopping = False
+
+    def stop(_signal, _frame):
+        nonlocal stopping
+        stopping = True
+
+    for event in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(event, stop)
+    while not stopping:
+        generation = marker.read_bytes() if marker.is_file() else None
+        with subprocess.Popen([sys.executable, __file__, action, '--service']) as child:
+            while not stopping and child.poll() is None:
+                try:
+                    child.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    if generation != (marker.read_bytes() if marker.is_file() else None):
+                        break
+            if child.poll() is not None:
+                raise SystemExit(child.returncode)
+            child.terminate()
+            try:
+                child.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                raise SystemExit(1) from None
 
 
 def main(action):
@@ -468,7 +505,10 @@ def main(action):
 
 if __name__ == '__main__':
     try:
-        main(sys.argv[1])
+        if len(sys.argv) == 2 and sys.argv[1] in ('identity', 'api', 'external-mcp'):
+            address_service(sys.argv[1])
+        else:
+            main(sys.argv[1])
     except (OSError, ValueError, subprocess.SubprocessError, KeyError) as error:
         print('event=server.container_failed type=' + type(error).__name__, file=sys.stderr)
         raise SystemExit(1) from None

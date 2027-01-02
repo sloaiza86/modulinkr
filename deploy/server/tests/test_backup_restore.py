@@ -268,6 +268,99 @@ class ComposeLayoutTests(BackupFixture):
             backup._compose()
 
 
+class AddressBackupTests(BackupFixture):
+    target = 'new.example.test'
+    deployment = '010203040506'
+
+    def make_server(self, mode):
+        super().make_server(mode)
+        settings = {'issuer': f'https://{HOST}/realms/modulinkr', 'gateway_clients': {
+            'gw': {'deployment_id': self.deployment, 'origin': 'https://viewer.example.test'}}}
+        (self.root / backup.PRIV_CONFIG / 'user-management.json').write_bytes(backup._json(settings))
+        (self.root / backup.IDENTITY_CONFIG / 'keycloak.conf').write_text('hostname=https://' + HOST + '\n')
+
+    def migrated(self, mode):
+        summary = self.capture(mode)
+        self.trust = summary['source_fingerprint']
+        self.state = self.root / backup.IDENTITY_STATE
+        self.marker = self.state / 'server-address.json'
+        info = backup._decode((self.state / 'install.json').read_bytes())
+        backup._write(self.state / 'install.json', backup._json(dict(info, hostname=self.target)))
+        path = self.root / backup.PRIV_CONFIG / 'user-management.json'
+        settings = backup._decode(path.read_bytes())
+        settings['issuer'] = 'https://' + self.target + '/realms/modulinkr'
+        backup._write(path, backup._json(settings))
+        backup._write(self.marker, backup._json(dict(host=self.target, aliases=[HOST],
+                                                      deployment_id=self.deployment, request_id='a' * 32)))
+        self.enterContext(patch.multiple(backup, CONTROL_DIR=self.control, BOOTSTRAP_STATE=self.root))
+        (self.root / ('installation.json' if mode == 'native' else 'compose-installation.json')).touch()
+        return summary
+
+    def test_signed_name_and_scope(self):
+        summary = self.migrated('native')
+        original = (self.stage / backup.MANIFEST).read_bytes()
+        check = backup._address_target
+        options = dict(trusted_fingerprint=self.trust, expected_host=self.target)
+        with patch.object(backup, '_address_target', side_effect=lambda root, control, **kwargs:
+                          check(self.root, control, **kwargs)):
+            self.assertEqual(backup.inspect(self.stage, **options), dict(summary, target_host=self.target))
+            self.assertEqual((self.stage / backup.MANIFEST).read_bytes(), original)
+            with self.assertRaisesRegex(backup.BackupError, 'host_mismatch'):
+                backup.prepare_target(self.stage, mode='native', suspend_equipment=True, **options)
+            with self.assertRaisesRegex(backup.BackupError, 'host_mismatch'):
+                backup.inspect(self.stage, trusted_fingerprint=self.trust, expected_host='unknown.test')
+            pending = self.state / 'server-address.pending'
+            pending.touch()
+            with self.assertRaisesRegex(backup.BackupError, 'host_mismatch'):
+                backup.inspect(self.stage, **options)
+            pending.unlink()
+            self.marker.chmod(0o644)
+            with self.assertRaisesRegex(backup.BackupError, 'host_mismatch'):
+                backup.inspect(self.stage, **options)
+            self.marker.chmod(0o600)
+            (self.control / 'signing.pem').unlink()
+            with self.assertRaisesRegex(backup.BackupError, 'host_mismatch'):
+                backup.inspect(self.stage, **options)
+            self.assertFalse((self.control / 'signing.pem').exists())
+
+    def test_compose_uses_persistent_state(self):
+        summary = self.migrated('compose')
+
+        def verify(compose, action, options):
+            self.assertEqual(action, 'address-target')
+            return {'deployment': backup._address_target(self.root, self.control, **options)}
+
+        with patch.object(backup, '_compose'), patch.object(backup, '_compose_job', side_effect=verify):
+            self.assertEqual(backup.inspect(self.stage, trusted_fingerprint=self.trust, expected_host=self.target),
+                             dict(summary, target_host=self.target))
+            self.marker.unlink()
+            with self.assertRaisesRegex(backup.BackupError, 'host_mismatch'):
+                backup.inspect(self.stage, trusted_fingerprint=self.trust, expected_host=self.target)
+
+    def test_restore_changes_only_managed_origins(self):
+        self.make_server('native')
+        callback = 'https://' + HOST + '/callback'
+        client = self.root / backup.PRIV_CONFIG / 'mcp-registrations/client.json'
+        client.parent.mkdir()
+        client.write_bytes(backup._json(dict(issuer='https://' + HOST + '/realms/modulinkr',
+                                            deployment=self.deployment, resource='https://' + HOST + '/mcp',
+                                            redirect_uri=callback, allow_writes=False)))
+        selected = (client, self.root / backup.PRIV_CONFIG / 'user-management.json',
+                    self.root / backup.IDENTITY_CONFIG / 'keycloak.conf', self.root / backup.IDENTITY_STATE / 'install.json')
+        files = {backup.FILE_DIR + str(path.relative_to(self.root)) for path in selected}
+        pg = Mock()
+        pg.sql.return_value = self.deployment
+        backup._restore_address(self.root, 'native', files, pg, ('data', 'identity'), self.deployment, HOST, self.target)
+        record = backup._decode(client.read_bytes())
+        self.assertEqual(record['redirect_uri'], callback)
+        self.assertFalse(record['allow_writes'])
+        self.assertEqual(record['resource'], 'https://' + self.target + '/mcp')
+        self.assertEqual(backup._state(self.root, 'native')[0], self.target)
+        self.assertEqual(backup._decode(selected[1].read_bytes())['gateway_clients']['gw']['origin'],
+                         'https://viewer.example.test')
+        self.assertEqual([item.args[0] for item in pg.sql.call_args_list], ['data', 'identity'])
+
+
 class TransactionTests(BackupFixture):
     def test_backup_transaction_refuses_an_unfinished_server_update(self):
         native, compose = self.root / 'native-update', self.root / 'compose-update'

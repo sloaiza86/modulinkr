@@ -129,7 +129,9 @@ def create_app(settings=None, database=None, registry=None, issuer=None, mqtt_en
     app.include_router(external_database.router, prefix='/api/v1')
     app.include_router(external_mcp.router, prefix='/api/v1')
     app.include_router(certificate_inventory.router, prefix='/api/v1')
+    from . import server_address
     app.include_router(certificate_operation_routes.router, prefix='/api/v1')
+    app.include_router(server_address.router, prefix='/api/v1')
     app.include_router(public_trust_transition_routes.router, prefix='/api/v1')
     app.include_router(certificate_revocations.router, prefix='/api/v1')
     app.include_router(viewer_certificates.router, prefix='/api/v1')
