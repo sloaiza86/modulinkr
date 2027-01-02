@@ -6,6 +6,10 @@
 
 En MCP y MQTT externo se pueden desplegar los nodos por separado para elegir las lecturas y escrituras. Al filtrar por nombre, **Seleccionar resultados** marca solo las coincidencias. Se conservan las variables elegidas al plegar un nodo o borrar la búsqueda.
 
+### Acceso externo a PostgreSQL
+
+La ficha de conexión separa los datos de PostgreSQL y del túnel SSH. Se puede configurar cualquier cliente compatible con ambos servicios y comprobar la huella del Servidor antes de conectarse.
+
 ### Acceso de asistentes externos
 
 Al conectar un asistente por MCP, el visor avisa si la autorización apunta a una dirección distinta de la confirmada o si hace falta acceso a la red local. En **Cambiar dirección** se puede confirmar el dominio desde el que ya se ha abierto el visor. Si el asistente envía dos veces el mismo destino, se continúa con la autorización.
