@@ -1,0 +1,13 @@
+{
+  "name": "modulinkr-docs",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "cf": "1.4.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.4"
+    }
+  }
+}

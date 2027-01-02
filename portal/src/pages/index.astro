@@ -1,0 +1,16 @@
+---
+import { languages, sections } from '../languages.mjs'
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{sections.es[0]} | ModuLinkr</title>
+    <meta http-equiv="refresh" content="0;url=/docs/es/" />
+  </head>
+  <body>
+    {Object.entries(languages).map(([key, { lang, label }]) =>
+      <a lang={lang} href={'/docs/' + key + '/'}>{label}</a>)}
+  </body>
+</html>

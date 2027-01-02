@@ -11,7 +11,7 @@ Para instalar un equipo en servicio se sigue la [guía de instalación](../help/
 | Modificar el visor o comprobar la ayuda integrada | [Compilar el visor](#compilar-el-visor) |
 | Generar el firmware del nodo y la radio, el visor y los paquetes del Servidor y del Gateway | [Preparar una revisión completa](#preparar-una-revisión-completa) |
 | Preparar la instalación de Linux o construir una imagen de Docker | [Preparar el instalador](#preparar-el-instalador) |
-| Generar documentación o revisar la Wiki | [Referencia de código](../api/README.md) y [manuales](../../tools/wiki/README.md) |
+| Comprobar el portal, la referencia o los manuales | [Portal](#comprobar-el-portal), [referencia de código](../api/README.md) y [manuales](../../tools/wiki/README.md) |
 
 ## Compilar el visor
 
@@ -26,6 +26,35 @@ npm --prefix gateway/web/frontend run build
 ```
 
 La salida queda en `gateway/web/frontend/dist/`. Si falla la huella de un recurso, se detiene la preparación y se revisa el origen. Para una revisión completa se puede ir directamente al apartado siguiente. La compilación incluye este paso.
+
+## Comprobar el portal
+
+Se necesita Node.js 24. Desde la raíz de la revisión se genera el sitio y se comprueban los enlaces, la navegación y el índice de búsqueda de cada idioma.
+
+```bash
+npm --prefix portal ci --ignore-scripts --no-audit --no-fund
+npm --prefix portal run build
+npm --prefix portal test
+```
+
+Para comprobar también los destinos de la [referencia de código](../api/README.md), se genera con la opción `--portal` en la misma sesión de terminal. El directorio de salida de la referencia debe estar fuera del repositorio. Cuando termina la compilación, se reúne el resultado con el portal recién generado.
+
+```bash
+cp -R "$docs_work/reference" portal/dist/reference
+npm --prefix portal run check:assembled
+```
+
+El [flujo de documentación](../../.github/workflows/documentation.yml) comprueba el conjunto y ensaya la publicación sin enviar archivos. El resultado que se conserva en GitHub Actions corresponde al commit comprobado. Los [manuales en PDF](../../tools/wiki/README.md#generar-los-pdf-a-petición) se generan por separado a petición del lector.
+
+### Publicar la edición de una versión
+
+La [publicación de la versión](../../.github/workflows/release.yml) usa la misma revisión para los instaladores y el portal. Si el sitio no supera las comprobaciones, se detiene la publicación. El [despliegue de la documentación](../../.github/workflows/publish-docs.yml) solo comienza después de publicar la versión estable en GitHub. Se comprueba que la etiqueta aprobada sigue siendo la última publicada y apunta al commit que generó los archivos.
+
+El entorno protegido `documentation-publication` necesita la variable `CLOUDFLARE_ACCOUNT_ID` y el secreto `CLOUDFLARE_API_TOKEN` con los permisos de publicación del Worker y de su ruta. La variable de aprobación `MODULINKR_APPROVED_RELEASE` debe estar disponible en ese entorno. Las comprobaciones de una solicitud de incorporación no necesitan esas credenciales.
+
+La [ruta del portal](../../.github/portal/cloudflare.config.ts) es `modulinkr.com/docs/*`. Los archivos se sirven desde el subdirectorio `docs` del paquete. La cabecera común se obtiene de la web principal en `/docs-shell/`. Se comprueba que esté disponible antes de activar los enlaces al portal en la web. El despliegue de la documentación deja intactos los instaladores y la ayuda de los equipos en servicio.
+
+Si falla el despliegue después de publicar la versión, se corrige la causa y se reintenta solo el trabajo fallido mientras se conserve el paquete de esa ejecución. Si se necesita recuperar la edición anterior, se selecciona la versión previa del Worker de documentación y se comprueba la navegación desde la web principal.
 
 ## Preparar una revisión completa
 

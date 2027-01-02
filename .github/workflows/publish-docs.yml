@@ -1,0 +1,58 @@
+name: Publish documentation
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'sloaiza86/modulinkr' && github.workflow == 'Release' &&
+      ((github.event_name == 'push' && github.ref_type == 'tag') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: documentation-publication
+    defaults:
+      run:
+        working-directory: .github/portal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/portal
+      - name: Require the published stable release at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_TAG: ${{ vars.MODULINKR_APPROVED_RELEASE }}
+        run: |
+          set -euo pipefail
+          tag="v$(cat ../../VERSION)"
+          test "$tag" = "$APPROVED_TAG"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$tag"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: documentation-${{ github.sha }}
+          path: .github/portal/dist/docs
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check the portal and prepare the deployment tool
+        run: |
+          set -euo pipefail
+          test -s dist/docs/index.html
+          for section in http firmware python typescript; do
+            test -s "dist/docs/reference/$section/index.html"
+          done
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Publish the verified portal
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || exit 1
+          node_modules/.bin/cf deploy dist --no-provision --tag "$GITHUB_SHA"

@@ -3,6 +3,7 @@
 from collections import Counter
 import json
 import os
+import re
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -37,6 +38,15 @@ def application(surface):
                       viewer_step_issuer=object(), viewer_external_issuer=object())
 
 
+def check_parameters(path, method, operation):
+    expected = set(re.findall(r'{([^{}]+)}', path))
+    params = [p for p in operation.get('parameters', []) if p['in'] == 'path']
+    names = {p['name'] for p in params}
+    if (names != expected or len(params) != len(names)
+            or any(p.get('required') is not True for p in params)):
+        raise ValueError(f'Invalid path parameters: {method} {path}')
+
+
 def schema_for(surface):
     app = application(surface)
     with warnings.catch_warnings():
@@ -53,6 +63,16 @@ def schema_for(surface):
     seen = set()
     for path, methods in paths.items():
         for method, operation in methods.items():
+            # El proxy de identidad lee la ruta completa de la solicitud.
+            if surface == 'gateway' and path in ('/realms/modulinkr/{tail}', '/resources/{tail}'):
+                params = operation.setdefault('parameters', [])
+                if not any(p['in'] == 'path' and p['name'] == 'tail' for p in params):
+                    params.append({
+                        'in': 'path', 'name': 'tail', 'required': True,
+                        'schema': {'type': 'string'},
+                        'description': 'Resto de la ruta. Puede incluir varios segmentos separados por barras.',
+                    })
+            check_parameters(path, method, operation)
             name = operation['operationId']
             if ids[name] > 1:
                 if owners.setdefault(name, path) != path:

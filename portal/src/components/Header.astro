@@ -1,0 +1,17 @@
+---
+import Search from '@astrojs/starlight/components/Search.astro'
+import { languages, sections } from '../languages.mjs'
+
+const { locale = 'es', id, sidebar } = Astro.locals.starlightRoute
+const path = id.split('/').slice(1).join('/')
+const group = sidebar.flatMap(section => section.entries ?? [])
+  .find(item => item.entries?.some(link => link.isCurrent))
+const links = Object.fromEntries(Object.keys(languages).map(key =>
+  [key, '/docs/' + key + '/' + (path ? path + '/' : '')]))
+---
+<div id="modulinkr-site-header" data-lang={locale} data-languages={JSON.stringify(links)}></div>
+<script is:inline type="module" src="/docs-shell/header.js"></script>
+<div class="docs-tools">
+  <span>{group?.label ?? sections[locale][0]}</span>
+  <Search />
+</div>

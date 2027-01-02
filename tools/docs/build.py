@@ -52,7 +52,7 @@ def http_reference(work, output, env):
             substitutions.write(f'.. |{name}| replace:: {value}\n')
 
 
-def typescript(work, output, modules, env):
+def typescript(work, output, modules, env, portal):
     # Se resuelven los tipos en el entorno de documentación, aunque el visor
     # también tenga dependencias instaladas en la carpeta de desarrollo.
     frontend = work / 'frontend'
@@ -76,11 +76,12 @@ def typescript(work, output, modules, env):
     (frontend / 'tsconfig.json').write_text(json.dumps(config), encoding='utf-8')
     subprocess.run([shutil.which('node'), modules / 'typedoc/bin/typedoc',
                     '--name', 'ModuLinkr', '--treatWarningsAsErrors', '--disableSources',
+                    *(['--options', DOCS / 'typedoc.es.json'] if portal else []),
                     '--readme', 'none', '--out', output / 'typescript', *files],
                    cwd=frontend, env={**env, 'PATH': ''}, check=True)
 
 
-def build(output, modules):
+def build(output, modules, portal=False):
     if not shutil.which('node') or not shutil.which('doxygen'):
         raise RuntimeError('Expected node and doxygen on PATH')
     if not (modules / 'typedoc/bin/typedoc').is_file():
@@ -102,7 +103,7 @@ def build(output, modules):
         settings = (DOCS / 'Doxyfile').read_text(encoding='utf-8')
         subprocess.run(['doxygen', '-'], cwd=ROOT, env=env, check=True, text=True,
                        input=settings + f'\nOUTPUT_DIRECTORY = "{output}"\n')
-        typescript(work, output, modules, env)
+        typescript(work, output, modules, env, portal)
         subprocess.run([sys.executable, '-sPB', '-m', 'sphinx', '-W', '-q', '-b', 'html',
                         '-c', DOCS, '-d', work / 'cache', pages, output],
                        cwd=work, env=env, check=True)
@@ -117,5 +118,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--node-modules', type=Path, required=True)
+    parser.add_argument('--portal', action='store_true',
+                        help='Prepara la carpeta reference para el portal de documentación.')
     args = parser.parse_args()
-    build(args.output.resolve(), args.node_modules.resolve())
+    build(args.output.resolve(), args.node_modules.resolve(), args.portal)
+    if args.portal:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from portal import assemble, verify
+        assemble(args.output.resolve())
+        verify(args.output.resolve())

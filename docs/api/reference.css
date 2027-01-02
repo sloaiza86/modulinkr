@@ -1,0 +1,107 @@
+/* La web mide la cabecera fija. Los índices y las barras locales quedan debajo. */
+html {
+  --reference-offset: var(--modulinkr-header-height, 0px);
+  scroll-padding-top: var(--reference-offset);
+}
+body:has(.document), body:has(.tsd-page-toolbar) {
+  padding-top: var(--reference-offset);
+}
+body > #top {
+  padding-top: var(--reference-offset);
+}
+/* El menú y la búsqueda de Doxygen quedan por debajo de los menús de la web. */
+#top .sm {
+  z-index: 900;
+}
+#MSearchResultsWindow {
+  z-index: 901;
+}
+#MSearchSelectWindow {
+  z-index: 902;
+}
+html[data-base] {
+  --dim-header-height: calc(var(--dim-toolbar-border-bottom-width) + var(--dim-toolbar-contents-height) + var(--reference-offset));
+  scroll-padding-top: 0;
+}
+.tsd-page-toolbar {
+  top: var(--reference-offset);
+}
+
+/* Las firmas largas y los identificadores se ajustan al ancho del artículo. */
+.document :is(h1, h2, h3, dt, td, p, a, code) {
+  overflow-wrap: anywhere;
+}
+.document :is(code, span.pre) {
+  white-space: normal;
+}
+.document pre {
+  overflow-x: auto;
+}
+.document table.docutils {
+  box-shadow: none;
+  hyphens: none;
+}
+.document .contents ul {
+  padding-left: 1.25em;
+}
+@media (max-width: 72rem) {
+  body:has(.document) {
+    padding: calc(var(--reference-offset) + 1.25rem) 1rem 1rem;
+  }
+  .document .sphinxsidebar {
+    margin: 3rem -1rem -1rem;
+  }
+  .document .body h1 {
+    font-size: 1.9em;
+  }
+  .document table.docutils :is(td, th) {
+    font-size: .9rem;
+    padding: .35rem;
+  }
+}
+@media (max-width: 769px) {
+  /* Se reserva la cabecera también al abrir el índice de TypeDoc. */
+  html[data-base] .col-sidebar {
+    padding-top: calc(var(--reference-offset) + 1.5rem);
+    z-index: 999;
+  }
+  html[data-base] .overlay {
+    top: var(--reference-offset);
+    z-index: 998;
+  }
+}
+@media (max-width: 959px) {
+  /* Los enlaces a cada miembro también figuran en la tabla del artículo. */
+  body:has(#main-menu-state) #page-nav {
+    display: none;
+  }
+  body:has(#main-menu-state) #container {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (max-width: 767px) {
+  /* El menú de Doxygen ya reúne los índices en esta disposición. */
+  body:has(#main-menu-state) #side-nav {
+    display: none;
+  }
+  body:has(#main-menu-state) #doc-content {
+    margin-left: 0 !important;
+  }
+}
+html[data-theme="dark"] body:has(.document),
+html[data-theme="dark"] .document :is(.body, .documentwrapper, .sphinxsidebar, pre, th, td, code, .highlight) {
+  background: #17191c;
+  color: #f0f1f3;
+}
+html[data-theme="dark"] .document :is(h1, h2, h3, h4, dt, .sig-name, .sig-prename, .pre, input, .highlight span) {
+  color: inherit;
+}
+html[data-theme="dark"] .document :is(a, a:visited) {
+  color: #9acaff;
+}
+html[data-theme="dark"] .document dt:target {
+  background: #294361;
+}
+html[data-theme="dark"] .document input {
+  background: #26292e;
+}

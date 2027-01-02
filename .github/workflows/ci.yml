@@ -29,6 +29,7 @@ jobs:
     outputs:
       components: ${{ steps.changes.outputs.components }}
       installers: ${{ steps.changes.outputs.installers }}
+      documentation: ${{ steps.changes.outputs.documentation }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,6 +52,9 @@ jobs:
           else
             printf 'VERSION\n' > "$changes"
           fi
+          if grep -Eq '^(VERSION$|[^/]+\.md$|portal/|docs/|tools/(docs|wiki)/|gateway/|server/|nodo/|shared/|\.github/(workflows|portal)/)' "$changes"; then
+            echo 'documentation=true' >> "$GITHUB_OUTPUT"
+          fi
           components=()
           if grep -Eq '^(shared/|nodo/|gateway/service/(rak_firmware\.py|rak_policy\.json)$|tools/|\.github/workflows/|VERSION$)' "$changes"; then
             components+=(nodes)
@@ -69,17 +73,24 @@ jobs:
             echo 'installers=true' >> "$GITHUB_OUTPUT"
           fi
           printf 'components=%s\n' "${components[*]-}" >> "$GITHUB_OUTPUT"
-      - name: Require the editorial guide and the manual checks before integration
-        if: github.event_name == 'pull_request'
+      - name: Check the writing guides and affected manuals
+        if: steps.changes.outputs.documentation == 'true'
         run: |
           set -euo pipefail
-          test -s docs/development/documentation.md
+          for name in documentation help-writing technical-writing glossary; do
+            test -s "docs/development/$name.md"
+          done
           grep -Fq '(docs/development/documentation.md)' CONTRIBUTING.md
           if grep -Eq '^(VERSION$|docs/help/|docs/development/documentation\.md$|tools/wiki/|gateway/web/frontend/.*help[./-]|\.github/workflows/)' "$RUNNER_TEMP/paths"; then
             test -s tools/wiki/test_manuals.py
             python3 -B -m unittest discover -s tools/wiki
             python3 -B tools/wiki/manuals.py export --version "$(cat VERSION)" --source docs/help --out "$RUNNER_TEMP/checked-manuals"
           fi
+
+  documentation:
+    needs: scope
+    if: needs.scope.outputs.documentation == 'true'
+    uses: ./.github/workflows/documentation.yml
 
   contracts:
     needs: scope
@@ -156,13 +167,14 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
-    needs: [scope, contracts, build, installers]
+    needs: [scope, contracts, build, installers, documentation]
     steps:
       - name: Check required results
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           jq -e '.scope.result == "success" and
+            (.scope.outputs.documentation != "true" or .documentation.result == "success") and
             ((.scope.outputs.components // "") == "" or
              (.contracts.result == "success" and .build.result == "success")) and
             (.scope.outputs.installers != "true" or .installers.result == "success")' <<<"$RESULTS"

@@ -105,6 +105,10 @@ jobs:
           unset GH_TOKEN
           bash tools/check_upgrade_path.sh "$previous"
 
+  documentation:
+    needs: verify
+    uses: ./.github/workflows/documentation.yml
+
   build:
     needs: verify
     uses: ./.github/workflows/build.yml
@@ -265,8 +269,8 @@ jobs:
           compression-level: 0
 
   publish:
-    needs: seal
-    if: "!cancelled() && needs.seal.result == 'success'"
+    needs: [seal, documentation]
+    if: "!cancelled() && needs.seal.result == 'success' && needs.documentation.result == 'success'"
     environment: release-publication
     permissions:
       contents: write
@@ -296,3 +300,8 @@ jobs:
           find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name SHA256SUMS.sig -printf '%f\n' | sort | diff -u "$RUNNER_TEMP/inventory" -
           gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "$RELEASE_TAG" --generate-notes ./*
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+
+  portal:
+    needs: publish
+    if: "!cancelled() && needs.publish.result == 'success'"
+    uses: ./.github/workflows/publish-docs.yml
