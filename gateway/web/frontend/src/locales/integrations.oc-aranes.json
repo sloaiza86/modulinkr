@@ -27,6 +27,7 @@
   "topic": "Tèmes MQTT",
   "selectAll": "Selecciona-les totes",
   "selectResults": "Selecciona es resultats",
+  "nodeSelection": "{selected} de {total}",
   "pointLimit": "Pòs trigar enquia 256 punts per lista. Acòta era cerca o desmarca quauqui punts.",
   "noMatches": "Non i a coincidéncies. Pròva ua auta recèrca.",
   "grantHelp": "Eth client poderà modificar es punts seleccionadi en dispositiu.",

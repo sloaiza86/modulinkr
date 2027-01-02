@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Checkbox } from "@/components/ui/checkbox.tsx";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field.tsx";
 import { pointGroup, pointLimit, pointLabel } from "@/review/integration-model";
@@ -10,41 +11,59 @@ import { McpFields44 } from './integration44mcp.jsx';
 import { Name44, Refresh44 } from "@/interface/settings/integration44shared.jsx";
 import t from "@/locales/integrations.catalog.ts";
 import messages from "@/locales/messages.catalog";
+import './integration44points.css';
 const m = t.mcp;
-export function PointText({ p }) {
+export function PointText({ p, grouped = false }) {
     const head = messages.network.nodeLabel.replace('{id}', String(p.origin));
     return <span className="pointText44">
    <strong>{p.name}{p.unit && <small> {p.unit}</small>}</strong>
-   <span>{[head, p.node_name, p.device_name, p.entry_id !== p.name && p.entry_id].filter(Boolean).join(' · ')}</span>
+   <span>{[!grouped && head, !grouped && p.node_name, p.device_name, p.entry_id !== p.name && p.entry_id].filter(Boolean).join(' · ')}</span>
  </span>;
 }
 function PointSelect({ points, draft, change, disabled, mcp, readOnly }) {
     const [query, filter] = useState('');
+    const [expanded, setExpanded] = useState({});
+    const term = query.trim();
     const selected = new Set(draft.selection);
     const select = selection => change({ ...draft, selection, history: draft.history && points.some(p => p.direction === 'read' && selection.includes(p.key)) });
     const hasReads = points.some(p => p.direction === 'read' && selected.has(p.key));
     function group(direction) {
         const writing = direction === 'write', unavailable = writing && readOnly;
         const label = writing ? t.commands : t.measurements, id = 'integration-' + direction;
-        const { matching, count, all, partial, tooMany, toggle, hasPoints } = pointGroup(points, direction, draft.selection, query);
+        const { matching, nodes, count, all, partial, tooMany, toggle, hasPoints } = pointGroup(points, direction, draft.selection, term);
+        const initial = nodes.length === 1 ? [String(nodes[0].origin)] : [];
+        // Cada búsqueda tiene un despliegue temporal. Al borrarla se recuperan los grupos de cada lista.
+        const expansion = term ? { defaultValue: nodes.map(node => String(node.origin)) } : {
+            value: expanded[direction] ?? initial,
+            onValueChange: value => setExpanded(current => ({ ...current, [direction]: value })),
+        };
         return <section className="targets44" aria-label={label}>
    <div className="heading44"><h3>{label}</h3>
    {!unavailable && <span className="count44" aria-live="polite">{t.count.replace('{n}', String(count))}</span>}</div>
    {unavailable ? <FieldDescription>{m.readOnlyApp}</FieldDescription> : <>
     {hasPoints && <Field className="selectAll44" orientation="horizontal">
      <Checkbox id={id} indeterminate={partial} checked={all} disabled={disabled || tooMany || !matching.length} aria-describedby={tooMany ? id + '-limit' : undefined} onCheckedChange={v => select(toggle(v))}/>
-     <FieldLabel htmlFor={id}>{query.trim() ? t.selectResults : t.selectAll}<span className="sr-only"> {label}</span></FieldLabel>
+     <FieldLabel htmlFor={id}>{term ? t.selectResults : t.selectAll}<span className="sr-only"> {label}</span></FieldLabel>
     </Field>}
     {tooMany && <FieldDescription id={id + '-limit'}>{t.pointLimit}</FieldDescription>}
     {matching.length ? <div className="pointList44">
-     {matching.map(p => {
-                        const uid = 'integration-' + p.key, checked = selected.has(p.key);
-                        return <Field key={uid} orientation="horizontal" className="pointRow44">
-        <Checkbox id={uid} checked={checked} disabled={disabled || (!checked && count >= pointLimit)} onCheckedChange={v => select(v ? [...draft.selection, p.key] : draft.selection.filter(k => k !== p.key))}/>
-        <FieldLabel htmlFor={uid} aria-label={pointLabel(p)}><PointText p={p}/></FieldLabel>
-      </Field>;
-                    })}
-    </div> : <FieldDescription>{query.trim() && hasPoints ? t.noMatches : t.empty}</FieldDescription>}
+     <Accordion key={term} multiple {...expansion}>
+      {nodes.map(node => <AccordionItem key={node.origin} value={String(node.origin)}>
+       <AccordionTrigger>
+        <span>{node.title} · <span className="whitespace-nowrap">{t.nodeSelection.replace('{selected}', String(node.selected)).replace('{total}', String(node.total))}</span></span>
+       </AccordionTrigger>
+       <AccordionContent>
+        {node.rows.map(p => {
+            const uid = 'integration-' + p.key, checked = selected.has(p.key);
+            return <Field key={uid} orientation="horizontal" className="pointRow44">
+             <Checkbox id={uid} checked={checked} disabled={disabled || (!checked && count >= pointLimit)} onCheckedChange={v => select(v ? [...draft.selection, p.key] : draft.selection.filter(k => k !== p.key))}/>
+             <FieldLabel htmlFor={uid} aria-label={pointLabel(p)}><PointText p={p} grouped/></FieldLabel>
+            </Field>;
+        })}
+       </AccordionContent>
+      </AccordionItem>)}
+     </Accordion>
+    </div> : <FieldDescription>{term && hasPoints ? t.noMatches : t.empty}</FieldDescription>}
     {writing && hasPoints && <FieldDescription>{mcp ? m.writeHelp : t.grantHelp}</FieldDescription>}
     {!writing && mcp && <>
       <FieldDescription>{m.networkHelp}</FieldDescription>

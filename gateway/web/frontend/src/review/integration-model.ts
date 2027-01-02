@@ -66,7 +66,23 @@ export function pointGroup(points: Point[], direction: Point['direction'], selec
     if (!checked) return selected.filter(key => !visible.has(key))
     return tooMany ? selected : [...new Set([...selected, ...visible])]
   }
-  return { matching, count, all, partial: matched > 0 && !all, tooMany, toggle, hasPoints: choices.length > 0 }
+  // La búsqueda limita las filas y la selección masiva, pero conserva el recuento completo del nodo.
+  const groups = new Map<number, { origin: number; title: string; total: number; selected: number; rows: Point[] }>()
+  for (const point of choices) {
+    const { origin } = point
+    let node = groups.get(origin)
+    if (!node) {
+      const label = messages.network.nodeLabel.replace('{id}', String(origin))
+      const name = point.node_name?.trim()
+      node = { origin, title: name && name !== label ? name + ' · ' + label : label, total: 0, selected: 0, rows: [] }
+      groups.set(origin, node)
+    }
+    node.total++
+    if (selection.has(point.key)) node.selected++
+    if (visible.has(point.key)) node.rows.push(point)
+  }
+  const nodes = [...groups.values()].filter(node => node.rows.length)
+  return { matching, nodes, count, all, partial: matched > 0 && !all, tooMany, toggle, hasPoints: choices.length > 0 }
 }
 
 export function pointGrant(name: string, selection: string[], points: Point[]): PointGrant | null {

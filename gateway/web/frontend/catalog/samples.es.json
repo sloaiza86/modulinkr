@@ -1114,7 +1114,7 @@
   "interface/settings/integration44points.jsx#FieldDescription.1": {"labels": ["Esta aplicación solo admite lectura."]},
   "interface/settings/integration44points.jsx#Checkbox.1": {"labels": ["Seleccionar todas"]},
   "interface/settings/integration44points.jsx#FieldDescription.2": {"labels": ["Puedes elegir hasta 256 puntos por lista. Acota la búsqueda o desmarca algunos puntos."]},
-  "interface/settings/integration44points.jsx#Checkbox.2": {"labels": ["Lecturas"]},
+  "interface/settings/integration44points.jsx#Checkbox.2": {"labels": ["Temp.1 °C", "PT-100 · T100"]},
   "interface/settings/integration44points.jsx#FieldDescription.3": {"labels": ["No hay puntos disponibles."]},
   "interface/settings/integration44points.jsx#FieldDescription.4": {"labels": ["El asistente podrá modificar los puntos seleccionados en el dispositivo."]},
   "interface/settings/integration44points.jsx#FieldDescription.5": {"labels": ["Cada lectura permite consultar también el estado y la señal LoRa de su nodo."]},
