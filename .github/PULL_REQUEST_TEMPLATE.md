@@ -23,7 +23,3 @@ Si cambia el uso del producto, sigue la [guía editorial](https://github.com/slo
 - [ ] Se han revisado los siete idiomas, las imágenes y los destinos afectados en la web, el portal, la ayuda sin conexión y Lirki. Si se ha solicitado un PDF, se ha revisado también la copia impresa.
 
 Indica qué apartados no corresponden y qué comprobaciones quedan pendientes.
-
-<!-- revisión editorial temporal -->
-Durante la renovación de la ayuda, si se ha autorizado aplazar la redacción, identifica el recorrido, los controles afectados y el resultado probado. Distingue las comprobaciones realizadas de la revisión editorial pendiente.
-<!-- fin de la revisión editorial temporal -->
