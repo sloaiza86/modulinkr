@@ -184,6 +184,22 @@ class AdminTests(unittest.TestCase):
                 CloudClient.request(None, 'POST', 'external-mcp/' + suffix, body=body)
             self.assertEqual(caught.exception.status, 401)
 
+    def test_mcp_viewer_origin_is_optional_and_validated(self):
+        path = '/api/integrations/mcp'
+        self.request.return_value = dict(enabled=True, configured=True, installed=True, available=True,
+                                         issuer='https://auth.example.test/realms/modulinkr',
+                                         resource='https://server.example.test/mcp', clients=[], points=[])
+        self.assertNotIn('viewer_origin', self.browser.get(path).json())
+        for origin in (None, 'https://planta.example.test', 'https://192.168.1.15:8443'):
+            self.request.return_value['viewer_origin'] = origin
+            result = self.browser.get(path).json()
+            self.assertEqual(result['viewer_origin'], origin)
+            self.assertEqual(result['resource'], 'https://server.example.test/mcp')
+        for invalid in ('http://planta.example.test', 'https://user@planta.example.test',
+                        'https://planta.example.test/login', 'https://planta.example.test?data', 42):
+            self.request.return_value['viewer_origin'] = invalid
+            self.assertEqual(self.browser.get(path).json()['detail'], 'integration_response_invalid')
+
     def test_mcp_admin_scopes_granted_points_and_never_issues_passwords(self):
         path = '/api/integrations/mcp'
         key, client = secrets.token_hex(16), 'mcp_' + secrets.token_hex(12)

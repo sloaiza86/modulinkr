@@ -208,7 +208,7 @@ function ServiceForm({ service, initial, refresh, refreshing, onDirty, request, 
      </Field>
      {(!state.installed || !available && (!mcp || state.configured)) &&
        <FieldDescription role="status">{state.installed ? t.unavailableHelp : t.installHelp}</FieldDescription>}
-     {mcp ? state.installed && <McpServer resource={resource} guide={available && canGrant && active && !!directory}/> : <Facts44 rows={[[t.tls, endpointLabel(state.host, state.port), Server], [t.mqtt.protocol, 'MQTT 5', Waypoints]]}/>}
+     {mcp ? state.installed && <McpServer resource={resource} viewerOrigin={state.viewer_origin} guide={available && canGrant && active && !!directory}/> : <Facts44 rows={[[t.tls, endpointLabel(state.host, state.port), Server], [t.mqtt.protocol, 'MQTT 5', Waypoints]]}/>}
      {mcp && !canGrant && <FieldDescription>{m.permission}</FieldDescription>}
      {request && canGrant && <div className="heading44">
         {!active && available && <FieldDescription>{m.enableFirst}</FieldDescription>}

@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input'
 import { DirectoryField } from '@/interface/controls/review/mcp-settings.jsx'
 import { expiredMcpRequest, integrationError, previewMcp } from '@/interface/integrations'
 import { localizedDateFormat } from '@/lib/locale'
+import { readAddress, viewerWarning } from '@/lib/viewer-address'
+import messages from '@/locales/messages.catalog'
 import { mcpAccountLabel, mcpEndpoint } from '@/review/mcp-model'
 import { Action43 } from './Shared43.jsx'
 import { Copy44, Facts44, Name44, OneTime44, Refresh44 } from './integration44shared.jsx'
@@ -28,10 +30,23 @@ function copyRow(label, value, icon) {
     </div>, icon]
 }
 
-export function McpServer({ resource, guide }) {
+export function McpServer({ resource, guide, viewerOrigin }) {
+    const [configured, setConfigured] = useState(null)
+    useEffect(() => {
+        if (!resource) return
+        const controller = new AbortController()
+        readAddress(controller.signal).then(address => {
+            if (!controller.signal.aborted) setConfigured(address.configured_origin)
+        }).catch(() => {
+            if (!controller.signal.aborted) setConfigured('')
+        })
+        return () => controller.abort()
+    }, [resource, viewerOrigin])
     if (!resource) return <FieldDescription>{m.setup}</FieldDescription>
+    const warning = configured === null ? '' : viewerWarning(configured, location.origin, viewerOrigin)
     return <>
         <Facts44 rows={[copyRow(m.url, resource, Server), [m.authentication, m.oauth, LockKeyhole]]}/>
+        {warning && <FieldDescription role="status">{messages.network.viewerAddress.mcp[warning]}</FieldDescription>}
         {guide && <FieldDescription>{m.connectHelp}</FieldDescription>}
     </>
 }

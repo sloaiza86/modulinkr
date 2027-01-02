@@ -6,6 +6,7 @@ export type McpDirectory = { current_subject: string; applications: McpApplicati
 export type McpGrant = PointGrant & { oauth_client_id: string; subject: string; allow_history: boolean }
 export type McpClient = McpGrant & { client_id: string; created_at: number; last_used_at: number | null }
 export type McpStatus = {
+  viewer_origin?: string | null
   installed: boolean; available: boolean; configured: boolean; enabled: boolean; resource: string | null; issuer: string | null
   clients: McpClient[]; points: Point[]
 }

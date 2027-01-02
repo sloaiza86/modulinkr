@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { changeAddress, readAddress, secureOrigin } from '../src/lib/viewer-address.ts'
+import { changeAddress, checkMcpViewer, readAddress, secureOrigin, viewerWarning } from '../src/lib/viewer-address.ts'
 
 const endpoint = '/api/viewer-address'
 const origin = 'https://nuevo.example.test:8443'
@@ -79,4 +79,53 @@ test('cancelar y confirmar solo envían la orden local con protección de sesió
     assert.equal(init.headers['X-Modulinkr-CSRF'], 'synthetic')
   }
   assert.equal(calls.length, 2)
+})
+
+test('el dominio abierto se verifica sin credenciales y sin admitir redirecciones', async t => {
+  const calls = fixture(t)
+  globalThis.location = { origin }
+  t.after(() => { delete globalThis.location })
+  await changeAddress('prepare', origin, new AbortController().signal)
+  const { init } = calls[1]
+  assert.equal(init.mode, 'same-origin')
+  assert.equal(init.credentials, 'omit')
+  assert.equal(init.redirect, 'error')
+  assert.equal(init.referrerPolicy, 'no-referrer')
+  assert.deepEqual(init.headers, { 'X-Modulinkr-Viewer-Check': '1' })
+  assert.equal(calls[2].path, endpoint + '/verify')
+})
+
+test('el aviso distingue la IP privada, el acceso local, el destino de MCP y el Servidor anterior', () => {
+  for (const host of ['192.168.10.1', '10.0.4.2', '172.16.0.1', '172.31.255.254']) {
+    const ip = 'https://' + host + ':8443'
+    assert.equal(viewerWarning(ip, current), 'privateAddress')
+    assert.equal(viewerWarning(ip, current, ip), 'privateAddress')
+    assert.equal(viewerWarning(ip, ip, ip), '')
+    assert.equal(viewerWarning(current, ip, current), '')
+    assert.equal(viewerWarning(ip, current, current), 'mismatch')
+  }
+  for (const host of ['172.15.0.1', '172.32.0.1', '192.168.example.test', '10.example.test']) {
+    assert.equal(viewerWarning('https://' + host, current), '')
+  }
+  assert.equal(viewerWarning(current, current), '')
+  assert.equal(viewerWarning(current, current, null), 'unverified')
+  assert.equal(viewerWarning(current, current, origin), 'mismatch')
+})
+
+test('tras confirmar se contrasta el estado autenticado de MCP sin modificar el Servidor', async t => {
+  globalThis.location = { origin }
+  t.after(() => { delete globalThis.location })
+  const state = { configured: true, resource: 'https://server.example.test/mcp', viewer_origin: current }
+  t.mock.method(globalThis, 'fetch', async (path, init) => {
+    assert.equal(path, '/api/integrations/mcp')
+    assert.equal(init.credentials, 'same-origin')
+    assert.equal(init.method, undefined)
+    return Response.json(state)
+  })
+  const { signal } = new AbortController()
+  assert.equal(await checkMcpViewer(origin, signal), 'mismatch')
+  state.viewer_origin = origin
+  assert.equal(await checkMcpViewer(origin, signal), '')
+  state.configured = false
+  assert.equal(await checkMcpViewer(current, signal), '')
 })

@@ -1067,7 +1067,13 @@
         "cancelled": "Change cancelled",
         "requirements": "Set up the domain and certificate. The new address must lead to the same Gateway. This operation does not change the IP address or create DNS records.",
         "signIn": "Open the new address and sign in with this account. The previous address will remain available until you confirm the change.",
-        "ready": "You signed in at the new address. Once you confirm the change, you can no longer sign in at the previous address.",
+        "ready": "Once you confirm, the Server will use this address for the viewer. Management IP addresses will remain available.",
+        "reauthenticate": "To confirm the change, sign out and sign back in with the administrator account that started it.",
+        "mcp": {
+          "privateAddress": "The viewer is configured with a private IP address. Authorization may fail outside the local network or VPN. Check the viewer address in System status.",
+          "mismatch": "The viewer address used by MCP differs from the one confirmed on the Gateway. Check the settings before granting access.",
+          "unverified": "Could not verify which viewer address MCP uses. Refresh the MCP status before granting access."
+        },
         "errors": {
           "viewer_address_invalid": "Enter an HTTPS address without a path, parameters or sign-in details.",
           "viewer_address_unchanged": "This address is already in use.",

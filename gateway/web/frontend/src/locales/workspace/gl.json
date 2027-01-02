@@ -1067,7 +1067,13 @@
         "cancelled": "Cambio cancelado",
         "requirements": "Prepara o dominio e o certificado. O novo enderezo debe levar ao mesmo Gateway. Esta operación non cambia o enderezo IP nin crea rexistros DNS.",
         "signIn": "Abre o novo enderezo e inicia sesión con esta mesma conta. O enderezo anterior seguirá dispoñible ata que confirmes o cambio.",
-        "ready": "Accediches desde o novo enderezo. Cando confirmes o cambio, xa non poderás iniciar sesión desde o anterior.",
+        "ready": "Cando confirmes o cambio, o Servidor usará este enderezo para o visor. Manterase o acceso a través dos enderezos IP de administración.",
+        "reauthenticate": "Para confirmar o cambio, pecha a sesión e volve entrar coa conta de administración que o iniciou.",
+        "mcp": {
+          "privateAddress": "O visor ten configurado un enderezo IP privado. Fóra da rede local ou da VPN, a autorización pode fallar. Revisa o enderezo do visor en Estado do sistema.",
+          "mismatch": "O enderezo do visor que usa MCP non coincide co confirmado no Gateway. Revisa a configuración antes de autorizar o acceso.",
+          "unverified": "Non se puido comprobar que enderezo do visor usa MCP. Actualiza o estado de MCP antes de autorizar o acceso."
+        },
         "errors": {
           "viewer_address_invalid": "Escribe un enderezo HTTPS sen ruta, parámetros nin datos de acceso.",
           "viewer_address_unchanged": "Este enderezo xa está en uso.",
