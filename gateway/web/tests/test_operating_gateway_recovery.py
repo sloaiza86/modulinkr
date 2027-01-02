@@ -98,6 +98,23 @@ class OperatingGatewayRecoveryTests(unittest.TestCase):
                          snapshot_id=SNAPSHOT, operation_id=OPERATION, validate_session=self.authorize)
         return operating.recover_operating_gateway(**{**arguments, **changes})
 
+    def test_restore_keeps_only_the_confirmed_server_of_this_deployment(self):
+        old = 'https://previous.example.test'
+        self._write(self.identity_file, json.dumps(dict(self._identity(), issuer=old + '/realms/modulinkr')).encode())
+        active = dict(deployment_id=DEPLOYMENT, host=HOST, port=8883, origin=old, url=old)
+        address = self.api['client.pem'].parent / operating.server_endpoint.FILE
+        for changes in (dict(deployment_id='aaaaaaaaaaaa'), dict(host='other.example.test')):
+            self._write(address, json.dumps(dict(version=1, active=active | changes)).encode())
+            with self.assertRaisesRegex(SetupError, 'backup_gateway_identity_invalid'):
+                self.recover()
+        self.prepare.assert_not_called()
+        self._write(address, json.dumps(dict(version=1, active=active)).encode())
+        result = self.recover()
+        self.assertEqual(result.issuer, 'https://' + HOST + '/realms/modulinkr')
+        current = operating.CloudSettings('https://' + HOST, str(self.api['client.pem']), '',
+                                          trusted_origin='https://' + HOST, deployment_id=DEPLOYMENT)
+        self.assertEqual(operating.server_endpoint.selected(current).approved_host, HOST)
+
     def test_promotes_credentials_once_and_retries_a_lost_confirmation(self):
         self.confirm.side_effect = [SetupError('setup_server_unreachable'), None]
         with self.assertRaisesRegex(SetupError, 'setup_server_unreachable'):

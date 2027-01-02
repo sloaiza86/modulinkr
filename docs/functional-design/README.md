@@ -356,6 +356,8 @@ En las gráficas de recursos del Gateway y del Servidor se conservan los picos, 
 
 En **Red LoRa** se distinguen la región y la frecuencia en uso de los valores en edición. En **Servidor** se muestran el destino y el estado de cada conexión. En **MQTT interno** y **API del histórico** se consultan el avance y el resultado de cada prueba junto a la acción correspondiente.
 
+La [dirección del Servidor](../adr/019-server-address.md) se configura una vez. Se utiliza para MQTT, la API del histórico, la identidad, MCP y el acceso SSH a PostgreSQL. El visor conserva su propia dirección. Al cambiar la del Servidor, se comprueban el destino y el certificado antes de ofrecer la confirmación. Se muestran los nodos y clientes que pueden necesitar un ajuste y se advierte si la lista está incompleta. Si falla la transición, se recupera la dirección anterior.
+
 La vista del sistema separa servicios, comunicaciones y almacenamiento. Los eventos de actividad y el diagnóstico se conservan con fines distintos. Si falla una escritura local se controla la transacción antes de reutilizar la conexión.
 
 En **Registros**, la pestaña **Diagnóstico** conserva las líneas visibles mientras se leen. Al activar **Desplazamiento automático**, las entradas nuevas aparecen al principio. Al desactivarlo se conserva la posición de lectura. La búsqueda y la descarga corresponden a los registros mostrados.

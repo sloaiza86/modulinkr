@@ -64,10 +64,19 @@ def enable_proxy(text, host):
     if not port or not cert or not key or not 1024 <= int(port[1]) <= 65535:
         raise ValueError('mcp_proxy_unmanaged')
     args = (host, int(port[1]), cert[1], key[1], 'modulinkr')
+    # La transición conserva los nombres anteriores en los dos bloques del mismo sitio.
+    selector = 'server_name ' + host + ';'
+    names = re.findall(r'(?m)^    (server_name [a-z0-9.-]+(?: [a-z0-9.-]+)+;)$', prefix)
+    if names:
+        if len(names) != 1 or not names[0].startswith('server_name ' + host + ' '):
+            raise ValueError('mcp_proxy_unmanaged')
+        if site.count(names[0]) != 1:
+            raise ValueError('mcp_proxy_unmanaged')
+        site = site.replace(names[0], selector)
     enabled = identity_site(*args, mcp=True)
     if marker + site not in (identity_site(*args, mcp=False), identity_site(*args, mcp=True, discovery=False), enabled):
         raise ValueError('mcp_proxy_unmanaged')
-    return prefix + enabled
+    return prefix + (enabled.replace(selector, names[0]) if names else enabled)
 
 
 def provision_sql(deployment, host, consumer):

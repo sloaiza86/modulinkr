@@ -16,7 +16,7 @@
   "confirmBoth": "Lehenik zerbitzaria leheneratuko da, eta gero Gatewaya.",
   "confirmServer": "Babeskopiako datuek zerbitzariko datuak ordezkatuko dituzte.",
   "serverHost": "Zerbitzariaren ostalari-izena edo IP helbidea",
-  "serverHostHelp": "Erabili zerbitzariak babeskopia egin zenean zuen helbidea.",
+  "serverHostHelp": "Zerbitzaria instalatuta badago, erabili uneko helbidea. Instalatu behar baduzu, erabili babeskopia egin zenean zerbitzariak zuen helbidea.",
   "backupFingerprint": "Zerbitzariaren babeskopiaren hatz-marka",
   "backupFingerprintHelp": "Sartu babeskopia egitean bereiz gorde zenuen hatz-marka.",
   "statusUnknown": "Konexioa galdu da. Egiaztatu leheneratzea martxan dagoen.",

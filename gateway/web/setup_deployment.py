@@ -92,6 +92,16 @@ def destination_mode(mode, platform, origin, host):
     return mode
 
 
+def _enrollment_target(address):
+    if '://' not in address:
+        return {'host': host_address(address), 'api_port': None}
+    try:
+        url = urlsplit(CloudSettings(address, '', '').base_url())
+    except CloudError:
+        raise SetupError('setup_request_invalid') from None
+    return {'host': url.hostname, 'api_port': url.port or 443}
+
+
 def validated(details, platform, origin, remote):
     if details.keys() != FIELDS or any(not isinstance(details[field], str) for field in FIELDS - {'gatewayCertificate', 'serverCertificate'}):
         raise SetupError('setup_request_invalid')
@@ -114,13 +124,9 @@ def validated(details, platform, origin, remote):
         raise SetupError(code) from None
     credentials = {'mode': mode, 'admin': name, 'password': password, 'gateway_certificate': gateway_certificate}
     if mode == 'existing':
-        try:
-            url = CloudSettings(details['address'], '', '').base_url().rstrip('/')
-        except CloudError:
-            raise SetupError('setup_request_invalid') from None
         if details['serverCertificate'] is not None:
             raise SetupError('setup_request_invalid')
-        return {**credentials, 'url': url}
+        return {**credentials, **_enrollment_target(details['address'])}
     host = host_address(details['address'])
     credentials['mode'] = destination_mode(mode, platform, origin, host)
     if remote is None:
@@ -161,17 +167,18 @@ def _existing(inputs):
         value = _json(handoff, confidential=True)
     except FileNotFoundError:
         raise SetupError('setup_enrollment_required') from None
-    if CloudSettings(value.get('api', ''), '', '').base_url().rstrip('/') != inputs['url']:
+    # El perfil de vinculación fija el puerto cuando solo se indica el nombre del Servidor.
+    try:
+        api = urlsplit(CloudSettings(value.get('api', ''), '', '').base_url())
+    except (CloudError, TypeError):
+        raise SetupError('setup_enrollment_required') from None
+    if api.hostname != inputs['host'] or inputs['api_port'] not in (None, api.port or 443):
         raise SetupError('setup_enrollment_required')
     return value
 
 
 def check_enrollment(address):
-    try:
-        url = CloudSettings(address, '', '').base_url().rstrip('/')
-    except CloudError:
-        raise SetupError('setup_request_invalid') from None
-    _existing({'url': url})
+    _existing(_enrollment_target(address))
 
 
 def _identity_digest(settings):
@@ -334,6 +341,8 @@ def _apply(profile, inputs, origin, uid, pending, gateway_tls, confirmed, checki
         url = configuration.base_url().rstrip('/')
         shared = inputs['mode'] == 'cohosted'
         identity = IdentitySettings(**{**profile['identity'], 'ca_certificate': str(server_ca), 'cohosted': shared})
+        if urlsplit(url).hostname != inputs['host'] or urlsplit(identity.issuer).hostname != inputs['host']:
+            raise SetupError('setup_origin_invalid')
         if shared and identity.issuer != 'https://' + inputs['host'] + '/realms/modulinkr':
             raise SetupError('setup_origin_invalid')
         if identity.public_origin != origin:
@@ -382,10 +391,29 @@ def _apply(profile, inputs, origin, uid, pending, gateway_tls, confirmed, checki
             checking('gateway_certificate')
             _prepare_gateway_acme(configuration, inputs['gateway_certificate']['host'], gateway_tls)
         checking('mqtt')
-        mqtt = mqtt_identity.ensure_identity(configuration, uid, mqtt_identity.MQTT_DIRECTORY / 'gateway', 'gateway_mqtt')
+        directory = mqtt_identity.MQTT_DIRECTORY / 'gateway'
+        verified = None
+
+        def verify_broker(host, port, settings):
+            nonlocal verified
+            if host_address(host) != inputs['host'] or type(port) is not int or not 1 <= port <= 65535:
+                raise SetupError('setup_server_unreachable')
+            try:
+                result = mqtt_identity.tls_probe(host, port, settings)
+            except OSError:
+                raise SetupError('setup_server_unreachable') from None
+            verified = (host, port)
+            return result
+
+        mqtt = mqtt_identity.ensure_identity(configuration, uid, directory, 'gateway_mqtt', probe=verify_broker)
         broker = mqtt['broker']
         if broker.get('mtls_enabled') is not True:
             raise SetupError('setup_server_unreachable')
+        # Al reintentar con un certificado vigente, ensure_identity omite la conexión TLS.
+        if verified != (broker['host'], broker['port']):
+            active = replace(configuration, certificate=str(directory / 'client.pem'),
+                             key=str(directory / 'client.key'), ca_file=str(directory / 'broker-ca.pem'))
+            verify_broker(broker['host'], broker['port'], active)
         _write(mqtt_identity.MQTT_DIRECTORY / 'connection.json', {'host': broker['host'], 'port': broker['port']})
         # La sesión normal se activa después de comprobar la radio y la sesión MQTT.
         deadline = time.monotonic() + 60

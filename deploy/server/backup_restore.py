@@ -876,6 +876,8 @@ def _state(root, mode):
 
 
 def _capture(stage, mode, root, control, *, include_recovery_authority=False):
+    if (root / IDENTITY_STATE / 'server-address.pending').exists():
+        raise BackupError('server_backup_transaction_pending')
     stage = _private_dir(stage)
     if any(stage.iterdir()):
         raise BackupError('server_backup_stage_not_empty')
@@ -1010,9 +1012,58 @@ def _inspect(stage, trusted_fingerprint, expected_host=None):
     return manifest, raw
 
 
-def inspect(stage, *, trusted_fingerprint, expected_host=None):
-    manifest, raw = _inspect(Path(stage), trusted_fingerprint, expected_host)
-    return _summary(manifest, raw)
+def _address_target(root, control, mode, original, target, trusted_fingerprint):
+    # El historial pertenece al destino. No se importa del contenido de la copia.
+    state = root / IDENTITY_STATE
+    try:
+        if ((state / 'server-address.pending').exists() or (control / 'prepared.json').exists()
+                or not (control / 'signing.pem').is_file() or _state(root, mode)[0] != target):
+            raise BackupError('server_backup_host_mismatch')
+        with _regular(state / 'server-address.json') as (stream, info):
+            if info.st_uid != os.geteuid() or info.st_mode & 0o077 or info.st_size > 16384:
+                raise BackupError('server_backup_host_mismatch')
+            history = _decode(stream.read())
+        deployment = history['deployment_id']
+        settings = _decode(_read(root / PRIV_CONFIG / 'user-management.json'))
+        if (history['host'] != target or not isinstance(history['aliases'], list) or original not in history['aliases']
+                or not _matches(EQUIPMENT_UID, deployment) or not _matches(RESTORE_OPERATION, history['request_id'])
+                or settings['issuer'] != 'https://' + target + '/realms/modulinkr'
+                or {item['deployment_id'] for item in settings['gateway_clients'].values()} != {deployment}):
+            raise BackupError('server_backup_host_mismatch')
+        if not hmac.compare_digest(_fingerprint(_signer(control)[1]), trusted_fingerprint):
+            raise BackupError('server_backup_destination_mismatch')
+        return deployment
+    except (OSError, KeyError, TypeError, AttributeError):
+        raise BackupError('server_backup_host_mismatch') from None
+
+
+def _source_address(stage, original, deployment):
+    settings = _decode(_read(stage / FILE_DIR / PRIV_CONFIG / 'user-management.json'))
+    if (settings['issuer'] != 'https://' + original + '/realms/modulinkr'
+            or {item['deployment_id'] for item in settings['gateway_clients'].values()} != {deployment}
+            or _decode(_read(stage / FILE_DIR / IDENTITY_STATE / 'install.json'))['hostname'] != original):
+        raise BackupError('server_backup_host_mismatch')
+
+
+def inspect(stage, *, trusted_fingerprint, expected_host=None, allow_previous=True):
+    stage = Path(stage)
+    manifest, raw = _inspect(stage, trusted_fingerprint, None if allow_previous else expected_host)
+    result = _summary(manifest, raw)
+    if expected_host is not None and expected_host != manifest['host']:
+        try:
+            if _mode(None) != manifest['mode'] or _equipment_recovery(CONTROL_DIR) is not None:
+                raise BackupError('server_backup_host_mismatch')
+            options = dict(mode=manifest['mode'], original=manifest['host'], target=expected_host,
+                           trusted_fingerprint=trusted_fingerprint)
+            if manifest['mode'] == 'compose':
+                deployment = _compose_job(_compose(), 'address-target', options=options)['deployment']
+            else:
+                deployment = _address_target(Path('/'), CONTROL_DIR, **options)
+            _source_address(stage, manifest['host'], deployment)
+        except (ValueError, KeyError, OSError, TypeError):
+            raise BackupError('server_backup_host_mismatch') from None
+        result['target_host'] = expected_host
+    return result
 
 
 @contextmanager
@@ -1700,7 +1751,7 @@ def prepare_target(stage, *, expected_host, trusted_fingerprint, mode, suspend_e
     if not suspend_equipment:
         raise BackupError('server_backup_trust_recovery_required')
     mode = _mode(mode)
-    verified = inspect(stage, trusted_fingerprint=trusted_fingerprint, expected_host=expected_host)
+    verified = inspect(stage, trusted_fingerprint=trusted_fingerprint, expected_host=expected_host, allow_previous=False)
     if verified['mode'] != mode:
         raise BackupError('server_backup_mode_mismatch')
     with _lock(CONTROL_DIR, mode=mode) as control:
@@ -1794,6 +1845,82 @@ def _restore_files(root, stage, files, previous):
                 _sync_dir(path.parent)
             finally:
                 temporary.unlink(missing_ok=True)
+
+
+def _restore_address(root, mode, files, postgres, candidates, deployment, old, target):
+    """Adapta solo el destino restaurado, dentro de la transacción que protege los ficheros y ambas bases."""
+    if not (_matches(HOST, old) and _matches(HOST, target) and _matches(EQUIPMENT_UID, deployment)):
+        raise BackupError('server_backup_host_mismatch')
+    source, destination = 'https://' + old, 'https://' + target
+    before, after = source + '/realms/modulinkr', destination + '/realms/modulinkr'
+    directories = (IDENTITY_CONFIG + 'gateways/', PRIV_CONFIG + 'viewer-address/',
+                   PRIV_CONFIG + 'mcp-applications/', PRIV_CONFIG + 'mcp-registrations/')
+    keys = {IDENTITY_STATE + 'install.json': ('hostname', old, target),
+            IDENTITY_STATE + 'https.json': ('host', old, target),
+            PRIV_CONFIG + 'user-management.json': ('issuer', before, after)}
+    for name in files:
+        relative = name.removeprefix(FILE_DIR)
+        path = root / relative
+        if relative == IDENTITY_CONFIG + 'keycloak.conf':
+            text = _read(path).decode()
+            if text.splitlines().count('hostname=' + source) != 1:
+                raise BackupError('server_backup_host_mismatch')
+            content = re.sub('(?m)^hostname=' + re.escape(source) + '$', 'hostname=' + destination, text).encode()
+        elif relative in keys or relative.startswith(directories) and relative.endswith('.json'):
+            data = _decode(_read(path))
+            key, original, value = keys.get(relative, ('issuer', before, after))
+            if data.get(key) != original or data.get('deployment', deployment) != deployment:
+                raise BackupError('server_backup_host_mismatch')
+            data[key] = value
+            if 'resource' in data:
+                if data['resource'] != source + '/mcp':
+                    raise BackupError('server_backup_host_mismatch')
+                data['resource'] = destination + '/mcp'
+            content = _json(data)
+        elif relative == MODE_CONFIG[mode][1] + '/users.sqlite':
+            with sqlite3.connect(path) as connection:
+                connection.execute('PRAGMA trusted_schema=OFF')
+                for table in ('account_creations', 'account_deletions', 'account_cleanup', 'authority_sync'):
+                    if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+                        connection.execute(f'UPDATE {table} SET issuer=? WHERE issuer=?', (after, before))
+            continue
+        else:
+            continue
+        info = path.stat()
+        _write(path, content)
+        os.chown(path, info.st_uid, info.st_gid)
+        os.chmod(path, stat.S_IMODE(info.st_mode))
+    changed = postgres.sql(candidates[0], f"""UPDATE modulinkr_mcp.service
+        SET issuer='{after}', resource='{destination}/mcp'
+        WHERE deployment='{deployment}' AND issuer='{before}' AND resource='{source}/mcp'
+        RETURNING deployment;""")
+    if changed != deployment:
+        raise BackupError('server_backup_host_mismatch')
+    # La base candidata de Keycloak sigue aislada. Solo se cambian los clientes propios de este despliegue.
+    postgres.sql(candidates[1], f"""BEGIN;
+        CREATE TEMP TABLE address_clients ON COMMIT DROP AS
+        SELECT c.id FROM public.client c JOIN public.realm r ON r.id=c.realm_id
+        JOIN public.client_attributes a ON a.client_id=c.id AND a.name='modulinkr.mcp.deployment'
+        WHERE r.name='modulinkr' AND a.value='{deployment}';
+        DO $address$ DECLARE updated integer;
+        BEGIN
+            UPDATE public.client_attributes SET value='{destination}/mcp'
+            WHERE client_id IN (SELECT id FROM address_clients)
+              AND name='modulinkr.mcp.resource' AND value='{source}/mcp';
+            GET DIAGNOSTICS updated = ROW_COUNT;
+            IF updated <> (SELECT count(*) FROM address_clients) THEN
+                RAISE EXCEPTION 'server_backup_host_mismatch';
+            END IF;
+            UPDATE public.protocol_mapper_config AS cfg SET value='{destination}/mcp'
+            FROM public.protocol_mapper p WHERE cfg.protocol_mapper_id=p.id
+              AND cfg.name='included.custom.audience' AND cfg.value='{source}/mcp'
+              AND p.name='modulinkr-mcp-audience' AND p.client_id IN (SELECT id FROM address_clients);
+            GET DIAGNOSTICS updated = ROW_COUNT;
+            IF updated <> (SELECT count(*) FROM address_clients) THEN
+                RAISE EXCEPTION 'server_backup_host_mismatch';
+            END IF;
+        END $address$;
+        COMMIT;""")
 
 
 def _database_names(journal):
@@ -1898,10 +2025,16 @@ def _restore_empty_root_backup(root, directory, mode):
 
 
 def _apply(stage, mode, root, control, *, expected_host, trusted_fingerprint, fresh):
-    manifest, raw = _inspect(stage, trusted_fingerprint, expected_host)
+    manifest, raw = _inspect(stage, trusted_fingerprint, expected_host if fresh else None)
     if manifest['mode'] != mode:
         raise BackupError('server_backup_mode_mismatch')
-    if _safe_keycloak(root, mode, manifest) != 5432:
+    if (root / IDENTITY_STATE / 'server-address.pending').exists():
+        raise BackupError('server_backup_transaction_pending')
+    deployment = None
+    if manifest['host'] != expected_host:
+        deployment = _address_target(root, control, mode, manifest['host'], expected_host, trusted_fingerprint)
+        _source_address(stage, manifest['host'], deployment)
+    if _safe_keycloak(root, mode, dict(manifest, host=expected_host)) != 5432:
         raise BackupError('server_backup_postgres_incompatible')
     source_identity = _decode(_read(stage / FILE_DIR / IDENTITY_STATE / 'install.json'))
     destination_identity = _decode(_read(root / IDENTITY_STATE / 'install.json'))
@@ -1957,6 +2090,11 @@ def _apply(stage, mode, root, control, *, expected_host, trusted_fingerprint, fr
             postgres.preserve_replacements(DATABASES[0], candidates[0])
         _write(directory / 'files-applying', b'1\n')
         _restore_files(root, stage, files, journal['previous_files'])
+        if deployment:
+            try:
+                _restore_address(root, mode, files, postgres, candidates, deployment, manifest['host'], expected_host)
+            except (sqlite3.Error, KeyError, TypeError, AttributeError):
+                raise BackupError('server_backup_host_mismatch') from None
         _swap(postgres, DATABASES, candidates, previous, source_roles, preserve_access=True)
     except BaseException:
         try:
@@ -2307,6 +2445,8 @@ def _worker(action):
     stage = Path('/run/modulinkr-backup-transfer')
     root = Path('/')
     with _lock(CONTAINER_CONTROL_DIR) as control:
+        if action == 'address-target':
+            return {'deployment': _address_target(root, control, **options)}
         if action in ('signer', 'existing-signer'):
             if action == 'existing-signer' and not (control / 'signing.pem').is_file():
                 return {}
@@ -2391,7 +2531,7 @@ def main():
             for field in EQUIPMENT_FIELDS:
                 operation.add_argument('--' + field.replace('_', '-'), required=True)
         if name == '_worker':
-            operation.add_argument('operation', choices=('capture', 'signer', 'existing-signer',
+            operation.add_argument('operation', choices=('capture', 'signer', 'existing-signer', 'address-target',
                                    'apply', 'verify', 'commit', 'resume', 'confirm-equipment',
                                    'verify-equipment-registry', 'activate-equipment-registry', 'export-equipment-registry'))
     args = parser.parse_args()

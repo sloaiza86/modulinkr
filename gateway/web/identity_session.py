@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import json
 import logging
 import os
@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from cloud_client import CloudError
+import server_endpoint
 from keycloak_auth import AuthenticationError, GatewayAdapter
 
 LOG = logging.getLogger('modulinkr.identity')
@@ -69,13 +70,17 @@ class IdentitySettings:
         return options
 
     @classmethod
-    def load(cls, filename):
+    def load(cls, filename, *, select=True):
         path = Path(filename)
         info = path.lstat()
         if (not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077
                 or info.st_uid not in (0, os.getuid())):
             raise AuthenticationError('identity_configuration_permissions_invalid')
-        return cls(**json.loads(path.read_text()))
+        settings = cls(**json.loads(path.read_text()))
+        active = server_endpoint.read().get('active') if select else None
+        if active:
+            settings = replace(settings, issuer=server_endpoint.at_host(settings.issuer, active['host']))
+        return settings
 
 
 @dataclass
@@ -152,6 +157,16 @@ class SessionManager:
                     item.security['adapter'].close(); item.security = None
                 if item.adapter:
                     item.adapter.close()
+
+    def change_issuer(self, issuer):
+        # Ni las sesiones abiertas ni los inicios a medias se transfieren a otro emisor.
+        with self.lock:
+            if self.settings.issuer == issuer:
+                return
+            self.settings = replace(self.settings, issuer=issuer)
+            previous = list(self.sessions)
+        for sid in previous:
+            self.remove(sid)
 
     def revoke_subject(self, subject):
         # Cada sesión pertenece al emisor de este gestor. No se retiene el bloqueo

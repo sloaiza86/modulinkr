@@ -6,7 +6,7 @@ import re
 from update_catalog import UpdateError
 
 REGISTRATION_FILES = frozenset('keycloak/' + name for name in (
-    '__init__.py', 'activate.py', 'artifacts.py', 'installation.py', 'management.py',
+    '__init__.py', 'activate.py', 'artifacts.py', 'https.py', 'installation.py', 'management.py',
     'mcp_client.py', 'mcp_registration.py', 'realm.py', 'release.json', 'security_events.py',
 ))
 MQTT_UNIT = 'modulinkr-external-mqtt.service'

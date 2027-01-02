@@ -13,11 +13,12 @@ import threading
 
 import netstatus
 import proxy_settings
+import server_endpoint
 from cloud_client import CloudClient, CloudError, CloudSettings, SharedCloudClient, IDENTITY_DIRECTORY, certificate_identity, file_signature
 
 clients = SharedCloudClient()
 _lock = threading.Lock()
-_settings = CloudSettings.from_environment()
+_settings = CloudSettings.from_environment(select=False)
 
 
 def container_deployment():
@@ -46,7 +47,7 @@ def settings():
             pass
     if not result.ca_file and (IDENTITY_DIRECTORY / 'server-ca.pem').is_file():
         result = replace(result, ca_file=str(IDENTITY_DIRECTORY / 'server-ca.pem'))
-    return result
+    return server_endpoint.selected(result)
 
 
 def normalize_url(value):

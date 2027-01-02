@@ -4652,6 +4652,9 @@ body[data-workspace]:is([data-section=updates],[data-section=radio]) [data-netwo
  .network39 .mode43{display:flex;width:100%}
  .network39 .mode43 button{flex:1;min-height:44px;align-self:stretch;padding:7px 5px}
 }
+@media(max-width:760px){
+ .network39 .svcList43 .svcDestination43{padding-inline-end:2rem}
+}
 @container network39 (max-width:357px){
  .network39 .svcHostPort43{grid-template-columns:minmax(0,1fr)}
  .network39 .probeList43 li{gap:7px;grid-template-columns:16px minmax(0,1fr) auto}

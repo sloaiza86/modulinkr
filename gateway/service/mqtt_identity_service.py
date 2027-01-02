@@ -31,13 +31,19 @@ WEB = Path(__file__).resolve().parent.parent / 'web'
 sys.path.insert(0, str(WEB))
 from cloud_client import CloudError, CloudSettings, SharedCloudClient
 from cloud_identity import write_atomic
+import server_endpoint
 
 LOG = logging.getLogger('modulinkr.mqtt_identity')
 MAX_ENDPOINT_BYTES = 4096
 
 
+def selected_broker():
+    # El directorio web se resuelve desde el servicio, también sin PYTHONPATH.
+    return server_endpoint.broker()
+
+
 def api_configuration():
-    settings = CloudSettings.from_environment()
+    settings = CloudSettings.from_environment(select=False)
     directory = Path(settings.certificate).parent
     if not settings.url or not settings.deployment_id:
         try:
@@ -65,6 +71,7 @@ def api_configuration():
             settings = replace(settings, url=settings.url or endpoint['url'], trusted_origin=trusted,
                                deployment_id=settings.deployment_id or deployment)
             settings.require_trusted_origin()
+    settings = server_endpoint.selected(settings)
     if not settings.ca_file and (directory / 'server-ca.pem').is_file():
         settings = replace(settings, ca_file=str(directory / 'server-ca.pem'))
     return settings

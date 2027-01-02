@@ -40,6 +40,7 @@ Las respuestas autenticadas incluyen `X-Modulinkr-Gateway-Uid` y `X-Modulinkr-De
 | `POST /quarantine/deletion-plans/confirm` | Confirmación de un solo uso |
 | `POST /devices/enrollments` | Firma autorizada de CSR de supernodo |
 | `GET /identity/access` | Permisos efectivos y política de sesión humana, sin cargar la ficha de cuenta |
+| `POST /server-address` | Cambio comprobado del nombre del Servidor en un único despliegue |
 | `GET /openapi.json` | Contrato OpenAPI protegido |
 
 Las consultas temporales reciben `start`, `end` y, cuando corresponde, `channels`, `max_points`, `source` o `unify`. Se conservan los límites de 50 canales, 2000 puntos solicitados y 500000 filas de muestras en CSV, junto con el significado y formato del histórico existente. Los nombres ya utilizados en el CSV, como `via`, se conservan para mantener su equivalencia.
@@ -47,6 +48,24 @@ Las consultas temporales reciben `start`, `end` y, cuando corresponde, `channels
 Los planes de borrado duran 300 s, admiten hasta 200000 registros revisados y se vinculan a despliegue, certificado y operador. El token se guarda como hash y solo puede consumirse una vez. Los registros incorporados después de preparar el plan quedan fuera del borrado. La cabecera `X-Modulinkr-Actor` contiene el SHA-256 de la cookie de sesión que el Gateway comprueba en su API local. No se transmite la cookie a la VM. El token entregado al navegador añade una firma local vinculada a esa sesión, la URL y la versión de la credencial, para rechazar antes del envío una confirmación dirigida a otra conexión.
 
 El alta recibe `request_id`, `device_uid`, `publisher_id` y `csr`. La CSR debe demostrar posesión de la clave, contener solo el CN `supernode-mqtt-<UID>` y no solicitar extensiones. Se aceptan RSA de 2048, 3072 o 4096 bits y ECDSA P-256. La CA emite una hoja `clientAuth`, sin privilegios de autoridad, con validez de 365 días y renovación 90 días antes. El registro conserva UID, despliegue, finalidad, serie, huella, vencimiento y revocación. El reintento de una operación completada recupera su certificado y no permite cambiar de equipo, CSR u operador.
+
+### Cambio de dirección del Servidor
+
+El Gateway envía `action` y `request_id` a `POST /api/v1/server-address`. Genera el identificador con 16 bytes aleatorios en hexadecimal minúsculo y lo conserva para consultar la operación si se pierde una respuesta. Cada petición exige el mismo certificado del Gateway autorizado y el mismo despliegue. El Gateway vincula la operación con la cuenta que la inició. El cambio conserva el origen del visor, los puertos, las rutas locales y las direcciones de retorno de las aplicaciones.
+
+| Acción | Petición y resultado |
+| --- | --- |
+| `prepare` | Recibe además `previous` y `host`, sin esquema, puerto ni ruta. Requiere el token de administrador por la conexión actual. En `prepared` se dispone del certificado que cubre ambos nombres. |
+| `status` | Recupera el estado sin modificar la solicitud. Se consulta durante `preparing`, `applying` y `cancelling`. |
+| `apply` | Requiere el token de la misma cuenta administradora por la conexión actual. Se vuelven a comprobar el destino y el certificado antes de cambiar la configuración. El estado `applied` queda pendiente de confirmación. |
+| `confirm` | Confirma el cambio después de comprobar el acceso por el nuevo nombre. El estado final es `confirmed`. |
+| `cancel` | Cancela una operación pendiente y recupera la configuración anterior. El estado final es `cancelled`. |
+
+La respuesta contiene `request_id`, `previous`, `host`, `state`, `reason`, `expires_at`, `certificate_pem` y `certificate_sha256`. El plazo se expresa en segundos desde el inicio de la época Unix. Antes de completar la preparación, los dos campos del certificado son nulos. El Gateway verifica primero la cadena y el nombre del candidato sin credenciales. Contrasta la huella SHA-256 de la hoja en formato DER con la obtenida por la conexión actual. En la primera conexión autenticada al candidato se fija esa hoja y se comprueban las cabeceras de equipo y despliegue mediante `status`. El token del administrador permanece en la conexión de confianza original.
+
+La preparación caduca como máximo a los 15 minutos. Tras la aplicación se dispone de 5 minutos para confirmar. Si vence el plazo se recupera la configuración anterior. El estado `failed` indica un fallo previo a la aplicación. En `rolled_back` se ha comprobado la reversión. En `recovery_required` se conserva la operación para reintentar la recuperación. El campo `reason` contiene el código del fallo o un valor nulo.
+
+En una instalación ya migrada, `inspect` y `restore` admiten una copia del nombre anterior si el historial confirmado del destino, el despliegue y el firmante coinciden. El campo `host` conserva el nombre firmado y `target_host` indica el nombre actual. En un equipo nuevo y al activar el registro de equipos se exige el nombre firmado original.
 
 ## Preparación de la VM
 

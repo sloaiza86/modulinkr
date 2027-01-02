@@ -24,6 +24,11 @@ def create_handler(dist, state_file, usb=False, review=False, *, review_network=
     review_data = ReviewData() if review else None
     simulation = ReviewSimulation(review_data.nodes, review_data.catalog) if review_data else None
     state = dict(read=False, firmware_auto=True, firmware_checked=False, api_url='https://api.example.test/api/v1', mqtt=dict(host='mqtt.example.test', port=8883, tls=True, authentication='client_certificate'), timezone='Europe/Madrid')
+    address = dict(host='server.example.test', can_change=True, pending=None)
+    address_requests = count(1)
+    if review:
+        state['mqtt']['host'] = address['host']
+        state['api_url'] = 'https://' + address['host'] + '/api/v1'
     cloud_requests = []
     firmware_requests = []
     firmware_stages = {}
@@ -354,6 +359,8 @@ def create_handler(dist, state_file, usb=False, review=False, *, review_network=
             parsed = urlparse(self.path)
             path, query = parsed.path, parse_qs(parsed.query)
             scenario = current_scenario()
+            if path == '/api/server-address':
+                return self.reply(address) if review else self.reply({}, 404)
             if path == '/auth/session':
                 authenticated = scenario != 'gui-final-login' or state.get('signed_in')
                 return self.reply(dict(step='authenticated' if authenticated else 'credentials', csrf_token='workspace-fixture'))
@@ -802,6 +809,32 @@ def create_handler(dist, state_file, usb=False, review=False, *, review_network=
             body = json.loads(raw or b'{}')
             scenario = current_scenario()
             if simulation:
+                if parsed.path.startswith('/api/server-address/'):
+                    if self.headers.get('X-Modulinkr-CSRF') != 'workspace-fixture':
+                        return self.reply(dict(code='server_address_forbidden'), 403)
+                    action = parsed.path.removeprefix('/api/server-address/')
+                    pending = address['pending']
+                    if action == 'prepare':
+                        if pending:
+                            return self.reply(dict(code='server_address_pending'), 409)
+                        host = body.get('host', '')
+                        if not re.fullmatch(r'[a-z0-9.-]+', host):
+                            return self.reply(dict(code='server_address_invalid'), 400)
+                        if host == address['host']:
+                            return self.reply(dict(code='server_address_unchanged'), 409)
+                        address['pending'] = dict(request_id=str(next(address_requests)), host=host, nodes=[7],
+                                                  clients=['MQTT'], incomplete=True)
+                    elif action in ('confirm', 'cancel'):
+                        if not pending or pending['request_id'] != body.get('request_id'):
+                            return self.reply(dict(code='server_address_expired'), 409)
+                        if action == 'confirm':
+                            host = pending['host']
+                            state['api_url'] = state['api_url'].replace(address['host'], host, 1)
+                            state['mqtt']['host'] = address['host'] = host
+                        address['pending'] = None
+                    else:
+                        return self.reply({}, 404)
+                    return self.reply(address)
                 if parsed.path == '/api/certificates/operations':
                     if self.headers.get('X-Modulinkr-CSRF') != 'workspace-fixture':
                         return self.reply(dict(detail='identity_csrf_invalid'), 403)

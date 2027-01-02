@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Cambios pendientes de publicación
+
+### Dirección del Servidor
+
+En una instalación nueva se indica una sola vez la dirección del Servidor. Para cambiarla, se abre **Servidor** en **Configuración** y se comprueba el nuevo destino en **Dirección del Servidor**. Antes de confirmar se pueden revisar los nodos y clientes que podrían necesitar un ajuste. La dirección del visor se conserva. Al cambiar el emisor puede ser necesario volver a iniciar sesión.
+
 ## 1.2.0 publicada el 2027-01-01
 
 ### Antes de actualizar

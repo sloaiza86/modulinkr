@@ -16,7 +16,7 @@
   "confirmBoth": "Se restaurará primero el Servidor y después el Gateway.",
   "confirmServer": "Se reemplazarán los datos del Servidor con los de esta copia de seguridad.",
   "serverHost": "Nombre de host o dirección IP del Servidor",
-  "serverHostHelp": "Usa la dirección que tenía el Servidor cuando se creó la copia.",
+  "serverHostHelp": "Si el Servidor ya está instalado, usa su dirección actual. Si vas a instalarlo, usa la dirección que tenía cuando se creó la copia.",
   "backupFingerprint": "Huella de la copia del Servidor",
   "backupFingerprintHelp": "Introduce la huella que guardaste por separado al crear la copia.",
   "statusUnknown": "Se perdió la conexión. Comprueba si la restauración sigue en curso.",

@@ -445,6 +445,56 @@ class RecoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(SetupError, 'backup_server_destination_mismatch'):
                 transport.restore_server(remote, 'compose', source, 'a' * 64, 'server.test')
 
+    def test_previous_address_requires_a_confirmed_destination_before_local_preparation(self):
+        source = self.root / 'server.tar.gz'
+        self.write(source, b'archive')
+        snapshot, fingerprint = 'b' * 64, 'a' * 64
+        checks = dict(postgresql=True, keycloak=True, api=True, mqtt=True)
+        for mode in ('native', 'compose'):
+            current = {'mode': mode, 'runner_available': True}
+            old = dict(mode=mode, host='old.test', source_fingerprint=fingerprint, snapshot_id=snapshot)
+            confirmed = {**old, 'target_host': 'current.test'}
+            cases = (
+                (current, confirmed, True),
+                (current, {**old, 'host': 'current.test'}, True),
+                (current, old, False),
+                (current, {**old, 'target_host': 'other.test'}, False),
+                (current, {**confirmed, 'source_fingerprint': 'c' * 64}, False),
+                (current, {**confirmed, 'host': None}, False),
+                ({**current, 'mode': None}, confirmed, False),
+                ({**current, 'equipment_snapshot': snapshot, 'prepared_snapshot': snapshot}, confirmed, False),
+            )
+            for facts, summary, allowed in cases:
+                remote, prepare, checkpoint = Mock(), Mock(), Mock()
+                remote.connect.return_value = contextmanager(lambda: (yield Mock()))()
+                actions = []
+
+                def request(_run, action, _transfer, **data):
+                    actions.append(action)
+                    if action in ('inspect', 'restore'):
+                        self.assertEqual(data['host'], 'current.test')
+                        self.assertEqual(data['fingerprint'], fingerprint)
+                    return {'runtime': facts, 'write': {'offset': 7}, 'inspect': summary,
+                            'restore': {**summary, 'checks': checks}}.get(action, {})
+
+                with self.subTest(facts=facts, summary=summary), patch.object(transport, '_request', side_effect=request), \
+                        patch.object(transport, 'activate_recovered_backup_access') as activate:
+                    options = dict(prepare_install=prepare, bundle=Mock(), operation_id='d' * 32,
+                                   on_inspected=checkpoint)
+                    if allowed:
+                        result = transport.restore_server(remote, mode, source, fingerprint, 'current.test', **options)
+                        self.assertEqual(result['host'], summary['host'])
+                        checkpoint.assert_called_once_with(snapshot, suspended=False)
+                        activate.assert_called_once_with(remote, 'current.test')
+                    else:
+                        with self.assertRaisesRegex(SetupError, 'backup_server_destination_mismatch'):
+                            transport.restore_server(remote, mode, source, fingerprint, 'current.test', **options)
+                        checkpoint.assert_not_called()
+                        activate.assert_not_called()
+                        self.assertNotIn('restore', actions)
+                    self.assertEqual(actions[-1], 'cleanup')
+                    prepare.assert_not_called()
+
     def test_prepared_target_retries_installation_and_resumes_interrupted_restore(self):
         source = self.root / 'server.tar.gz'
         self.write(source, b'archive')
@@ -610,6 +660,14 @@ class RecoveryTests(unittest.TestCase):
                 patch.object(recovery.x509, 'load_pem_x509_certificate') as certificate:
             certificate.return_value.fingerprint.return_value = b'\xbb' * 32
             waiting = {**arguments, 'equipment_action': None}
+            self.target_api.mkdir(mode=0o700, exist_ok=True)
+            stale = self.target_api / recovery.server_endpoint.FILE
+            self.write(stale, b'{}')
+            with self.assertRaisesRegex(SetupError, 'backup_gateway_destination_conflict'):
+                recovery.recover_installation(**waiting)
+            request.assert_not_called()
+            self.assertEqual(stale.read_bytes(), b'{}')
+            stale.unlink()
             with self.assertRaisesRegex(SetupError, 'server_backup_trust_recovery_required'):
                 recovery.recover_installation(**waiting)
             merge_gateway.assert_not_called()

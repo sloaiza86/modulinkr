@@ -16,7 +16,7 @@
   "confirmBoth": "Se restaurarà prumèr eth Servidor e dempús eth Gateway.",
   "confirmServer": "Se remplaçaràn es donades deth Servidor damb es d’aguesta còpia de seguretat.",
   "serverHost": "Nòm d’ordenador o adreça IP deth Servidor",
-  "serverHostHelp": "Emplega era adreça qu’auie eth Servidor quan se creèc era còpia.",
+  "serverHostHelp": "S’eth Servidor ja ei installat, emplega era adreça actuau. Se l’as d’installar, emplega era adreça qu’auie quan se creèc era còpia.",
   "backupFingerprint": "Emprenta dera còpia deth Servidor",
   "backupFingerprintHelp": "Introdusís era emprenta que sauvères a despart en crear era còpia.",
   "statusUnknown": "Se perdec era connexion. Verifica s’era restauracion seguís en cors.",

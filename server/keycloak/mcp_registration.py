@@ -15,7 +15,7 @@ from .realm import LocalIdentity
 
 
 @contextmanager
-def registration_lock(identity):
+def registration_lock(identity, *, address_operation=False):
     # Se comparte el bloqueo del instalador sin recrear el directorio ni cambiar su modo.
     folder = identity.system.path(STATE_DIR)
     owner = identity.system.owner
@@ -28,6 +28,8 @@ def registration_lock(identity):
         if not stat.S_ISREG(info.st_mode) or info.st_uid != owner or info.st_mode & 0o077:
             raise ValueError('identity_mcp_lock_invalid')
         fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if not address_operation and (folder / 'server-address.pending').exists():
+            raise ValueError('server_address_pending')
         yield
     finally:
         os.close(descriptor)

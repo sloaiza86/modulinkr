@@ -106,6 +106,17 @@ class UpdateInputsTest(unittest.TestCase):
                 self.assertIn('api/' + name, targets)
                 self.assertNotIn('web/' + name, gateway)
 
+    def test_server_address_modules_reach_the_installed_api(self):
+        installer = runpy.run_path(str(release.ROOT / 'server/api/install_native_update.py'))
+        targets = installer['TARGETS']
+        packaged = {path for _, path in release.release_paths('server')}
+        for path in ('api/server_address.py', 'api/server_address_config.py', 'api/server_address_worker.py',
+                     'api/certificate_operation_worker.py', 'keycloak/https.py', 'keycloak/mcp_registration.py',
+                     'server-tls/renew_certificate.py'):
+            with self.subTest(path=path):
+                self.assertIn(installer['package_path'](path), packaged)
+                self.assertIn(path, targets)
+
     def test_gateway_package_loads_its_own_rak_policy(self):
         write_viewer(self.dist)
         web = self.dist.parents[1]

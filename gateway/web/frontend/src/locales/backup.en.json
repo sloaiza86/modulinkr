@@ -16,7 +16,7 @@
   "confirmBoth": "The Server will be restored first, followed by the Gateway.",
   "confirmServer": "The backup will replace the data on the Server.",
   "serverHost": "Server host name or IP address",
-  "serverHostHelp": "Use the address the Server had when the backup was created.",
+  "serverHostHelp": "If the Server is already installed, use its current address. For a new installation, use the address the Server had when the backup was created.",
   "backupFingerprint": "Server backup fingerprint",
   "backupFingerprintHelp": "Use the fingerprint you saved separately when you created the backup.",
   "statusUnknown": "The connection was lost. Check whether the restore is still running.",

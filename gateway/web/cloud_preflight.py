@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 import shlex
+import server_endpoint
 import sys
 
 from cloud_client import CloudClient, CloudSettings
@@ -30,6 +31,8 @@ def verify(environment, url=None):
         environment.get('MODULINKR_API_CERT_FILE', str(directory / 'client.pem')),
         environment.get('MODULINKR_API_KEY_FILE', str(directory / 'client.key')), ca,
         url or environment.get('MODULINKR_API_TRUSTED_ORIGIN', ''))
+    if not url:
+        configuration = server_endpoint.selected(configuration)
     configuration.require_trusted_origin()
     uid = local_uid(environment['MODULINKR_DB'])
     client = CloudClient(configuration)

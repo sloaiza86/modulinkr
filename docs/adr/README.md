@@ -22,6 +22,7 @@ Cada registro recoge el contexto, las alternativas, la decisión y sus consecuen
 | ADR-016 | [Temas estables para MQTT externo](016-mqtt-topics.md) | 1 de enero de 2027 | Aceptada |
 | ADR-017 | [Registro de aplicaciones y cambios de dirección del visor](017-identity-registration.md) | 1 de enero de 2027 | Aceptada |
 | ADR-018 | [Instalador del paquete por equipo](018-package-installer.md) | 1 de enero de 2027 | Aceptada |
+| ADR-019 | [Dirección común de los servicios del Servidor](019-server-address.md) | 2 de enero de 2027 | Aceptada |
 
 El criterio de identificación de capturas del ADR-005 se contrastó el 21 de diciembre de 2026.
 

@@ -16,7 +16,7 @@
   "confirmBoth": "Primeiro restaurarase o servidor e despois o Gateway.",
   "confirmServer": "Os datos da copia de seguranza substituirán os do servidor.",
   "serverHost": "Nome do servidor ou enderezo IP",
-  "serverHostHelp": "Usa o enderezo que tiña o servidor cando se creou a copia.",
+  "serverHostHelp": "Se o servidor xa está instalado, usa o seu enderezo actual. Se vas instalalo, usa o enderezo que tiña cando se creou a copia.",
   "backupFingerprint": "Pegada da copia do servidor",
   "backupFingerprintHelp": "Introduce a pegada que gardaches por separado ao crear a copia.",
   "statusUnknown": "Perdeuse a conexión. Comproba se a restauración segue en curso.",

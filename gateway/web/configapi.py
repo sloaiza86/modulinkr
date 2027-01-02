@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import glob
-import json
 import logging
 import firmwaremeta
 import os
+import re
+import server_endpoint
 import subprocess
 import sys
 import threading
@@ -163,6 +164,24 @@ def firmware_info():
             "flash_ready": bool(version and firmwaremeta.release_number(version) >= (0, 0, 82))}
 
 
+def _node_mqtt(env):
+    """Se usa el destino persistido del publicador aunque el entorno siga sin actualizar."""
+    try:
+        selected = server_endpoint.broker()
+        if selected is None:
+            host = env.get('MODULINKR_MQTT_HOST', '')
+            port = int(env.get('MODULINKR_MQTT_PORT') or 8883)
+        else:
+            host, port = selected
+        if (not isinstance(host, str) or not re.fullmatch(r'[A-Za-z0-9.:-]{1,253}', host)
+                or type(port) is not int or not 1 <= port <= 65535):
+            raise ValueError()
+    except (OSError, ValueError, RecursionError):
+        # Un archivo ilegible no permite volver a una dirección anterior.
+        host, port = '', None
+    return dict(host=host, port=port, authentication='client_certificate', tls=True)
+
+
 @router.get("/red")
 def red_params():
     """Se utiliza el perfil del Gateway para los parámetros compartidos del nodo."""
@@ -179,8 +198,7 @@ def red_params():
             return out
         out.update(profile.values)
         out['security'] = {'enabled': out.pop('security_enabled'), 'key': profile.key}
-        out['mqtt']['host'] = os.environ.get('MODULINKR_MQTT_HOST', '')
-        out['mqtt']['port'] = int(os.environ.get('MODULINKR_MQTT_PORT') or 8883)
+        out['mqtt'] = _node_mqtt(os.environ)
         out['source'] = 'gateway'
         return out
     if not GET_NET_SH.is_file():
@@ -215,15 +233,7 @@ def red_params():
         "enabled": env.get("MODULINKR_SEC_ENABLED", "0") == "1",
         "key": env.get("MODULINKR_SEC_KEY", ""),
     }
-    # El nodo debe publicar por NB-IoT al MISMO broker que el gateway (canal
-    # de respaldo hacia la misma nube): esos campos se fijan a los del
-    # gateway. El default de TLS es 1 (como en el servicio).
-    out["mqtt"] = {
-        "host":     env.get("MODULINKR_MQTT_HOST", ""),
-        "port":     _int("MODULINKR_MQTT_PORT"),
-        "authentication": "client_certificate",
-        "tls": True,
-    }
+    out["mqtt"] = _node_mqtt(env)
     if env.get("MODULINKR_LORA_BAND") in ('LF', 'HF'):
         out['band'] = env['MODULINKR_LORA_BAND']
         out['tx_power_dbm'] = _int('MODULINKR_TX_POWER_DBM')

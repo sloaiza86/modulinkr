@@ -16,7 +16,7 @@
   "confirmBoth": "Primer es restaurarà el servidor i després, el Gateway.",
   "confirmServer": "Les dades de la còpia de seguretat substituiran les del servidor.",
   "serverHost": "Nom de l’amfitrió o adreça IP del servidor",
-  "serverHostHelp": "Fes servir l’adreça que tenia el servidor quan vas crear la còpia.",
+  "serverHostHelp": "Si el servidor ja està instal·lat, fes servir l’adreça actual. Si l’has d’instal·lar, fes servir l’adreça que tenia quan vas crear la còpia.",
   "backupFingerprint": "Empremta de la còpia del servidor",
   "backupFingerprintHelp": "Introdueix l’empremta que vas desar per separat en crear la còpia.",
   "statusUnknown": "S’ha perdut la connexió. Comprova si la restauració continua.",
