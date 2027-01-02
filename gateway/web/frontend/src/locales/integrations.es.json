@@ -27,6 +27,7 @@
   "topic": "Temas MQTT",
   "selectAll": "Seleccionar todas",
   "selectResults": "Seleccionar resultados",
+  "nodeSelection": "{selected} de {total}",
   "pointLimit": "Puedes elegir hasta 256 puntos por lista. Acota la búsqueda o desmarca algunos puntos.",
   "noMatches": "Sin coincidencias. Prueba otra búsqueda.",
   "grantHelp": "El cliente podrá modificar los puntos seleccionados en el dispositivo.",

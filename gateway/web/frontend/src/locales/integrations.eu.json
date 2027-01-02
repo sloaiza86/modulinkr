@@ -27,6 +27,7 @@
   "topic": "MQTT gaiak",
   "selectAll": "Hautatu guztiak",
   "selectResults": "Hautatu emaitzak",
+  "nodeSelection": "{selected} / {total}",
   "pointLimit": "Gehienez 256 puntu hauta ditzakezu zerrenda bakoitzean. Mugatu bilaketa edo desmarkatu puntu batzuk.",
   "noMatches": "Ez dago bat datorren emaitzarik. Saiatu beste bilaketa batekin.",
   "grantHelp": "Bezeroak hautatutako puntuak aldatu ahal izango ditu gailuan.",

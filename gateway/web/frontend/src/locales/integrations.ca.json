@@ -27,6 +27,7 @@
   "topic": "Temes MQTT",
   "selectAll": "Selecciona-les totes",
   "selectResults": "Selecciona els resultats",
+  "nodeSelection": "{selected} de {total}",
   "pointLimit": "Pots triar fins a 256 punts per llista. Acota la cerca o desmarca alguns punts.",
   "noMatches": "No hi ha coincidències. Prova una altra cerca.",
   "grantHelp": "El client podrà modificar els punts seleccionats al dispositiu.",

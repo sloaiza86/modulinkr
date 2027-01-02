@@ -1,0 +1,13 @@
+.service44 .pointList44 [data-slot=accordion-item] { border-color: var(--grid) }
+.service44 .pointList44 [data-slot=accordion-trigger] {
+    min-height: 44px;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    padding-inline: 13px;
+    font: 650 15px/1.4 var(--num);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+.service44 .pointList44 [data-slot=accordion-trigger]:focus-visible { outline: 2px solid currentColor; outline-offset: -3px }
+.service44 .pointList44 .pointText44 { overflow-wrap: anywhere }
