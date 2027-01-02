@@ -82,12 +82,30 @@ def install(directory, script, package):
 def verify(result):
     output = result.stdout.replace(b'\r', b'')
     if result.returncode:
-        stage = 'installation'
-        for marker, name in ((b'Servicio de actualizaciones activo.', 'communications'),
-                             (b'Comunicaciones en ejecuci', 'https'), (b'Visor disponible por HTTPS.', 'code')):
-            if marker in output:
-                stage = name
-        raise RuntimeError(f'compose_check_failed_{stage}')
+        # Solo se publican etiquetas conocidas. El terminal podría incluir el código inicial.
+        stages = (
+            (b'.tar.gz: OK', 'package'), (b'Loaded image', 'images'),
+            (b'Las im\xc3\xa1genes no coinciden', 'image_identity'),
+            (b'compose.updates.yml', 'compose_config'),
+            (b'modulinkr-gateway-gateway', 'containers'),
+            (b'install_compose_updates.py', 'updates'),
+            (b'Servicio de actualizaciones activo.', 'communications'),
+            (b'Comunicaciones en ejecuci', 'https'), (b'Visor disponible por HTTPS.', 'code'),
+        )
+        stage = next((name for marker, name in reversed(stages) if marker in output), 'download')
+        reasons = ('path_invalid', 'path_untrusted', 'gateway_not_running', 'volume_invalid',
+                   'directory_untrusted', 'client_group_invalid', 'worker_unavailable', 'host_install_failed')
+        reason = next((s for s in reasons if ('update_compose_' + s).encode() in output), 'unknown')
+        if stage == 'updates':
+            base = Path('/usr/local/libexec/modulinkr-compose-updates/gateway')
+            print('worker', base.is_dir(), 'dependencies', (base / 'dependencies-ready').is_file(),
+                  'unit', Path('/etc/systemd/system/modulinkr-compose-updates-gateway.service').is_file())
+        if reason == 'path_untrusted':
+            for path in ('/opt', '/usr/local', '/usr/local/libexec', '/etc/systemd/system'):
+                if os.path.isdir(path):
+                    info = os.stat(path)
+                    print(path, info.st_uid, oct(info.st_mode & 0o777))
+        raise RuntimeError(f'compose_check_failed_{stage}_{reason}')
     if (f'URL https://{HOST}/setup'.encode() not in output.splitlines()
             or len(re.findall(rb'^CODE [0-9]{8}$', output, re.M)) != 1):
         raise RuntimeError('compose_setup_output_invalid')
