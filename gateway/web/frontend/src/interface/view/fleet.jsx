@@ -15,7 +15,7 @@ import interfaceMessages from '@/locales/messages.catalog'
 import * as React from 'react'
 import { motion } from 'framer-motion'
 import { WorkspaceButton, WorkspaceCard, WorkspaceInput } from './controls.jsx'
-import { workspaceLabels, navigationItems, toolbarLabels } from './labels.js'
+import { workspaceLabels, navigationItems, nodeLocationLabels, toolbarLabels } from './labels.js'
 import { settingsViews } from './settings-registry.js'
 import { settingsLabels } from './formatting.js'
 import { LauncherPosition } from './launcher.jsx'
@@ -200,11 +200,13 @@ function NetworkFleet({ edit: e, ord: t, sort: n }) {
       </div>
       {!m.length && (
         <p role="status" className="nothing">
-          {!network.ready && !network.error
-            ? interfaceMessages.bench.loading
-            : network.error
-              ? interfaceMessages.network.communication.nodeQueryError
-              : toolbarLabels.none}
+          {network.error || (r === 0 && network.catalogStatus === 'error')
+            ? interfaceMessages.network.communication.nodeQueryError
+            : !network.ready || (r === 0 && network.catalogStatus === 'loading')
+              ? interfaceMessages.bench.loading
+              : r === 0
+                ? nodeLocationLabels.empty
+                : toolbarLabels.none}
         </p>
       )}
       <div className="board equipment-grid units">
