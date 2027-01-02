@@ -11,6 +11,8 @@ case "$#:${1:-}" in
 esac
 [[ -d /run/systemd/system ]] || fail "Se requiere un sistema arrancado con systemd."
 if [[ "$mode" == native ]]; then
+    [[ ! -e /opt/modulinkr-compose && ! -L /opt/modulinkr-compose ]] ||
+        fail "Ya existe /opt/modulinkr-compose. Se conserva la instalación de Docker Compose."
     [[ -r /etc/os-release ]] || fail "Se requiere Debian o Ubuntu de 64 bits."
     . /etc/os-release
     arch=$(dpkg --print-architecture)

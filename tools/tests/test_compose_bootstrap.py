@@ -39,6 +39,7 @@ class BootstrapTests(unittest.TestCase):
         script = script.replace('/run/systemd/system', '.').replace('for path in /opt/', 'for path in ./opt/')
         script = script.replace('/var/lib/modulinkr', './var/lib/modulinkr').replace('/etc/modulinkr', './etc/modulinkr')
         script = script.replace('/usr/lib/modulinkr', './usr/lib/modulinkr')
+        script = script.replace('/opt/modulinkr-compose', './opt/modulinkr-compose')
         stub = r"""
 base=$PWD
 ip() { exit 91; }
@@ -72,6 +73,14 @@ sudo() { echo "$*" >>"$base/calls"; }
         self.assertNotEqual(self.invoke('--docker', terminal=False).returncode, 0)
         self.assertFalse(self.calls.exists())
         self.assertFalse(self.downloads.exists())
+
+    def test_native_install_preserves_existing_compose_directory(self):
+        (self.root / 'opt/modulinkr-compose').mkdir(parents=True)
+        result = self.invoke()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'modulinkr-compose', result.stderr)
+        self.assertFalse(self.downloads.exists())
+        self.assertFalse(self.calls.exists())
 
     def test_signed_download_for_both_architectures_before_sudo(self):
         for kernel, arch in (('x86_64', 'amd64'), ('aarch64', 'arm64')):
