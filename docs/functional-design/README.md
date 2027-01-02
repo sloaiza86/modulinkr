@@ -262,6 +262,8 @@ Los permisos de BACnet/IP, MQTT externo, PostgreSQL externo y MCP se conceden po
 
 En MQTT externo y MCP se autoriza el acceso por cliente y punto. Para seleccionar puntos al crear un cliente se requieren los permisos de configuración y gestión de accesos. La autorización de escrituras externas es independiente del envío de escrituras desde el visor.
 
+Las lecturas y las escrituras se agrupan por número de nodo en listas independientes. Si solo hay un nodo, se muestra abierto. Si hay varios, se pueden desplegar a la vez. Al buscar se abren los grupos con coincidencias. Al borrar la búsqueda se recuperan los grupos que estaban abiertos y se conserva la selección actual. **Seleccionar todas** incluye los grupos cerrados. **Seleccionar resultados** afecta solo a las coincidencias. Cada lista admite hasta 256 puntos.
+
 En [MQTT externo](../../server/external-mqtt.md) se anticipa el identificador de cliente. Los nuevos temas legibles se asignan al crear el acceso. Distinguen el nodo y el ID del punto aunque se repita su nombre visible. Las suscripciones se conservan al renombrar un equipo. Los accesos anteriores mantienen sus credenciales y sus temas.
 
 En [MCP](../../server/external-mcp.md) se conecta un asistente compatible desde el enlace del servicio, se registra una aplicación desde el visor o se crea un acceso para una automatización. El registro no concede acceso a las mediciones. Se eligen las lecturas, el histórico y las órdenes autorizadas. Se puede consultar la última actividad de cada acceso y revocarlo por separado.
