@@ -21,6 +21,9 @@ El campo ``openapi`` indica la versión de la especificación que describe ese c
      - |server-api|
      - |server-openapi|
 
+Descarga el esquema OpenAPI del `Gateway <openapi/gateway.json>`__ o del
+`Servidor <openapi/server.json>`__ para consultar los modelos de cada operación.
+
 El Gateway utiliza el valor predeterminado de FastAPI para ``info.version``.
 El Servidor fija ese valor al crear la aplicación.
 
@@ -165,5 +168,9 @@ Se excluyen las rutas que la aplicación oculta del esquema. Para una ruta
 con varios métodos que comparten ``operationId``, la copia documental
 añade el método al identificador y conserva el valor emitido por FastAPI
 en ``x-fastapi-operation-id``. Se mantiene el método y la ruta originales.
+En las rutas del Gateway ``/realms/modulinkr/{tail}`` y ``/resources/{tail}``,
+el controlador lee la ruta completa. La copia documental declara
+``tail`` como parámetro de ruta. Puede abarcar varios segmentos.
+
 El esquema por sí solo no acredita que una cuenta pueda ejecutar la
 operación ni que un equipo haya aplicado un cambio.
