@@ -25,7 +25,9 @@ ALARM_PACKAGE = 'systemd/' + ALARMS
 API_PACKAGE = 'systemd/' + API
 CONSUMER = 'modulinkr-consumer.service'
 OPTIONAL_UNITS = (ALARMS, CONSUMER, 'modulinkr-external-mqtt.service', 'modulinkr-query-access.service',
-                  'modulinkr-monitor.service', 'modulinkr-external-mcp.service', 'modulinkr-mcp-registration.service')
+                  'modulinkr-monitor.service', 'modulinkr-external-mcp.service', 'modulinkr-mcp-registration.service',
+                  'modulinkr-server-tls-renewal.service')
+RENEWAL = 'server-tls/renew_certificate.py'
 RECOVERY = 'modulinkr-server-package-recovery.service'
 BASELINE = '014_history_time_index.sql'
 HISTORY_MIGRATION = '017_replacement_history_readers.sql'
@@ -47,6 +49,8 @@ TARGETS = frozenset({
     'api/external_mcp.py', 'api/reading_queries.py', 'api/mcp_identity.py', 'api/mcp_service.py',
     'api/mcp_commands.py', 'api/mcp_directory.py', 'api/mcp_install.py', 'api/mcp_access.sql',
     'api/mcp_connect.py', 'api/mcp_registration.py', 'api/viewer_address.py',
+    'api/server_address.py', 'api/server_address_config.py', 'api/server_address_worker.py',
+    'api/certificate_operation_worker.py', 'keycloak/mcp_registration.py', RENEWAL,
     'api/query_access.py', 'api/query_access.sql', 'api/operation_routes.py', 'api/mqtt_installation.py',
     'api/initial_admin.py', 'api/user_history.py', 'api/user_management.py', 'api/user_provider.py',
     'api/user_routes.py', 'api/user_store.py', 'api/update_routes.py', 'api/update_schedules.py',
@@ -149,6 +153,11 @@ def check_runtime(updater, *, require_active):
     return (API, *active)
 
 
+def package_path(target):
+    # La unidad de certificados importa el módulo desde server-tls.
+    return 'renew_certificate.py' if target == RENEWAL else target
+
+
 def local_package(updater, package, digest, staging):
     protected_source(package.parent, directory=True)
     info = protected_source(package)
@@ -161,7 +170,7 @@ def local_package(updater, package, digest, staging):
                                   {'size': info.st_size, 'sha256': digest}, artifact)
     content = staging / 'contents'
     files = updater.extract('server', artifact, content)
-    if not (TARGETS | {'db/migrations/' + migration for migration in MIGRATIONS}) <= files:
+    if not ({package_path(path) for path in TARGETS} | {'db/migrations/' + migration for migration in MIGRATIONS}) <= files:
         raise ValueError('native_update_package_incomplete')
     return content
 
@@ -184,7 +193,7 @@ def install(updater, package, digest, transaction, units):
         targets = TARGETS | {capture} if updater.enrolled_backup_capture(staging / capture) else TARGETS
         changed = {}
         for relative, target in transaction.file_targets(*split_targets(targets)):
-            incoming = staging / relative
+            incoming = staging / package_path(relative)
             incoming_digest = file_digest(incoming)
             if not target.is_file() or file_digest(target) != incoming_digest:
                 changed[relative] = incoming_digest
@@ -204,7 +213,7 @@ def install(updater, package, digest, transaction, units):
             updater.systemctl('stop', *units)
             apply_migration(updater, staging, transaction=transaction, digest=digest)
             for relative, target in transaction.file_targets(runtime_files, unit_files):
-                updater.write_bytes(target, (staging / relative).read_bytes(), 0o755 if relative == capture else 0o644)
+                updater.write_bytes(target, (staging / package_path(relative)).read_bytes(), 0o755 if relative == capture else 0o644)
             if unit_files:
                 updater.systemctl('daemon-reload')
             started_at = time.time()

@@ -112,6 +112,39 @@ el origen configurado en ``origin``. Se rechaza una dirección no válida
 con 400 y un cambio incompatible con la configuración vigente con 409.
 La operación no modifica el DNS, los certificados ni el túnel de acceso.
 
+Dirección del Servidor
+----------------------
+
+El Gateway devuelve en ``GET /api/server-address`` el nombre en uso
+(``host``), el permiso para cambiarlo (``can_change``) y la operación
+pendiente de la cuenta (``pending``). El valor de ``host`` identifica el
+equipo sin incluir el protocolo, el puerto ni la ruta de cada servicio.
+La dirección de acceso al visor se gestiona por separado.
+
+* ``POST /api/server-address/prepare`` recibe ``host``. Tras comprobar el
+  destino, ``pending`` contiene el identificador de la solicitud
+  (``request_id``), el nombre propuesto y las listas ``nodes`` y ``clients``.
+  Si ``incomplete`` es verdadero, puede haber otros nodos o clientes que
+  necesiten cambiar de dirección.
+* ``POST /api/server-address/confirm`` y ``POST /api/server-address/cancel``
+  reciben ``request_id``. Se comprueba que la solicitud pertenece a la
+  misma cuenta. Si se pierde la respuesta, se consulta el estado de la
+  operación antes de volver a intentarlo.
+
+El Gateway usa ``POST /api/v1/server-address`` con autenticación TLS mutua.
+Genera un ``request_id`` de 32 dígitos hexadecimales en minúsculas.
+Las acciones ``prepare`` y ``apply`` requieren además la autorización de la
+misma cuenta administradora por la conexión de confianza. La primera
+incluye el nombre anterior en ``previous`` y el propuesto en ``host``.
+El Gateway contrasta el certificado anunciado por el Servidor con el del
+nuevo destino antes de usar allí su certificado de cliente.
+
+Las acciones ``status``, ``confirm`` y ``cancel`` permiten al mismo Gateway
+consultar y terminar esa operación aunque haya cambiado el emisor de
+identidad. El estado ``applied`` indica que el Servidor espera la
+confirmación del Gateway. El cambio termina con ``confirmed``. Si la
+recuperación no se completa, se conserva la solicitud para reanudarla.
+
 Accesos de MQTT externo
 -----------------------
 

@@ -87,6 +87,18 @@ class NativeBackupRuntimeInstallTests(unittest.TestCase):
             self.assertFalse((self.root / member).exists())
         self.assertFalse(self.transaction.directory.exists())
 
+    def test_certificate_worker_uses_the_installed_helper_and_can_recover_it(self):
+        helper = self.root / native_update.RENEWAL
+        helper.parent.mkdir()
+        helper.write_text('before')
+        (self.package / 'renew_certificate.py').write_text('after')
+        with patch.object(native_update, 'TARGETS', native_update.TARGETS | {native_update.RENEWAL}):
+            self.install()
+            self.assertEqual(helper.read_text(), 'after')
+            self.assertFalse((self.root / 'renew_certificate.py').exists())
+            native_update.rollback(update_install, self.digest, self.transaction)
+            self.assertEqual(helper.read_text(), 'before')
+
     def test_failed_readiness_restores_application_and_removes_new_helper(self):
         self.check.side_effect = [update_install.UpdateError('update_server_health_check_failed'), None]
         with self.assertRaisesRegex(update_install.UpdateError, 'update_server_health_check_failed'):
