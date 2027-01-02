@@ -140,6 +140,7 @@ jobs:
           export PYTHONPATH="$PWD/gateway/web/tests:$PWD/gateway/service/tests:$PYTHONPATH"
           python -m unittest test_user_permissions test_firmware_schedule test_firmware_campaigns test_firmware_install_check
           python -m unittest test_server_address test_cellular_endpoint test_operating_gateway_recovery
+          python -m unittest test_viewer_address test_integration_api.AdminTests
       - name: Verify the Server API and broker
         if: contains(needs.scope.outputs.components, 'server')
         run: |
