@@ -75,6 +75,28 @@ def read(directory_path=None):
     return state
 
 
+def broker():
+    """Se usa el mismo destino al publicar, dar de alta un nodo y leer su configuración."""
+    active = read().get('active')
+    if active:
+        return active['host'], active['port']
+    path = os.environ.get('MODULINKR_MQTT_CONNECTION_FILE', '/etc/modulinkr/mqtt-client/connection.json')
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return None
+    with os.fdopen(fd, 'rb') as stream:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > 1024:
+            raise ValueError('mqtt_configuration_invalid')
+        value = json.loads(stream.read(1025))
+    if (not isinstance(value, dict) or set(value) != {'host', 'port'} or
+            not isinstance(value['host'], str) or type(value['port']) is not int or not 1 <= value['port'] <= 65535 or
+            not re.fullmatch('[A-Za-z0-9.:-]{1,253}', value['host'])):
+        raise ValueError('mqtt_configuration_invalid')
+    return value['host'], value['port']
+
+
 def save(state):
     from cloud_identity import private_directory, write_atomic
     path = private_directory(directory())
@@ -103,7 +125,11 @@ def selected(configuration):
         original = replace(configuration, url=configuration.url or active['url'],
                            trusted_origin=configuration.trusted_origin or active['origin'], deployment_id=deployment)
         original.require_trusted_origin()
-        replace(original, trusted_origin=active['origin']).require_trusted_origin()
+        # Tras la recuperación, el perfil puede incluir ya la dirección confirmada.
+        candidate = replace(original, trusted_origin=active['origin'])
+        if urlsplit(original.url).hostname == active['host']:
+            candidate = replace(candidate, approved_host=active['host'])
+        candidate.require_trusted_origin()
         result = replace(original, url=at_host(original.url, active['host']), approved_host=active['host'])
         result.require_trusted_origin()
         return result

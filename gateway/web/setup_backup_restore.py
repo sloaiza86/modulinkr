@@ -37,6 +37,7 @@ import netstatus
 from node_config_outbox import OutboxError, check_backup_key, read_backup_key
 from server_backup_transport import FINGERPRINT as BACKUP_DIGEST, SERVER_MEMBER, activate_recovered_backup_access
 from server_backup_transport import confirm_equipment, require_equipment_recovery, restore_server
+import server_endpoint
 import settingsapi
 from setup_deployment import recovery_gateway_tls
 from setup_ssh import FINGERPRINT as SSH_FINGERPRINT, host_address
@@ -454,6 +455,9 @@ def recover_installation(*, remote, mode, origin, state, token, gateway_stage, g
     if directory.lstat().st_uid != os.geteuid():
         raise SetupError('backup_storage_unavailable')
     api, mqtt, connection = _destination_paths()
+    # Un equipo por activar no puede heredar una selección ni una operación anterior.
+    if os.path.lexists(IDENTITY_DIRECTORY / server_endpoint.FILE):
+        raise SetupError('backup_gateway_destination_conflict')
     promotion = directory / 'credentials-promoting.json'
     placeholders = _preinstalled_request(api, uid) if not os.path.lexists(promotion) else None
     _verify_destinations((*api.values(), *mqtt.values(), connection), promotion, placeholders)

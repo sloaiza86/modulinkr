@@ -660,6 +660,14 @@ class RecoveryTests(unittest.TestCase):
                 patch.object(recovery.x509, 'load_pem_x509_certificate') as certificate:
             certificate.return_value.fingerprint.return_value = b'\xbb' * 32
             waiting = {**arguments, 'equipment_action': None}
+            self.target_api.mkdir(mode=0o700, exist_ok=True)
+            stale = self.target_api / recovery.server_endpoint.FILE
+            self.write(stale, b'{}')
+            with self.assertRaisesRegex(SetupError, 'backup_gateway_destination_conflict'):
+                recovery.recover_installation(**waiting)
+            request.assert_not_called()
+            self.assertEqual(stale.read_bytes(), b'{}')
+            stale.unlink()
             with self.assertRaisesRegex(SetupError, 'server_backup_trust_recovery_required'):
                 recovery.recover_installation(**waiting)
             merge_gateway.assert_not_called()

@@ -17,6 +17,7 @@ from gateway_replacement_access import _lock, _service_root
 import identity
 from identity_session import IdentitySettings
 import netstatus
+import server_endpoint
 from server_backup_transport import FINGERPRINT, activate_recovered_backup_access, confirm_equipment, require_equipment_recovery
 import setup_backup_restore as recovery
 from setup_ssh import FINGERPRINT as SSH_FINGERPRINT, host_address
@@ -35,14 +36,23 @@ def _physical_uid():
         raise SetupError('backup_gateway_identity_invalid') from None
 
 
-def _settings(data, *, deployment, origin, host):
+def _settings(data, *, deployment, origin, host, current=False):
     try:
         settings = IdentitySettings(**json.loads(data))
+        if current:
+            state = server_endpoint.read(recovery.IDENTITY_DIRECTORY)
+            if state.get('operation'):
+                raise SetupError('gateway_replacement_busy')
+            active = state.get('active')
+            if active:
+                if active['deployment_id'] != deployment:
+                    raise ValueError()
+                settings = replace(settings, issuer=server_endpoint.at_host(settings.issuer, active['host']))
         if (settings.client_id != 'gateway-' + deployment or settings.public_origin != origin or
                 settings.issuer != _service_root(host) + '/realms/modulinkr'):
             raise ValueError()
         return settings
-    except (TypeError, ValueError):
+    except (OSError, TypeError, ValueError):
         raise SetupError('backup_gateway_identity_invalid') from None
 
 
@@ -145,7 +155,7 @@ def recover_operating_gateway(*, remote, mode, server_host, origin, deployment, 
             raise SetupError('gateway_replacement_busy')
         validate_session()
         live_identity = recovery._read_private(identity_file, limit=16384)
-        settings = _settings(live_identity, deployment=deployment, origin=origin, host=server_host)
+        settings = _settings(live_identity, deployment=deployment, origin=origin, host=server_host, current=True)
         identity_digest = sha256(live_identity).hexdigest()
         receipt = require_equipment_recovery(remote, mode, snapshot_id, operation_id=operation_id)
         intent = directory / 'intent.json'

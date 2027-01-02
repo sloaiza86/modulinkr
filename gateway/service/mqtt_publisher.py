@@ -14,7 +14,6 @@ import identity
 import json
 import logging
 import os
-import re
 import ssl
 import sqlite3
 import time
@@ -256,20 +255,8 @@ class MqttPublisher:
         return tuple(values)
 
     def _connection(self):
-        from pathlib import Path
         from mqtt_identity_service import selected_broker
-        active = selected_broker()
-        if active:
-            return active
-        path = Path(os.environ.get('MODULINKR_MQTT_CONNECTION_FILE', '/etc/modulinkr/mqtt-client/connection.json'))
-        if not path.exists(): return None
-        if path.is_symlink() or path.stat().st_size > 1024: raise ValueError('mqtt_configuration_invalid')
-        value = json.loads(path.read_text())
-        if (not isinstance(value, dict) or set(value) != {'host', 'port'} or
-                not isinstance(value['host'], str) or type(value['port']) is not int or not 1 <= value['port'] <= 65535 or
-                not re.fullmatch('[A-Za-z0-9.:-]{1,253}', value['host'])):
-            raise ValueError('mqtt_configuration_invalid')
-        return value['host'], value['port']
+        return selected_broker()
 
     def _reload_credentials(self, *, restoring=False):
         if not self._has_started: return

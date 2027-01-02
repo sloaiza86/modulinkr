@@ -159,6 +159,7 @@ class PublisherDestinationTests(unittest.TestCase):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.endpoint = root / 'connection.json'
         self.enterContext(patch.dict(os.environ, {
+            'MODULINKR_API_CERT_FILE': str(root / 'client.pem'),
             'MODULINKR_MQTT_CONNECTION_FILE': str(self.endpoint),
             'MODULINKR_MQTT_CAFILE': str(root / 'broker-ca.pem'),
             'MODULINKR_MQTT_CERTFILE': str(root / 'client.pem'),
@@ -200,6 +201,18 @@ class PublisherDestinationTests(unittest.TestCase):
                         self.client.connect_async.assert_called_once_with(endpoint['host'], endpoint['port'], keepalive=60)
                     finally:
                         publisher.stop()
+
+    def test_confirmed_server_overrides_old_profile_for_both_publisher_and_commissioning(self):
+        os.environ.update(MODULINKR_INSTALLATION_PLATFORM='container', MODULINKR_MQTT_HOST=OLD['host'])
+        self.endpoint.write_text(json.dumps(OLD))
+        active = dict(NEW, url='https://192.0.2.10/api', origin='https://192.0.2.10', deployment_id=DEPLOYMENT)
+        configapi.server_endpoint.save(dict(active=active))
+        publisher = MqttPublisher(self.buffer)
+        self.assertEqual(publisher._connection(), (NEW['host'], NEW['port']))
+        self.assertEqual(configapi.red_params()['mqtt'], dict(NEW, tls=True, authentication='client_certificate'))
+        self.endpoint.with_name(configapi.server_endpoint.FILE).write_text('{')
+        self.assertRaises(ValueError, publisher._connection)
+        self.assertEqual(configapi.red_params()['mqtt']['host'], '')
 
     def test_only_absent_file_allows_environment_fallback(self):
         os.environ.update(MODULINKR_INSTALLATION_PLATFORM='container', MODULINKR_MQTT_HOST=OLD['host'])

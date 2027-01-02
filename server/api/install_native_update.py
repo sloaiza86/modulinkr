@@ -50,7 +50,7 @@ TARGETS = frozenset({
     'api/mcp_commands.py', 'api/mcp_directory.py', 'api/mcp_install.py', 'api/mcp_access.sql',
     'api/mcp_connect.py', 'api/mcp_registration.py', 'api/viewer_address.py',
     'api/server_address.py', 'api/server_address_config.py', 'api/server_address_worker.py',
-    'api/certificate_operation_worker.py', 'keycloak/mcp_registration.py', RENEWAL,
+    'api/certificate_operation_worker.py', 'keycloak/https.py', 'keycloak/mcp_registration.py', RENEWAL,
     'api/query_access.py', 'api/query_access.sql', 'api/operation_routes.py', 'api/mqtt_installation.py',
     'api/initial_admin.py', 'api/user_history.py', 'api/user_management.py', 'api/user_provider.py',
     'api/user_routes.py', 'api/user_store.py', 'api/update_routes.py', 'api/update_schedules.py',

@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import glob
-import json
 import logging
 import firmwaremeta
 import os
 import re
-import stat
+import server_endpoint
 import subprocess
 import sys
 import threading
@@ -167,22 +166,13 @@ def firmware_info():
 
 def _node_mqtt(env):
     """Se usa el destino persistido del publicador aunque el entorno siga sin actualizar."""
-    path = os.environ.get('MODULINKR_MQTT_CONNECTION_FILE', '/etc/modulinkr/mqtt-client/connection.json')
     try:
-        try:
-            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-        except FileNotFoundError:
+        selected = server_endpoint.broker()
+        if selected is None:
             host = env.get('MODULINKR_MQTT_HOST', '')
             port = int(env.get('MODULINKR_MQTT_PORT') or 8883)
         else:
-            with os.fdopen(fd, 'rb') as stream:
-                info = os.fstat(fd)
-                if not stat.S_ISREG(info.st_mode) or info.st_size > 1024:
-                    raise ValueError()
-                saved = json.loads(stream.read(1025))
-            if not isinstance(saved, dict) or set(saved) != {'host', 'port'}:
-                raise ValueError()
-            host, port = saved['host'], saved['port']
+            host, port = selected
         if (not isinstance(host, str) or not re.fullmatch(r'[A-Za-z0-9.:-]{1,253}', host)
                 or type(port) is not int or not 1 <= port <= 65535):
             raise ValueError()

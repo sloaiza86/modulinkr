@@ -111,7 +111,7 @@ class UpdateInputsTest(unittest.TestCase):
         targets = installer['TARGETS']
         packaged = {path for _, path in release.release_paths('server')}
         for path in ('api/server_address.py', 'api/server_address_config.py', 'api/server_address_worker.py',
-                     'api/certificate_operation_worker.py', 'keycloak/mcp_registration.py',
+                     'api/certificate_operation_worker.py', 'keycloak/https.py', 'keycloak/mcp_registration.py',
                      'server-tls/renew_certificate.py'):
             with self.subTest(path=path):
                 self.assertIn(installer['package_path'](path), packaged)

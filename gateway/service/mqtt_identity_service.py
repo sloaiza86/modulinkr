@@ -39,8 +39,7 @@ MAX_ENDPOINT_BYTES = 4096
 
 def selected_broker():
     # El directorio web se resuelve desde el servicio, también sin PYTHONPATH.
-    active = server_endpoint.read().get('active')
-    return (active['host'], active['port']) if active else None
+    return server_endpoint.broker()
 
 
 def api_configuration():
