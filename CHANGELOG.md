@@ -2,6 +2,10 @@
 
 ## Cambios pendientes de publicación
 
+### Instalación con Docker Compose
+
+El instalador de GitHub prepara el Gateway con Docker Compose al usar la opción `--docker`. Comprueba la firma y el paquete, identifica la radio LoRa y verifica el arranque de los servicios antes de mostrar los datos del asistente. Sin argumentos se mantiene la instalación nativa en Debian y Ubuntu.
+
 ### Selección de variables por nodo
 
 En MCP y MQTT externo se pueden desplegar los nodos por separado para elegir las lecturas y escrituras. Al filtrar por nombre, **Seleccionar resultados** marca solo las coincidencias. Se conservan las variables elegidas al plegar un nodo o borrar la búsqueda.
