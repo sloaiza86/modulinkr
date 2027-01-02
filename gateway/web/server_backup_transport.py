@@ -571,7 +571,7 @@ def activate_recovered_backup_access(remote, host):
         LOG.warning('Scheduled backup access remains inactive after server restoration')
 
 
-def _upload_and_inspect_archive(run, transfer, source, size, mode, fingerprint, host):
+def _upload_and_inspect_archive(run, transfer, source, size, mode, fingerprint, host, *, installed=False):
     _request(run, 'start', transfer)
     digest = sha256()
     offset = 0
@@ -588,7 +588,18 @@ def _upload_and_inspect_archive(run, transfer, source, size, mode, fingerprint, 
         raise SetupError('backup_transfer_interrupted')
     options = dict(mode=mode, host=host, fingerprint=fingerprint, sha256=digest.hexdigest())
     summary = _request(run, 'inspect', transfer, timeout=480, **options)
-    if (summary.get('mode') != mode or summary.get('host') != host or summary.get('source_fingerprint') != fingerprint
+    # El nombre firmado se conserva. Solo el Servidor instalado puede acreditar un cambio de dirección.
+    original = summary.get('host')
+    if 'target_host' in summary:
+        if not installed or summary['target_host'] != host or original == host:
+            raise SetupError('backup_server_destination_mismatch')
+        try:
+            host_address(original)
+        except SetupError:
+            raise SetupError('backup_server_destination_mismatch') from None
+    elif original != host:
+        raise SetupError('backup_server_destination_mismatch')
+    if (summary.get('mode') != mode or summary.get('source_fingerprint') != fingerprint
             or not _registry_identifier(FINGERPRINT, summary.get('snapshot_id'))):
         raise SetupError('backup_server_destination_mismatch')
     return options, summary
@@ -612,12 +623,14 @@ def restore_server(remote, mode: str, path: Path, fingerprint: str, host: str, *
                 raise SetupError('backup_server_mode_conflict')
             if not facts['runner_available']:
                 provision_runner(run, (bundle or bundle_material)())
-            options, source_summary = _upload_and_inspect_archive(run, transfer, source, size, mode, fingerprint, host)
-            snapshot = source_summary['snapshot_id']
             prepared = facts.get('prepared_snapshot')
+            equipment_snapshot = facts.get('equipment_snapshot')
+            installed = runtime is not None and prepared is None and equipment_snapshot is None
+            options, source_summary = _upload_and_inspect_archive(
+                run, transfer, source, size, mode, fingerprint, host, installed=installed)
+            snapshot = source_summary['snapshot_id']
             if prepared is not None and prepared != snapshot:
                 raise SetupError('backup_server_destination_mismatch')
-            equipment_snapshot = facts.get('equipment_snapshot')
             if equipment_snapshot is not None and equipment_snapshot != snapshot:
                 raise SetupError('backup_server_destination_mismatch')
             if prepared == snapshot and equipment_snapshot != snapshot:

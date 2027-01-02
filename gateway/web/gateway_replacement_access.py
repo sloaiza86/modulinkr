@@ -14,6 +14,7 @@ import socket
 import ssl
 import stat
 import time
+from urllib.parse import urlsplit
 
 import httpx
 from cryptography import x509
@@ -453,7 +454,8 @@ def _verify(stage, scope, configuration, mqtt):
                 or broker.get('mtls_enabled') is not True):
             raise ValueError()
         host, port, authority = host_address(broker['host']), broker['port'], broker['server_ca']
-        if (type(port) is not int or not 1 <= port <= 65535 or not isinstance(authority, str)
+        if (host != urlsplit(configuration.base_url()).hostname
+                or type(port) is not int or not 1 <= port <= 65535 or not isinstance(authority, str)
                 or not authority.isascii() or not 1 <= len(authority) <= 32768):
             raise ValueError()
         x509.load_pem_x509_certificates(authority.encode())

@@ -197,6 +197,20 @@ class ReplacementTests(unittest.TestCase):
             client.return_value.close.assert_called_once()
             connect.assert_not_called()
 
+    def test_restore_rejects_an_old_broker_before_connecting(self):
+        scope = {'deployment_id': PREVIOUS, 'device_uid': DEVICE}
+        settings = CloudSettings('https://new.test:8444/api/v1', '', '', deployment_id=PREVIOUS)
+        with patch.object(replacement, 'CloudClient') as client, patch.object(replacement, '_mqtt_connect') as connect, \
+                patch.object(replacement.x509, 'load_pem_x509_certificates') as load:
+            client.return_value.request.side_effect = [
+                {**scope, 'purpose': 'gateway_api'}, dict(connected=True, current=True),
+                dict(deployment_id=PREVIOUS, mtls_enabled=True, host='old.test', port=8883, server_ca='old'),
+                dict(deployment_id=PREVIOUS, changes=[])]
+            with self.assertRaisesRegex(SetupError, 'gateway_replacement_verification_failed'):
+                replacement._verify(self.stage, scope, settings, self.stage)
+            load.assert_not_called()
+            connect.assert_not_called()
+
     @staticmethod
     def profile(_connection, _mode, stage, scope, _origin, _host, directory):
         return stage / 'identity.json', CloudSettings('https://server.test:8444', str(directory / 'client.pem'),

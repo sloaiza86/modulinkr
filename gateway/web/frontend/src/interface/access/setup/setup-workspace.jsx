@@ -51,7 +51,7 @@ const initialDetails = {
 const hostPattern = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/i;
 const publicDomain = /\.[a-z][a-z0-9-]*$/i;
 function validAddress(address, install) {
-    if (install) {
+    if (install || !address.includes('://')) {
         if (!hostPattern.test(address) && !/^\[[0-9a-f:]+\]$/i.test(address))
             return false;
         try {
@@ -63,7 +63,7 @@ function validAddress(address, install) {
     }
     try {
         const url = new URL(address);
-        return url.protocol === 'https:' && !url.username && !url.password && url.pathname === '/' && !url.search && !url.hash;
+        return url.protocol === 'https:' && !url.username && !url.password && ['/', '/api/v1', '/api/v1/'].includes(url.pathname) && !url.search && !url.hash;
     }
     catch {
         return false;
@@ -518,7 +518,7 @@ export default function SetupWorkspace({ dark, openLogin }) {
         else if (stage === 'server') {
             const { address, host } = target;
             if (!validAddress(host, install) || (install && !validAddress(address, true))) {
-                setError(install ? 'host_invalid' : 'url_invalid');
+                setError(!install && host.includes('://') ? 'url_invalid' : 'host_invalid');
                 return;
             }
             if (!connectionChecked) {
@@ -592,10 +592,11 @@ export default function SetupWorkspace({ dark, openLogin }) {
                 setSshOverride(value.ssh);
                 changeDestination(details.mode, value.host);
             }}/>
-        : <Field data-invalid={error === 'url_invalid' || undefined}>
-            <FieldLabel htmlFor="review-address">{copy.serverUrl}</FieldLabel>
-            <Input id="review-address" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} required disabled={busy}
-              aria-invalid={error === 'url_invalid' || undefined} value={details.address} onChange={event => changeDestination(details.mode, event.target.value)}/>
+        : <Field data-invalid={invalidAddress || error === 'url_invalid' || undefined}>
+            <FieldLabel htmlFor="review-address">{targetLabels.serverHost}</FieldLabel>
+            <Input id="review-address" placeholder={labels.host} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} required disabled={busy}
+              aria-invalid={invalidAddress || error === 'url_invalid' || undefined} aria-describedby={invalidAddress || error === 'url_invalid' ? 'review-setup-error' : undefined}
+              value={details.address} onChange={event => changeDestination(details.mode, event.target.value)}/>
           </Field>;
     const summary = labels.summary;
     const destinationType = install ? (dock ? summary.container : summary.native) : summary.existing;
@@ -863,7 +864,7 @@ export default function SetupWorkspace({ dark, openLogin }) {
                     </ItemGroup>
                   </div>
                 </>}
-                {visibleError && !(stage === 'account' && install && passwordError) && <FieldError role="alert" tabIndex={-1}>{visibleError}</FieldError>}
+                {visibleError && !(stage === 'account' && install && passwordError) && <FieldError id="review-setup-error" role="alert" tabIndex={-1}>{visibleError}</FieldError>}
               </FieldGroup>
             </CardContent>
             {!installationProblem && !startupProblem && <CardFooter className="flex-wrap justify-end gap-2 py-4 sm:py-5">
