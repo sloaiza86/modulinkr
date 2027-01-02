@@ -209,6 +209,10 @@ def unpack(package, digest, directory):
                     with kit.extractfile(member) as data, target.open('xb') as output:
                         shutil.copyfileobj(data, output, 1024 * 1024)
                     target.chmod(0o644)
+    # Las ACL predeterminadas de /opt pueden prevalecer sobre la umask.
+    # Solo se ajusta la copia nueva, todavía dentro del directorio privado.
+    for folder, _, _ in os.walk(directory):
+        os.chmod(folder, 0o755)
     for name in ('images.tar', 'server-image', 'VERSION', 'install-material/server-install.tar.gz',
                  'install-material/server-install.sig', 'deploy/install_compose_updates.py',
                  'gateway/service/update-catalog.pub', *('deploy/gateway/' + f for f in (*FILES, 'compose.updates.yml'))):
@@ -311,7 +315,9 @@ def install(package, digest, version, arch):
                              f'MODULINKR_INSTALL_MATERIAL={ROOT}/install-material\n')
             image = prepare_images(folder, version, arch, load=True)
             (folder / 'images.tar').unlink()
-            (folder / pending.name).write_text(f'{digest} {image} {ip}\n')
+            with (folder / pending.name).open('x') as stream:
+                os.fchmod(stream.fileno(), 0o600)
+                stream.write(f'{digest} {image} {ip}\n')
             folder.rename(ROOT)
 
     files = [GATEWAY / name for name in FILES]

@@ -205,6 +205,22 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(env.read_text(), content)
         self.assertFalse(any(' up ' in cmd or ' load ' in cmd for cmd in self.commands))
 
+    def test_new_installation_restricts_permissions_even_with_permissive_defaults(self):
+        # La instalación de ensayo omite el cambio de umask. Se reproduce la escritura heredada de /opt.
+        self.answers = {'install_compose_updates.py': subprocess.CalledProcessError(1, 'updates')}
+        previous = os.umask(0)
+        try:
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.invoke()
+        finally:
+            os.umask(previous)
+        root = self.app.ROOT
+        for path in (root, *root.rglob('*')):
+            self.assertEqual(path.stat().st_mode & 0o022, 0, path)
+        self.assertEqual(stat.S_IMODE((root / '.installing').stat().st_mode), 0o600)
+        self.answers.clear()
+        self.invoke()
+
     def test_failed_checks_do_not_report_success_and_resume_only_same_download(self):
         for step in ('install_compose_updates.py', 'is-active', 'ps --quiet communications',
                      'ps --quiet gateway', 'test -c', 'openssl x509'):
