@@ -1,0 +1,17 @@
+{
+  "name": "modulinkr-docs",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "build": "astro build",
+    "test": "node --test && node scripts/check.mjs",
+    "check:assembled": "node scripts/check.mjs --assembled"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.0",
+    "@astrojs/starlight": "0.43.4",
+    "astro": "7.5.8",
+    "parse5": "^8.0.0"
+  }
+}

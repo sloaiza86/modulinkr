@@ -23,6 +23,8 @@
 
 # Dependencias instaladas localmente
 node_modules/
+/portal/.astro/
+/portal/dist/
 __pycache__/
 *.pyc
 .venv/
