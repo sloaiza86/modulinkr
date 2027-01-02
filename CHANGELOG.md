@@ -2,6 +2,10 @@
 
 ## Cambios pendientes de publicación
 
+### Acceso de asistentes externos
+
+Al conectar un asistente por MCP, el visor avisa si la autorización apunta a una dirección distinta de la confirmada o si hace falta acceso a la red local. En **Cambiar dirección** se puede confirmar el dominio desde el que ya se ha abierto el visor. Si el asistente envía dos veces el mismo destino, se continúa con la autorización.
+
 ### Dirección del Servidor
 
 En una instalación nueva se indica una sola vez la dirección del Servidor. Para cambiarla, se abre **Servidor** en **Configuración** y se comprueba el nuevo destino en **Dirección del Servidor**. Antes de confirmar se pueden revisar los nodos y clientes que podrían necesitar un ajuste. La dirección del visor se conserva. Al cambiar el emisor puede ser necesario volver a iniciar sesión.

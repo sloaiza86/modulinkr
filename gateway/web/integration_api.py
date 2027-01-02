@@ -52,6 +52,13 @@ def public(value, service, created):
         extra = {'has_writes': status.get('has_writes') is True} if 'has_writes' in status else {}
         if service == 'mcp':
             data = select(status, ('installed', 'available', 'enabled', 'configured', 'issuer', 'resource'))
+            # Un Servidor anterior omite el campo. Un valor nulo indica que no hay destino confirmado.
+            if 'viewer_origin' in status:
+                origin = status['viewer_origin']
+                try:
+                    data['viewer_origin'] = setup_state.viewer_origin(origin) if origin is not None else None
+                except ValueError:
+                    raise CloudError('integration_response_invalid') from None
             data.update(extra)
             data['points'] = [select(point, POINT_FIELDS) for point in status['points']
                               if point['direction'] in ('read', 'write')]

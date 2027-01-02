@@ -88,17 +88,19 @@ Se crea la cuenta con una contraseña temporal o mediante un enlace de activaci�
 
 Si falta la confirmación, se consulta la solicitud original. Mientras la cuenta no figure en el directorio, se muestra el alta pendiente y se puede consultar de nuevo su estado. No se puede eliminar la cuenta propia, la inicial ni la del último administrador activo.
 
-El administrador puede cambiar la dirección HTTPS del visor desde **Estado del sistema**. Se distingue la dirección configurada de la que se está utilizando. El dominio y el certificado deben estar preparados. Tras comprobar el destino, ambas direcciones permiten el inicio de sesión hasta que el mismo administrador confirma el cambio desde la nueva. Al cancelar se conserva la anterior. La operación no cambia el nombre ni la IP del equipo.
+El administrador puede cambiar la dirección HTTPS del visor desde **Estado del sistema**. Se distingue la dirección configurada de la que se está utilizando. Se puede proponer el dominio ya abierto si está autorizado y difiere de la dirección configurada. El dominio y el certificado deben estar preparados. Tras comprobar el destino, el mismo administrador vuelve a iniciar sesión en la dirección propuesta y confirma el cambio. Hasta entonces se puede cancelar desde cualquiera de las dos direcciones. Se conserva el acceso por las IP de administración de la red local y la VPN. La operación no cambia el nombre ni la IP del equipo ni la dirección del Servidor.
+
+Al abrir la integración MCP y después de confirmar el cambio, se compara la dirección del visor registrada en el Servidor con la del Gateway cuando el Servidor facilita ese dato. Si difieren, se avisa antes de autorizar el acceso. Si se ha abierto el visor por un dominio y sigue configurada una IP privada, se advierte que la autorización puede fallar fuera de la red local o de la VPN.
 
 **Criterio de aceptación**
 
 Comprobar el alta con contraseña temporal, el envío del enlace, el fallo del correo y el rechazo del alta. Repetir la pulsación, retrasar la aparición de la cuenta en el directorio y reenviar una invitación fallida sin duplicar la cuenta. Al eliminar una cuenta admisible, se conservan las mediciones y la actividad y se retira su acceso.
 
-Probar un certificado sin confianza, un destino distinto y una interrupción. Confirmar que la dirección anterior sigue disponible antes de la confirmación. Verificar los retornos de inicio, cierre y recuperación de contraseña en la dirección nueva, la retirada de la anterior y la conservación de la cuenta y sus permisos.
+Probar un certificado sin confianza, un destino distinto y una interrupción. Repetir el cambio desde un dominio ya abierto. Comprobar que una sesión anterior a la verificación no permite confirmar y que se puede cancelar desde la dirección propuesta. Verificar los retornos de inicio, cierre y recuperación de contraseña en la dirección nueva, la retirada de la anterior salvo que sea una IP de administración y la conservación de la cuenta y sus permisos. Contrastar el aviso de MCP con un destino distinto, uno coincidente y un Servidor que omite el campo.
 
 **Pruebas relacionadas**
 
-[test_identity_mail.py](../../server/api/tests/test_identity_mail.py), [test_user_management_api.py](../../gateway/web/tests/test_user_management_api.py), [test_lirki_cleanup.py](../../gateway/web/tests/test_lirki_cleanup.py), [test_viewer_address.py](../../gateway/web/tests/test_viewer_address.py), [test_viewer_binding.py](../../server/api/tests/test_viewer_binding.py).
+[test_identity_mail.py](../../server/api/tests/test_identity_mail.py), [test_user_management_api.py](../../gateway/web/tests/test_user_management_api.py), [test_lirki_cleanup.py](../../gateway/web/tests/test_lirki_cleanup.py), [test_viewer_address.py](../../gateway/web/tests/test_viewer_address.py), [viewer-address.test.mjs](../../gateway/web/frontend/tests/viewer-address.test.mjs), [test_integration_api.py](../../gateway/web/tests/test_integration_api.py), [test_viewer_binding.py](../../server/api/tests/test_viewer_binding.py).
 
 **Pendiente de validación integral**
 

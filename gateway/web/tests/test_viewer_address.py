@@ -1,5 +1,7 @@
 """Cambio de dirección con la sesión real del visor y un proveedor local de prueba."""
+from dataclasses import replace
 import json
+import os
 from pathlib import Path
 import secrets
 import sys
@@ -106,6 +108,68 @@ class ViewerAddressTests(unittest.TestCase):
         self.assertIsNone(self.old.post(API + '/cancel', json={}).json()['pending_origin'])
         self.assertEqual(self.old.get(NEW + '/auth/session').status_code, 403)
         self.assertEqual(self.file.read_bytes(), before)
+
+    def test_open_management_address_requires_new_login_and_keeps_lan_and_vpn(self):
+        primary = 'https://192.168.1.15'
+        vpn = 'https://10.8.0.4'
+        self.enterContext(patch.dict(os.environ, {'MODULINKR_SETUP_ORIGIN': primary,
+                                                 'MODULINKR_MANAGEMENT_IPV4': '10.8.0.4'}))
+        self.manager.settings = replace(self.manager.settings, public_origin=primary)
+        self.file.write_text(json.dumps(vars(self.manager.settings)))
+        self.remote.return_value = {'origin': primary}
+        # El nombre ya se ha autorizado para esta instalación. No se toma de Host.
+        allowed = viewer_address.setup_state.management_origins
+        self.enterContext(patch.object(viewer_address.setup_state, 'management_origins',
+                                       lambda origin: (*allowed(origin), NEW)))
+        browser = self.login(NEW)
+        self.assertEqual(browser.get(API).json()['configured_origin'], primary)
+        self.assertEqual(browser.post(API + '/prepare', json={'origin': NEW}).json(), {'origin': NEW})
+        check = self.enterContext(TestClient(self.app, base_url=NEW))
+        marker = {'X-Modulinkr-Viewer-Check': '1'}
+        for invalid in ({}, marker | {'origin': primary}, marker | {'sec-fetch-site': 'cross-site'},
+                        marker | {'host': 'unrelated.example.test'}, marker | {'authorization': 'invalid'}):
+            self.assertEqual(check.get(API + '/check', headers=invalid).status_code, 404)
+        self.assertEqual(browser.get(API + '/check', headers=marker).status_code, 404)
+        proof = check.get(API + '/check', headers=marker).json()
+        self.assertEqual(self.login(NEW, 'other').post(API + '/verify', json=proof).status_code, 403)
+        pending = browser.post(API + '/verify', json=proof).json()
+        self.assertEqual(pending['pending_origin'], NEW)
+        self.assertFalse(pending['can_confirm'])
+        self.assertEqual(browser.post(API + '/confirm', json={}).status_code, 403)
+        self.assertEqual(self.login(NEW, 'other').post(API + '/confirm', json={}).status_code, 403)
+        self.assertEqual(browser.post(API + '/verify', json=proof).status_code, 409)
+        self.remote.return_value = {'origin': NEW}
+        self.assertEqual(self.login(NEW).post(API + '/confirm', json={}).json()['configured_origin'], NEW)
+        self.change.load(self.manager.settings)
+        for origin in (primary, vpn, NEW):
+            self.assertEqual(self.login(origin).get(API).json()['current_origin'], origin)
+        self.assertEqual(check.get('https://another.example.test/auth/session').status_code, 403)
+
+    def test_cancel_from_candidate_and_reopen_does_not_reuse_login(self):
+        self.old.post(API + '/verify', json=self.prepare()).raise_for_status()
+        browser = self.login(NEW)
+        self.assertTrue(browser.get(API).json()['can_confirm'])
+        cancelled = browser.post(API + '/cancel', json={}).json()
+        self.assertEqual(cancelled['configured_origin'], OLD)
+        self.assertIsNone(cancelled['pending_origin'])
+        self.assertEqual(browser.get(API).status_code, 403)
+        self.old.post(API + '/verify', json=self.prepare()).raise_for_status()
+        self.assertFalse(browser.get(API).json()['can_confirm'])
+        self.assertEqual(browser.post(API + '/confirm', json={}).status_code, 403)
+        self.assertTrue(self.login(NEW).get(API).json()['can_confirm'])
+
+    def test_same_ip_proof_requires_an_authorized_source_and_target(self):
+        self.enterContext(patch.dict(os.environ, {'MODULINKR_MANAGEMENT_IPV4': '10.8.0.4'}))
+        target = 'https://10.8.0.4'
+        browser = self.login(target)
+        browser.post(API + '/prepare', json={'origin': target}).raise_for_status()
+        anonymous = self.enterContext(TestClient(self.app, base_url=target))
+        headers = {'X-Modulinkr-Viewer-Check': '1', 'Sec-Fetch-Site': 'same-origin'}
+        proof = anonymous.get(API + '/check', headers=headers).json()
+        self.assertEqual(self.old.post(API + '/verify', json=proof).status_code, 403)
+        self.assertEqual(browser.post(API + '/verify', json=proof).json()['pending_origin'], target)
+        self.assertEqual(browser.post(API + '/cancel', json={}).json()['configured_origin'], OLD)
+        self.assertEqual(browser.get(API).status_code, 200)
 
     def test_unverified_destination_and_unprivileged_account_never_change_the_binding(self):
         for invalid in ('http://new.example.test', NEW + '/login', NEW + '?x', 'https://a@b.test'):

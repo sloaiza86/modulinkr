@@ -1067,7 +1067,13 @@
         "cancelled": "Canvi cancel·lat",
         "requirements": "Prepara el domini i el certificat. L’adreça nova ha de portar al mateix Gateway. Aquesta operació no canvia l’adreça IP ni crea registres DNS.",
         "signIn": "Obre l’adreça nova i inicia la sessió amb aquest mateix compte. L’adreça anterior continuarà disponible fins que confirmis el canvi.",
-        "ready": "Has accedit des de l’adreça nova. Quan confirmis el canvi, ja no podràs iniciar la sessió des de l’anterior.",
+        "ready": "Quan confirmis el canvi, el Servidor farà servir aquesta adreça per al visor. Es mantindrà l’accés per les IP d’administració.",
+        "reauthenticate": "Per confirmar el canvi, tanca la sessió i torna a entrar amb el compte d’administració que l’ha iniciat.",
+        "mcp": {
+          "privateAddress": "El visor té configurada una IP privada. Fora de la xarxa local o de la VPN, l’autorització pot fallar. Revisa l’adreça del visor a Estat del sistema.",
+          "mismatch": "L’adreça del visor que fa servir MCP no coincideix amb la confirmada al Gateway. Revisa la configuració abans d’autoritzar l’accés.",
+          "unverified": "No s’ha pogut comprovar quina adreça del visor fa servir MCP. Actualitza l’estat de MCP abans d’autoritzar l’accés."
+        },
         "errors": {
           "viewer_address_invalid": "Escriu una adreça HTTPS sense camí, paràmetres ni dades d’accés.",
           "viewer_address_unchanged": "Aquesta adreça ja està en ús.",

@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from api import mcp_connect, mcp_registration, user_routes, viewer_address
+from api.errors import ApiError
 from api.user_management import UserManagement
 from api.user_provider import KeycloakManagement
 from api.user_store import UserStore
@@ -111,12 +112,20 @@ class ViewerBindingTests(unittest.TestCase):
         self.assertEqual(self.record['attributes']['post.logout.redirect.uris'], NEW + '/auth/logout/callback')
         self.assertEqual(self.record['attributes']['pkce.code.challenge.method'], 'S256')
         self.save.assert_called_with(self.settings.issuer, 'gateway', self.binding['deployment_id'], NEW, 120)
-        self.refresh.assert_called()
+        self.assertEqual(self.refresh.call_args.kwargs['confirm'], self.binding['deployment_id'])
         sender = Mock(settings=self.settings, identity_mail=None)
         sender.user_path.return_value = '/users/viewer'
         KeycloakManagement.email(sender, 'viewer', 'gateway', ['UPDATE_PASSWORD'], 'viewer@example.test')
         self.assertEqual(sender.call.call_args.kwargs['params']['redirect_uri'], NEW + '/auth/recovery/complete')
         self.assertEqual(self.submit('cancel').status_code, 409)
+
+    def test_retry_confirmation_after_mcp_binding_outage(self):
+        self.assertEqual(self.submit('verify').status_code, 200)
+        self.refresh.side_effect = [ApiError(503, 'viewer_address_unavailable'), None]
+        self.assertEqual(self.submit('confirm').status_code, 503)
+        self.assertEqual(self.submit('confirm').json(), dict(origin=NEW))
+        self.assertEqual(self.refresh.call_count, 2)
+        self.assertEqual(self.refresh.call_args.kwargs['confirm'], self.binding['deployment_id'])
 
     def test_validate_authority_origin_and_client_before_changing_returns(self):
         self.assertEqual(self.submit('verify', actor='viewer').status_code, 403)

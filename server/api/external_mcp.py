@@ -234,7 +234,7 @@ def external_mcp_directory(request: Request):
 
 
 def snapshot(cursor, deployment):
-    cursor.execute('SELECT enabled,resource,issuer FROM modulinkr_mcp.service WHERE deployment=%s', (deployment,))
+    cursor.execute('SELECT enabled,resource,issuer,viewer_origin FROM modulinkr_mcp.service WHERE deployment=%s', (deployment,))
     row = cursor.fetchone()
     if not row:
         raise ApiError(503, 'external_mcp_unconfigured')
@@ -247,7 +247,8 @@ def snapshot(cursor, deployment):
     clients = [dict(zip(fields, client)) for client in cursor.fetchall()]
     points = [{field: p[field] for field in PUBLIC} for p in mcp_commands.points(cursor).values()]
     available = process_health(Endpoint(deployment, row[2], row[1])) == 'up'
-    return dict(configured=True, enabled=row[0], resource=row[1], issuer=row[2], clients=clients, points=points,
+    return dict(configured=True, enabled=row[0], resource=row[1], issuer=row[2], viewer_origin=row[3],
+                clients=clients, points=points,
                 installed=available or service_installed('mcp'), available=available)
 
 
@@ -255,7 +256,8 @@ def snapshot(cursor, deployment):
 def external_mcp_status(request: Request):
     with session(request) as (cursor, deployment, _, provisioned):
         if not provisioned:
-            return dict(configured=False, enabled=False, resource=None, issuer=None, clients=[], points=[],
+            return dict(configured=False, enabled=False, resource=None, issuer=None, viewer_origin=None,
+                        clients=[], points=[],
                         installed=service_installed('mcp'), available=False)
         return integration_status(request, 'mcp', snapshot(cursor, deployment))
 

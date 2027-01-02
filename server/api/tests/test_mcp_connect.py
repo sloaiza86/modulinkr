@@ -54,7 +54,7 @@ class ConnectionTests(fixture.PostgresFixture):
         resource = endpoint.resource
         settings = SimpleNamespace(issuer=endpoint.issuer, gateway_clients={
             'gateway': dict(deployment_id=endpoint.deployment, origin=viewer)})
-        mcp_connect.update_viewer(self.reader, settings)
+        mcp_connect.update_viewer(self.reader, settings, confirm=endpoint.deployment)
         app = create_app(self.reader, endpoint)
         browser = self.enterContext(TestClient(app, base_url=resource.removesuffix('/mcp'),
                                                follow_redirects=False, client=('127.0.0.1', 9431)))
@@ -88,7 +88,15 @@ class ConnectionTests(fixture.PostgresFixture):
         self.assertRegex(ticket, r'^[0-9a-f]{64}$')
         self.assertNotIn(params['state'], address)
         # La petición se puede volver a iniciar si se cierra la ventana antes de conceder acceso.
-        second = browser.get(authorize, params=params)
+        # Algunos clientes incluyen el mismo recurso al descubrirlo y al iniciar OAuth.
+        for field, value in (('state', params['state']), ('client_id', client), ('redirect_uri', callback),
+                             ('resource', 'https://other.example.test/mcp'), ('resource', '')):
+            for duplicated in ([value, params[field]], [params[field], value]):
+                with self.subTest(field=field, values=duplicated):
+                    bad = browser.get(authorize, params=params | {field: duplicated})
+                    self.assertEqual(bad.status_code, 400)
+        second = browser.get(authorize, params=params | {'resource': [resource, resource]})
+        self.assertEqual(second.status_code, 303)
         self.assertNotEqual(second.headers['location'], address)
         with self.root, self.root.cursor() as cursor:
             cursor.execute('SELECT count(*) FROM modulinkr_mcp.clients')
@@ -112,6 +120,27 @@ class ConnectionTests(fixture.PostgresFixture):
                 with self.assertRaises(ApiError) as repeated:
                     mcp_connect.pending(cursor, endpoint, ticket)
                 self.assertEqual(repeated.exception.status_code, 410)
+            cursor.execute('UPDATE modulinkr_mcp.service SET viewer_origin=NULL')
+        self.assertEqual(browser.get(authorize, params=params).status_code, 503)
+        settings.gateway_clients['gateway']['origin'] = 'https://planta.example.test'
+        other = SimpleNamespace(issuer='https://other.example.test/realms/modulinkr',
+                                gateway_clients=settings.gateway_clients)
+        with self.assertRaises(ApiError) as mismatch:
+            mcp_connect.update_viewer(self.reader, other, confirm=endpoint.deployment)
+        self.assertEqual(mismatch.exception.status_code, 409)
+        mcp_connect.update_viewer(self.reader, settings, confirm=endpoint.deployment)
+        next_client = browser.post(register, json=data).json()['client_id']
+        changed = browser.get(authorize, params=params | {'client_id': next_client})
+        self.assertTrue(changed.headers['location'].startswith('https://planta.example.test/#mcp-request='))
+        old_ticket = changed.headers['location'].split('=')[-1]
+        settings.gateway_clients['gateway']['origin'] = viewer
+        mcp_connect.update_viewer(self.reader, settings, confirm=endpoint.deployment)
+        for consume in (False, True):
+            old = browser.post('/internal/mcp-request', json=dict(request_id=old_ticket, consume=consume))
+            self.assertEqual(old.status_code, 404)
+        resumed = browser.get(authorize, params=params | {'client_id': next_client})
+        self.assertTrue(resumed.headers['location'].startswith(viewer + '/#mcp-request='))
+        with self.root, self.root.cursor() as cursor:
             cursor.execute('UPDATE modulinkr_mcp.service SET enabled=false')
         self.assertEqual(browser.get(authorize, params=params).status_code, 503)
         self.assertEqual(browser.post(register, json=data).status_code, 503)

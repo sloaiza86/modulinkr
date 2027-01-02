@@ -1067,7 +1067,13 @@
         "cancelled": "Cambi anullat",
         "requirements": "Prepara eth domeni e eth certificat. Era naua adreça ha de menar ath madeish Gateway. Aguesta operacion non càmbie era adreça IP ne cree registres DNS.",
         "signIn": "Daurís era naua adreça e inicia era session damb aguest madeish compde. Era adreça anteriora continuarà disponibla enquia que confirmes eth cambi.",
-        "ready": "As accedit des dera naua adreça. Quan confirmes eth cambi, ja non poderàs iniciar era session des dera anteriora.",
+        "ready": "Quan confirmes eth cambi, eth Servidor emplegarà aguesta adreça entath visor. Se mantierà er accès pes adreces IP d’administracion.",
+        "reauthenticate": "Entà confirmar eth cambi, barra era session e torna a entrar damb eth compde d’administracion que l’a iniciat.",
+        "mcp": {
+          "privateAddress": "Eth visor a configurada ua IP privada. Dehòra dera hilat locau o dera VPN, era autorizacion pòt falhar. Revise era adreça deth visor en Estat deth sistèma.",
+          "mismatch": "Era adreça deth visor qu’emplegue MCP non coincidís damb era confirmada en Gateway. Revise era configuracion abans d’autorizar er accès.",
+          "unverified": "Non s’a podut verificar quina adreça deth visor emplegue MCP. Actualiza er estat de MCP abans d’autorizar er accès."
+        },
         "errors": {
           "viewer_address_invalid": "Escriu ua adreça HTTPS sense camin, paramètres ne donades d’accès.",
           "viewer_address_unchanged": "Aguesta adreça ja s’utilize.",

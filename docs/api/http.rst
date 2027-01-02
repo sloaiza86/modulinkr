@@ -96,14 +96,23 @@ Las peticiones POST se envían desde el mismo origen, con sesión y token CSRF.
 
 * ``POST /api/viewer-address/prepare`` recibe ``origin``, una dirección HTTPS
   sin ruta, credenciales, consulta ni fragmento. Devuelve el origen normalizado.
+  Se admite el origen de la sesión si difiere del configurado. La cabecera
+  ``Host`` por sí sola no autoriza un origen ni cambia la configuración.
 * El navegador consulta ``GET /api/viewer-address/check`` en esa dirección
-  sin enviar credenciales ni seguir redirecciones. La prueba caduca a los
+  sin enviar credenciales ni seguir redirecciones. Si la dirección coincide
+  con el origen de la sesión, se usa el modo ``same-origin`` y la cabecera
+  ``X-Modulinkr-Viewer-Check: 1``. Solo en este caso se admite la ausencia
+  de ``Origin``. Entre orígenes distintos se exige que ``Origin`` identifique
+  la dirección desde la que se preparó el cambio. La prueba caduca a los
   cinco minutos. Se entrega como ``proof`` a ``POST /api/viewer-address/verify``
   en la dirección inicial. Las dos direcciones admiten el inicio de sesión.
-* Tras iniciar sesión en la nueva dirección, el mismo administrador envía
+* Tras la verificación, el mismo administrador inicia una sesión nueva
+  en la dirección propuesta, aunque ya estuviera en ella, y envía
   ``POST /api/viewer-address/confirm`` con un objeto vacío. El cambio incluye
   el inicio y cierre de sesión y el regreso tras recuperar la contraseña.
-  ``POST /api/viewer-address/cancel`` conserva la dirección anterior.
+  ``POST /api/viewer-address/cancel`` conserva la dirección anterior y se
+  puede enviar desde cualquiera de las dos direcciones. Las IP de gestión
+  autorizadas para la red local y la VPN mantienen el acceso.
 
 El Gateway llama a ``POST /api/v1/identity/viewer-address`` con ``action``
 (``verify``, ``confirm`` o ``cancel``), ``previous`` y ``candidate``.
@@ -174,6 +183,13 @@ también en los accesos anteriores. El nombre visible del nodo puede cambiar.
 
 Conexión de asistentes por MCP
 ------------------------------
+
+En ``GET /api/integrations/mcp``, ``resource`` identifica el servicio MCP.
+El campo opcional ``viewer_origin`` indica el origen HTTPS del visor que
+el Servidor tiene registrado para la autorización. Si es ``null``, no hay
+un destino confirmado. Las versiones anteriores pueden omitir el campo.
+El visor compara el valor disponible con ``configured_origin`` al abrir
+la integración y después de confirmar un cambio de dirección.
 
 Con el permiso de gestión de accesos, el visor consulta una solicitud
 mediante ``POST /api/integrations/mcp/preview``. El cuerpo contiene solo

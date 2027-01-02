@@ -58,6 +58,18 @@ def authorize_url(endpoint, params):
     return endpoint.issuer + '/protocol/openid-connect/auth?' + urlencode(params)
 
 
+def request_parameters(endpoint, request):
+    """Se admite un único destino aunque el cliente añada de nuevo el mismo recurso."""
+    if len(request.scope['query_string']) > 8192:
+        raise ValueError()
+    params = {}
+    for key, value in request.query_params.multi_items():
+        if key in params and (key != 'resource' or value != params[key]):
+            raise ValueError()
+        params[key] = value
+    return authorization(endpoint, params)
+
+
 def pending(cursor, endpoint, request_id, *, consume=False, writes=False):
     """Recupera una solicitud del proceso MCP local, nunca de una URL del navegador."""
     if not TOKEN.fullmatch(request_id):
@@ -102,12 +114,17 @@ def viewer_origin(settings, deployment):
     if len(origins) != 1:
         return None
     origin, = origins
-    if not re.fullmatch(r'https://(?:[a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\])(?::[0-9]+)?', origin):
+    return checked_origin(origin)
+
+
+def checked_origin(origin):
+    if not isinstance(origin, str) or not re.fullmatch(
+            r'https://(?:[a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\])(?::[0-9]+)?', origin):
         return None
     return origin
 
 
-def update_viewer(database, settings):
+def update_viewer(database, settings, *, confirm=None):
     """Publica solo el origen verificado. MCP no necesita las credenciales de administración."""
     if not isinstance(getattr(settings, 'gateway_clients', None), dict):
         return
@@ -118,11 +135,22 @@ def update_viewer(database, settings):
                 with connection.cursor() as cursor:
                     cursor.execute("SELECT to_regclass('modulinkr_mcp.service')")
                     if cursor.fetchone()[0]:
+                        origin = viewer_origin(settings, deployment)
+                        if confirm == deployment and not origin:
+                            raise ApiError(409, 'viewer_address_mismatch')
                         cursor.execute("""UPDATE modulinkr_mcp.service SET viewer_origin=%s
                                           WHERE deployment=%s AND issuer=%s""",
-                                       (viewer_origin(settings, deployment), deployment, settings.issuer))
-        except (ApiError, psycopg2.Error):
-            # La disponibilidad del visor y la de MCP son independientes.
+                                       (origin, deployment, settings.issuer))
+                        if confirm == deployment and not cursor.rowcount:
+                            cursor.execute('SELECT 1 FROM modulinkr_mcp.service WHERE deployment=%s', (deployment,))
+                            if cursor.fetchone():
+                                raise ApiError(409, 'viewer_address_mismatch')
+        except (ApiError, psycopg2.Error) as error:
+            # El visor arranca aunque MCP esté temporalmente fuera de servicio.
+            if confirm == deployment:
+                if isinstance(error, ApiError) and error.detail == 'viewer_address_mismatch':
+                    raise
+                raise ApiError(503, 'viewer_address_unavailable') from None
             logging.getLogger('modulinkr.api').warning('event=mcp.viewer_binding_unavailable')
 
 
@@ -139,7 +167,7 @@ def attach(app, database, endpoint):
                               WHERE deployment=%s AND issuer=%s AND resource=%s AND enabled""",
                            (endpoint.deployment, endpoint.issuer, endpoint.resource))
             row = cursor.fetchone()
-        return row[0] if row else None
+        return checked_origin(row[0]) if row else None
 
     def expire(items):
         now = time.monotonic()
@@ -186,6 +214,10 @@ def attach(app, database, endpoint):
                 ticket = data.get('request_id')
                 if not isinstance(ticket, str) or ticket not in requests:
                     return error('invalid_request', 404)
+                # Una solicitud iniciada en la dirección anterior no autoriza el nuevo visor.
+                if requests[ticket][1]['origin'] != await asyncio.to_thread(viewer):
+                    del requests[ticket]
+                    return error('invalid_request', 404)
                 value = requests.pop(ticket) if data.get('consume') is True else requests[ticket]
                 if data.get('consume') is True:
                     applications.pop(value[1]['params']['client_id'], None)
@@ -213,9 +245,7 @@ def attach(app, database, endpoint):
                 return JSONResponse(dict(client_id=client, client_name=name, redirect_uris=redirects,
                                          response_types=['code'], grant_types=grants,
                                          token_endpoint_auth_method='none'), status_code=201, headers=HEADERS)
-            if len(request.scope['query_string']) > 8192 or len(request.query_params.multi_items()) != len(request.query_params):
-                raise ValueError()
-            params = authorization(endpoint, request.query_params)
+            params = request_parameters(endpoint, request)
             expire(applications)
             client = params['client_id']
             if client not in applications:
@@ -231,7 +261,7 @@ def attach(app, database, endpoint):
                 if value['params']['client_id'] == client:
                     del requests[key]
             ticket = secrets.token_hex(32)
-            requests[ticket] = time.monotonic() + LIFETIME, dict(name=name, params=params)
+            requests[ticket] = time.monotonic() + LIFETIME, dict(name=name, params=params, origin=origin)
             return RedirectResponse(origin + '/#mcp-request=' + ticket, 303, headers=HEADERS)
         except (ValueError, KeyError, TypeError, RecursionError):
             return error('invalid_client_metadata' if path == '/mcp/register' else 'invalid_request')

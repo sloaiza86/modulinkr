@@ -1067,7 +1067,13 @@
         "cancelled": "Aldaketa bertan behera utzi da",
         "requirements": "Prestatu domeinua eta ziurtagiria. Helbide berriak Gateway berera eraman behar du. Eragiketa honek ez du IP helbidea aldatzen, ezta DNS erregistrorik sortzen ere.",
         "signIn": "Ireki helbide berria eta hasi saioa kontu honekin. Aurreko helbidea erabilgarri egongo da aldaketa berresten duzun arte.",
-        "ready": "Helbide berritik sartu zara. Aldaketa berretsitakoan, ezin izango duzu saioa hasi aurreko helbidetik.",
+        "ready": "Aldaketa berresten duzunean, Zerbitzariak helbide hau erabiliko du bisorerako. Administrazioko IP helbideen bidez sartzen jarraitu ahal izango duzu.",
+        "reauthenticate": "Aldaketa berresteko, itxi saioa eta hasi berriro aldaketa abiarazi duen administratzailearen kontuarekin.",
+        "mcp": {
+          "privateAddress": "Bisoreak IP helbide pribatu bat du konfiguratuta. Sare lokaletik edo VPNtik kanpo, baliteke baimenak huts egitea. Egiaztatu bisorearen helbidea Sistemaren egoera atalean.",
+          "mismatch": "MCPk bisorerako erabiltzen duen helbidea ez dator bat Gatewayan berretsitakoarekin. Egiaztatu konfigurazioa sarbidea baimendu aurretik.",
+          "unverified": "Ezin izan da egiaztatu MCPk bisorerako zer helbide erabiltzen duen. Eguneratu MCPren egoera sarbidea baimendu aurretik."
+        },
         "errors": {
           "viewer_address_invalid": "Idatzi HTTPS helbide bat biderik, parametrorik eta sarbide-daturik gabe.",
           "viewer_address_unchanged": "Helbide hau dagoeneko erabiltzen ari da.",

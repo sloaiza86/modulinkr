@@ -1,7 +1,6 @@
 """Cambio de dirección del visor con prueba de destino y acceso desde la dirección nueva."""
 from dataclasses import replace
 import json
-import os
 from pathlib import Path
 import re
 import secrets
@@ -15,6 +14,8 @@ from fastapi.responses import JSONResponse
 import cloud_identity
 import cloud_runtime
 from cloud_client import CloudError
+from identity_api import COOKIE
+from keycloak_auth import AuthenticationError
 import setup_state
 
 
@@ -35,6 +36,7 @@ class AddressChange:
         self.lock = RLock()
         self.challenge = None
         self.pending = None
+        self.pending_since = 0
         self.retired = None
 
     def load(self, settings):
@@ -48,13 +50,15 @@ class AddressChange:
         if candidate == settings.public_origin:
             self.retired = previous
         elif previous == settings.public_origin and data.get('subject'):
+            self.pending_since = time.monotonic()
             self.pending = data
             self.retired = data.get('retired')
 
     def origins(self, primary):
-        values = [o for o in setup_state.management_origins(primary) if o != self.retired]
+        # Las IP de administración de la red local y de la VPN conservan su propio permiso.
+        values = list(setup_state.management_origins(primary))
         pending = self.pending
-        if pending and pending['previous'] == primary:
+        if pending and pending['previous'] == primary and pending['candidate'] not in values:
             values.append(pending['candidate'])
         return values
 
@@ -65,7 +69,7 @@ class AddressChange:
             candidate = address(proposed)
         except ValueError:
             raise error('invalid', 400) from None
-        if candidate in (origin, settings.public_origin):
+        if candidate == settings.public_origin:
             raise error('unchanged')
         self.challenge = dict(previous=settings.public_origin, source=origin, candidate=candidate,
                               subject=subject, proof=secrets.token_hex(32), expires=time.monotonic() + 300)
@@ -74,8 +78,18 @@ class AddressChange:
     def check(self, request):
         ticket = self.challenge
         if (not ticket or time.monotonic() >= ticket['expires'] or request.url.scheme != 'https'
-                or request.headers.getlist('origin') != [ticket['source']]
+                or 'cookie' in request.headers or 'authorization' in request.headers
                 or request.headers.getlist('host') != [urlsplit(ticket['candidate']).netloc]):
+            raise error('mismatch', 404)
+        # En un GET al mismo origen el navegador puede omitir Origin. Solo se admite
+        # la consulta explícita del visor al destino que preparó la sesión autorizada.
+        origins = request.headers.getlist('origin')
+        if ticket['source'] == ticket['candidate']:
+            if (origins not in ([], [ticket['source']])
+                    or request.headers.getlist('x-modulinkr-viewer-check') != ['1']
+                    or request.headers.get('sec-fetch-site') not in (None, 'same-origin')):
+                raise error('mismatch', 404)
+        elif origins != [ticket['source']]:
             raise error('mismatch', 404)
         return JSONResponse({'proof': ticket['proof']}, headers={
             'Access-Control-Allow-Origin': ticket['source'], 'Cache-Control': 'no-store', 'Vary': 'Origin'})
@@ -108,6 +122,7 @@ class AddressChange:
                 raise error('unavailable', 503)
             if operation == 'verify':
                 self.store(self.path, dict(data, retired=self.retired))
+                self.pending_since = time.monotonic()
                 self.pending = data
             elif operation == 'confirm':
                 current = replace(settings, public_origin=data['candidate'])
@@ -143,12 +158,20 @@ def router_for(get_manager, require_auth, change):
         candidate = pending and pending['candidate']
         confirmed = bool(candidate and origin == candidate and pending['subject'] == request.state.identity_subject
                          and request.state.viewer_callback == candidate + '/auth/callback')
+        if confirmed:
+            # Una sesión de un intento cancelado puede conservar la misma URL de retorno.
+            try:
+                session = manager.find(request.cookies.get(COOKIE), authenticated=True, cleanup_expired=False)
+            except AuthenticationError:
+                raise error('forbidden', 403) from None
+            confirmed = session.authenticated_at > change.pending_since
         return dict(current_origin=origin, configured_origin=primary, pending_origin=candidate,
                     can_change=admin, can_confirm=confirmed)
 
     @router.get('', dependencies=[Depends(require_auth)])
     def read(request: Request):
-        return JSONResponse(status(request, get_manager()), headers={'Cache-Control': 'no-store'})
+        with change.lock:
+            return JSONResponse(status(request, get_manager()), headers={'Cache-Control': 'no-store'})
 
     def update(request, action, body):
         with change.lock:

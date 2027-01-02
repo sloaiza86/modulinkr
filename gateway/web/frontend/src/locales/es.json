@@ -189,7 +189,13 @@
       "cancelled": "Cambio cancelado",
       "requirements": "Prepara el dominio y el certificado. La nueva dirección debe llevar al mismo Gateway. Esta operación no cambia la IP ni crea registros DNS.",
       "signIn": "Abre la nueva dirección e inicia sesión con esta misma cuenta. La dirección anterior seguirá disponible hasta que confirmes el cambio.",
-      "ready": "Ya has accedido desde la nueva dirección. Al confirmar el cambio, dejarás de usar la anterior para iniciar sesión.",
+      "ready": "Al confirmar, el Servidor usará esta dirección para el visor. Se conservará el acceso por las IP de administración.",
+      "reauthenticate": "Para confirmar el cambio, cierra esta sesión y vuelve a entrar con la cuenta de administración que lo inició.",
+      "mcp": {
+        "privateAddress": "El visor tiene configurada una IP privada. Fuera de la red local o de la VPN, la autorización puede fallar. Revisa la dirección del visor en Estado del sistema.",
+        "mismatch": "La dirección del visor que usa MCP no coincide con la confirmada en el Gateway. Revisa la configuración antes de autorizar el acceso.",
+        "unverified": "No se ha podido comprobar qué dirección del visor usa MCP. Actualiza el estado de MCP antes de autorizar el acceso."
+      },
       "errors": {
         "viewer_address_invalid": "Escribe una dirección HTTPS sin ruta, parámetros ni datos de acceso.",
         "viewer_address_unchanged": "Esta dirección ya está en uso.",
