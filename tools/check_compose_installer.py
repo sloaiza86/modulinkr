@@ -101,10 +101,16 @@ def verify(result):
             print('worker', base.is_dir(), 'dependencies', (base / 'dependencies-ready').is_file(),
                   'unit', Path('/etc/systemd/system/modulinkr-compose-updates-gateway.service').is_file())
         if reason == 'path_untrusted':
-            for path in ('/opt', '/usr/local', '/usr/local/libexec', '/etc/systemd/system'):
-                if os.path.isdir(path):
-                    info = os.stat(path)
-                    print(path, info.st_uid, oct(info.st_mode & 0o777))
+            kit = Path('/opt/modulinkr-compose')
+            files = [kit / 'deploy/gateway' / name for name in
+                     ('compose.yml', 'compose.usb.yml', 'compose.installation.yml', 'compose.updates.yml', '.env')]
+            files.append(kit / 'gateway/service/update-catalog.pub')
+            parents = {parent for file in (*files, base) for parent in file.parents}
+            for path in sorted(parents.union(files)):
+                if path.exists():
+                    info = path.lstat()
+                    if info.st_uid or info.st_mode & 0o022 or path.is_dir() != (path in parents):
+                        print('unexpected_mode', path, info.st_uid, oct(info.st_mode))
         raise RuntimeError(f'compose_check_failed_{stage}_{reason}')
     if (f'URL https://{HOST}/setup'.encode() not in output.splitlines()
             or len(re.findall(rb'^CODE [0-9]{8}$', output, re.M)) != 1):
